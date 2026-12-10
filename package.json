@@ -1,0 +1,14 @@
+{
+  "name": "interview-app",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:fe": "pnpm --filter frontend dev",
+    "dev:be": "pnpm --filter backend start:dev",
+    "dev:runner": "pnpm --filter backend runner:dev",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter frontend test:e2e",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

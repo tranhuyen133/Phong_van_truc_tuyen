@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": ["Bash(pnpm test*)", "Bash(pnpm lint*)", "Bash(pnpm typecheck*)", "Bash(git diff*)", "Bash(git status*)"],
+    "ask": ["Bash(git push*)", "Bash(rm *)"],
+    "deny": ["Read(.env)", "Read(.env.*)"]
+  }
+}
