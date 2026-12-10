@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===== Enum =====
+enum OrgRole {
+  ADMIN
+  INTERVIEWER
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+  EVALUATED
+  CANCELLED
+}
+
+enum ParticipantRole {
+  INTERVIEWER
+  OBSERVER
+}
+
+enum QuestionType {
+  ALGORITHM
+  DEBUG
+  SQL
+  SYSTEM_DESIGN
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+// ===== Tổ chức & tài khoản =====
+model Organization {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String   @db.VarChar(120)
+  retentionDays Int      @default(90) @map("retention_days")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  memberships Membership[]
+  candidates  Candidate[]
+  interviews  Interview[]
+  questions   Question[]
+
+  @@map("organizations")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  name         String   @db.VarChar(120)
+  passwordHash String?  @map("password_hash")
+  totpSecret   String?  @map("totp_secret")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  memberships    Membership[]
+  participations InterviewParticipant[]
+
+  @@map("users")
+}
+
+model Membership {
+  userId String  @map("user_id") @db.Uuid
+  orgId  String  @map("org_id") @db.Uuid
+  role   OrgRole
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@id([userId, orgId])
+  @@map("memberships")
+}
+
+// ===== Phỏng vấn =====
+model Candidate {
+  id        String   @id @default(uuid()) @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  name      String   @db.VarChar(120)
+  email     String   @db.VarChar(255)
+  position  String?  @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  interviews Interview[]
+
+  @@index([orgId])
+  @@map("candidates")
+}
+
+model Interview {
+  id               String          @id @default(uuid()) @db.Uuid
+  orgId            String          @map("org_id") @db.Uuid
+  candidateId      String          @map("candidate_id") @db.Uuid
+  title            String          @db.VarChar(200)
+  scheduledAt      DateTime        @map("scheduled_at")
+  durationMin      Int             @default(60) @map("duration_min") @db.SmallInt
+  status           InterviewStatus @default(SCHEDULED)
+  recordingConsent Boolean         @default(false) @map("recording_consent")
+  joinTokenHash    String?         @unique @map("join_token_hash") @db.VarChar(128)
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  org          Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  candidate    Candidate              @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  participants InterviewParticipant[]
+  questions    InterviewQuestion[]
+
+  @@index([orgId, scheduledAt])
+  @@map("interviews")
+}
+
+model InterviewParticipant {
+  interviewId String          @map("interview_id") @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  role        ParticipantRole
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([interviewId, userId])
+  @@map("interview_participants")
+}
+
+// ===== Ngân hàng câu hỏi =====
+model Question {
+  id         String       @id @default(uuid()) @db.Uuid
+  orgId      String       @map("org_id") @db.Uuid
+  title      String       @db.VarChar(200)
+  bodyMd     String       @map("body_md") @db.Text
+  type       QuestionType
+  difficulty Difficulty
+  tags       String[]
+  solutionMd String?      @map("solution_md") @db.Text
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  org                Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  templates          QuestionTemplate[]
+  testCases          TestCase[]
+  interviewQuestions InterviewQuestion[]
+
+  @@index([orgId])
+  @@map("questions")
+}
+
+model QuestionTemplate {
+  questionId  String @map("question_id") @db.Uuid
+  language    String @db.VarChar(20)
+  starterCode String @map("starter_code") @db.Text
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, language])
+  @@map("question_templates")
+}
+
+model TestCase {
+  id             String  @id @default(uuid()) @db.Uuid
+  questionId     String  @map("question_id") @db.Uuid
+  input          String  @default("") @db.Text
+  expectedOutput String  @map("expected_output") @db.Text
+  isHidden       Boolean @default(false) @map("is_hidden")
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("test_cases")
+}
+
+model InterviewQuestion {
+  interviewId String    @map("interview_id") @db.Uuid
+  questionId  String    @map("question_id") @db.Uuid
+  sortOrder   Int       @map("sort_order")
+  startedAt   DateTime? @map("started_at")
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  question  Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([interviewId, questionId])
+  @@map("interview_questions")
+}
