@@ -33,6 +33,10 @@ Chạy từ thư mục gốc, sau khi `cp .env.example .env`:
 3. Mỗi task xong: chạy toàn bộ test, commit, ghi docs/nhat-ky.md.
 4. Hỏi mình trước khi: xóa file, git push, deploy, thêm thư viện lớn.
 
+Lệnh tắt (`.claude/commands/`), mỗi lệnh một bước:
+`/spec` -> `/plan` -> `/tdd` -> `/refactor` -> `/review` -> `/ship`; `/fix` khi có lỗi.
+Hook sau mỗi lần sửa file .ts tự chạy typecheck + test liên quan (`.claude/hooks/`).
+
 # Quy ước kỹ thuật
 - TypeScript strict, không dùng `any`.
 - Mọi API kiểm tra quyền bằng RolesGuard (mặc định đóng, `@Public()` để mở).

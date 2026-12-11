@@ -1,15 +1,42 @@
 name: CI
-on: [pull_request, push]
+
+# Chạy mỗi lần push (mọi nhánh) và mỗi pull request.
+on: [push, pull_request]
+
+# Push mới lên cùng nhánh thì hủy lần chạy cũ, đỡ tốn phút chạy.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Giá trị giả chỉ để Prisma đọc cấu hình; unit test không kết nối DB.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      JWT_SECRET: ci-only-secret
     steps:
       - uses: actions/checkout@v4
+
+      # Cùng phiên bản pnpm với máy dev (frontend/package.json: packageManager).
       - uses: pnpm/action-setup@v4
-        with: { version: 9 }
+        with: { version: 12.28.0 }
+
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
+        with: { node-version: 22, cache: pnpm }
+
+      - name: Cài thư viện
+        run: pnpm install --frozen-lockfile
+
+      - name: Sinh Prisma Client (cần cho typecheck và test backend)
+        run: pnpm --filter backend exec prisma generate
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
