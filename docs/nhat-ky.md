@@ -24,3 +24,7 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `CLAUDE.md`: thêm mục "Giao diện"; đổi lệnh `/ship` → `/dong-goi` (trùng lệnh có sẵn của Claude Code sẽ push).
   `.claude/settings.json`: chặn đọc từng file `.env.*` cụ thể để đọc được `.env.example`.
   Test: typecheck qua, lint qua, 10/10 test qua (chỉ sửa tài liệu và cấu hình).
+- So sánh nhà cung cấp giọng nói (STT/TTS streaming) và chốt chiến lược chi phí trong `docs/srs-v2.md`:
+  bản đầu chỉ trả tiền Claude, giữ Sonnet 5.5 chấm, Anthropic nạp trước và tắt tự nạp (NFR-09a);
+  giai đoạn giọng nói thử phương án B (ElevenLabs STT + Google Chirp 3 HD TTS, ≈ 0,16 USD/buổi 20 phút),
+  dự phòng A (Google cả hai, ≈ 0,28 USD). Test: typecheck qua, lint qua, 10/10 test qua (chỉ sửa tài liệu).

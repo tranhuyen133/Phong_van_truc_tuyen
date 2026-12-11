@@ -125,6 +125,20 @@ Trường hợp lỗi:
 | FR-35 | Chạy code trong sandbox tách riêng khỏi máy chủ ứng dụng (dùng lại `infra/sandbox/`) | Sau | vong-code |
 | FR-36 | AI đọc code đã nộp, hỏi về độ phức tạp, cách mở rộng; chấm chất lượng code | Sau | vong-code |
 
+**Nhà cung cấp giọng nói (chốt 2026-12-11): thử phương án B trước, phương án A dự phòng.**
+- **B (ưu tiên, ≈ 0,16 USD/buổi 20 phút):** STT bằng ElevenLabs Scribe realtime (0,22 USD/giờ), TTS bằng Google Chirp 3 HD.
+  Chỉ dùng B nếu bài thử bên dưới đạt cả ba: ElevenLabs realtime nhận tốt tiếng Việt ba miền có chen thuật ngữ IT;
+  độ trễ đạt NFR-01; có cam kết không lưu audio (Nghị định 13, NFR-21). Thiếu một điều → dùng A.
+  Với B, hộp đồng ý phải nêu cả ElevenLabs và Google.
+- **A (dự phòng, ≈ 0,28 USD/buổi):** Google Cloud cho cả STT và TTS, chi tiết dưới đây.
+- Không dùng giọng Google rẻ hơn (Standard/WaveNet/Neural2): chưa xác minh stream được, rủi ro vượt 1,5 giây.
+- STT (A): Speech-to-Text V2, model `chirp_3`, `StreamingRecognize`; vi-VN có ở vùng `us` và `eu` (chưa thấy ở `asia-southeast1`); không chạy trên endpoint `global`. Chỉnh `endpointing_sensitivity` (SHORT/SUPERSHORT) để nhận biết người dùng nói xong nhanh hơn.
+- TTS: Chirp 3 HD, `StreamingSynthesize`; có vi-VN; có vùng `asia-southeast1`. Khi stream không dùng SSML; vi-VN không có tùy chỉnh phát âm (thuật ngữ tiếng Anh như "Redis" phải thử thực tế).
+- Giá (tham khảo 2026-12-11): STT 0,016 USD/phút; TTS 30 USD / 1 triệu ký tự → ước tính ≈ 0,28 USD cho buổi 20 phút (gấp ≈ 9 lần buổi chữ). Trước khi làm cần chốt lại trần/hạn mức riêng cho buổi giọng nói.
+- Dữ liệu: mặc định Google không ghi log audio/bản chữ; **không** tham gia chương trình data logging (dữ liệu đã log không bị xóa khi xóa project). Hộp đồng ý phải nêu Google là bên xử lý giọng nói.
+- Trước khi viết spec `giong-noi`: thử 20 câu trả lời mẫu (giọng Bắc, Trung, Nam, có chen thuật ngữ IT) qua **cả ElevenLabs và Google STT**, đo tỷ lệ sai từ và độ trễ tới âm thanh đầu tiên từ Việt Nam.
+- Cả A và B: chỉ gửi audio khi người dùng đang nói (phát hiện khoảng lặng trên trình duyệt); tận dụng hạn mức TTS miễn phí hằng tháng của Google.
+
 ## 5. Ngoài phạm vi bản đầu
 
 - Gói trả phí, thanh toán (lộ trình tính năng 6).
@@ -211,6 +225,7 @@ Lượt AI dạng stream (đề xuất SSE, `Content-Type: text/event-stream`):
 | NFR-07 | Hạn mức 3 buổi/người/ngày (giờ Việt Nam, `Asia/Ho_Chi_Minh`); trần 20 USD/tháng toàn hệ thống (`AI_MONTHLY_BUDGET_USD`), kiểm tra trước **mỗi** lời gọi AI, trừ lời gọi chấm buổi đang dở (mỗi buổi tối đa 1 lần). Cảnh báo email ở 80% trần (FR-23). Vượt trần một chút do các lời gọi đang chạy cùng lúc là chấp nhận được; mức vượt tối đa ≈ số lời gọi đồng thời × chi phí tối đa một lời gọi. |
 | NFR-08 | Giới hạn token: `max_tokens` riêng cho lượt hỏi và lượt chấm; giới hạn độ dài đầu vào (câu trả lời ≤ 4.000 ký tự; JD có giới hạn — con số đặt ở spec); số lượt mỗi buổi bị chặn trên bởi ≤ 8 câu chính × (1 + 2 hỏi tiếp). |
 | NFR-09 | Ước lượng chi phí một buổi (**giả định**, cần đo lại bằng `ai_usage` thật): 5 câu chính, trung bình 1 hỏi tiếp mỗi câu → khoảng 11 lượt Haiku, mỗi lượt khoảng 3.000 token vào (prompt + tiêu chí + JD + lịch sử) và 150 token ra → khoảng 33.000 vào / 1.700 ra; 1 lượt chấm Sonnet khoảng 6.000 vào / 1.500 ra. Chi phí buổi = Σ token × đơn giá mô hình; số buổi tối đa/tháng ≈ 20 USD ÷ chi phí buổi. **Đơn giá** (bảng giá Anthropic, bản 2026-11-03; kiểm tra lại khi cấu hình): Haiku 5.5 vào 0,10 / ra 0,50 USD mỗi triệu token (prompt ≤ 100K token); Sonnet 5.5 vào 2 / ra 10 USD mỗi triệu token, đọc cache 0,10. **Ước tính**: lượt hỏi ≈ 0,004 USD/buổi, lượt chấm ≈ 0,027 USD/buổi → **≈ 0,031 USD/buổi**, trần 20 USD ≈ **640 buổi/tháng** (≈ 7 người dùng hết 3 buổi/ngày cả tháng). Lượt chấm chiếm ≈ 87% chi phí. Token suy nghĩ (thinking) tính là token ra và làm chậm chữ đầu tiên: lượt hỏi Haiku nên tắt thinking hoặc effort thấp (cũng phục vụ NFR-01); Sonnet 5.5 không tắt hẳn được thinking bằng `disabled`, nên chi phí chấm thật có thể cao hơn ước tính — đo bằng `ai_usage`. Có thể giảm chi phí lượt hỏi bằng prompt caching phần cố định. |
+| NFR-09a | Chiến lược chi phí (chốt 2026-12-11): bản đầu **chỉ trả tiền Claude** (chưa dùng dịch vụ giọng nói). Giữ Sonnet 5.5 chấm. Khi chi phí tháng gần trần: cho Haiku 5.5 chấm thử 20 buổi mẫu, so với Sonnet rồi mới quyết đổi (chỉ đổi biến môi trường). Tài khoản Anthropic **nạp trước, tắt tự nạp** để có rào chắn cứng ngoài code. Khi dùng Google Cloud: bật budget alert 50% và 80%; chặn trần vẫn do ứng dụng (Google không tự dừng khi vượt ngân sách). |
 
 ### 8.3 Bảo mật
 
