@@ -28,3 +28,6 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   bản đầu chỉ trả tiền Claude, giữ Sonnet 5.5 chấm, Anthropic nạp trước và tắt tự nạp (NFR-09a);
   giai đoạn giọng nói thử phương án B (ElevenLabs STT + Google Chirp 3 HD TTS, ≈ 0,16 USD/buổi 20 phút),
   dự phòng A (Google cả hai, ≈ 0,28 USD). Test: typecheck qua, lint qua, 10/10 test qua (chỉ sửa tài liệu).
+- Đối chiếu lại Stitch qua MCP (`list_screens`, `download_file`): vẫn 51 màn, không mới/đổi/xóa; token không đổi.
+  34 màn lớn so từng byte: giống hệt; 16 màn nhỏ không so byte được (MCP trả thẳng vào hội thoại), màn 22 vượt giới hạn 16 MB.
+  14 ảnh bản đầu chụp lại trùng khít từng điểm ảnh, không thay ảnh. Ghi chú vào `docs/he-thong-thiet-ke.md`.

@@ -10,6 +10,12 @@ Ngày: 2026-12-11.
 **Ảnh chụp:** `docs/thiet-ke/NN-ten-man-hinh.png`. Repo chỉ giữ **14 ảnh thuộc bản đầu** (01, 08, 10, 13–17, 21, 38, 39, 46, 47, 51); số thứ tự theo Stitch nên có khoảng trống. 37 ảnh còn lại không lưu, tạo lại được từ Stitch.
 - Stitch không lưu ảnh chụp cho các màn hình này. Vì vậy ảnh được **tự chụp** từ HTML của từng màn hình bằng Chrome chạy ẩn, đúng kích thước khai báo (1440 hoặc 1280 px, mobile 390 px). Ảnh có thể lệch vài pixel so với khung vẽ trong Stitch.
 - HTML gốc không lưu vào repo. Muốn lấy lại thì gọi Stitch: `get_screen` → `download_file`.
+  Lưu ý: màn 22 (Lịch phỏng vấn tuần, ~9 MB vì nhúng ảnh) vượt giới hạn 16 MB của Stitch MCP, không tải được qua MCP.
+  Màn nhỏ (dưới ~30 KB) được MCP trả thẳng vào hội thoại, không tự lưu ra file.
+
+**Đối chiếu lại (2026-12-11, lần 2):** Stitch vẫn 51 màn, cùng id, tên, kích thước, thứ tự. Không có màn mới, không có màn bị xóa.
+34 màn tải lại so từng byte với lần trước: giống hệt. Cấu hình Tailwind (token) giống nhau ở cả 51 màn và không đổi.
+14 ảnh bản đầu chụp lại trùng khít từng điểm ảnh với ảnh trong `docs/thiet-ke/`. Các màn còn thiếu ở mục 9 vẫn chưa có trên Stitch.
 
 Chưa có dòng code nào. Tài liệu này mô tả **những gì các màn hình đang dùng**, đối chiếu với **những gì bộ thiết kế khai báo**.
 
