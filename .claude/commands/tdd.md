@@ -14,4 +14,4 @@ Bước 3: làm task trong `specs/<tinh-nang>/plan.md` theo TDD. Tham số: `$AR
 4. Chạy `pnpm typecheck` và `pnpm test` toàn bộ. Dán kết quả.
 5. Đánh dấu `- [x]` cho task trong plan.md.
 6. Báo cáo theo CLAUDE.md: file đã sửa, luồng dữ liệu, cách tự kiểm tra, khái niệm mới (ví dụ đời thường), rồi hỏi mình 2 câu kiểm tra hiểu biết.
-7. Dừng. Chưa commit (đó là việc của `/ship`). Gợi ý tiếp: `/refactor` nếu code còn rối, hoặc `/review`.
+7. Dừng. Chưa commit (đó là việc của `/dong-goi`). Gợi ý tiếp: `/refactor` nếu code còn rối, hoặc `/review`.

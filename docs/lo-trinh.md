@@ -1,0 +1,17 @@
+# Lộ trình tính năng
+
+Mỗi tính năng đi đủ quy trình: `/spec` → duyệt → `/plan` → `/tdd` … → `/dong-goi`.
+Thứ tự chọn để có thứ dùng được sớm nhất, rẻ nhất, rồi mới thêm phần đắt (giọng nói, code, thanh toán).
+
+| # | Tính năng | Thư mục spec | Vì sao ở vị trí này | Trạng thái |
+|---|---|---|---|---|
+| 1 | Buổi luyện AI dạng chữ: hỏi đáp, hỏi tiếp, nhận xét 1–4 | `specs/buoi-luyen-chu/` | Lõi sản phẩm; chưa cần giọng nói hay sandbox; dùng được cho mọi ngành | Đang viết spec |
+| 2 | Giao diện web cho tính năng 1 (đăng nhập, tạo buổi, phòng luyện, nhận xét) | gộp trong spec 1 | Có người dùng thật thử được | |
+| 3 | Lịch sử và tiến bộ qua các buổi | `specs/tien-bo/` | Lý do để quay lại | |
+| 4 | Giọng nói: AI hỏi bằng giọng, nghe câu trả lời, chấm cách nói | `specs/giong-noi/` | Đắt và khó hơn; làm khi chữ đã ổn | |
+| 5 | Vòng code cho IT (editor + sandbox) | `specs/vong-code/` | Dùng lại sandbox có sẵn | |
+| 6 | Gói trả phí, thanh toán (payOS) | `specs/goi-tra-phi/` | Khi đã có người dùng thật | |
+| 7 | Đặt lịch mentor | `specs/mentor/` | **Chưa chốt**: CLAUDE.md hiện không nhắc mentor | |
+
+Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của doanh nghiệp) làm thành một spec riêng sau tính năng 1,
+để không vừa xây vừa đập trong cùng một thay đổi.

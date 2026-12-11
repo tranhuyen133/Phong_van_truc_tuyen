@@ -1,5 +1,6 @@
 # Sản phẩm
 Luyện phỏng vấn với AI cho mọi người đang tìm việc, mọi ngành, mọi cấp độ.
+Bản đầu: dân IT (Intern/Fresher/Junior, Backend và Frontend); ngành khác thêm sau bằng dữ liệu cấu hình.
 AI đóng vai người phỏng vấn thật: hỏi bằng giọng nói, hỏi tiếp dựa trên câu
 trả lời, hỏi vặn. Hai loại buổi: hỏi đáp bằng lời (chính) và vòng code (cho IT).
 Nhận xét thang 1–4 có lý do, chấm cả cách nói. Tiếng Việt và tiếng Anh.
@@ -34,7 +35,8 @@ Chạy từ thư mục gốc, sau khi `cp .env.example .env`:
 4. Hỏi mình trước khi: xóa file, git push, deploy, thêm thư viện lớn.
 
 Lệnh tắt (`.claude/commands/`), mỗi lệnh một bước:
-`/spec` -> `/plan` -> `/tdd` -> `/refactor` -> `/review` -> `/ship`; `/fix` khi có lỗi.
+`/spec` -> `/plan` -> `/tdd` -> `/refactor` -> `/review` -> `/dong-goi`; `/fix` khi có lỗi.
+(Không dùng `/ship`: đó là lệnh có sẵn của Claude Code, sẽ push và mở PR.)
 Hook sau mỗi lần sửa file .ts tự chạy typecheck + test liên quan (`.claude/hooks/`).
 
 # Quy ước kỹ thuật
@@ -43,6 +45,15 @@ Hook sau mỗi lần sửa file .ts tự chạy typecheck + test liên quan (`.c
 - Không sửa migration đã chạy; tạo migration mới.
 - Không commit `.env`, khóa API.
 
+# Giao diện
+- Thiết kế gốc: Stitch project "InterviewHub Vietnam Web Platform"; ảnh tham chiếu ở `docs/thiet-ke/`;
+  hệ thống thiết kế (token, component, quy tắc đã chốt) ở `docs/he-thong-thiet-ke.md`.
+  Màn hình Stitch khác quy tắc đã chốt hoặc khác SRS v2 thì theo quy tắc/SRS.
+- Làm giao diện: đọc màn hình tương ứng qua Stitch MCP, nhưng code bằng component trong
+  `frontend/src/components/ui/`. Không dán HTML của Stitch vào dự án.
+- Chỉ dùng design tokens, không tự đặt màu hay cỡ chữ riêng.
+- Làm xong: dùng Playwright chụp màn hình ở 1366px và 390px, đặt cạnh ảnh Stitch, liệt kê chỗ khác biệt.
+
 # Cách làm việc với mình
 Mình muốn hiểu dự án. Trước khi code: nói sẽ làm gì và vì sao.
 Sau khi code: liệt kê file đã sửa, giải thích luồng dữ liệu, cách tự kiểm tra.
@@ -50,6 +61,8 @@ Khái niệm mới thì giải thích bằng ví dụ đời thường. Cuối m
 2 câu để kiểm tra hiểu biết.
 
 # Tài liệu chi tiết
+- `docs/srs-v2.md`: đặc tả hiện hành (luyện phỏng vấn với AI cho người tìm việc).
+- `docs/he-thong-thiet-ke.md`: hệ thống thiết kế rút từ Stitch.
 - `docs/srs.md`: đặc tả cũ (hướng doanh nghiệp), còn giá trị tham khảo.
 - `docs/srs-review.md`: nhận xét SRS cũ, đối chiếu với code.
 - `specs/<tinh-nang>/spec.md`: đặc tả từng tính năng (mẫu: `docs/specs/_template.md`).
