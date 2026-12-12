@@ -31,6 +31,16 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     expect(screen.getByText(/Còn 2\/3 buổi hôm nay/)).toBeInTheDocument();
   });
 
+  it('thẻ lựa chọn: tên ngắn, phần phụ là mô tả (số năm kinh nghiệm, tên tiếng Anh)', async () => {
+    render(<SetupForm />);
+    expect(await screen.findByRole('radio', { name: 'Lập trình viên Backend' })).toHaveAccessibleDescription(
+      'Backend Developer',
+    );
+    expect(screen.getByRole('radio', { name: 'Intern' })).toHaveAccessibleDescription('Chưa đi làm');
+    expect(screen.getByRole('radio', { name: 'Fresher' })).toHaveAccessibleDescription('Dưới 1 năm kinh nghiệm');
+    expect(screen.getByRole('radio', { name: 'Junior' })).toHaveAccessibleDescription('1–2 năm kinh nghiệm');
+  });
+
   it('bắt đầu: gửi lựa chọn và chuyển vào phòng luyện', async () => {
     const create = vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'moi' }));
     render(<SetupForm />);

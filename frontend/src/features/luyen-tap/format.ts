@@ -3,6 +3,16 @@ import { ApiError, type PracticeStatus } from '@/lib/api';
 
 const LEVELS: Record<string, string> = { intern: 'Intern', fresher: 'Fresher', junior: 'Junior' };
 
+const LEVEL_HINTS: Record<string, string> = {
+  intern: 'Chưa đi làm',
+  fresher: 'Dưới 1 năm kinh nghiệm',
+  junior: '1–2 năm kinh nghiệm',
+};
+
+export function levelHint(level: string): string | undefined {
+  return LEVEL_HINTS[level];
+}
+
 export function levelLabel(level: string): string {
   return LEVELS[level] ?? level.charAt(0).toUpperCase() + level.slice(1);
 }

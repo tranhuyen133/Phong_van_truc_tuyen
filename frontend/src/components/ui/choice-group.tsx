@@ -34,9 +34,11 @@ export function ChoiceGroup<T extends string>({
   return (
     <fieldset className={className}>
       <legend className="mb-2 font-label text-label-lg text-on-surface">{legend}</legend>
-      <div className={cn('grid gap-gutter-sm', columns === 'two' ? 'sm:grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(96px,1fr))]')}>
+      <div className={cn('grid gap-gutter-sm', columns === 'two' ? 'sm:grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(120px,1fr))]')}>
         {choices.map((c) => {
           const inputId = `${id}-${c.value}`;
+          const descId = `${inputId}-mo-ta`;
+          const nameId = `${inputId}-ten`;
           const checked = c.value === value;
           return (
             <label
@@ -56,11 +58,16 @@ export function ChoiceGroup<T extends string>({
                   value={c.value}
                   checked={checked}
                   onChange={() => onChange(c.value)}
+                  // Tên = dòng chính; dòng phụ đọc là mô tả (cả hai nằm trong label nên bấm đâu cũng chọn được).
+                  aria-labelledby={nameId}
+                  aria-describedby={c.description ? descId : undefined}
                   className="size-4 accent-primary"
                 />
-                <span className="font-label text-label-lg text-on-surface">{c.label}</span>
+                <span id={nameId} className="font-label text-label-lg text-on-surface">
+                  {c.label}
+                </span>
               </span>
-              {c.description && <span className="pl-6 font-body text-body-sm text-on-surface-variant">{c.description}</span>}
+              {c.description && <span id={descId} className="pl-6 font-body text-body-sm text-on-surface-variant">{c.description}</span>}
             </label>
           );
         })}

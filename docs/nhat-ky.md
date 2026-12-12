@@ -112,3 +112,17 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
     thử lại 2 lần), không có thì AI giả. Thêm giá `claude-sonnet-5` (model dự phòng).
   - Test 8 ca với SDK giả (đỏ "không có module" trước). Chưa gọi API thật: chưa có khóa trong `.env`
     (mình không đọc `.env`). Backend unit 29/29, e2e 27/27, frontend 155/155, lint/typecheck/build sạch.
+- T6 kiểm thử giao diện — tính năng 1 xong.
+  - `frontend/e2e/luyen-tap.e2e.ts`: backend giả có trạng thái, đi hết một buổi (trang chủ → thiết lập → hộp đồng ý →
+    chat, hỏi tiếp → kết thúc → nhận xét → danh sách → trang chủ còn 2/3) ở 1366px và 390px; kiểm không cuộn ngang,
+    console sạch, tiêu chí theo thứ tự cấu hình, tin nhắn cuối không bị ô nhập che. Chạy 3 lần liền: 20/20.
+  - Test bắt được lỗi thật: trên mobile thanh menu dưới đẩy ô nhập dính đáy lên đè 31px tin nhắn cuối → mốc cuộn
+    thêm `scroll-mb-20` (bỏ ở md).
+  - Lỗi của test (không phải app): Next giữ trang trước ẩn trong DOM nên `getByText`/`locator('form')` khớp 2 chỗ →
+    khớp chính xác / lọc theo ô nhập. Nút công cụ dev của Next đè mục "Trang chủ" trên mobile (chỉ khi `pnpm dev`) →
+    test kiểm `href` rồi mở trang thay vì bấm.
+  - So ảnh Stitch (`node e2e/so-sanh.mjs`, thêm 3 cặp luyen-ai). Sửa: "Tiếng Việt" bị xuống dòng (thẻ tối thiểu 120px);
+    thẻ cấp độ thêm số năm kinh nghiệm như Stitch, dòng phụ thành mô tả `aria-describedby` (test đỏ trước).
+    Khác có chủ đích ghi ở `he-thong-thiet-ke.md` mục 10.
+  - Cập nhật `danh-sach.md` (màn 11–14), `he-thong-thiet-ke.md`, `lo-trinh.md` (tính năng 1–2: Xong), plan T6.
+  - Kiểm tra: frontend 156/156, backend 29/29, e2e backend 27/27, Playwright 20/20, lint/typecheck/build sạch.

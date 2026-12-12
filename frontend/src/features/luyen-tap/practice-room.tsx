@@ -203,8 +203,9 @@ function Room({ session }: { session: AppSession }) {
         </Alert>
       )}
 
-      {/* Mốc cuộn nằm dưới ô nhập (ô nhập dính đáy), để tin nhắn mới nhất không bị che. */}
-      <div ref={bottomRef} />
+      {/* Mốc cuộn nằm dưới ô nhập (ô nhập dính đáy), để tin nhắn mới nhất không bị che.
+          Mobile: chừa thêm chiều cao thanh menu dưới (h-16) để ô nhập không bị đẩy lên đè tin nhắn. */}
+      <div ref={bottomRef} className="scroll-mb-20 md:scroll-mb-0" />
 
       <Dialog
         open={confirmEnd}

@@ -19,10 +19,10 @@ Nguồn: Stitch project "InterviewHub Vietnam Web Platform" (`188511486324557594
 | 8 | Tài khoản của tôi | tai-khoan | 1280x1813 | [tai-khoan-cua-toi.png](tai-khoan/tai-khoan-cua-toi.png) | [html](tai-khoan/html/tai-khoan-cua-toi.html) | `/tai-khoan` | Có (`giao-dien-tai-khoan`) |
 | 9 | Tham gia tổ chức | tai-khoan | 1280x1024 | [tham-gia-to-chuc.png](tai-khoan/tham-gia-to-chuc.png) | [html](tai-khoan/html/tham-gia-to-chuc.html) | `/tham-gia/[ma] (hướng cũ)` | |
 | 10 | Trang giới thiệu | luyen-ai | 1280x2234 | [trang-gioi-thieu.png](luyen-ai/trang-gioi-thieu.png) | [html](luyen-ai/html/trang-gioi-thieu.html) | `/` | |
-| 11 | Trang chủ người tìm việc | luyen-ai | 1280x1390 | [trang-chu-nguoi-tim-viec.png](luyen-ai/trang-chu-nguoi-tim-viec.png) | [html](luyen-ai/html/trang-chu-nguoi-tim-viec.html) | `/trang-chu` | |
-| 12 | Thiết lập buổi luyện với AI | luyen-ai | 1280x1175 | [thiet-lap-buoi-luyen-voi-ai.png](luyen-ai/thiet-lap-buoi-luyen-voi-ai.png) | [html](luyen-ai/html/thiet-lap-buoi-luyen-voi-ai.html) | `/luyen-tap/thiet-lap` | |
-| 13 | Luyện phỏng vấn với AI | luyen-ai | 1280x1024 | [luyen-phong-van-voi-ai.png](luyen-ai/luyen-phong-van-voi-ai.png) | [html](luyen-ai/html/luyen-phong-van-voi-ai.html) | `/luyen-tap/[id]` | |
-| 14 | Nhận xét buổi luyện với AI | luyen-ai | 1280x2099 | [nhan-xet-buoi-luyen-voi-ai.png](luyen-ai/nhan-xet-buoi-luyen-voi-ai.png) | [html](luyen-ai/html/nhan-xet-buoi-luyen-voi-ai.html) | `/luyen-tap/[id]/nhan-xet` | |
+| 11 | Trang chủ người tìm việc | luyen-ai | 1280x1390 | [trang-chu-nguoi-tim-viec.png](luyen-ai/trang-chu-nguoi-tim-viec.png) | [html](luyen-ai/html/trang-chu-nguoi-tim-viec.html) | `/trang-chu` || Có (`buoi-luyen-chu`) |
+| 12 | Thiết lập buổi luyện với AI | luyen-ai | 1280x1175 | [thiet-lap-buoi-luyen-voi-ai.png](luyen-ai/thiet-lap-buoi-luyen-voi-ai.png) | [html](luyen-ai/html/thiet-lap-buoi-luyen-voi-ai.html) | `/luyen-tap/thiet-lap` || Có, rút gọn (`buoi-luyen-chu`) |
+| 13 | Luyện phỏng vấn với AI | luyen-ai | 1280x1024 | [luyen-phong-van-voi-ai.png](luyen-ai/luyen-phong-van-voi-ai.png) | [html](luyen-ai/html/luyen-phong-van-voi-ai.html) | `/luyen-tap/[id]` || Một phần: phòng luyện dạng chữ `/luyen-tap/[id]` (`buoi-luyen-chu`); giọng nói chưa làm |
+| 14 | Nhận xét buổi luyện với AI | luyen-ai | 1280x2099 | [nhan-xet-buoi-luyen-voi-ai.png](luyen-ai/nhan-xet-buoi-luyen-voi-ai.png) | [html](luyen-ai/html/nhan-xet-buoi-luyen-voi-ai.html) | `/luyen-tap/[id]/nhan-xet` || Có, bỏ phần giọng nói/code (`buoi-luyen-chu`) |
 | 15 | Tiến bộ | luyen-ai | 1280x1756 | [tien-bo.png](luyen-ai/tien-bo.png) | [html](luyen-ai/html/tien-bo.html) | `/tien-bo` | |
 | 16 | CV của tôi | cv | 1280x1223 | [cv-cua-toi.png](cv/cv-cua-toi.png) | [html](cv/html/cv-cua-toi.html) | `/cv` | |
 | 17 | Soạn CV | cv | 1280x1251 | [soan-cv.png](cv/soan-cv.png) | [html](cv/html/soan-cv.html) | `/cv/[id]/soan` | |

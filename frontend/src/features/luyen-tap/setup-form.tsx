@@ -12,7 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
 import { ApiError, practiceApi, type CreateSessionInput, type PracticeLanguage, type Quota, type Track } from '@/lib/api';
-import { levelLabel, messageOf } from './format';
+import { levelHint, levelLabel, messageOf } from './format';
 
 const COUNTS = ['3', '4', '5', '6', '7', '8'] as const;
 type Count = (typeof COUNTS)[number];
@@ -130,7 +130,7 @@ function Setup({ session }: { session: AppSession }) {
                 name="level"
                 value={level}
                 onChange={setLevel}
-                choices={track.levels.map((l) => ({ value: l, label: levelLabel(l) }))}
+                choices={track.levels.map((l) => ({ value: l, label: levelLabel(l), description: levelHint(l) }))}
               />
             )}
             <ChoiceGroup<PracticeLanguage>

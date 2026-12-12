@@ -5,16 +5,20 @@ import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const STITCH = resolve('../docs/thiet-ke/tai-khoan');
+const STITCH = resolve('../docs/thiet-ke');
 const OURS = resolve('e2e/anh/desktop');
 const OUT = resolve('e2e/anh/so-sanh');
+// [nhóm/tên ảnh Stitch, tên ảnh chụp thật]
 const PAIRS = [
-  ['dang-nhap', '02-dang-nhap-sai-mat-khau'],
-  ['dang-ky', '03-dang-ky'],
-  ['xac-thuc-email', '06-xac-thuc-email'],
-  ['quen-mat-khau', '08-quen-mat-khau'],
-  ['dat-lai-mat-khau', '10-dat-lai-mat-khau'],
-  ['tai-khoan-cua-toi', '12-tai-khoan'],
+  ['tai-khoan/dang-nhap', '02-dang-nhap-sai-mat-khau'],
+  ['tai-khoan/dang-ky', '03-dang-ky'],
+  ['tai-khoan/xac-thuc-email', '06-xac-thuc-email'],
+  ['tai-khoan/quen-mat-khau', '08-quen-mat-khau'],
+  ['tai-khoan/dat-lai-mat-khau', '10-dat-lai-mat-khau'],
+  ['tai-khoan/tai-khoan-cua-toi', '12-tai-khoan'],
+  ['luyen-ai/trang-chu-nguoi-tim-viec', '27-trang-chu-co-buoi'],
+  ['luyen-ai/thiet-lap-buoi-luyen-voi-ai', '21-thiet-lap'],
+  ['luyen-ai/nhan-xet-buoi-luyen-voi-ai', '25-nhan-xet'],
 ];
 
 mkdirSync(OUT, { recursive: true });
@@ -30,7 +34,7 @@ for (const [stitch, ours] of PAIRS) {
       img(`${OURS}/${ours}.png`, `Thật (1366px): ${ours}`),
   );
   await page.waitForLoadState('load');
-  await page.screenshot({ path: `${OUT}/${stitch}.png`, fullPage: true });
+  await page.screenshot({ path: `${OUT}/${stitch.split('/')[1]}.png`, fullPage: true });
 }
 await browser.close();
 console.log(`Đã ghép ${PAIRS.length} ảnh vào ${OUT}`);

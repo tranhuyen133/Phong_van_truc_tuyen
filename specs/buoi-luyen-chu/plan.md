@@ -12,4 +12,4 @@ Spec: `specs/buoi-luyen-chu/spec.md` (đã duyệt 2026-12-12). Mỗi task: test
       trang Thiết lập buổi + hộp đồng ý + hết lượt (unit test).
 - [x] T5. Frontend: Phòng luyện dạng chat (AI đang suy nghĩ, lỗi thử lại, Câu x/y, Kết thúc), Nhận xét, Danh sách buổi
       (xóa một buổi), Trang chủ; mở khóa menu Trang chủ / Luyện phỏng vấn.
-- [ ] T6. Playwright đi hết một buổi (API giả), chụp 1366/390 so ảnh Stitch; tài liệu, `lo-trinh.md` cập nhật trạng thái.
+- [x] T6. Playwright đi hết một buổi (API giả), chụp 1366/390 so ảnh Stitch; tài liệu, `lo-trinh.md` cập nhật trạng thái.

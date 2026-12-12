@@ -1,0 +1,241 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+/**
+ * Tính năng 1 (specs/buoi-luyen-chu): đi hết một buổi luyện dạng chữ trên trình duyệt thật,
+ * chụp từng màn ở 1366px và 390px (e2e/anh/<project>/2x-*.png) để đặt cạnh ảnh Stitch.
+ * Backend giả có trạng thái (đồng ý dữ liệu, hạn mức, các lượt hỏi) để luồng chạy như thật mà không gọi AI.
+ */
+
+const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'CANDIDATE' };
+const TRACK = { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' };
+const TRACKS = [
+  { ...TRACK, industry: 'it', levels: ['intern', 'fresher', 'junior'], criteria: [] },
+  {
+    id: 't-fe',
+    industry: 'it',
+    slug: 'frontend',
+    nameVi: 'Lập trình viên Frontend',
+    nameEn: 'Frontend Developer',
+    levels: ['intern', 'fresher', 'junior'],
+    criteria: [],
+  },
+];
+const QUESTIONS = [
+  'Chào bạn, mình bắt đầu nhé. Bạn giới thiệu ngắn về một dự án gần đây nhất và vai trò của bạn trong đó.',
+  'Khi một API chạy chậm, bạn sẽ tìm nguyên nhân theo những bước nào?',
+  'Bạn phân biệt khi nào dùng SQL và khi nào dùng NoSQL?',
+];
+const T0 = '2026-12-12T03:00:00.000Z';
+
+interface Turn {
+  seq: number;
+  speaker: 'AI' | 'USER';
+  kind: 'QUESTION' | 'FOLLOW_UP' | 'ANSWER' | 'CLOSING';
+  questionIndex: number;
+  text: string;
+  createdAt: string;
+}
+
+function backend() {
+  const s = {
+    consent: false,
+    used: 0,
+    status: 'IN_PROGRESS' as 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED',
+    q: 1,
+    followUps: 0,
+    turns: [] as Turn[],
+    main: 3,
+  };
+  const add = (speaker: Turn['speaker'], kind: Turn['kind'], text: string) =>
+    s.turns.push({ seq: s.turns.length + 1, speaker, kind, questionIndex: s.q, text, createdAt: T0 });
+  const detail = () => ({
+    id: 's1',
+    track: TRACK,
+    level: 'fresher',
+    language: 'vi',
+    mainQuestionCount: s.main,
+    hasJd: true,
+    status: s.status,
+    currentQuestion: s.q,
+    startedAt: T0,
+    endedAt: s.status === 'IN_PROGRESS' ? null : T0,
+    turns: s.turns,
+  });
+  const summary = () => ({
+    id: 's1',
+    trackName: TRACK.nameVi,
+    level: 'fresher',
+    language: 'vi',
+    mainQuestionCount: s.main,
+    status: s.status,
+    startedAt: T0,
+    endedAt: null,
+    averageScore: s.status === 'COMPLETED' ? 2.5 : null,
+  });
+  const feedback = {
+    sessionId: 's1',
+    trackName: TRACK.nameVi,
+    level: 'fresher',
+    averageScore: 2.5,
+    createdAt: T0,
+    ratings: [
+      ['problem_solving', 'Giải quyết vấn đề', 3, 'Bạn chia việc tìm nguyên nhân thành bước rõ ràng: đo, khoanh vùng, sửa.', 'đo thời gian từng bước bằng log'],
+      ['fundamentals', 'Kiến thức nền tảng', 2, 'Hiểu index nhưng chưa nói được khi nào index làm chậm ghi.', 'thêm index là nhanh'],
+      ['communication', 'Giao tiếp', 3, 'Trả lời có mở đầu và kết luận, dễ theo dõi.', ''],
+      ['experience_depth', 'Độ sâu kinh nghiệm', 2, 'Ví dụ dự án còn chung chung, thiếu số liệu trước/sau.', 'mình làm phần backend'],
+    ].map(([criterionKey, name, score, reason, evidence]) => ({ criterionKey, name, description: '', score, reason, evidence })),
+    strengths: ['Trình bày có cấu trúc', 'Biết đo trước khi sửa'],
+    improvements: [
+      'Kể dự án theo khung Tình huống – Việc làm – Kết quả, kèm một con số cụ thể.',
+      'Ôn lại chi phí của index khi ghi dữ liệu và cách đọc EXPLAIN.',
+      'Khi chưa chắc, nói rõ giả định thay vì trả lời chung chung.',
+    ],
+  };
+
+  return async (route: Route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname.replace(/^\/api/, '');
+    const json = (status: number, body?: unknown) =>
+      route.fulfill({ status, contentType: 'application/json', body: body === undefined ? '' : JSON.stringify(body) });
+    const m = req.method();
+
+    if (path === '/auth/me') return json(200, USER);
+    if (path === '/tracks') return json(200, TRACKS);
+    if (path === '/me/practice-quota') return json(200, { limit: 3, usedToday: s.used, remaining: 3 - s.used });
+    if (path === '/me/consent') {
+      s.consent = true;
+      return json(200, { dataConsentAt: T0 });
+    }
+    if (path === '/practice-sessions' && m === 'GET') return json(200, s.used ? [summary()] : []);
+    if (path === '/practice-sessions' && m === 'POST') {
+      if (!s.consent) return json(403, { statusCode: 403, message: 'Bạn cần đồng ý xử lý dữ liệu trước khi luyện.' });
+      s.main = (req.postDataJSON() as { mainQuestionCount: number }).mainQuestionCount;
+      s.used += 1;
+      add('AI', 'QUESTION', QUESTIONS[0]);
+      return json(201, detail());
+    }
+    if (path === '/practice-sessions/s1') return json(200, detail());
+    if (path === '/practice-sessions/s1/answers') {
+      const { text } = req.postDataJSON() as { text: string };
+      add('USER', 'ANSWER', text);
+      // Trả lời ngắn lần đầu thì hỏi tiếp, như AI giả của backend.
+      if (text.length < 80 && s.followUps === 0) {
+        s.followUps = 1;
+        add('AI', 'FOLLOW_UP', 'Bạn nói cụ thể hơn được không? Cho mình một ví dụ có số liệu.');
+      } else if (s.q < s.main) {
+        s.q += 1;
+        s.followUps = 0;
+        add('AI', 'QUESTION', QUESTIONS[(s.q - 1) % QUESTIONS.length]);
+      } else {
+        add('AI', 'CLOSING', 'Cảm ơn bạn, buổi luyện kết thúc tại đây.');
+        s.status = 'COMPLETED';
+      }
+      // Chờ chút để thấy trạng thái "AI đang suy nghĩ".
+      await new Promise((r) => setTimeout(r, 300));
+      return json(201, detail());
+    }
+    if (path === '/practice-sessions/s1/end') {
+      s.status = 'COMPLETED';
+      return json(201, detail());
+    }
+    if (path === '/practice-sessions/s1/feedback') return json(200, feedback);
+    return json(404, { statusCode: 404, message: 'Not Found' });
+  };
+}
+
+const errors: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  errors.length = 0;
+  page.on('console', (msg) => {
+    if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) errors.push(msg.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/api/**', backend());
+  await page.addInitScript(() => localStorage.setItem('interviewhub.token', 'tok'));
+});
+
+test.afterEach(async ({ page }) => {
+  const width = page.viewportSize()?.width ?? 0;
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth, 'không được cuộn ngang').toBeLessThanOrEqual(width);
+  expect(errors, 'console không có lỗi').toEqual([]);
+});
+
+async function shot(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `e2e/anh/${test.info().project.name}/${name}.png`, fullPage: true });
+}
+
+test('Đi hết một buổi luyện: trang chủ → thiết lập → đồng ý → chat → nhận xét → danh sách', async ({ page }) => {
+  await page.goto('/trang-chu');
+  await expect(page.getByRole('heading', { name: /Chào Lan/ })).toBeVisible();
+  await expect(page.getByText('Còn 3/3 buổi hôm nay')).toBeVisible();
+  await shot(page, '20-trang-chu-trong');
+
+  await page.getByRole('link', { name: 'Bắt đầu buổi luyện mới' }).click();
+  await expect(page).toHaveURL(/\/luyen-tap\/thiet-lap$/);
+  await page.getByRole('radio', { name: /Fresher/ }).check();
+  await page.getByRole('radio', { name: '3 câu' }).check();
+  await page.getByLabel(/Mô tả công việc/).fill('Tuyển Backend Fresher: Node.js, PostgreSQL, REST API, viết test.');
+  await shot(page, '21-thiet-lap');
+
+  await page.getByRole('button', { name: 'Bắt đầu buổi luyện' }).click();
+  const consent = page.getByRole('dialog', { name: 'Đồng ý xử lý dữ liệu' });
+  await expect(consent).toContainText('180 ngày');
+  await shot(page, '22-thiet-lap-hop-dong-y');
+  await consent.getByRole('button', { name: 'Đồng ý và bắt đầu' }).click();
+
+  await expect(page).toHaveURL(/\/luyen-tap\/s1$/);
+  await expect(page.getByText('Câu 1/3')).toBeVisible();
+  const box = page.getByLabel('Câu trả lời của bạn');
+
+  await box.fill('Mình làm phần backend.');
+  await page.getByRole('button', { name: 'Gửi' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'AI đang suy nghĩ' })).toBeVisible();
+  await expect(page.getByText('Hỏi tiếp', { exact: true })).toBeVisible();
+
+  await box.fill(
+    'Mình làm API đặt hàng bằng NestJS, thêm Redis cache cho danh sách sản phẩm nên thời gian phản hồi giảm từ 800ms xuống 120ms.',
+  );
+  await box.press('Control+Enter');
+  await expect(page.getByText('Câu 2/3')).toBeVisible();
+  // Tin nhắn mới nhất không bị ô nhập dính đáy che.
+  const last = page.getByText(QUESTIONS[1]);
+  const lastBox = await last.boundingBox();
+  const formBox = await page.locator('form').filter({ has: box }).boundingBox();
+  expect(lastBox && formBox && lastBox.y + lastBox.height).toBeLessThanOrEqual(formBox?.y ?? 0);
+  await shot(page, '23-phong-luyen');
+
+  await page.getByRole('button', { name: 'Kết thúc buổi' }).click();
+  await expect(page.getByRole('dialog', { name: 'Kết thúc buổi luyện?' })).toBeVisible();
+  await shot(page, '24-phong-luyen-hop-ket-thuc');
+  await page.getByRole('button', { name: 'Kết thúc và chấm điểm' }).click();
+
+  await expect(page).toHaveURL(/\/luyen-tap\/s1\/nhan-xet$/);
+  await expect(page.getByText('2,5')).toBeVisible();
+  const criteria = page.getByRole('article');
+  await expect(criteria).toHaveCount(4);
+  // Thứ tự tiêu chí theo cấu hình, không theo ABC.
+  await expect(criteria.first()).toContainText('Giải quyết vấn đề');
+  await expect(page.getByRole('list', { name: 'Việc cần cải thiện' }).getByRole('listitem')).toHaveCount(3);
+  await shot(page, '25-nhan-xet');
+
+  await page.getByRole('link', { name: 'Về danh sách buổi' }).click();
+  await expect(page).toHaveURL(/\/luyen-tap$/);
+  await expect(page.getByText('Đã chấm')).toBeVisible();
+  await shot(page, '26-danh-sach');
+
+  // Không bấm: trên mobile nút công cụ dev của Next (chỉ có khi `pnpm dev`) đè lên mục này ở thanh menu dưới.
+  await expect(page.getByRole('link', { name: 'Trang chủ' }).first()).toHaveAttribute('href', '/trang-chu');
+  await page.goto('/trang-chu');
+  await expect(page.getByText('Còn 2/3 buổi hôm nay')).toBeVisible();
+  await expect(page.getByRole('listitem')).toContainText([/Lập trình viên Backend/]);
+  await shot(page, '27-trang-chu-co-buoi');
+});
+
+test('Danh sách trống có lời mời bắt đầu', async ({ page }) => {
+  await page.goto('/luyen-tap');
+  await expect(page.getByText(/Bạn chưa có buổi luyện nào/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bắt đầu buổi đầu tiên' })).toHaveAttribute('href', '/luyen-tap/thiet-lap');
+});
