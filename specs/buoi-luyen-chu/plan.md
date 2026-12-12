@@ -2,7 +2,7 @@
 
 Spec: `specs/buoi-luyen-chu/spec.md` (đã duyệt 2026-12-12). Mỗi task: test trước (đỏ) → code (xanh) → chạy toàn bộ test → commit → nhật ký.
 
-- [ ] T1. Dữ liệu: migration mới (tracks, rubric_criteria, practice_sessions, practice_turns, practice_feedback, ai_usage,
+- [x] T1. Dữ liệu: migration mới (tracks, rubric_criteria, practice_sessions, practice_turns, practice_feedback, ai_usage,
       users.data_consent_at); seed IT backend/frontend + 4 tiêu chí. `GET /tracks`, `POST /me/consent` (e2e).
 - [ ] T2. AI Service: interface `AiService`, `FakeAiService`, kiểm tra schema JSON, ghi `ai_usage`, chặn trần tháng,
       khối dữ liệu chống prompt injection (unit test). Adapter Anthropic (`@anthropic-ai/sdk`) — cần duyệt thêm thư viện.

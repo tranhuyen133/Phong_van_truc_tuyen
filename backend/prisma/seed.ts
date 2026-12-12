@@ -61,7 +61,36 @@ async function main() {
     });
   }
 
-  console.log('Seed xong: 1 tổ chức, 3 tài khoản (mật khẩu Matkhau@123), 1 câu hỏi');
+  // Cấu hình luyện tập: ngành IT, vị trí backend/frontend, mỗi vị trí 4 tiêu chí (thang 1–4).
+  const criteria = [
+    { key: 'problem_solving', nameVi: 'Giải quyết vấn đề', nameEn: 'Problem solving',
+      description: 'Phân tích yêu cầu, chia nhỏ vấn đề, cân nhắc phương án và đánh đổi.' },
+    { key: 'fundamentals', nameVi: 'Kiến thức nền', nameEn: 'Fundamentals',
+      description: 'Hiểu đúng khái niệm cốt lõi của vị trí, giải thích được vì sao.' },
+    { key: 'communication', nameVi: 'Giao tiếp', nameEn: 'Communication',
+      description: 'Trả lời có cấu trúc, rõ ràng, đúng trọng tâm câu hỏi.' },
+    { key: 'experience_depth', nameVi: 'Độ sâu kinh nghiệm', nameEn: 'Depth of experience',
+      description: 'Ví dụ cụ thể từ dự án thật, nói được vai trò và kết quả của bản thân.' },
+  ];
+  for (const t of [
+    { slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' },
+    { slug: 'frontend', nameVi: 'Lập trình viên Frontend', nameEn: 'Frontend Developer' },
+  ]) {
+    const track = await prisma.interviewTrack.upsert({
+      where: { industry_slug: { industry: 'it', slug: t.slug } },
+      update: { nameVi: t.nameVi, nameEn: t.nameEn },
+      create: { industry: 'it', ...t, levels: ['intern', 'fresher', 'junior'] },
+    });
+    for (const [i, c] of criteria.entries()) {
+      await prisma.rubricCriterion.upsert({
+        where: { trackId_key: { trackId: track.id, key: c.key } },
+        update: { ...c, sortOrder: i },
+        create: { trackId: track.id, ...c, sortOrder: i },
+      });
+    }
+  }
+
+  console.log('Seed xong: 1 tổ chức, 3 tài khoản (mật khẩu Matkhau@123), 1 câu hỏi, 2 vị trí luyện tập');
 }
 
 main()

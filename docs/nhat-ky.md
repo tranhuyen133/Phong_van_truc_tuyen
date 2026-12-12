@@ -71,3 +71,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Phát hiện: HTML xuất của Stitch trỏ hình minh họa tới `lh3.googleusercontent.com`, nên 6 ảnh bản đầu trong bộ mới mất hình
     (trang chủ, nhận xét, giới thiệu, tài khoản, thiết lập buổi, tiến bộ). Giữ bản chụp cũ (đủ hình) cho 6 màn đó;
     8 ảnh còn lại trùng từng byte hoặc chỉ khác cách vẽ chữ. Xóa 14 ảnh cũ `docs/thiet-ke/NN-*.png` (đã được đồng ý trong plan).
+
+## 2026-12-12 — Tính năng 1: buổi luyện AI dạng chữ
+- Người dùng chọn: làm tính năng 1 trước (backend + frontend), AI Anthropic `claude-sonnet-5-5`, trần 20 USD/tháng,
+  3 buổi/ngày, giữ 180 ngày, giữ vai trò `CANDIDATE`. Spec chuyển "Đã duyệt", thêm `plan.md` (T1–T6).
+- T1: migration `buoi_luyen_chu` (interview_tracks, rubric_criteria, practice_sessions, practice_turns, practice_feedback,
+  ai_usage, users.data_consent_at); seed IT backend/frontend × 4 tiêu chí; `GET /tracks`, `POST /me/consent`.
+  e2e `test/practice.e2e-spec.ts` (đỏ 404 trước, xanh sau). `ai_usage` không có khóa ngoại để xóa dữ liệu vẫn giữ chi phí.
