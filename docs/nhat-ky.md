@@ -126,3 +126,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
     Khác có chủ đích ghi ở `he-thong-thiet-ke.md` mục 10.
   - Cập nhật `danh-sach.md` (màn 11–14), `he-thong-thiet-ke.md`, `lo-trinh.md` (tính năng 1–2: Xong), plan T6.
   - Kiểm tra: frontend 156/156, backend 29/29, e2e backend 27/27, Playwright 20/20, lint/typecheck/build sạch.
+
+## 2026-12-12 — Tính năng 3: Lịch sử và tiến bộ
+- Spec `specs/tien-bo/spec.md` duyệt (người dùng chọn: biểu đồ SVG tự vẽ, có lịch nhiệt + chuỗi, mặc định 8 buổi có nút xem 30,
+  điểm mạnh/yếu không dùng AI; thời lượng quá 90 phút ghi "> 90 phút"). `plan.md` T1–T3.
+- T1 backend `backend/src/progress/`: `GET /progress?trackId=&limit=` (điểm từng tiêu chí qua các buổi COMPLETED, cũ → mới,
+  vị trí mặc định = buổi chấm gần nhất, tóm tắt tăng/giảm, mạnh/yếu theo 3 buổi gần nhất) và `GET /progress/activity`
+  (140 ngày giờ VN, chuỗi hiện tại/dài nhất). Hàm thuần `progress.calc.ts` (unit 11). e2e 9 ca, test đỏ 404 trước.
+  Không bảng mới, không gọi AI; xóa buổi là mất khỏi số liệu. Backend unit 40/40, e2e 36/36 (2 lần), lint/typecheck sạch.

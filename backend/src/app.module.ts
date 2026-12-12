@@ -7,6 +7,7 @@ import { HealthController } from './health.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { PracticeModule } from './practice/practice.module.js';
+import { ProgressModule } from './progress/progress.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -24,6 +25,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     AiModule,
     PracticeModule,
+    ProgressModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],
