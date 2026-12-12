@@ -78,3 +78,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - T1: migration `buoi_luyen_chu` (interview_tracks, rubric_criteria, practice_sessions, practice_turns, practice_feedback,
   ai_usage, users.data_consent_at); seed IT backend/frontend × 4 tiêu chí; `GET /tracks`, `POST /me/consent`.
   e2e `test/practice.e2e-spec.ts` (đỏ 404 trước, xanh sau). `ai_usage` không có khóa ngoại để xóa dữ liệu vẫn giữ chi phí.
+- T2: `backend/src/ai/` — `AiProvider` (chỉ gọi nhà cung cấp) + `AiService` (cửa duy nhất: chặn trần tháng 503,
+  ghi `ai_usage` mỗi lời gọi, kiểm khuôn JSON + hành động được phép, sai thì thử lại 1 lần rồi 502; câu trả lời/JD nằm
+  trong khối `<du_lieu>` đã thoát ký tự `<>`). `FakeAiProvider` có kịch bản, dùng khi chưa có nhà cung cấp thật.
+  Adapter Anthropic chưa làm: cần cài `@anthropic-ai/sdk` (chờ duyệt).
+- T3: `backend/src/practice/` — tạo buổi (403 chưa đồng ý, 400, 429 quá 3 buổi/ngày giờ VN, 503 chạm trần), trả lời
+  (gọi AI trước, lưu sau; tối đa 2 câu hỏi tiếp/câu; câu cuối → CLOSE → chấm), kết thúc sớm (chưa trả lời câu nào thì
+  "bỏ dở", không chấm), nhận xét, danh sách (điểm trung bình), xóa một buổi / toàn bộ (giữ chi phí, bỏ liên kết),
+  `GET /me/practice-quota`. Buổi quá 24 giờ tự thành "bỏ dở". e2e 24 ca.
+  - Lỗi test chập chờn: `auth.e2e-spec` xóa mọi email `e2e-*` khi chạy song song → đổi tiền tố sang `luyentap-e2e-`.
+  - Biến môi trường mới (có mặc định): `AI_MODEL`, `AI_MONTHLY_BUDGET_USD`, `PRACTICE_DAILY_LIMIT`. Chưa thêm vào
+    `.env.example` vì file này đang có thay đổi chưa commit của người khác (khóa spike giọng nói).

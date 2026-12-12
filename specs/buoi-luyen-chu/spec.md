@@ -90,6 +90,7 @@ Tất cả cần JWT, vai trò `CANDIDATE` (người tìm việc), trừ khi ghi
 | POST | `/practice-sessions/:id/end` | Kết thúc sớm, chấm điểm | 404, 409 |
 | GET | `/practice-sessions/:id/feedback` | Nhận xét | 404, 409 chưa chấm |
 | DELETE | `/practice-sessions/:id` | Xóa một buổi (lượt, nhận xét; `ai_usage` giữ lại nhưng bỏ liên kết nội dung) | 404 |
+| GET | `/me/practice-quota` | Hạn mức hôm nay `{ limit, usedToday, remaining }` (cho trang chủ, thêm khi làm T3) | |
 | DELETE | `/me/practice-data` | Xóa toàn bộ dữ liệu luyện tập của mình | |
 
 ## Frontend
