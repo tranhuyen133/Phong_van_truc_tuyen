@@ -1,0 +1,54 @@
+/** Kiểu dữ liệu trao đổi giữa nghiệp vụ luyện tập và AI Service. */
+export type TurnAction = 'FOLLOW_UP' | 'NEXT_QUESTION' | 'CLOSE';
+
+export interface TranscriptLine {
+  speaker: 'AI' | 'USER';
+  kind: 'QUESTION' | 'FOLLOW_UP' | 'ANSWER' | 'CLOSING';
+  text: string;
+}
+
+export interface TurnContext {
+  language: 'vi' | 'en';
+  trackName: string;
+  level: string;
+  jdText: string | null;
+  mainQuestionCount: number;
+  /** Câu chính hiện tại, đếm từ 1 (0 khi chưa hỏi câu nào). */
+  questionIndex: number;
+  followUpsOnCurrent: number;
+  /** Nghiệp vụ quyết định hành động nào hợp lệ; AI chỉ được chọn trong số này. */
+  allowedActions: TurnAction[];
+  transcript: TranscriptLine[];
+}
+
+export interface TurnResult {
+  action: TurnAction;
+  text: string;
+}
+
+export interface ScoreContext {
+  language: 'vi' | 'en';
+  trackName: string;
+  level: string;
+  jdText: string | null;
+  criteria: { key: string; name: string; description: string }[];
+  transcript: TranscriptLine[];
+}
+
+export interface Rating {
+  criterionKey: string;
+  score: 1 | 2 | 3 | 4;
+  reason: string;
+  evidence: string;
+}
+
+export interface ScoreResult {
+  ratings: Rating[];
+  strengths: string[];
+  improvements: string[];
+}
+
+export interface UsageOwner {
+  userId: string;
+  sessionId: string | null;
+}
