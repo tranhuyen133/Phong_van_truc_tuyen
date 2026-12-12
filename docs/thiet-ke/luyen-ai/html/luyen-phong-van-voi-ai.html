@@ -1,0 +1,412 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Luyện phỏng vấn với AI — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    /* Cú pháp pastel dịu mắt trên nền tối hiện đại */
+    .tok-kw { color: #C792EA; }
+    .tok-fn { color: #82AAFF; }
+    .tok-str { color: #C3E88D; }
+    .tok-num { color: #F78C6C; }
+    .tok-com { color: #99AAB5; font-style: italic; }
+    .tok-type { color: #FFCB6B; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Trên cùng: Thương hiệu gọn + Thanh tiến trình 5 giai đoạn (không có thanh bên) -->
+    <header class="bg-surface-container border-b border-outline px-gutter-xl py-3.5 flex flex-wrap items-center justify-between gap-gutter-md">
+      <!-- Thương hiệu -->
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-accent border border-outline-strong rounded-sm flex items-center justify-center shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 7L4 12L8 17"></path>
+            <path d="M16 7L20 12L16 17"></path>
+            <path d="M13 5L11 19"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-md text-on-surface leading-tight">InterviewHub</span>
+          <span class="font-label text-label-sm text-on-surface-variant">Buổi luyện cùng AI</span>
+        </div>
+      </div>
+
+      <!-- Thanh tiến trình các giai đoạn: Chào hỏi → Đề bài → Làm bài → Hỏi sâu → Kết thúc -->
+      <nav aria-label="Tiến trình buổi luyện" class="flex flex-wrap items-center gap-2">
+        <span class="px-3 py-1 bg-accent-container text-on-accent-container border border-accent rounded-sm font-label text-label-sm">
+          1. Chào hỏi
+        </span>
+        <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+        <span class="px-3 py-1 bg-accent-container text-on-accent-container border border-accent rounded-sm font-label text-label-sm">
+          2. Đề bài
+        </span>
+        <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+        <span class="px-3 py-1 bg-accent-container text-on-accent-container border border-accent rounded-sm font-label text-label-sm">
+          3. Làm bài
+        </span>
+        <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+        <span aria-current="step" class="px-3 py-1 bg-accent text-on-accent border border-outline-strong rounded-sm font-label text-label-sm">
+          4. Hỏi sâu
+        </span>
+        <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+        <span class="px-3 py-1 bg-surface text-on-surface-variant border border-outline rounded-sm font-label text-label-sm">
+          5. Kết thúc
+        </span>
+      </nav>
+    </header>
+
+    <!-- Nội dung chính: Cột trái (AI + phụ đề + lời người dùng) | Giữa (Đề bài + Khung code) -->
+    <main class="flex-1 p-gutter-xl grid grid-cols-12 gap-gutter-lg items-stretch">
+
+      <!-- Cột trái (4/12): Hình đại diện AI nét vẽ tay + Sóng âm + Phụ đề lời AI + Lời người dùng -->
+      <section aria-label="Trợ lý phỏng vấn AI" class="col-span-12 lg:col-span-4 flex flex-col gap-gutter-md">
+
+        <!-- Khối AI trừu tượng nét vẽ tay & sóng âm -->
+        <div class="bg-accent-container border border-outline-strong rounded-lg shadow-sm p-gutter-lg flex flex-col items-center gap-gutter-md">
+          <div class="w-full flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-accent-container">Người phỏng vấn AI</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-accent text-on-accent border border-outline-strong rounded-sm font-label text-label-sm">
+              Đang nói
+            </span>
+          </div>
+
+          <!-- Hình đại diện trừu tượng, đơn giản, nét vẽ tay (không robot 3D) -->
+          <div class="w-36 h-36 rounded-full bg-surface-container border border-outline-strong flex items-center justify-center">
+            <svg width="96" height="96" viewBox="0 0 96 96" fill="none" aria-label="Minh họa nét vẽ tay trừu tượng của người phỏng vấn AI">
+              <!-- Vòng tròn mực vẽ tay nhẹ -->
+              <path d="M48 12C68 11 84 27 83 48C82 69 67 84 47 84C27 84 12 68 13 47C14 27 29 13 48 12Z" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"></path>
+              <!-- Điểm nhấn vàng hổ phách -->
+              <circle cx="58" cy="36" r="11" fill="#F59E0B"></circle>
+              <!-- Nét mặt tối giản trừu tượng kiểu ký họa -->
+              <path d="M35 42C36 39 39 39 40 42" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"></path>
+              <path d="M55 42C56 39 59 39 60 42" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"></path>
+              <path d="M39 57C44 62 52 62 57 56" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"></path>
+              <!-- Đường nét phụ tự do -->
+              <path d="M25 65C29 70 34 73 40 74" stroke="#2563EB" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+
+          <!-- Sóng âm khi AI đang nói -->
+          <div class="flex items-center justify-center gap-1.5 h-8" aria-label="Sóng âm AI đang nói">
+            <span class="w-1 h-3 bg-primary rounded-full"></span>
+            <span class="w-1 h-5 bg-primary rounded-full"></span>
+            <span class="w-1 h-7 bg-outline-strong rounded-full"></span>
+            <span class="w-1 h-4 bg-primary rounded-full"></span>
+            <span class="w-1 h-8 bg-outline-strong rounded-full"></span>
+            <span class="w-1 h-6 bg-primary rounded-full"></span>
+            <span class="w-1 h-4 bg-outline-strong rounded-full"></span>
+            <span class="w-1 h-7 bg-primary rounded-full"></span>
+            <span class="w-1 h-5 bg-outline-strong rounded-full"></span>
+            <span class="w-1 h-3 bg-primary rounded-full"></span>
+          </div>
+        </div>
+
+        <!-- Phụ đề lời AI -->
+        <div class="bg-surface-container border border-outline-strong rounded shadow-sm p-gutter-md flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-primary-text">Lời AI vừa hỏi</span>
+          <p class="font-headline text-headline-md text-on-surface text-pretty">
+            “Độ phức tạp thuật toán của bạn là bao nhiêu?”
+          </p>
+        </div>
+
+        <!-- Lời người dùng đã chuyển thành chữ -->
+        <div class="flex-1 bg-surface-container border border-outline rounded shadow-sm p-gutter-md flex flex-col justify-between gap-3">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-on-surface-variant">Bạn vừa nói (đã chuyển chữ)</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">18:19</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface text-pretty">
+              “Mình dùng Hash Map để lưu các phần tử đã duyệt nên chỉ cần đi qua mảng một lần, độ phức tạp thời gian là O(n) và bộ nhớ phụ là O(n).”
+            </p>
+          </div>
+
+          <!-- Khung gợi ý ngắn (hiển thị khi bấm Xin gợi ý) -->
+          <div id="hint-box" class="p-3 bg-accent-container border border-accent rounded text-body-sm text-on-accent-container hidden">
+            <span class="font-label text-label-sm block mb-0.5" id="hint-level-title">Gợi ý Mức 1</span>
+            <span id="hint-level-body">Hãy thử nêu thêm trường hợp xấu nhất khi xảy ra xung đột băm (hash collision).</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Giữa (8/12): Đề bài hiện tại + Khung code -->
+      <section aria-label="Đề bài và trình soạn code" class="col-span-12 lg:col-span-8 flex flex-col gap-gutter-md">
+
+        <!-- Đề bài hiện tại -->
+        <div class="bg-surface-container border border-outline rounded p-gutter-md flex flex-wrap items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1 max-w-2xl">
+            <div class="flex items-center gap-2.5">
+              <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                Đếm cặp có tổng bằng K
+              </h1>
+              <span class="px-2 py-0.5 bg-accent-container text-on-accent-container border border-accent rounded-sm font-label text-label-sm">
+                Trung bình
+              </span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant text-pretty">
+              Cho mảng số nguyên <span class="font-mono text-mono-sm text-on-surface">nums</span> và số nguyên <span class="font-mono text-mono-sm text-on-surface">k</span>. Đếm số cặp chỉ số <span class="font-mono text-mono-sm text-on-surface">(i, j)</span> với <span class="font-mono text-mono-sm text-on-surface">i &lt; j</span> sao cho <span class="font-mono text-mono-sm text-on-surface">nums[i] + nums[j] == k</span>.
+            </p>
+          </div>
+
+          <span class="font-mono text-mono-sm text-on-surface-variant bg-surface-container-low border border-outline px-2.5 py-1 rounded-sm">
+            Python 3.11
+          </span>
+        </div>
+
+        <!-- Khung code -->
+        <div class="flex-1 bg-code-surface border border-outline rounded overflow-hidden flex flex-col justify-between">
+          <div>
+            <!-- Thanh đầu khung code -->
+            <div class="px-gutter-md py-2.5 bg-code-surface border-b border-on-code-surface/20 flex items-center justify-between gap-3">
+              <span class="font-mono text-mono-sm text-on-code-surface">solution.py</span>
+              <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1 bg-primary text-on-primary rounded font-label text-label-sm hover:opacity-95">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                <span>Chạy thử</span>
+              </button>
+            </div>
+
+            <!-- Mã nguồn -->
+            <pre class="p-gutter-lg font-mono text-mono-md text-on-code-surface overflow-x-auto leading-relaxed"><code><span class="tok-kw">def</span> <span class="tok-fn">count_pairs</span>(nums: <span class="tok-type">list</span>[<span class="tok-type">int</span>], k: <span class="tok-type">int</span>) -&gt; <span class="tok-type">int</span>:
+    seen: <span class="tok-type">dict</span>[<span class="tok-type">int</span>, <span class="tok-type">int</span>] = {}
+    total = <span class="tok-num">0</span>
+
+    <span class="tok-kw">for</span> x <span class="tok-kw">in</span> nums:
+        need = k - x
+        <span class="tok-kw">if</span> need <span class="tok-kw">in</span> seen:
+            total += seen[need]
+        seen[x] = seen.get(x, <span class="tok-num">0</span>) + <span class="tok-num">1</span>
+
+    <span class="tok-kw">return</span> total</code></pre>
+          </div>
+
+          <!-- Kết quả chạy test ở chân khung code -->
+          <div class="px-gutter-md py-2.5 bg-code-surface border-t border-on-code-surface/20 flex items-center justify-between gap-3">
+            <span class="inline-flex items-center gap-2 font-mono text-mono-sm tok-str">
+              <span class="w-2 h-2 rounded-full bg-success inline-block"></span>
+              <span>Đạt 5/5 test mẫu · 42ms</span>
+            </span>
+            <span class="font-mono text-mono-sm text-on-code-surface/80">Đã tự động lưu</span>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Thanh dưới: Micro tròn lớn, Chuyển sang gõ chữ, Xin gợi ý (3 mức), Đồng hồ, Tạm dừng, Kết thúc buổi luyện -->
+    <footer class="bg-surface-container border-t border-outline px-gutter-lg py-3 flex flex-wrap items-center justify-between gap-gutter-sm">
+
+      <!-- Trái: Nút micro tròn lớn + Chuyển sang gõ chữ -->
+      <div class="flex items-center gap-gutter-sm">
+        <button id="mic-btn" type="button" aria-label="Bật hoặc tắt micro" class="w-12 h-12 rounded-full bg-primary text-on-primary inline-flex items-center justify-center hover:opacity-95 transition-opacity shrink-0">
+          <span id="mic-icon" class="material-symbols-outlined text-headline-md" aria-hidden="true">mic</span>
+        </button>
+
+        <div class="flex flex-col mr-1">
+          <span id="mic-label" class="font-label text-label-sm text-on-surface">Đang bật micro</span>
+          <span class="font-body text-body-sm text-on-surface-variant">Nói tự nhiên để trả lời AI</span>
+        </div>
+
+        <button type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-surface text-on-surface border border-outline rounded font-label text-label-sm hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">keyboard</span>
+          <span>Chuyển sang gõ chữ</span>
+        </button>
+      </div>
+
+      <!-- Giữa: Nút "Xin gợi ý" có 3 mức -->
+      <div class="flex items-center gap-1.5 bg-accent-container border border-accent rounded px-2.5 py-1.5">
+        <span class="inline-flex items-center gap-1 font-label text-label-sm text-on-accent-container px-1">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">lightbulb</span>
+          <span>Xin gợi ý:</span>
+        </span>
+        <div class="inline-flex items-center gap-1" role="group" aria-label="Chọn mức gợi ý">
+          <button type="button" data-level="1" class="hint-btn px-2 py-1 bg-accent text-on-accent border border-outline-strong rounded-sm font-label text-label-sm">Mức 1</button>
+          <button type="button" data-level="2" class="hint-btn px-2 py-1 bg-surface-container text-on-surface border border-outline rounded-sm font-label text-label-sm hover:bg-surface">Mức 2</button>
+          <button type="button" data-level="3" class="hint-btn px-2 py-1 bg-surface-container text-on-surface border border-outline rounded-sm font-label text-label-sm hover:bg-surface">Mức 3</button>
+        </div>
+      </div>
+
+      <!-- Phải: Đồng hồ + Tạm dừng + Nút đỏ Kết thúc buổi luyện -->
+      <div class="flex items-center gap-gutter-sm">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-2 bg-surface border border-outline rounded font-mono text-mono-sm text-on-surface tabular-nums">
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">schedule</span>
+          <span>18:24 / 30:00</span>
+        </div>
+
+        <button id="pause-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 bg-surface text-on-surface border border-outline rounded font-label text-label-sm hover:bg-surface-container-low">
+          <span id="pause-icon" class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">pause</span>
+          <span id="pause-label">Tạm dừng</span>
+        </button>
+
+        <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-error text-on-error rounded font-label text-label-sm hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">call_end</span>
+          <span>Kết thúc buổi luyện</span>
+        </button>
+      </div>
+
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const micBtn = document.getElementById('mic-btn');
+      const micIcon = document.getElementById('mic-icon');
+      const micLabel = document.getElementById('mic-label');
+      let micOn = true;
+      if (micBtn && micIcon && micLabel) {
+        micBtn.addEventListener('click', function () {
+          micOn = !micOn;
+          micIcon.textContent = micOn ? 'mic' : 'mic_off';
+          micLabel.textContent = micOn ? 'Đang bật micro' : 'Đã tắt micro';
+        });
+      }
+
+      const pauseBtn = document.getElementById('pause-btn');
+      const pauseIcon = document.getElementById('pause-icon');
+      const pauseLabel = document.getElementById('pause-label');
+      let paused = false;
+      if (pauseBtn && pauseIcon && pauseLabel) {
+        pauseBtn.addEventListener('click', function () {
+          paused = !paused;
+          pauseIcon.textContent = paused ? 'play_arrow' : 'pause';
+          pauseLabel.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
+        });
+      }
+
+      const hints = {
+        '1': { title: 'Gợi ý Mức 1 · Nhẹ', body: 'Hãy thử nêu thêm trường hợp xấu nhất khi xảy ra xung đột băm (hash collision).' },
+        '2': { title: 'Gợi ý Mức 2 · Hướng đi', body: 'So sánh dùng Hash Map O(n) với cách sắp xếp rồi dùng hai con trỏ O(n log n) khi bộ nhớ hạn chế.' },
+        '3': { title: 'Gợi ý Mức 3 · Chi tiết', body: 'Trình bày rõ: trung bình tra cứu dict là O(1), tổng thời gian O(n), bộ nhớ phụ tối đa O(n) khi các phần tử đôi một khác nhau.' }
+      };
+      const hintBox = document.getElementById('hint-box');
+      const hintTitle = document.getElementById('hint-level-title');
+      const hintBody = document.getElementById('hint-level-body');
+      const hintBtns = document.querySelectorAll('.hint-btn');
+
+      hintBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const lvl = btn.getAttribute('data-level');
+          hintBtns.forEach(function (b) {
+            b.className = 'hint-btn px-2.5 py-1 bg-surface-container text-on-surface border border-outline rounded-sm font-label text-label-sm hover:bg-surface';
+          });
+          btn.className = 'hint-btn px-2.5 py-1 bg-accent text-on-accent border border-outline-strong rounded-sm font-label text-label-sm';
+          if (hintBox && hintTitle && hintBody && hints[lvl]) {
+            hintBox.classList.remove('hidden');
+            hintTitle.textContent = hints[lvl].title;
+            hintBody.textContent = hints[lvl].body;
+          }
+        });
+      });
+    })();
+  </script>
+
+
+
+</body></html>

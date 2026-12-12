@@ -1,0 +1,556 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phòng phỏng vấn (Thiết kế hệ thống) — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full flex flex-col bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh trên toàn màn hình -->
+    <header class="h-14 px-gutter-md bg-surface-container border-b border-outline flex items-center justify-between gap-gutter-md shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 bg-primary-container border border-outline rounded-sm flex items-center justify-center shrink-0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 7L4 12L8 17"></path>
+            <path d="M16 7L20 12L16 17"></path>
+            <path d="M13 5L11 19"></path>
+          </svg>
+        </div>
+
+        <h1 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface truncate">
+          Phỏng vấn Backend Developer – Nguyễn Lan
+        </h1>
+
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low border border-outline rounded-sm font-mono text-mono-sm text-on-surface tabular-nums shrink-0">
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">timer</span>
+          <span data-design-text-token="mono-sm">24:13</span>
+        </span>
+
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-error-container text-on-error-container rounded-sm font-label text-label-sm whitespace-nowrap shrink-0">
+          <span class="w-2 h-2 rounded-full bg-error shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm">Đang ghi</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <a href="../live-interview/PhongPhongVanTrucTiep.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container border border-outline rounded-sm font-label text-label-sm text-on-surface hover:bg-surface-container-low transition-colors duration-state-change ease-state-change whitespace-nowrap">
+          <span class="material-symbols-outlined text-title-md text-primary-text" aria-hidden="true">swap_horiz</span>
+          <span data-design-text-token="label-sm">Đổi đề</span>
+        </a>
+
+        <button id="lock-board-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container border border-outline rounded-sm font-label text-label-sm text-on-surface hover:bg-surface-container-low transition-colors duration-state-change ease-state-change whitespace-nowrap">
+          <span id="lock-board-icon" class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">lock_open</span>
+          <span id="lock-board-label" data-design-text-token="label-sm">Khóa bảng vẽ</span>
+        </button>
+
+        <a href="../scorecard/ChamDiemUngVien.html" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-error text-on-error rounded-sm font-label text-label-sm hover:opacity-90 transition-opacity duration-state-change ease-state-change whitespace-nowrap">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">call_end</span>
+          <span data-design-text-token="label-sm">Kết thúc buổi</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Dải nhỏ dành riêng cho phỏng vấn viên -->
+    <div class="px-gutter-md py-1.5 bg-accent-container border-b border-accent flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-title-md text-on-accent-container" aria-hidden="true">visibility</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-accent-container">
+          Tín hiệu: Lan rời tab 2 lần, dán 1 đoạn code dài
+        </span>
+      </div>
+      <span data-design-text-token="label-sm" class="px-2 py-0.5 bg-surface-container border border-accent rounded-sm font-label text-label-sm text-on-accent-container">
+        Chỉ phỏng vấn viên thấy
+      </span>
+    </div>
+
+    <!-- Không gian làm việc 3 cột: Trái 25% · Giữa 50% · Phải 25% -->
+    <main class="flex-1 grid grid-cols-12 bg-surface">
+
+      <!-- CỘT TRÁI (25%): Đề bài Thiết kế hệ thống -->
+      <section aria-label="Đề bài thiết kế hệ thống" class="col-span-12 lg:col-span-3 bg-surface-container border-r border-outline p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-2 pb-gutter-sm border-b border-outline">
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Bài 02 · Thiết kế hệ thống</span>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              Thiết kế hệ thống rút gọn link
+            </h2>
+          </div>
+          <span class="px-2 py-0.5 bg-accent-container text-on-accent-container rounded-sm font-label text-label-sm shrink-0">
+            Trung bình
+          </span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-pretty">
+            Thiết kế dịch vụ rút gọn URL tương tự Bitly, cho phép tạo liên kết ngắn duy nhất và chuyển hướng nhanh về URL gốc.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Yêu cầu chính</h3>
+          <ul class="flex flex-col gap-1.5 font-body text-body-sm text-on-surface-variant">
+            <li class="p-2 bg-surface border border-outline rounded-sm">100 triệu URL mới mỗi tháng, tỷ lệ đọc:ghi là 100:1.</li>
+            <li class="p-2 bg-surface border border-outline rounded-sm">Độ trễ chuyển hướng dưới 50 ms (p99).</li>
+            <li class="p-2 bg-surface border border-outline rounded-sm">Hỗ trợ hết hạn link và thống kê lượt nhấp.</li>
+          </ul>
+        </div>
+
+        <div class="flex flex-col gap-2 pt-gutter-sm border-t border-outline">
+          <h3 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">API tham khảo</h3>
+          <div class="p-2.5 bg-surface-container-low border border-outline rounded-sm flex flex-col gap-1">
+            <span class="font-mono text-mono-sm text-primary-text">POST /api/v1/shorten</span>
+            <span class="font-mono text-mono-sm text-on-surface">GET /{shortCode} → 302</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT GIỮA (50%): Bảng vẽ cộng tác -->
+      <section aria-label="Bảng vẽ cộng tác thiết kế hệ thống" class="col-span-12 lg:col-span-6 flex flex-col border-r border-outline bg-surface">
+
+        <!-- Thanh đầu bảng vẽ: Tên + 2 người + Nút Xuất PNG -->
+        <div class="px-gutter-md py-2 bg-surface-container border-b border-outline flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-md text-primary-text" aria-hidden="true">hub</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Bảng vẽ cộng tác</span>
+            <span id="board-lock-badge" class="hidden px-2 py-0.5 bg-error-container text-on-error-container rounded-sm font-label text-label-sm">
+              Đã khóa
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">
+              Lan (ứng viên)
+            </span>
+            <span class="px-2 py-0.5 bg-accent-container text-on-accent-container rounded-sm font-label text-label-sm">
+              Minh
+            </span>
+
+            <button id="export-png-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container border border-outline-strong rounded-sm font-label text-label-sm text-on-surface hover:bg-surface-container-low transition-colors whitespace-nowrap">
+              <span class="material-symbols-outlined text-title-md text-primary-text" aria-hidden="true">download</span>
+              <span id="export-png-label" data-design-text-token="label-sm">Xuất PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Vùng bảng vẽ: Thanh công cụ dọc + Bảng sơ đồ -->
+        <div class="flex-1 flex bg-surface min-h-[560px]">
+
+          <!-- Thanh công cụ dọc -->
+          <aside aria-label="Công cụ vẽ sơ đồ" class="w-12 bg-surface-container border-r border-outline py-gutter-sm flex flex-col items-center gap-1 shrink-0">
+            <button type="button" data-tool="select" title="Chọn" aria-label="Chọn" aria-pressed="true" class="tool-btn w-9 h-9 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_selector_tool</span>
+            </button>
+            <button type="button" data-tool="rect" title="Hình chữ nhật" aria-label="Hình chữ nhật" aria-pressed="false" class="tool-btn w-9 h-9 rounded-sm text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">rectangle</span>
+            </button>
+            <button type="button" data-tool="circle" title="Hình tròn" aria-label="Hình tròn" aria-pressed="false" class="tool-btn w-9 h-9 rounded-sm text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">circle</span>
+            </button>
+            <button type="button" data-tool="arrow" title="Mũi tên" aria-label="Mũi tên" aria-pressed="false" class="tool-btn w-9 h-9 rounded-sm text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_right_alt</span>
+            </button>
+            <button type="button" data-tool="text" title="Chữ" aria-label="Chữ" aria-pressed="false" class="tool-btn w-9 h-9 rounded-sm text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">title</span>
+            </button>
+            <button type="button" data-tool="draw" title="Bút tự do" aria-label="Bút tự do" aria-pressed="false" class="tool-btn w-9 h-9 rounded-sm text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">draw</span>
+            </button>
+            <button type="button" data-tool="sticky" title="Ghi chú dán" aria-label="Ghi chú dán" aria-pressed="false" class="tool-btn w-9 h-9 rounded-sm text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">sticky_note_2</span>
+            </button>
+
+            <div class="w-6 border-t border-outline my-1" aria-hidden="true"></div>
+
+            <button type="button" title="Xóa" aria-label="Xóa" class="w-9 h-9 rounded-sm text-on-surface-variant hover:bg-error-container hover:text-on-error-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+            </button>
+            <button type="button" title="Hoàn tác" aria-label="Hoàn tác" class="w-9 h-9 rounded-sm text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">undo</span>
+            </button>
+          </aside>
+
+          <!-- Khung bảng vẽ sơ đồ: Client -> Load Balancer -> API -> Cache, Database -->
+          <div class="relative flex-1 p-gutter-lg flex flex-col justify-between overflow-hidden bg-surface">
+
+            <!-- Ghi chú dán minh họa -->
+            <div class="self-end max-w-[230px] p-2.5 bg-accent-container border border-accent rounded-sm shadow-sm">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-accent-container">
+                Tỷ lệ đọc:ghi 100:1 → ưu tiên Cache trước Database.
+              </p>
+            </div>
+
+            <!-- Sơ đồ kiến trúc mẫu -->
+            <div class="relative my-auto py-gutter-lg flex flex-col items-center gap-gutter-lg">
+
+              <!-- Hàng chính: Client -> Load Balancer -> API -->
+              <div class="flex flex-wrap items-center justify-center gap-3">
+                <div class="px-3.5 py-2.5 bg-surface-container border border-outline-strong rounded shadow-sm flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">devices</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Client</span>
+                </div>
+
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_right_alt</span>
+
+                <div class="relative px-3.5 py-2.5 bg-primary-container border border-primary rounded shadow-sm flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-md text-primary-text" aria-hidden="true">alt_route</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary-container">Load Balancer</span>
+
+                  <!-- Con trỏ của Minh -->
+                  <div class="absolute -top-7 left-4 inline-flex items-center gap-1 pointer-events-none">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="#F59E0B" aria-hidden="true">
+                      <path d="M2 1L14 7L8 9L6 15L2 1Z"></path>
+                    </svg>
+                    <span class="px-1.5 py-0.5 bg-accent text-on-accent rounded-sm font-label text-label-sm whitespace-nowrap">Minh</span>
+                  </div>
+                </div>
+
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_right_alt</span>
+
+                <div class="px-3.5 py-2.5 bg-surface-container border border-outline-strong rounded shadow-sm flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-md text-primary-text" aria-hidden="true">dns</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">API</span>
+                </div>
+              </div>
+
+              <!-- Mũi tên phân nhánh xuống Cache và Database -->
+              <svg class="w-64 h-10 text-on-surface-variant" viewBox="0 0 260 40" fill="none" aria-hidden="true">
+                <path d="M130 2V18M130 18H56V34M130 18H204V34" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M51 29L56 35L61 29M199 29L204 35L209 29" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+
+              <!-- Tầng dữ liệu: Cache & Database -->
+              <div class="flex items-center justify-center gap-gutter-xl">
+                <div class="relative px-4 py-2.5 bg-success-container border border-success rounded shadow-sm flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-md text-on-success-container" aria-hidden="true">bolt</span>
+                  <div class="flex flex-col">
+                    <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-success-container">Cache</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-success-container">Redis</span>
+                  </div>
+
+                  <!-- Con trỏ của Lan (ứng viên) -->
+                  <div class="absolute -bottom-7 right-0 inline-flex items-center gap-1 pointer-events-none">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="#2563EB" aria-hidden="true">
+                      <path d="M2 1L14 7L8 9L6 15L2 1Z"></path>
+                    </svg>
+                    <span class="px-1.5 py-0.5 bg-primary-container text-on-primary-container border border-primary rounded-sm font-label text-label-sm whitespace-nowrap">Lan (ứng viên)</span>
+                  </div>
+                </div>
+
+                <div class="px-4 py-2.5 bg-surface-container border border-outline-strong rounded shadow-sm flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">database</span>
+                  <div class="flex flex-col">
+                    <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Database</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">PostgreSQL</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Thanh trạng thái nhỏ đáy bảng vẽ -->
+            <div class="flex items-center justify-between text-on-surface-variant pt-2 border-t border-outline">
+              <span id="active-tool-hint" data-design-text-token="body-sm" class="font-body text-body-sm">Công cụ đang chọn: Chọn</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">100% · Tự động lưu</span>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+      <!-- CỘT PHẢI (25%): Video, điều khiển & Chat / Ghi chú riêng -->
+      <aside aria-label="Video, chat và ghi chú riêng" class="col-span-12 lg:col-span-3 bg-surface-container p-gutter-md flex flex-col gap-gutter-md">
+
+        <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+          <div class="relative aspect-video bg-code-surface border border-outline rounded overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC6o5vIJ1q7PUD-MRZgkd2d6JYwrhp1qw-tBkPqUIp4Brcc6U3hvaw5femGKBvo-9xu3hUEIpbju9oonvvczd3IP6bDuWxuw6CmYiD-BT5CYQQxhVs0RjPhf3tECGKtkpalfomBi40lGadCt0VesLK7S2xwtJSNXcD9KYy4nGbKJU7Aem7oSGG-mB18Stu9pdudB2iBb9w0KNBL-HlxlJuVxtoNywBN5ve_oXmMdNco-qKqaY4D0qs0-8PhVCoNTCtisw" alt="Video ứng viên Nguyễn Lan" class="w-full h-full object-cover">
+            <span class="absolute bottom-2 left-2 px-2 py-0.5 bg-surface-container border border-outline rounded-sm font-label text-label-sm text-on-surface">
+              Nguyễn Lan
+            </span>
+          </div>
+
+          <div class="relative aspect-video bg-code-surface border border-outline rounded overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPm9C_6zMyOeztnaSXWsnugmshw-xX6kFPDm6biHh07vbC79xFfvcZbgnvC9biiZzwpzPcaphSLBOUCoZVAjwbtbpS3Utj5U21oxnjok2CyLjx7B-JtxEhaq9sREfD0mP9l4HXlKrMHqKXFH9t2Ik1mIfPRz111ij3O-hUrqmmSxL9BO0sQocbu5Yt-UgfjbIpBm9KsA7wN434kdJYXfSYAvT4WdtWNJPzRoP-KY0D0-bBNw" alt="Video phỏng vấn viên Trần Minh" class="w-full h-full object-cover">
+            <span class="absolute bottom-2 left-2 px-2 py-0.5 bg-surface-container border border-outline rounded-sm font-label text-label-sm text-on-surface">
+              Trần Minh (Bạn)
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" class="py-2 px-2 bg-primary-container text-on-primary-container border border-outline rounded-sm flex flex-col items-center justify-center gap-0.5 font-label text-label-sm hover:opacity-90 transition-opacity">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">mic</span>
+            <span>Micro</span>
+          </button>
+
+          <button type="button" class="py-2 px-2 bg-primary-container text-on-primary-container border border-outline rounded-sm flex flex-col items-center justify-center gap-0.5 font-label text-label-sm hover:opacity-90 transition-opacity">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">videocam</span>
+            <span>Camera</span>
+          </button>
+
+          <button type="button" class="py-2 px-2 bg-surface border border-outline rounded-sm flex flex-col items-center justify-center gap-0.5 font-label text-label-sm text-on-surface hover:bg-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">present_to_all</span>
+            <span>Chia sẻ</span>
+          </button>
+        </div>
+
+        <div class="flex-1 flex flex-col border-t border-outline pt-gutter-sm gap-gutter-sm">
+          <div class="grid grid-cols-2 gap-1 p-1 bg-surface-container-low rounded-sm" role="tablist" aria-label="Trao đổi và ghi chú">
+            <button type="button" role="tab" aria-selected="false" data-side-tab="chat" class="side-tab py-1.5 px-2 rounded-sm font-label text-label-sm text-on-surface-variant hover:text-on-surface">
+              Chat
+            </button>
+            <button type="button" role="tab" aria-selected="true" data-side-tab="notes" class="side-tab py-1.5 px-2 rounded-sm bg-surface-container text-on-surface border border-outline font-label text-label-sm">
+              Ghi chú riêng
+            </button>
+          </div>
+
+          <div id="side-panel-notes" class="flex-1 flex flex-col justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+                  <span>Chỉ bạn thấy</span>
+                </span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2 ghi chú</span>
+              </div>
+
+              <ul class="flex flex-col gap-2">
+                <li class="p-2.5 bg-surface border border-outline rounded-sm flex flex-col gap-1">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-text tabular-nums">12:04</span>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-pretty">
+                    Chủ động thêm lớp Cache Redis và tính toán dung lượng lưu trữ hợp lý.
+                  </p>
+                </li>
+                <li class="p-2.5 bg-surface border border-outline rounded-sm flex flex-col gap-1">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary-text tabular-nums">21:30</span>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-pretty">
+                    Cần hỏi thêm về cách xử lý xung đột mã ngắn (collision) và sharding DB.
+                  </p>
+                </li>
+              </ul>
+            </div>
+
+            <div class="flex flex-col gap-1.5 pt-2 border-t border-outline">
+              <textarea rows="2" aria-label="Thêm ghi chú riêng" placeholder="Ghi chú nhanh (tự gắn mốc giờ)..." class="w-full px-2.5 py-2 bg-surface border border-outline rounded-sm font-body text-body-sm text-on-surface focus:border-primary focus:ring-0 focus:outline-none"></textarea>
+              <button type="button" class="w-full py-1.5 px-3 bg-primary text-on-primary rounded-sm font-label text-label-sm hover:opacity-90 transition-opacity">
+                Lưu ghi chú
+              </button>
+            </div>
+          </div>
+
+          <div id="side-panel-chat" class="hidden flex-1 flex flex-col justify-between gap-gutter-sm">
+            <ul class="flex flex-col gap-2">
+              <li class="p-2.5 bg-surface border border-outline rounded-sm flex flex-col gap-0.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface">Trần Minh</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">14:15</span>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-variant">Em vẽ giúp anh luồng đọc/ghi qua Cache nhé.</p>
+              </li>
+              <li class="p-2.5 bg-primary-container border border-outline rounded-sm flex flex-col gap-0.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-primary-container">Nguyễn Lan</span>
+                  <span class="font-mono text-mono-sm text-on-primary-container tabular-nums">14:16</span>
+                </div>
+                <p class="font-body text-body-sm text-on-primary-container">Dạ em đang kéo khối Redis vào sơ đồ ạ.</p>
+              </li>
+            </ul>
+
+            <div class="flex items-center gap-1.5 pt-2 border-t border-outline">
+              <input type="text" aria-label="Nhắn tin với ứng viên" placeholder="Nhắn tin với ứng viên..." class="flex-1 px-2.5 py-1.5 bg-surface border border-outline rounded-sm font-body text-body-sm text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+              <button type="button" class="px-3 py-1.5 bg-primary text-on-primary rounded-sm font-label text-label-sm">
+                Gửi
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      // Chọn công cụ trên thanh dọc
+      const toolBtns = document.querySelectorAll('.tool-btn');
+      const toolHint = document.getElementById('active-tool-hint');
+      toolBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          toolBtns.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', String(active));
+            b.className = active
+              ? 'tool-btn w-9 h-9 rounded-sm bg-primary-container text-on-primary-container flex items-center justify-center'
+              : 'tool-btn w-9 h-9 rounded-sm text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center';
+          });
+          if (toolHint) {
+            toolHint.textContent = 'Công cụ đang chọn: ' + (btn.getAttribute('title') || 'Chọn');
+          }
+        });
+      });
+
+      // Nút Xuất PNG
+      const exportBtn = document.getElementById('export-png-btn');
+      const exportLabel = document.getElementById('export-png-label');
+      if (exportBtn && exportLabel) {
+        exportBtn.addEventListener('click', function () {
+          exportLabel.textContent = 'Đã xuất PNG';
+          setTimeout(function () {
+            exportLabel.textContent = 'Xuất PNG';
+          }, 2000);
+        });
+      }
+
+      // Khóa bảng vẽ
+      const lockBtn = document.getElementById('lock-board-btn');
+      const lockIcon = document.getElementById('lock-board-icon');
+      const lockLabel = document.getElementById('lock-board-label');
+      const lockBadge = document.getElementById('board-lock-badge');
+      let locked = false;
+      if (lockBtn) {
+        lockBtn.addEventListener('click', function () {
+          locked = !locked;
+          lockBtn.setAttribute('aria-pressed', String(locked));
+          if (lockIcon) lockIcon.textContent = locked ? 'lock' : 'lock_open';
+          if (lockLabel) lockLabel.textContent = locked ? 'Mở khóa bảng vẽ' : 'Khóa bảng vẽ';
+          if (lockBadge) lockBadge.classList.toggle('hidden', !locked);
+        });
+      }
+
+      // Chuyển tab Chat / Ghi chú riêng
+      const sideTabs = document.querySelectorAll('.side-tab');
+      const sidePanels = {
+        chat: document.getElementById('side-panel-chat'),
+        notes: document.getElementById('side-panel-notes')
+      };
+      sideTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const target = tab.getAttribute('data-side-tab');
+          sideTabs.forEach(function (t) {
+            const active = t.getAttribute('data-side-tab') === target;
+            t.setAttribute('aria-selected', String(active));
+            t.className = active
+              ? 'side-tab py-1.5 px-2 rounded-sm bg-surface-container text-on-surface border border-outline font-label text-label-sm'
+              : 'side-tab py-1.5 px-2 rounded-sm font-label text-label-sm text-on-surface-variant hover:text-on-surface';
+          });
+          Object.keys(sidePanels).forEach(function (key) {
+            if (sidePanels[key]) {
+              sidePanels[key].classList.toggle('hidden', key !== target);
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+
+
+</body></html>

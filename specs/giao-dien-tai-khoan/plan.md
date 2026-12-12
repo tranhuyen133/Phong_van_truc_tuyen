@@ -14,4 +14,4 @@ Lệch spec đã biết:
 - [x] T3. Xác thực email, Quên mật khẩu, Đặt lại mật khẩu: `AuthStatusLayout`, `StatusIcon`, `Badge`; 3 route.
 - [x] T4. Tài khoản: `AppShell` (thanh bên, thanh trên, thanh dưới mobile), `Dialog`, chặn trang cần đăng nhập; route `/tai-khoan`.
 - [x] T5. Test quét (chỉ token, chỉ `api.ts` gọi `fetch`); Playwright chụp 1366px và 390px, so với Stitch, ghi khác biệt.
-- [ ] T6. Tài liệu: cập nhật `docs/he-thong-thiet-ke.md` theo bộ ảnh/HTML mới trong `docs/thiet-ke/<nhom>/`, xóa 14 ảnh cũ (đã được đồng ý).
+- [x] T6. Tài liệu: cập nhật `docs/he-thong-thiet-ke.md` theo bộ ảnh/HTML mới trong `docs/thiet-ke/<nhom>/`, xóa 14 ảnh cũ (đã được đồng ý).

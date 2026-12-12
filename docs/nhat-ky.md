@@ -64,3 +64,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
     390px: Stitch không có bản mobile; đã theo L10/D30/D31. Ảnh chụp toàn trang làm thanh bên (sticky) trông ngắn hơn trang, trên trình duyệt thật không bị.
   - Chưa chụp được trạng thái thành công của xác thực email, quên/đặt lại mật khẩu, xóa dữ liệu: các hàm này chưa gọi mạng (backend chưa có API).
   - Test: frontend 114 unit + 16 e2e, backend 10/10; typecheck, lint qua.
+- T6 giao diện tài khoản (tài liệu):
+  - `docs/he-thong-thiet-ke.md`: đầu tài liệu trỏ tới bộ ảnh/HTML theo nhóm `docs/thiet-ke/<nhom>/` (51 màn, từ bản xuất Stitch);
+    thêm mục 10 "Đã dựng trong frontend" (Icon, thẻ trạng thái, khung ứng dụng) và Phụ lục A (số Stitch 01–51 → file).
+  - `docs/thiet-ke/danh-sach.md`: cột "Đã dựng" cho 6 màn tài khoản; ghi chú hình minh họa trỏ link ngoài.
+  - Phát hiện: HTML xuất của Stitch trỏ hình minh họa tới `lh3.googleusercontent.com`, nên 6 ảnh bản đầu trong bộ mới mất hình
+    (trang chủ, nhận xét, giới thiệu, tài khoản, thiết lập buổi, tiến bộ). Giữ bản chụp cũ (đủ hình) cho 6 màn đó;
+    8 ảnh còn lại trùng từng byte hoặc chỉ khác cách vẽ chữ. Xóa 14 ảnh cũ `docs/thiet-ke/NN-*.png` (đã được đồng ý trong plan).

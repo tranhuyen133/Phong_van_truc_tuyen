@@ -1,23 +1,30 @@
 # Hệ thống thiết kế (rút từ Stitch)
 
 Trạng thái: **Đã chốt** các lựa chọn ở mục 7 (2026-12-11, theo đề xuất).
-Ngày: 2026-12-11.
+Ngày: 2026-12-11. Cập nhật 2026-12-12: bộ ảnh/HTML theo nhóm, phụ lục A, mục 10 (đã dựng).
 
 **Nguồn:**
 - Project Stitch "InterviewHub Vietnam Web Platform" (`1885114863245575944`), 51 màn hình.
 - Bộ hệ thống thiết kế "InterviewHub - Design System" khai báo trong project.
 
-**Ảnh chụp:** `docs/thiet-ke/NN-ten-man-hinh.png`. Repo chỉ giữ **14 ảnh thuộc bản đầu** (01, 08, 10, 13–17, 21, 38, 39, 46, 47, 51); số thứ tự theo Stitch nên có khoảng trống. 37 ảnh còn lại không lưu, tạo lại được từ Stitch.
-- Stitch không lưu ảnh chụp cho các màn hình này. Vì vậy ảnh được **tự chụp** từ HTML của từng màn hình bằng Chrome chạy ẩn, đúng kích thước khai báo (1440 hoặc 1280 px, mobile 390 px). Ảnh có thể lệch vài pixel so với khung vẽ trong Stitch.
-- HTML gốc không lưu vào repo. Muốn lấy lại thì gọi Stitch: `get_screen` → `download_file`.
-  Lưu ý: màn 22 (Lịch phỏng vấn tuần, ~9 MB vì nhúng ảnh) vượt giới hạn 16 MB của Stitch MCP, không tải được qua MCP.
-  Màn nhỏ (dưới ~30 KB) được MCP trả thẳng vào hội thoại, không tự lưu ra file.
+**Ảnh và HTML:** `docs/thiet-ke/<nhom>/<ten-man>.png` và `docs/thiet-ke/<nhom>/html/<ten-man>.html`, đủ 51 màn,
+chia 8 nhóm (`tai-khoan`, `luyen-ai`, `cv`, `thanh-toan`, `chung`, `mobile`, `doanh-nghiep`, `quan-tri`).
+Danh sách đầy đủ, route dự kiến và cột "Đã dựng": [`thiet-ke/danh-sach.md`](thiet-ke/danh-sach.md).
+- HTML lấy từ bản xuất (export) của Stitch, chỉ để tra cứu màu, khoảng cách, câu chữ. Không dán vào `frontend/` (CLAUDE.md).
+- **Hình minh họa trong HTML trỏ tới link ngoài của Google** (`lh3.googleusercontent.com`), có thể hết hạn hoặc cần đăng nhập.
+  Ảnh chụp từ HTML xuất vì thế có thể mất hình (chỉ còn chữ mô tả). Với 6 màn bản đầu bị mất hình
+  (trang chủ, nhận xét, giới thiệu, tài khoản, thiết lập buổi, tiến bộ), ảnh trong repo là bản chụp cũ từ HTML của Stitch MCP
+  (hình nhúng sẵn), đủ hình. Các màn giai đoạn sau và ngoài phạm vi có thể vẫn thiếu hình; cần thì chụp lại từ Stitch MCP.
+- Số thứ tự trong tài liệu này (01–51) là **thứ tự màn trong Stitch**, khác số `#` của `danh-sach.md` (xếp theo nhóm).
+  Tra số cũ sang file ở [Phụ lục A](#phụ-lục-a-số-thứ-tự-stitch--file).
+- Stitch MCP: màn 22 (Lịch phỏng vấn tuần, ~9 MB vì nhúng ảnh) vượt giới hạn 16 MB, không tải được qua MCP;
+  màn nhỏ (dưới ~30 KB) được MCP trả thẳng vào hội thoại, không tự lưu ra file.
 
 **Đối chiếu lại (2026-12-11, lần 2):** Stitch vẫn 51 màn, cùng id, tên, kích thước, thứ tự. Không có màn mới, không có màn bị xóa.
 34 màn tải lại so từng byte với lần trước: giống hệt. Cấu hình Tailwind (token) giống nhau ở cả 51 màn và không đổi.
-14 ảnh bản đầu chụp lại trùng khít từng điểm ảnh với ảnh trong `docs/thiet-ke/`. Các màn còn thiếu ở mục 9 vẫn chưa có trên Stitch.
+14 ảnh bản đầu chụp lại trùng khít từng điểm ảnh với bộ ảnh lúc đó. Các màn còn thiếu ở mục 9 vẫn chưa có trên Stitch.
 
-Chưa có dòng code nào. Tài liệu này mô tả **những gì các màn hình đang dùng**, đối chiếu với **những gì bộ thiết kế khai báo**.
+Tài liệu này mô tả **những gì các màn hình đang dùng**, đối chiếu với **những gì bộ thiết kế khai báo**.
 
 ---
 
@@ -222,3 +229,75 @@ Phần đếm trong ngoặc tính trên cả 51 màn hình.
   - Trạng thái "hệ thống tạm ngưng" khi chạm trần chi phí.
   - Trạng thái "AI lỗi", kèm nút thử lại.
   - Danh sách buổi đã luyện, có nút xóa từng buổi.
+
+## 10. Đã dựng trong frontend
+
+Nhóm Tài khoản (spec `specs/giao-dien-tai-khoan/`): 01 Đăng nhập, 14 Đăng ký, 15 Xác thực email, 16 Quên mật khẩu,
+17 Đặt lại mật khẩu, 21 Tài khoản của tôi. Component dùng chung ở `frontend/src/components/ui/`, khung trang ở
+`frontend/src/components/layout/`. Token khai báo trong `frontend/src/app/globals.css` (`@theme`), test quét
+`frontend/src/test/quy-uoc.spec.ts` chặn mã màu và cỡ chữ ngoài token.
+
+Bổ sung khi dựng (chưa có trong mục 5):
+- **Icon**: glyph Material Symbols bọc trong một span lấy cỡ chữ từ lớp token (`text-title-md`…), vì CSS của Google Fonts
+  luôn đặt 24px và thắng lớp Tailwind. Mặc định 20px.
+- **Thẻ trạng thái** (xác thực email, quên/đặt lại mật khẩu): nhãn nhỏ (Chờ xác thực / Thành công / Hết hạn), vòng tròn icon 80px,
+  tiêu đề `headline-md`, nút ở chân thẻ sau đường kẻ. Mỗi route một thẻ (spec D7), thay vì 2–3 thẻ cạnh nhau như Stitch.
+- **Khung ứng dụng người tìm việc**: thanh bên Trang chủ, Luyện phỏng vấn, Tiến bộ, Tài khoản; mục chưa có trang hiện khóa.
+  Dưới 768px: thanh trên 56px + thanh dưới cố định 4 mục (L10).
+- Ảnh so sánh Stitch / bản thật: chạy `pnpm --filter frontend test:e2e` rồi `node e2e/so-sanh.mjs` trong `frontend/`.
+
+## Phụ lục A. Số thứ tự Stitch → file
+
+| Số Stitch | Màn | `#` trong danh-sach | File ảnh |
+|---|---|---|---|
+| 01 | Đăng nhập | 1 | [`tai-khoan/dang-nhap.png`](thiet-ke/tai-khoan/dang-nhap.png) |
+| 02 | Bảng điều khiển phỏng vấn viên | 24 | [`doanh-nghiep/bang-dieu-khien-phong-van-vien.png`](thiet-ke/doanh-nghiep/bang-dieu-khien-phong-van-vien.png) |
+| 03 | Tạo buổi phỏng vấn | 27 | [`doanh-nghiep/tao-buoi-phong-van.png`](thiet-ke/doanh-nghiep/tao-buoi-phong-van.png) |
+| 04 | Phòng chờ ứng viên | 33 | [`doanh-nghiep/phong-cho-ung-vien.png`](thiet-ke/doanh-nghiep/phong-cho-ung-vien.png) |
+| 05 | Chấm đánh giá ứng viên | 38 | [`doanh-nghiep/cham-danh-gia-ung-vien.png`](thiet-ke/doanh-nghiep/cham-danh-gia-ung-vien.png) |
+| 06 | Xem lại buổi phỏng vấn | 40 | [`doanh-nghiep/xem-lai-buoi-phong-van.png`](thiet-ke/doanh-nghiep/xem-lai-buoi-phong-van.png) |
+| 07 | Ngân hàng câu hỏi | 30 | [`doanh-nghiep/ngan-hang-cau-hoi.png`](thiet-ke/doanh-nghiep/ngan-hang-cau-hoi.png) |
+| 08 | Trang chủ người tìm việc | 11 | [`luyen-ai/trang-chu-nguoi-tim-viec.png`](thiet-ke/luyen-ai/trang-chu-nguoi-tim-viec.png) |
+| 09 | Luyện phỏng vấn với AI | 13 | [`luyen-ai/luyen-phong-van-voi-ai.png`](thiet-ke/luyen-ai/luyen-phong-van-voi-ai.png) |
+| 10 | Nhận xét buổi luyện với AI | 14 | [`luyen-ai/nhan-xet-buoi-luyen-voi-ai.png`](thiet-ke/luyen-ai/nhan-xet-buoi-luyen-voi-ai.png) |
+| 11 | Chấm CV | 18 | [`cv/cham-cv.png`](thiet-ke/cv/cham-cv.png) |
+| 12 | Soạn CV | 17 | [`cv/soan-cv.png`](thiet-ke/cv/soan-cv.png) |
+| 13 | Trang giới thiệu | 10 | [`luyen-ai/trang-gioi-thieu.png`](thiet-ke/luyen-ai/trang-gioi-thieu.png) |
+| 14 | Đăng ký | 2 | [`tai-khoan/dang-ky.png`](thiet-ke/tai-khoan/dang-ky.png) |
+| 15 | Xác thực email | 3 | [`tai-khoan/xac-thuc-email.png`](thiet-ke/tai-khoan/xac-thuc-email.png) |
+| 16 | Quên mật khẩu | 4 | [`tai-khoan/quen-mat-khau.png`](thiet-ke/tai-khoan/quen-mat-khau.png) |
+| 17 | Đặt lại mật khẩu | 5 | [`tai-khoan/dat-lai-mat-khau.png`](thiet-ke/tai-khoan/dat-lai-mat-khau.png) |
+| 18 | Bật xác thực 2 lớp (2FA) | 6 | [`tai-khoan/bat-xac-thuc-2-lop.png`](thiet-ke/tai-khoan/bat-xac-thuc-2-lop.png) |
+| 19 | Nhập mã 2FA khi đăng nhập | 7 | [`tai-khoan/nhap-ma-2fa.png`](thiet-ke/tai-khoan/nhap-ma-2fa.png) |
+| 20 | Tham gia tổ chức | 9 | [`tai-khoan/tham-gia-to-chuc.png`](thiet-ke/tai-khoan/tham-gia-to-chuc.png) |
+| 21 | Tài khoản của tôi | 8 | [`tai-khoan/tai-khoan-cua-toi.png`](thiet-ke/tai-khoan/tai-khoan-cua-toi.png) |
+| 22 | Lịch phỏng vấn tuần | 25 | [`doanh-nghiep/lich-phong-van-tuan.png`](thiet-ke/doanh-nghiep/lich-phong-van-tuan.png) |
+| 23 | Chi tiết buổi phỏng vấn | 26 | [`doanh-nghiep/chi-tiet-buoi-phong-van.png`](thiet-ke/doanh-nghiep/chi-tiet-buoi-phong-van.png) |
+| 24 | Ứng viên | 28 | [`doanh-nghiep/ung-vien.png`](thiet-ke/doanh-nghiep/ung-vien.png) |
+| 25 | Hồ sơ ứng viên | 29 | [`doanh-nghiep/ho-so-ung-vien.png`](thiet-ke/doanh-nghiep/ho-so-ung-vien.png) |
+| 26 | Soạn câu hỏi | 31 | [`doanh-nghiep/soan-cau-hoi.png`](thiet-ke/doanh-nghiep/soan-cau-hoi.png) |
+| 27 | Trang mở link mời phỏng vấn | 32 | [`doanh-nghiep/trang-mo-link-moi.png`](thiet-ke/doanh-nghiep/trang-mo-link-moi.png) |
+| 28 | Góc nhìn phỏng vấn viên — Phòng chờ | 34 | [`doanh-nghiep/goc-nhin-phong-van-vien-phong-cho.png`](thiet-ke/doanh-nghiep/goc-nhin-phong-van-vien-phong-cho.png) |
+| 29 | Phòng phỏng vấn trực tiếp | 35 | [`doanh-nghiep/phong-phong-van-truc-tiep.png`](thiet-ke/doanh-nghiep/phong-phong-van-truc-tiep.png) |
+| 30 | Phòng phỏng vấn (Thiết kế hệ thống) | 36 | [`doanh-nghiep/phong-phong-van-thiet-ke-he-thong.png`](thiet-ke/doanh-nghiep/phong-phong-van-thiet-ke-he-thong.png) |
+| 31 | Kết thúc buổi phỏng vấn | 37 | [`doanh-nghiep/ket-thuc-buoi-phong-van.png`](thiet-ke/doanh-nghiep/ket-thuc-buoi-phong-van.png) |
+| 32 | Bảng so sánh điểm sau khi nộp | 39 | [`doanh-nghiep/bang-so-sanh-diem-sau-khi-nop.png`](thiet-ke/doanh-nghiep/bang-so-sanh-diem-sau-khi-nop.png) |
+| 33 | Báo cáo | 41 | [`quan-tri/bao-cao.png`](thiet-ke/quan-tri/bao-cao.png) |
+| 34 | Cài đặt › Thành viên | 43 | [`quan-tri/cai-dat-thanh-vien.png`](thiet-ke/quan-tri/cai-dat-thanh-vien.png) |
+| 35 | Cài đặt › Mẫu scorecard | 44 | [`quan-tri/cai-dat-mau-scorecard.png`](thiet-ke/quan-tri/cai-dat-mau-scorecard.png) |
+| 36 | Cài đặt | 42 | [`quan-tri/cai-dat.png`](thiet-ke/quan-tri/cai-dat.png) |
+| 37 | Cài đặt › Nhật ký thao tác | 45 | [`quan-tri/cai-dat-nhat-ky-thao-tac.png`](thiet-ke/quan-tri/cai-dat-nhat-ky-thao-tac.png) |
+| 38 | Thiết lập buổi luyện với AI | 12 | [`luyen-ai/thiet-lap-buoi-luyen-voi-ai.png`](thiet-ke/luyen-ai/thiet-lap-buoi-luyen-voi-ai.png) |
+| 39 | Tiến bộ | 15 | [`luyen-ai/tien-bo.png`](thiet-ke/luyen-ai/tien-bo.png) |
+| 40 | CV của tôi | 16 | [`cv/cv-cua-toi.png`](thiet-ke/cv/cv-cua-toi.png) |
+| 41 | Kiểm tra thông tin AI tách từ CV | 19 | [`cv/kiem-tra-thong-tin-ai-tach-tu-cv.png`](thiet-ke/cv/kiem-tra-thong-tin-ai-tach-tu-cv.png) |
+| 42 | Tạo thư xin việc | 20 | [`cv/tao-thu-xin-viec.png`](thiet-ke/cv/tao-thu-xin-viec.png) |
+| 43 | Gói dịch vụ | 21 | [`thanh-toan/goi-dich-vu.png`](thiet-ke/thanh-toan/goi-dich-vu.png) |
+| 44 | Thanh toán | 22 | [`thanh-toan/thanh-toan.png`](thiet-ke/thanh-toan/thanh-toan.png) |
+| 45 | Thanh toán thành công | 23 | [`thanh-toan/thanh-toan-thanh-cong.png`](thiet-ke/thanh-toan/thanh-toan-thanh-cong.png) |
+| 46 | Bảng thông báo | 46 | [`chung/bang-thong-bao.png`](thiet-ke/chung/bang-thong-bao.png) |
+| 47 | Các trạng thái hệ thống | 47 | [`chung/cac-trang-thai-he-thong.png`](thiet-ke/chung/cac-trang-thai-he-thong.png) |
+| 48 | Mở link mời (Mobile) | 48 | [`mobile/mo-link-moi-mobile.png`](thiet-ke/mobile/mo-link-moi-mobile.png) |
+| 49 | Lịch hôm nay (Mobile) | 49 | [`mobile/lich-hom-nay-mobile.png`](thiet-ke/mobile/lich-hom-nay-mobile.png) |
+| 50 | Thông báo (Mobile) | 50 | [`mobile/thong-bao-mobile.png`](thiet-ke/mobile/thong-bao-mobile.png) |
+| 51 | Kết quả buổi luyện AI (Mobile) | 51 | [`mobile/ket-qua-buoi-luyen-ai-mobile.png`](thiet-ke/mobile/ket-qua-buoi-luyen-ai-mobile.png) |
