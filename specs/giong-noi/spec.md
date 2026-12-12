@@ -1,5 +1,5 @@
 # Giọng nói: AI hỏi bằng giọng, nghe câu trả lời, chấm cách nói
-Trạng thái: **Nháp** (2026-12-13). **Chưa duyệt được** cho tới khi có kết quả bài đo `spikes/voice`
+Trạng thái: **Nháp** (2026-12-13; câu hỏi 1–4 đã chốt theo đề xuất). **Chưa duyệt được** cho tới khi có kết quả bài đo `spikes/voice`
 (SRS v2 mục 4.2: phải đo STT trước khi chốt spec). Các chỗ phụ thuộc bài đo ghi **[chờ đo]**.
 
 ## Mục tiêu
@@ -49,7 +49,7 @@ Không:
 2. Phòng luyện mở: AI đọc câu 1 (chữ hiện dần cùng lúc). Đọc xong → micro tự bật, hiện "Đang nghe…".
 3. Người dùng nói. Chữ tạm hiện dần (bản nháp của STT). Ngừng khoảng 1 giây hoặc bấm "Xong" → chốt câu trả lời.
 4. Bản chữ cuối hiện thành bong bóng của người dùng, kèm nhãn nhỏ: "132 từ/phút · 4 từ đệm". Người dùng bấm "Nói lại" trong
-   3 giây đầu nếu máy nghe sai nhiều (bỏ bản vừa rồi, chưa gửi cho AI) **[đề xuất, xem câu hỏi mở 4]**.
+   3 giây đầu nếu máy nghe sai nhiều (bỏ bản vừa rồi, chưa gửi cho AI).
 5. AI trả lời bằng giọng (hỏi tiếp hoặc câu chính kế), quay lại bước 3. Hết câu hoặc bấm "Kết thúc" → chấm như buổi chữ.
 6. Nhận xét: các tiêu chí của vị trí + "Cách nói"; khối chỉ số trung bình; mỗi câu trả lời trong lịch sử buổi có nhãn chỉ số.
 
@@ -67,7 +67,7 @@ Migration mới (không sửa migration cũ). **Không** có bảng hay cột ch
 - `practice_turns.input` enum `TEXT | VOICE`, nullable (chỉ lượt USER): người dùng gõ hay nói lượt đó.
 - `practice_turns.speech_metrics` jsonb, nullable (chỉ lượt USER nói):
   `{ durationSec, wordCount, wordsPerMinute, fillerCount, fillers: {"ờ": 2, "kiểu như": 1}, longPauseCount, longestPauseSec }`.
-- Tiêu chí "Cách nói": **[câu hỏi mở 1]** đề xuất thêm vào `rubric_criteria` với cột mới `applies_to` (`ALL | VOICE`), key
+- Tiêu chí "Cách nói": thêm vào `rubric_criteria` với cột mới `applies_to` (`ALL | VOICE`), key
   `delivery`; buổi chữ không chấm tiêu chí này. Trang Tiến bộ tự hiện thêm đường "Cách nói" (điểm buổi chữ để trống, đã xử lý).
 - `ai_usage`: thêm `purpose` `STT | TTS`; thêm cột `audio_ms` và `characters` (nullable); `model` ghi tên dịch vụ
   (ví dụ `google-chirp-3`). Token = 0 cho hai loại này. Chi phí tính từ đơn giá cấu hình (không viết cứng).
@@ -100,14 +100,15 @@ Migration mới (không sửa migration cũ). **Không** có bảng hay cột ch
   (AI đang nói / Đang nghe / Đang xử lý), sóng âm, chữ tạm, "Xong", "Bỏ qua", "Nghe lại", ô gõ chữ thu gọn.
 - Thu âm bằng `AudioWorklet` → 16 kHz mono; phát hiện có tiếng/khoảng lặng ngay trên trình duyệt; phát tiếng AI bằng Web Audio.
 - Bong bóng của người dùng có nhãn chỉ số; nhận xét có khối "Cách nói".
-- Truy cập được bằng bàn phím (Space giữ để nói **[câu hỏi mở 3]**), có chữ cho mọi thứ AI nói (người khiếm thính vẫn dùng được).
+- Truy cập được bằng bàn phím (Space: bật/tắt micro, Enter: "Xong"), có chữ cho mọi thứ AI nói (người khiếm thính vẫn dùng được).
 - Mobile 390px: nút micro to ở đáy, không đè tin nhắn cuối (bài học từ tính năng 1).
 
 ## Giới hạn
-- Hạn mức: **[câu hỏi mở 2]** đề xuất buổi giọng nói tính chung 3 buổi/ngày, trong đó tối đa 1 buổi giọng nói/ngày
+- Hạn mức: buổi giọng nói tính chung 3 buổi/ngày, trong đó tối đa 1 buổi giọng nói/ngày
   (`VOICE_DAILY_LIMIT=1`), vì đắt gấp 5–9 lần buổi chữ.
-- Ngân sách: SRS NFR-09a chốt "bản đầu chỉ trả tiền Claude". Làm tính năng này là **đổi quyết định đó**: cần chốt trần riêng cho
-  giọng nói hay dùng chung 20 USD/tháng **[câu hỏi mở 2]**. Bật cảnh báo ngân sách 50%/80% bên Google Cloud.
+- Ngân sách: đổi quyết định SRS NFR-09a ("bản đầu chỉ trả tiền Claude"). Giọng nói vẫn tính vào trần chung 20 USD/tháng,
+  và có trần riêng 10 USD/tháng (`VOICE_MONTHLY_BUDGET_USD`) để buổi chữ không bị giọng nói ăn hết: chạm trần riêng → không tạo
+  buổi giọng nói mới, buổi đang dở chuyển sang chữ. Bật cảnh báo ngân sách 50%/80% bên Google Cloud.
 - Mỗi câu trả lời nói tối đa 3 phút; mỗi buổi tối đa như buổi chữ (≤ 8 câu chính × 3 lượt).
 - Chỉ gửi âm thanh khi có tiếng (tiết kiệm phí STT tính theo giây).
 - Độ trễ: ngừng nói → tiếng AI đầu tiên P95 < 1,5 giây (NFR-01) **[chờ đo: bài đo cho biết có đạt không]**.
@@ -126,21 +127,21 @@ Migration mới (không sửa migration cũ). **Không** có bảng hay cột ch
 - [ ] Không có bảng, cột hay file nào chứa âm thanh; log không có âm thanh hay nội dung câu trả lời (test kiểm tra schema + thư mục tạm).
 - [ ] Mỗi đoạn STT/TTS ghi một dòng `ai_usage` có `audio_ms`/`characters` và chi phí; vượt trần → không gọi dịch vụ giọng nói.
 - [ ] Hạn mức giọng nói/ngày đúng theo cấu hình; buổi thứ vượt mức trả 429.
+- [ ] Chạm trần giọng nói 10 USD/tháng → tạo buổi giọng nói trả 503, buổi chữ vẫn tạo được; buổi giọng nói đang dở chuyển sang gõ.
 - [ ] WebSocket từ chối khi thiếu JWT, sai chủ buổi (404 như REST), buổi chữ, buổi đã kết thúc.
 - [ ] Không có khóa dịch vụ giọng nói → dùng bản giả, dev và toàn bộ test chạy được không tốn tiền.
 - [ ] Playwright 1366/390 với micro giả của Chromium: đi hết một buổi giọng nói; so ảnh Stitch #13.
 - [ ] Đo trên máy thật từ Việt Nam: ngừng nói → tiếng AI đầu tiên, P95 < 1,5 giây trên 20 lượt.
 
-## Câu hỏi mở
-1. **Tiêu chí "Cách nói" nằm ở đâu?** Đề xuất: là một tiêu chí trong cấu hình (cột `applies_to = VOICE`) để trang Tiến bộ tự vẽ
-   và thêm ngành khác không phải sửa code. Cách khác: khối riêng ngoài thang tiêu chí (đơn giản hơn nhưng không vào biểu đồ).
-2. **Hạn mức và ngân sách.** Đề xuất: tối đa 1 buổi giọng nói/ngày (trong 3 buổi), dùng chung trần 20 USD/tháng nhưng thêm
-   trần riêng cho giọng nói (ví dụ 10 USD) để buổi chữ không bị giọng nói ăn hết. Cần con số của bạn.
-3. **Cách mở micro:** tự bật khi AI đọc xong (đề xuất, giống nói chuyện thật) hay bấm giữ để nói (chắc chắn hơn ở chỗ ồn,
-   tốn ít phí STT hơn)?
-4. **"Nói lại" trước khi gửi:** có cho bỏ bản vừa nói không? Có thì giống luyện tập hơn, nhưng khác phỏng vấn thật và tốn thêm phí STT.
-5. **[chờ đo] Nhà cung cấp:** A (Google cả STT + TTS, ≈ 0,28 USD/buổi) hay B (ElevenLabs STT + Google TTS, ≈ 0,16 USD/buổi).
+## Đã chốt (2026-12-13, người dùng: "Theo đề xuất")
+1. Tiêu chí "Cách nói" là một tiêu chí trong cấu hình (`rubric_criteria.applies_to = VOICE`, key `delivery`); trang Tiến bộ tự vẽ.
+2. Tối đa 1 buổi giọng nói/ngày (trong 3 buổi); trần riêng giọng nói 10 USD/tháng, vẫn nằm trong trần chung 20 USD/tháng.
+3. Micro tự bật khi AI đọc xong; nói xong tự chốt sau ~1 giây im lặng hoặc bấm "Xong".
+4. Cho "Nói lại" trong 3 giây sau khi chốt, trước khi gửi cho AI.
+
+## Câu hỏi mở (chờ bài đo `spikes/voice`)
+5. **Nhà cung cấp:** A (Google cả STT + TTS, ≈ 0,28 USD/buổi) hay B (ElevenLabs STT + Google TTS, ≈ 0,16 USD/buổi).
    B chỉ hợp lệ nếu có cam kết không lưu âm thanh; README bộ đo ghi ElevenLabs mặc định lưu, chế độ không lưu chỉ cho doanh nghiệp.
-6. **[chờ đo] Thuật ngữ IT:** nếu STT hay nghe sai "Redis", "JWT"… có cần gửi danh sách thuật ngữ theo vị trí cho STT
+6. **Thuật ngữ IT:** nếu STT hay nghe sai "Redis", "JWT"… có cần gửi danh sách thuật ngữ theo vị trí cho STT
    (phrase hints) không; nếu TTS đọc sai, chấp nhận hay viết lại cách đọc trong prompt.
 7. Bài đo chỉ có giọng của một người. Có nhờ thêm người giọng Trung, Nam đọc không, hay chấp nhận và đo lại sau khi ra mắt?
