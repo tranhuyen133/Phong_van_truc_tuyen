@@ -152,3 +152,6 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Hướng đề xuất: trình duyệt → WebSocket → backend → STT/TTS (không dùng Web Speech API, không LiveKit); lượt AI phải stream trước.
   7 câu hỏi mở (tiêu chí Cách nói, hạn mức/ngân sách, cách mở micro, nói lại, nhà cung cấp, thuật ngữ, giọng ba miền).
 - Chốt câu hỏi 1–4 của spec giọng nói theo đề xuất ("Theo đề xuất"): tiêu chí Cách nói trong cấu hình; 1 buổi giọng nói/ngày, trần riêng 10 USD/tháng; micro tự bật; cho "Nói lại" 3 giây. Còn 5–7 chờ bài đo.
+
+## 2026-12-13 — Trang giới thiệu (spec)
+- `specs/trang-gioi-thieu/spec.md`: trang `/` công khai thay cho chuyển thẳng sang đăng nhập, nội dung viết lại cho người tìm việc (bỏ toàn bộ phần doanh nghiệp của Stitch), thêm `/chinh-sach-du-lieu` (Nghị định 13). Chốt theo đề xuất: hình dựng từ component, \"sắp có\" chỉ trong hỏi đáp, đã đăng nhập thấy nút \"Vào trang chủ\". Chờ duyệt; còn hỏi email liên hệ.
