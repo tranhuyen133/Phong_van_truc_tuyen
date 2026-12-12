@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, authApi } from '@/lib/api';
+import { saveToken } from '@/lib/session';
 import { resetNavigation, router, setSearchParams } from '@/test/mocks';
 import { VerifyEmail } from './verify-email';
 
@@ -13,15 +14,16 @@ vi.mock('next/navigation', async () => {
 beforeEach(() => {
   resetNavigation();
   vi.restoreAllMocks();
+  localStorage.clear();
 });
 
 describe('VerifyEmail', () => {
-  it('chờ xác thực: hiện email, nút gửi lại bị khóa 45 giây', () => {
+  it('chờ xác thực: hiện email, nút gửi lại bị khóa 60 giây (khớp giới hạn backend)', () => {
     setSearchParams('email=lan@gmail.com');
     render(<VerifyEmail />);
     expect(screen.getByRole('heading', { name: 'Kiểm tra hộp thư của bạn' })).toBeInTheDocument();
     expect(screen.getByText('lan@gmail.com')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Gửi lại email \(sau 45 giây\)/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Gửi lại email \(sau 60 giây\)/ })).toBeDisabled();
   });
 
   it('email Gmail: có nút Mở Gmail; email khác thì không', () => {
@@ -55,7 +57,7 @@ describe('VerifyEmail', () => {
     setSearchParams('email=lan@devmail.vn');
     const resend = vi.spyOn(authApi, 'resendVerification').mockResolvedValue(undefined);
     render(<VerifyEmail />);
-    await vi.advanceTimersByTimeAsync(45_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     const btn = await screen.findByRole('button', { name: 'Gửi lại email' });
     await userEvent.click(btn);
     expect(resend).toHaveBeenCalledWith('lan@devmail.vn');
@@ -70,5 +72,29 @@ describe('VerifyEmail', () => {
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/xac-thuc-email'));
     rerender(<VerifyEmail />); // Next vẽ lại trang khi URL đổi
     expect(await screen.findByRole('heading', { name: 'Email đã được xác thực' })).toBeInTheDocument();
+  });
+
+  it('mở thẻ chờ mà không có email trên URL nhưng đã đăng nhập: lấy email tài khoản để gửi lại', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    saveToken('tok');
+    vi.spyOn(authApi, 'me').mockResolvedValue({ id: '1', email: 'lan@devmail.vn', name: 'Lan', role: 'CANDIDATE', emailVerified: false });
+    const resend = vi.spyOn(authApi, 'resendVerification').mockResolvedValue(undefined);
+    render(<VerifyEmail />);
+    expect(await screen.findByText('lan@devmail.vn')).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await userEvent.click(await screen.findByRole('button', { name: 'Gửi lại email' }));
+    expect(resend).toHaveBeenCalledWith('lan@devmail.vn');
+    vi.useRealTimers();
+  });
+
+  it('không có email và chưa đăng nhập: không gửi email rỗng, mời đăng nhập', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const resend = vi.spyOn(authApi, 'resendVerification');
+    render(<VerifyEmail />);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(screen.queryByRole('button', { name: 'Gửi lại email' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Đăng nhập để gửi lại' })).toHaveAttribute('href', '/dang-nhap?next=/xac-thuc-email');
+    expect(resend).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });

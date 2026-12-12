@@ -12,6 +12,7 @@ import { LineChart } from '@/components/ui/line-chart';
 import { practiceApi, progressApi, type Progress, type Quota, type SessionSummary } from '@/lib/api';
 import { dayMonth, signed } from '../tien-bo/format';
 import { formatScore, givenName, messageOf } from './format';
+import { ResendVerification } from '../tai-khoan/resend-verification';
 import { SessionRow } from './session-list';
 
 /**
@@ -80,6 +81,20 @@ function Home({ session }: { session: AppSession }) {
           )}
         </div>
       </section>
+
+      {!session.user.emailVerified && (
+        <section
+          aria-label="Xác minh email"
+          className="flex flex-col gap-gutter-sm rounded-lg border border-outline-strong bg-accent-container p-gutter-lg text-on-accent-container"
+        >
+          <h2 className="font-headline text-title-md">Xác minh email để bắt đầu luyện</h2>
+          <p className="font-body text-body-md">
+            Bấm link mình đã gửi tới <strong>{session.user.email}</strong>. Chưa xác minh thì chưa tạo được buổi luyện: cách này
+            giữ chi phí AI cho người dùng thật.
+          </p>
+          <ResendVerification email={session.user.email} />
+        </section>
+      )}
 
       {error && <Alert tone="error">{error}</Alert>}
 

@@ -3,24 +3,53 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Chụp 6 màn tài khoản ở 1366px (desktop) và 390px (mobile), mỗi trạng thái chính một ảnh,
  * kèm các kiểm tra bố cục trong spec. Ảnh lưu ở e2e/anh/<project>/ để đặt cạnh ảnh Stitch.
- * Backend giả: chỉ login, register, me có API thật; các hàm còn lại báo "đang hoàn thiện" mà không gọi mạng.
+ * Backend giả bằng page.route, khớp hợp đồng API của specs/tai-khoan (backend thật có e2e riêng).
  */
 
-const USER = { id: '1', email: 'minh.nguyen@gmail.com', name: 'Nguyễn Văn Minh', role: 'CANDIDATE' };
+const USER = { id: '1', email: 'minh.nguyen@gmail.com', name: 'Nguyễn Văn Minh', role: 'CANDIDATE', emailVerified: true };
+const NEW_USER = { id: '2', email: 'lan.moi@devmail.vn', name: 'Trần Lan', role: 'CANDIDATE' };
 
 async function mockApi(page: Page) {
+  const state = { verified: false, registered: null as null | Record<string, unknown> };
   await page.route('**/api/**', async (route) => {
-    const url = new URL(route.request().url());
-    const json = (status: number, body: unknown) =>
-      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    if (url.pathname === '/api/auth/login') {
-      const { password } = route.request().postDataJSON() as { password: string };
-      return password === 'sai'
-        ? json(401, { statusCode: 401, message: 'Email hoặc mật khẩu không đúng' })
-        : json(200, { accessToken: 'tok', user: USER });
+    const req = route.request();
+    const url = new URL(req.url());
+    const json = (status: number, body?: unknown) =>
+      route.fulfill({ status, contentType: 'application/json', body: body === undefined ? '' : JSON.stringify(body) });
+    const body = () => req.postDataJSON() as Record<string, string | boolean>;
+    switch (url.pathname) {
+      case '/api/auth/login':
+        return body().password === 'sai'
+          ? json(401, { statusCode: 401, message: 'Email hoặc mật khẩu không đúng' })
+          : json(200, { accessToken: 'tok', user: USER });
+      case '/api/auth/register': {
+        const b = body();
+        if (b.email === USER.email) return json(409, { statusCode: 409, message: 'Email đã được sử dụng' });
+        if (b.ageConfirmed !== true) return json(400, { statusCode: 400, message: ['Bạn cần xác nhận đã đủ 16 tuổi'] });
+        state.registered = b;
+        return json(201, { accessToken: 'tok-moi', user: { ...NEW_USER, emailVerified: false } });
+      }
+      case '/api/auth/me': {
+        const auth = req.headers().authorization;
+        return auth === 'Bearer tok-moi' ? json(200, { ...NEW_USER, emailVerified: state.verified }) : json(200, USER);
+      }
+      case '/api/auth/verify-email':
+        if (body().token !== 'dung') {
+          return json(400, { statusCode: 400, message: 'Link xác minh không hợp lệ hoặc đã hết hạn. Hãy gửi lại email xác minh.' });
+        }
+        state.verified = true;
+        return json(200, { email: NEW_USER.email });
+      case '/api/auth/resend-verification':
+      case '/api/auth/forgot-password':
+        return json(204);
+      case '/api/auth/reset-password':
+        return body().token === 'dung'
+          ? json(204)
+          : json(400, { statusCode: 400, message: 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu link mới.' });
+      case '/api/me':
+        if (req.method() !== 'DELETE') break;
+        return body().password === 'sai' ? json(401, { statusCode: 401, message: 'Mật khẩu không đúng' }) : json(204);
     }
-    if (url.pathname === '/api/auth/register') return json(409, { statusCode: 409, message: 'Email đã được sử dụng' });
-    if (url.pathname === '/api/auth/me') return json(200, USER);
     return json(404, { statusCode: 404, message: 'Not Found' });
   });
 }
@@ -115,7 +144,7 @@ test('Xác thực email: chờ trong hộp thư, link hỏng', async ({ page }) 
   await shot(page, '07-xac-thuc-email-link-hong');
 });
 
-test('Quên mật khẩu: form, lỗi kiểm tra, backend chưa có', async ({ page }) => {
+test('Quên mật khẩu: form, lỗi kiểm tra, đã gửi', async ({ page }) => {
   await page.goto('/quen-mat-khau');
   await expect(page.getByRole('heading', { name: 'Quên mật khẩu?' })).toBeVisible();
   await shot(page, '08-quen-mat-khau');
@@ -126,8 +155,8 @@ test('Quên mật khẩu: form, lỗi kiểm tra, backend chưa có', async ({ p
 
   await page.getByLabel('Email').fill('minh.nguyen@gmail.com');
   await page.getByRole('button', { name: 'Gửi link đặt lại' }).click();
-  await expect(alert(page)).toContainText('Tính năng này đang được hoàn thiện.');
-  await shot(page, '09-quen-mat-khau-chua-co-api');
+  await expect(page.getByRole('heading', { name: 'Đã gửi hướng dẫn đặt lại' })).toBeVisible();
+  await shot(page, '09-quen-mat-khau-da-gui');
 });
 
 test('Đặt lại mật khẩu: form có độ mạnh, link hết hạn', async ({ page }) => {
@@ -165,6 +194,53 @@ test('Tài khoản: đã tải, hộp xóa tài khoản', async ({ page }) => {
   await shot(page, '13-tai-khoan-hop-xoa');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+});
+
+test('Đăng ký mới → kiểm tra hộp thư → bấm link trong email → đã xác thực → trang chủ hết dải nhắc', async ({ page }) => {
+  await page.goto('/dang-ky');
+  await page.getByLabel('Họ tên').fill('Trần Lan');
+  await page.getByLabel('Email').fill('lan.moi@devmail.vn');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('Matkhau123');
+  await page.getByRole('checkbox', { name: /đủ 16 tuổi/ }).check();
+  await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+
+  await expect(page).toHaveURL(/\/xac-thuc-email\?email=/);
+  await expect(page.getByText('lan.moi@devmail.vn')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Gửi lại email \(sau \d+ giây\)/ })).toBeDisabled();
+
+  await page.goto('/xac-thuc-email?token=dung');
+  await expect(page.getByRole('heading', { name: 'Email đã được xác thực' })).toBeVisible();
+  await expect(page).toHaveURL(/\/xac-thuc-email$/);
+  await shot(page, '14-xac-thuc-thanh-cong');
+  await page.getByRole('link', { name: 'Tiếp tục' }).click();
+  await expect(page).toHaveURL(/\/trang-chu$/);
+  await expect(page.getByRole('heading', { name: /Chào Lan/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Xác minh email' })).toHaveCount(0);
+});
+
+test('Đặt lại mật khẩu bằng link đúng: thành công', async ({ page }) => {
+  await page.goto('/dat-lai-mat-khau?token=dung');
+  await page.getByLabel('Mật khẩu mới').fill('Matkhau456');
+  await page.getByLabel('Nhập lại mật khẩu').fill('Matkhau456');
+  await page.getByRole('button', { name: 'Đặt lại mật khẩu' }).click();
+  await expect(page.getByRole('heading', { name: 'Đổi mật khẩu thành công' })).toBeVisible();
+  await shot(page, '15-dat-lai-mat-khau-thanh-cong');
+});
+
+test('Xóa tài khoản: sai mật khẩu báo trong hộp; đúng thì về trang giới thiệu, đã đăng xuất', async ({ page }) => {
+  await loggedIn(page);
+  await page.goto('/tai-khoan');
+  await page.getByRole('button', { name: 'Xóa tài khoản' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Xóa tài khoản?' });
+  await dialog.getByLabel('Nhập mật khẩu để xác nhận').fill('sai');
+  await dialog.getByRole('button', { name: 'Xóa vĩnh viễn' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Mật khẩu không đúng');
+  await shot(page, '16-xoa-tai-khoan-sai-mat-khau');
+
+  await dialog.getByLabel('Nhập mật khẩu để xác nhận').fill('matkhau123');
+  await dialog.getByRole('button', { name: 'Xóa vĩnh viễn' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(await page.evaluate(() => localStorage.getItem('interviewhub.token'))).toBeNull();
 });
 
 test('Tài khoản: chưa đăng nhập thì về trang đăng nhập', async ({ page }) => {

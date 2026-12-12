@@ -11,7 +11,7 @@ vi.mock('next/navigation', async () => {
   return { useRouter: () => m.router, useSearchParams: () => m.searchParams };
 });
 
-const user = { id: '1', email: 'lan@devmail.vn', name: 'Lan', role: 'CANDIDATE' as const };
+const user = { id: '1', email: 'lan@devmail.vn', name: 'Lan', role: 'CANDIDATE' as const, emailVerified: true };
 
 async function fill({ age = true } = {}) {
   await userEvent.type(screen.getByLabelText('Họ tên'), 'Nguyễn Lan');
@@ -60,7 +60,7 @@ describe('RegisterForm', () => {
     await fill();
     await userEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
 
-    expect(register).toHaveBeenCalledWith({ name: 'Nguyễn Lan', email: 'lan@devmail.vn', password: 'matkhau123' });
+    expect(register).toHaveBeenCalledWith({ name: 'Nguyễn Lan', email: 'lan@devmail.vn', password: 'matkhau123', ageConfirmed: true });
     expect(getToken()).toBe('tok');
     expect(router.push).toHaveBeenCalledWith('/xac-thuc-email?email=lan%40devmail.vn');
   });

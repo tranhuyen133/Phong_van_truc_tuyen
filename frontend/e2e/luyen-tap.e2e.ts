@@ -6,7 +6,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
  * Backend giả có trạng thái (đồng ý dữ liệu, hạn mức, các lượt hỏi) để luồng chạy như thật mà không gọi AI.
  */
 
-const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'CANDIDATE' };
+const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'CANDIDATE', emailVerified: true };
 const TRACK = { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' };
 const TRACKS = [
   { ...TRACK, industry: 'it', levels: ['intern', 'fresher', 'junior'], criteria: [] },
@@ -238,4 +238,40 @@ test('Danh sách trống có lời mời bắt đầu', async ({ page }) => {
   await page.goto('/luyen-tap');
   await expect(page.getByText(/Bạn chưa có buổi luyện nào/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Bắt đầu buổi đầu tiên' })).toHaveAttribute('href', '/luyen-tap/thiet-lap');
+});
+
+test('Email chưa xác minh: trang chủ có dải nhắc; bắt đầu buổi thì báo cần xác minh, gửi lại được', async ({ page }) => {
+  // Route đăng ký sau được ưu tiên hơn route chung trong beforeEach.
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...USER, emailVerified: false }) }),
+  );
+  await page.route('**/api/practice-sessions', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 403,
+          contentType: 'application/json',
+          body: JSON.stringify({ statusCode: 403, code: 'EMAIL_NOT_VERIFIED', message: 'Bạn cần xác minh email trước khi bắt đầu buổi luyện.' }),
+        })
+      : route.fallback(),
+  );
+  let resent = 0;
+  await page.route('**/api/auth/resend-verification', (route) => {
+    resent += 1;
+    return route.fulfill({ status: 204, body: '' });
+  });
+
+  await page.goto('/trang-chu');
+  const banner = page.getByRole('region', { name: 'Xác minh email' });
+  await expect(banner).toContainText(USER.email);
+  await shot(page, '28-trang-chu-chua-xac-minh');
+
+  await page.goto('/luyen-tap/thiet-lap');
+  await page.getByRole('button', { name: 'Bắt đầu buổi luyện' }).click();
+  const notice = page.getByRole('alert').filter({ hasText: 'Xác minh email để bắt đầu' });
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await notice.getByRole('button', { name: 'Gửi lại email xác minh' }).click();
+  await expect(notice.getByRole('status')).toContainText('Đã gửi lại email xác minh');
+  expect(resent).toBe(1);
+  await shot(page, '29-thiet-lap-chua-xac-minh');
 });

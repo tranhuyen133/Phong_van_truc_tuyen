@@ -104,4 +104,21 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     expect(await screen.findByText('Hệ thống tạm ngưng luyện tập')).toBeInTheDocument();
     expect(router.push).not.toHaveBeenCalled();
   });
+
+  it('email chưa xác minh (403 EMAIL_NOT_VERIFIED): không hỏi đồng ý, báo cần xác minh, cho gửi lại email', async () => {
+    vi.spyOn(practiceApi, 'create').mockRejectedValue(
+      new ApiError(403, ['Bạn cần xác minh email trước khi bắt đầu buổi luyện.'], 'EMAIL_NOT_VERIFIED'),
+    );
+    const resend = vi.spyOn(authApi, 'resendVerification').mockResolvedValue(undefined);
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Xác minh email để bắt đầu');
+    expect(alert).toHaveTextContent('lan@devmail.vn');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(within(alert).getByRole('button', { name: 'Gửi lại email xác minh' }));
+    expect(resend).toHaveBeenCalledWith('lan@devmail.vn');
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã gửi lại email xác minh');
+  });
 });

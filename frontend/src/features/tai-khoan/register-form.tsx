@@ -49,8 +49,7 @@ export function RegisterForm() {
     setSubmitting(true);
     const cleanEmail = email.trim();
     try {
-      // Backend chưa nhận ageConfirmed (forbidNonWhitelisted → 400), nên ô 16 tuổi chỉ kiểm tra ở đây (xem plan.md).
-      const { accessToken } = await authApi.register({ name: name.trim(), email: cleanEmail, password });
+      const { accessToken } = await authApi.register({ name: name.trim(), email: cleanEmail, password, ageConfirmed: true });
       saveToken(accessToken);
       router.push(`/xac-thuc-email?email=${encodeURIComponent(cleanEmail)}`);
     } catch (err) {

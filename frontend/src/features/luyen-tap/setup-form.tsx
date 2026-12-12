@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
 import { ApiError, practiceApi, type CreateSessionInput, type PracticeLanguage, type Quota, type Track } from '@/lib/api';
+import { ResendVerification } from '../tai-khoan/resend-verification';
 import { levelHint, levelLabel, messageOf } from './format';
 
 const COUNTS = ['3', '4', '5', '6', '7', '8'] as const;
@@ -39,6 +40,7 @@ function Setup({ session }: { session: AppSession }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [askConsent, setAskConsent] = useState(false);
+  const [needVerify, setNeedVerify] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,11 +70,17 @@ function Setup({ session }: { session: AppSession }) {
     if (jd.trim()) input.jdText = jd.trim();
     setLoading(true);
     setError(null);
+    setNeedVerify(false);
     try {
       const created = await practiceApi.create(session.token, input);
       router.push(`/luyen-tap/${created.id}`);
     } catch (err) {
       setLoading(false);
+      // Cùng là 403: chưa xác minh email (có mã riêng) khác với chưa đồng ý xử lý dữ liệu.
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        setNeedVerify(true);
+        return;
+      }
       if (err instanceof ApiError && err.status === 403) {
         setAskConsent(true);
         return;
@@ -107,6 +115,18 @@ function Setup({ session }: { session: AppSession }) {
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
+      {needVerify && (
+        <Alert tone="error">
+          <div className="flex flex-col gap-2">
+            <p className="font-label text-label-lg">Xác minh email để bắt đầu</p>
+            <p>
+              Mình đã gửi link xác minh tới <strong>{session.user.email}</strong> lúc bạn đăng ký. Bấm link trong thư rồi quay lại
+              đây bắt đầu buổi luyện.
+            </p>
+            <ResendVerification email={session.user.email} />
+          </div>
+        </Alert>
+      )}
 
       {!tracks ? (
         !error && <Skeleton className="h-96 w-full" />

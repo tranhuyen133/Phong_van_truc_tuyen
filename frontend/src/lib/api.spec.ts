@@ -82,12 +82,12 @@ describe('authApi', () => {
     expect(JSON.parse(init.body as string)).toEqual({ email: 'a@b.vn', password: '12345678' });
   });
 
-  it('register gửi đúng các trường backend chấp nhận (tên, email, mật khẩu)', async () => {
+  it('register gửi tên, email, mật khẩu và xác nhận đủ 16 tuổi (FR-01a)', async () => {
     const fetchFn = mockFetch(201, { accessToken: 't', user: {} });
-    await authApi.register({ name: 'An', email: 'a@b.vn', password: '12345678' });
+    await authApi.register({ name: 'An', email: 'a@b.vn', password: '12345678', ageConfirmed: true });
     const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('/api/auth/register');
-    expect(JSON.parse(init.body as string)).toEqual({ name: 'An', email: 'a@b.vn', password: '12345678' });
+    expect(JSON.parse(init.body as string)).toEqual({ name: 'An', email: 'a@b.vn', password: '12345678', ageConfirmed: true });
   });
 
   it('me gửi token', async () => {
@@ -99,15 +99,38 @@ describe('authApi', () => {
   });
 });
 
+describe('authApi: xác minh email, mật khẩu, xóa tài khoản (spec tai-khoan)', () => {
+  it.each([
+    ['verifyEmail', () => authApi.verifyEmail('t1'), 'POST', '/api/auth/verify-email', { token: 't1' }, null],
+    ['resendVerification', () => authApi.resendVerification('a@b.vn'), 'POST', '/api/auth/resend-verification', { email: 'a@b.vn' }, null],
+    ['forgotPassword', () => authApi.forgotPassword('a@b.vn'), 'POST', '/api/auth/forgot-password', { email: 'a@b.vn' }, null],
+    ['resetPassword', () => authApi.resetPassword({ token: 't', password: '12345678' }), 'POST', '/api/auth/reset-password', { token: 't', password: '12345678' }, null],
+    ['deleteAccount', () => authApi.deleteAccount('tok', { password: 'mk' }), 'DELETE', '/api/me', { password: 'mk' }, 'Bearer tok'],
+  ] as const)('%s gọi đúng phương thức, đường dẫn, body', async (_n, call, method, url, body, auth) => {
+    const fetchFn = mockFetch(204, undefined);
+    await call();
+    const [u, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(u).toBe(url);
+    expect(init.method).toBe(method);
+    expect(JSON.parse(init.body as string)).toEqual(body);
+    expect(new Headers(init.headers).get('Authorization')).toBe(auth);
+  });
+
+  it('lỗi có mã riêng (code) → ApiError giữ mã để giao diện phân biệt', async () => {
+    mockFetch(403, { statusCode: 403, code: 'EMAIL_NOT_VERIFIED', message: 'Bạn cần xác minh email' });
+    const err = (await request('/practice-sessions', { method: 'POST', body: {} }).catch((e: unknown) => e)) as ApiError;
+    expect(err.status).toBe(403);
+    expect(err.code).toBe('EMAIL_NOT_VERIFIED');
+    mockFetch(403, { statusCode: 403, message: 'Bạn cần đồng ý' });
+    const plain = (await request('/x').catch((e: unknown) => e)) as ApiError;
+    expect(plain.code).toBeUndefined();
+  });
+});
+
 describe('API backend chưa có', () => {
   const notReady = [
-    () => authApi.verifyEmail('tok'),
-    () => authApi.resendVerification('a@b.vn'),
-    () => authApi.forgotPassword('a@b.vn'),
-    () => authApi.resetPassword({ token: 't', password: '12345678' }),
     () => authApi.changePassword('tok', { currentPassword: 'a', newPassword: '12345678' }),
     () => authApi.updateProfile('tok', { name: 'A' }),
-    () => authApi.deleteAccount('tok', { password: 'a' }),
   ];
 
   it.each(notReady.map((fn, i) => [i, fn] as const))('hàm #%i báo "đang hoàn thiện" và không gọi mạng', async (_i, fn) => {

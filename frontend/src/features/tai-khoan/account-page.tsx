@@ -77,7 +77,7 @@ export function AccountPage() {
               onPracticeDeleted={() => setNotice({ tone: 'success', text: 'Đã xóa toàn bộ dữ liệu luyện tập.' })}
               onAccountDeleted={() => {
                 clearToken();
-                router.replace('/dang-nhap');
+                router.replace('/');
               }}
             />
             <div className="md:hidden">

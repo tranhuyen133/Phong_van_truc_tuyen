@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authApi, practiceApi, progressApi } from '@/lib/api';
 import { saveToken } from '@/lib/session';
@@ -47,5 +48,22 @@ describe('HomePage (/trang-chu)', () => {
     await screen.findByRole('heading', { name: /Chào Lan/ });
     await screen.findByText(/2\/3/);
     expect(screen.queryByRole('region', { name: /Tiến bộ/ })).not.toBeInTheDocument();
+  });
+
+  it('email chưa xác minh: dải nhắc kèm nút gửi lại; đã xác minh thì không có', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...me, emailVerified: false });
+    const resend = vi.spyOn(authApi, 'resendVerification').mockResolvedValue(undefined);
+    render(<HomePage />);
+    const banner = await screen.findByRole('region', { name: 'Xác minh email' });
+    expect(banner).toHaveTextContent('lan@devmail.vn');
+    await userEvent.click(within(banner).getByRole('button', { name: 'Gửi lại email xác minh' }));
+    expect(resend).toHaveBeenCalledWith('lan@devmail.vn');
+    expect(await within(banner).findByRole('status')).toHaveTextContent('Đã gửi lại');
+  });
+
+  it('email đã xác minh: không có dải nhắc', async () => {
+    render(<HomePage />);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('region', { name: 'Xác minh email' })).not.toBeInTheDocument();
   });
 });

@@ -11,12 +11,15 @@ const GENERIC_ERROR = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 export class ApiError extends Error {
   readonly status: number;
   readonly messages: string[];
+  /** Mã lỗi riêng backend gửi kèm (ví dụ `EMAIL_NOT_VERIFIED`) để phân biệt các lỗi cùng mã HTTP. */
+  readonly code?: string;
 
-  constructor(status: number, messages: string[]) {
+  constructor(status: number, messages: string[], code?: string) {
     super(messages.join('. '));
     this.name = 'ApiError';
     this.status = status;
     this.messages = messages;
+    this.code = code;
   }
 }
 
@@ -37,6 +40,12 @@ function readMessages(body: unknown): string[] {
     if (texts.length > 0) return texts;
   }
   return [GENERIC_ERROR];
+}
+
+function readCode(body: unknown): string | undefined {
+  if (typeof body !== 'object' || body === null || !('code' in body)) return undefined;
+  const { code } = body as { code: unknown };
+  return typeof code === 'string' ? code : undefined;
 }
 
 async function parseJson(res: Response): Promise<unknown> {
@@ -67,7 +76,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   const data = await parseJson(res);
-  if (!res.ok) throw new ApiError(res.status, readMessages(data));
+  if (!res.ok) throw new ApiError(res.status, readMessages(data), readCode(data));
   return data as T;
 }
 
@@ -80,6 +89,8 @@ export interface PublicUser {
   email: string;
   name: string;
   role: Role;
+  /** FR-01b: chưa xác minh thì không tạo được buổi luyện. */
+  emailVerified: boolean;
 }
 
 export interface AuthResult {
@@ -96,6 +107,8 @@ export interface RegisterInput {
   name: string;
   email: string;
   password: string;
+  /** FR-01a: backend bắt buộc `true`. */
+  ageConfirmed: true;
 }
 
 export const NOT_READY_MESSAGE = 'Tính năng này đang được hoàn thiện.';
@@ -128,20 +141,20 @@ export const authApi = {
   login: (input: LoginInput) => request<AuthResult>('/auth/login', { method: 'POST', body: input }),
   register: (input: RegisterInput) => request<AuthResult>('/auth/register', { method: 'POST', body: input }),
   me: (token: string) => request<PublicUser>('/auth/me', { token }),
-  /** Chưa có: POST /auth/verify-email { token } (FR-01b) */
-  verifyEmail: (_token: string) => notReady<{ email: string }>(),
-  /** Chưa có: POST /auth/resend-verification { email } (FR-01b) */
-  resendVerification: (_email: string) => notReady<void>(),
-  /** Chưa có: POST /auth/forgot-password { email } */
-  forgotPassword: (_email: string) => notReady<void>(),
-  /** Chưa có: POST /auth/reset-password { token, password } */
-  resetPassword: (_input: ResetPasswordInput) => notReady<void>(),
+  /** FR-01b: bấm link trong email. */
+  verifyEmail: (token: string) => request<{ email: string }>('/auth/verify-email', { method: 'POST', body: { token } }),
+  /** Luôn 204 (không lộ email nào đã đăng ký); gửi quá nhanh → 429. */
+  resendVerification: (email: string) => request<void>('/auth/resend-verification', { method: 'POST', body: { email } }),
+  /** Luôn 204, kể cả email không có tài khoản. */
+  forgotPassword: (email: string) => request<void>('/auth/forgot-password', { method: 'POST', body: { email } }),
+  /** Đổi mật khẩu bằng link email; mọi phiên đăng nhập cũ hết hiệu lực. */
+  resetPassword: (input: ResetPasswordInput) => request<void>('/auth/reset-password', { method: 'POST', body: input }),
   /** Chưa có: POST /me/password */
   changePassword: (_token: string, _input: ChangePasswordInput) => notReady<void>(),
   /** Chưa có: PATCH /me { name } */
   updateProfile: (_token: string, _input: UpdateProfileInput) => notReady<PublicUser>(),
-  /** Chưa có: DELETE /me { password } (FR-22) */
-  deleteAccount: (_token: string, _input: DeleteAccountInput) => notReady<void>(),
+  /** FR-22: xóa thật tài khoản; sai mật khẩu → 401. */
+  deleteAccount: (token: string, input: DeleteAccountInput) => request<void>('/me', { method: 'DELETE', body: input, token }),
   /** DELETE /me/practice-data (FR-14) */
   deletePracticeData: (token: string) => request<void>('/me/practice-data', { method: 'DELETE', token }),
 };

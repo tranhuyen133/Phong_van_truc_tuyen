@@ -90,19 +90,19 @@ Mật khẩu mới theo đúng quy tắc đăng ký (8–128 ký tự).
 - Link trong email dùng `APP_URL` (biến môi trường), không lấy từ header của request (chống giả mạo Host).
 
 ## Tiêu chí nghiệm thu
-- [ ] Đăng ký thiếu `ageConfirmed` hoặc `false` → 400; có → lưu `age_confirmed_at`.
-- [ ] Đăng ký → `MailService` nhận đúng 1 email xác minh có link chứa token; DB chỉ có bản băm.
-- [ ] Token xác minh đúng → `email_verified_at` có giá trị; dùng lại → 400; quá 24 giờ → 400; token loại RESET dùng để xác minh → 400.
-- [ ] Chưa xác minh: đăng nhập 200, `GET /auth/me` có `emailVerified: false`, tạo buổi 403 `EMAIL_NOT_VERIFIED` (trước kiểm tra đồng ý dữ liệu).
-- [ ] Gửi lại xác minh: email lạ/đã xác minh → 204 không gửi gì; gửi 2 lần trong 60 giây → lần 2 bị chặn.
-- [ ] Quên mật khẩu: email có hay không đều 204 với cùng thời gian phản hồi gần nhau; chỉ email có tài khoản mới nhận thư.
-- [ ] Đặt lại mật khẩu: đăng nhập được bằng mật khẩu mới, không bằng mật khẩu cũ; token dùng lần hai → 400; JWT cũ → 401.
-- [ ] Xóa tài khoản: sai mật khẩu 401 và không xóa gì; đúng → người dùng, buổi, lượt, nhận xét, token biến mất; `ai_usage` còn,
+- [x] Đăng ký thiếu `ageConfirmed` hoặc `false` → 400; có → lưu `age_confirmed_at`.
+- [x] Đăng ký → `MailService` nhận đúng 1 email xác minh có link chứa token; DB chỉ có bản băm.
+- [x] Token xác minh đúng → `email_verified_at` có giá trị; dùng lại → 400; quá 24 giờ → 400; token loại RESET dùng để xác minh → 400.
+- [x] Chưa xác minh: đăng nhập 200, `GET /auth/me` có `emailVerified: false`, tạo buổi 403 `EMAIL_NOT_VERIFIED` (trước kiểm tra đồng ý dữ liệu).
+- [x] Gửi lại xác minh: email lạ/đã xác minh → 204 không gửi gì; gửi 2 lần trong 60 giây → lần 2 bị chặn.
+- [x] Quên mật khẩu: email có hay không đều 204 với cùng thời gian phản hồi gần nhau; chỉ email có tài khoản mới nhận thư.
+- [x] Đặt lại mật khẩu: đăng nhập được bằng mật khẩu mới, không bằng mật khẩu cũ; token dùng lần hai → 400; JWT cũ → 401.
+- [x] Xóa tài khoản: sai mật khẩu 401 và không xóa gì; đúng → người dùng, buổi, lượt, nhận xét, token biến mất; `ai_usage` còn,
   `user_id = null`; JWT cũ → 401; người dùng khác không đổi.
-- [ ] Vượt giới hạn tần suất → 429 ở từng route trong bảng.
-- [ ] Log không chứa token, mật khẩu, nội dung email.
-- [ ] Không có khóa dịch vụ email → bản dev in link ra log; e2e chạy được không cần mạng.
-- [ ] Frontend: 5 hàm `notReady` thành lời gọi thật (test bảng `api.spec.ts`); thông báo `EMAIL_NOT_VERIFIED` ở trang thiết lập;
+- [x] Vượt giới hạn tần suất → 429 ở từng route trong bảng.
+- [x] Log không chứa token, mật khẩu, nội dung email.
+- [x] Không có khóa dịch vụ email → bản dev in link ra log; e2e chạy được không cần mạng.
+- [x] Frontend: 5 hàm `notReady` thành lời gọi thật (test bảng `api.spec.ts`); thông báo `EMAIL_NOT_VERIFIED` ở trang thiết lập;
   dải nhắc ở trang chủ; Playwright luồng đăng ký → xác minh → tạo buổi và xóa tài khoản ở 1366/390.
 
 ## Đã chốt (2026-12-13, người dùng chọn theo đề xuất)

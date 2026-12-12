@@ -1,6 +1,6 @@
 import type { Feedback, SessionDetail, SessionSummary, Track } from '@/lib/api';
 
-export const me = { id: 'u1', email: 'lan@devmail.vn', name: 'Trần Lan', role: 'CANDIDATE' as const };
+export const me = { id: 'u1', email: 'lan@devmail.vn', name: 'Trần Lan', role: 'CANDIDATE' as const, emailVerified: true };
 
 export const tracks: Track[] = [
   {

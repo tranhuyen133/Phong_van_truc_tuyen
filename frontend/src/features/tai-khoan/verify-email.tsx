@@ -10,14 +10,16 @@ import { ApiError, authApi } from '@/lib/api';
 import { getToken, TRANG_SAU_DANG_NHAP } from '@/lib/session';
 import { StatusCard } from './status-card';
 
-const RESEND_WAIT = 45;
+/** Khớp giới hạn backend: mỗi địa chỉ tối đa 1 email xác minh / 60 giây. */
+const RESEND_WAIT = 60;
 
 type VerifyState = { kind: 'verifying' } | { kind: 'done' } | { kind: 'failed'; message: string };
 
 /**
  * /xac-thuc-email
  * - Có ?token (bấm link trong email): gọi xác thực đúng một lần, rồi báo thành công hoặc link hỏng.
- * - Không có token: thẻ "Kiểm tra hộp thư", nút gửi lại khóa 45 giây (spec D19).
+ * - Không có token: thẻ "Kiểm tra hộp thư", nút gửi lại khóa 60 giây. Không có ?email thì lấy email của tài khoản
+ *   đang đăng nhập; chưa đăng nhập thì mời đăng nhập (không gửi email rỗng).
  */
 export function VerifyEmail() {
   const searchParams = useSearchParams();
@@ -101,12 +103,31 @@ function VerifyToken({ token }: { token: string }) {
   );
 }
 
-function CheckInbox({ email }: { email: string }) {
+function CheckInbox({ email: emailFromUrl }: { email: string }) {
+  const [email, setEmail] = useState(emailFromUrl);
+  // null = chưa biết (render tĩnh chưa đọc được localStorage).
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   // Tính số giây còn lại từ một mốc thời gian, không đếm lùi bằng state: không bị trôi khi tab chạy nền.
   const [until, setUntil] = useState(() => Date.now() + RESEND_WAIT * 1000);
   const [wait, setWait] = useState(RESEND_WAIT);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    const token = getToken();
+    // Đồng bộ với trạng thái của trình duyệt (localStorage), không có cách đọc lúc render tĩnh.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSignedIn(token !== null);
+    if (emailFromUrl || !token) return;
+    let cancelled = false;
+    authApi
+      .me(token)
+      .then((u) => !cancelled && setEmail(u.email))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [emailFromUrl]);
 
   useEffect(() => {
     const tick = () => setWait(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
@@ -156,9 +177,20 @@ function CheckInbox({ email }: { email: string }) {
               Mở Gmail
             </a>
           )}
-          <Button variant="secondary" size="lg" fullWidth disabled={wait > 0} loading={sending} onClick={resend}>
-            {wait > 0 ? `Gửi lại email (sau ${wait} giây)` : 'Gửi lại email'}
-          </Button>
+          {email ? (
+            <Button variant="secondary" size="lg" fullWidth disabled={wait > 0} loading={sending} onClick={resend}>
+              {wait > 0 ? `Gửi lại email (sau ${wait} giây)` : 'Gửi lại email'}
+            </Button>
+          ) : (
+            signedIn === false && (
+              <Link
+                href="/dang-nhap?next=/xac-thuc-email"
+                className="inline-flex h-11 items-center justify-center rounded-md border border-outline bg-surface-container px-6 font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+              >
+                Đăng nhập để gửi lại
+              </Link>
+            )
+          )}
         </>
       }
     >

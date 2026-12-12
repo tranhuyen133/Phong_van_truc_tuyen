@@ -11,7 +11,7 @@ vi.mock('next/navigation', async () => {
   return { useRouter: () => m.router, useSearchParams: () => m.searchParams, usePathname: () => '/tai-khoan' };
 });
 
-const user = { id: '1', email: 'lan@devmail.vn', name: 'Nguyễn Lan', role: 'CANDIDATE' as const };
+const user = { id: '1', email: 'lan@devmail.vn', name: 'Nguyễn Lan', role: 'CANDIDATE' as const, emailVerified: true };
 
 beforeEach(() => {
   resetNavigation();
@@ -66,7 +66,7 @@ describe('AccountPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Đã xóa toàn bộ dữ liệu luyện tập');
   });
 
-  it('xóa tài khoản: phải nhập lại mật khẩu; xong thì đăng xuất và về đăng nhập', async () => {
+  it('xóa tài khoản: phải nhập lại mật khẩu; xong thì đăng xuất và về trang giới thiệu', async () => {
     saveToken('tok');
     vi.spyOn(authApi, 'me').mockResolvedValue(user);
     const del = vi.spyOn(authApi, 'deleteAccount').mockResolvedValue(undefined);
@@ -83,7 +83,7 @@ describe('AccountPage', () => {
     await userEvent.type(within(dialog).getByLabelText('Nhập mật khẩu để xác nhận'), 'matkhau123');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }));
     expect(del).toHaveBeenCalledWith('tok', { password: 'matkhau123' });
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/dang-nhap'));
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
     expect(getToken()).toBeNull();
   });
 
@@ -118,5 +118,19 @@ describe('AccountPage', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Đăng xuất' })[0]);
     expect(getToken()).toBeNull();
     expect(router.replace).toHaveBeenCalledWith('/dang-nhap');
+  });
+
+  it('xóa tài khoản sai mật khẩu (401): báo lỗi trong hộp, vẫn đăng nhập', async () => {
+    saveToken('tok');
+    vi.spyOn(authApi, 'me').mockResolvedValue(user);
+    vi.spyOn(authApi, 'deleteAccount').mockRejectedValue(new ApiError(401, ['Mật khẩu không đúng']));
+    render(<AccountPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Xóa tài khoản' }));
+    const dialog = screen.getByRole('dialog', { name: 'Xóa tài khoản?' });
+    await userEvent.type(within(dialog).getByLabelText('Nhập mật khẩu để xác nhận'), 'sai');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Mật khẩu không đúng');
+    expect(getToken()).toBe('tok');
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

@@ -181,3 +181,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Test bắt lỗi thật: hash mật khẩu hỏng làm `argon2.verify` ném lỗi → 500; sửa thành 401.
 - Biến môi trường mới (chưa thêm vào `.env.example` vì file đó đang có thay đổi của người khác): `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `AUTH_RATE_LIMIT`.
 - Kiểm tra: unit 46/46, e2e 57/57, typecheck, lint sạch.
+
+## 2026-12-13 — Tài khoản T2 (frontend)
+- `api.ts`: verifyEmail, resendVerification, forgotPassword, resetPassword, deleteAccount gọi API thật; `ApiError.code` (mã lỗi riêng); `PublicUser.emailVerified`; đăng ký gửi `ageConfirmed: true`. Còn `notReady`: đổi mật khẩu, sửa hồ sơ (ngoài phạm vi spec).
+- Thành phần mới `features/tai-khoan/resend-verification.tsx`. Trang chủ: dải "Xác minh email" khi chưa xác minh. Thiết lập buổi: 403 `EMAIL_NOT_VERIFIED` hiện thông báo + nút gửi lại (khác hộp đồng ý, cũng là 403).
+- `/xac-thuc-email`: chờ gửi lại 60 giây (khớp backend); không có `?email` thì lấy email tài khoản đang đăng nhập; chưa đăng nhập thì nút "Đăng nhập để gửi lại" (trước đây có thể gửi email rỗng → 400).
+- Xóa tài khoản xong về trang giới thiệu `/` (spec), không về `/dang-nhap`.
+- Playwright: API giả khớp hợp đồng mới; thêm luồng đăng ký → xác minh → trang chủ, đặt lại mật khẩu thành công, xóa tài khoản sai/đúng mật khẩu, email chưa xác minh ở trang chủ và trang thiết lập. Ảnh mới 14, 15, 16, 28, 29.
+- Sự cố khi chạy Playwright: máy tải nặng (load 7). Máy chủ dev preview cũ chạy 2 giờ trả lỗi console "instant navigation" ở `/` và chậm; tắt rồi chạy trên bản build production. Với 4 luồng vẫn có 1–3 test quá 30 giây ở bước chờ font (`load`, `document.fonts.ready`), mỗi lần một test khác; với `--workers=2` qua 40/40 hai lần liền. Chưa sửa cấu hình số luồng.
+- Chỗ còn chưa đẹp: câu "Đã gửi lại email xác minh" ở trang thiết lập nằm trong khung lỗi màu đỏ.
+- Kiểm tra: frontend unit 197/197, typecheck, lint, build sạch; Playwright 40/40 (2 lần, 2 luồng); backend không đổi từ T1 (unit 46/46, e2e 57/57).
