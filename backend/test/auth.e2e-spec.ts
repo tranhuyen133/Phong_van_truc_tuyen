@@ -32,10 +32,10 @@ describe('Auth (e2e)', () => {
     it('tạo tài khoản người tìm việc, trả token và không lộ passwordHash', async () => {
       const res = await http()
         .post('/auth/register')
-        .send({ email: `  ${email.toUpperCase()} `, name: 'Người E2E', password })
+        .send({ email: `  ${email.toUpperCase()} `, name: 'Người E2E', password, ageConfirmed: true })
         .expect(201);
       expect(res.body.accessToken).toEqual(expect.any(String));
-      expect(res.body.user).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'CANDIDATE' });
+      expect(res.body.user).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'CANDIDATE', emailVerified: false });
       expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|password_hash/);
 
       const saved = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -44,7 +44,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('trả 409 khi email đã tồn tại', () => {
-      return http().post('/auth/register').send({ email, name: 'Trùng', password }).expect(409);
+      return http().post('/auth/register').send({ email, name: 'Trùng', password, ageConfirmed: true }).expect(409);
     });
 
     it('trả 400 khi email sai định dạng', () => {
@@ -58,7 +58,7 @@ describe('Auth (e2e)', () => {
     it('trả 400 khi gửi kèm trường lạ (không cho tự gán vai trò)', () => {
       return http()
         .post('/auth/register')
-        .send({ email: 'e2e-role@test.vn', name: 'X', password, role: 'ADMIN' })
+        .send({ email: 'e2e-role@test.vn', name: 'X', password, ageConfirmed: true, role: 'ADMIN' })
         .expect(400);
     });
   });
@@ -92,7 +92,7 @@ describe('Auth (e2e)', () => {
     it('trả thông tin người dùng hiện tại khi có token', async () => {
       const login = await http().post('/auth/login').send({ email, password }).expect(200);
       const res = await http().get('/auth/me').set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
-      expect(res.body).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'CANDIDATE' });
+      expect(res.body).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'CANDIDATE', emailVerified: false });
     });
   });
 

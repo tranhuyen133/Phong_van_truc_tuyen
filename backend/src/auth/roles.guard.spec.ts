@@ -4,6 +4,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { Public, Roles } from './decorators.js';
 import { RolesGuard } from './roles.guard.js';
 import type { AuthUser, JwtPayload } from './role.js';
@@ -36,6 +37,12 @@ class TestController {
 
 const SECRET = 'test-secret';
 
+/** Người dùng trong "DB" giả: u1 tồn tại; passwordChangedAt chỉnh theo từng test. */
+const users = new Map<string, { passwordChangedAt: Date | null }>();
+const fakePrisma = {
+  user: { findUnique: async ({ where }: { where: { id: string } }) => users.get(where.id) ?? null },
+};
+
 describe('RolesGuard', () => {
   let app: INestApplication<App>;
   let jwt: JwtService;
@@ -47,11 +54,16 @@ describe('RolesGuard', () => {
     const mod = await Test.createTestingModule({
       imports: [JwtModule.register({ secret: SECRET })],
       controllers: [TestController],
-      providers: [{ provide: APP_GUARD, useClass: RolesGuard }],
+      providers: [{ provide: APP_GUARD, useClass: RolesGuard }, { provide: PrismaService, useValue: fakePrisma }],
     }).compile();
     app = mod.createNestApplication();
     await app.init();
     jwt = mod.get(JwtService);
+  });
+
+  beforeEach(() => {
+    users.clear();
+    users.set('u1', { passwordChangedAt: null });
   });
 
   afterAll(() => app.close());
@@ -97,5 +109,17 @@ describe('RolesGuard', () => {
       .get('/t/staff')
       .set('Authorization', `Bearer ${tokenFor('INTERVIEWER')}`)
       .expect(200);
+  });
+
+  it('trả 401 khi tài khoản trong token không còn tồn tại (đã xóa)', () => {
+    users.clear();
+    return request(app.getHttpServer()).get('/t/any').set('Authorization', `Bearer ${tokenFor('CANDIDATE')}`).expect(401);
+  });
+
+  it('trả 401 khi token phát trước lần đổi mật khẩu; token phát sau thì qua', async () => {
+    const old = jwt.sign({ sub: 'u1', email: 'a@b.vn', role: 'CANDIDATE', iat: Math.floor(Date.now() / 1000) - 10 });
+    users.set('u1', { passwordChangedAt: new Date(Date.now() - 5000) });
+    await request(app.getHttpServer()).get('/t/any').set('Authorization', `Bearer ${old}`).expect(401);
+    await request(app.getHttpServer()).get('/t/any').set('Authorization', `Bearer ${tokenFor('CANDIDATE')}`).expect(200);
   });
 });

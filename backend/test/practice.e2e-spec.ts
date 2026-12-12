@@ -34,8 +34,9 @@ describe('Luyện tập (e2e)', () => {
   async function newUser(tag: string): Promise<{ token: string; id: string }> {
     const res = await http()
       .post('/auth/register')
-      .send({ email: `luyentap-e2e-${tag}-${stamp}@test.vn`, name: `Người ${tag}`, password })
+      .send({ email: `luyentap-e2e-${tag}-${stamp}@test.vn`, name: `Người ${tag}`, password, ageConfirmed: true })
       .expect(201);
+    await prisma.user.update({ where: { id: res.body.user.id }, data: { emailVerifiedAt: new Date() } });
     return { token: res.body.accessToken, id: res.body.user.id };
   }
 

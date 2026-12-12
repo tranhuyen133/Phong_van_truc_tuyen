@@ -110,8 +110,19 @@ export class PracticeService {
   }
 
   async create(userId: string, dto: CreateSessionDto): Promise<SessionDetail> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { dataConsentAt: true } });
-    if (!user?.dataConsentAt) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { dataConsentAt: true, emailVerifiedAt: true },
+    });
+    // FR-01b: email phải thật, chống một người tạo nhiều tài khoản để đốt trần chi phí AI.
+    if (!user?.emailVerifiedAt) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Bạn cần xác minh email trước khi bắt đầu buổi luyện.',
+      });
+    }
+    if (!user.dataConsentAt) {
       throw new ForbiddenException('Bạn cần đồng ý cho xử lý dữ liệu trước khi bắt đầu buổi luyện.');
     }
     const track = await this.prisma.interviewTrack.findFirst({ where: { id: dto.trackId, active: true } });

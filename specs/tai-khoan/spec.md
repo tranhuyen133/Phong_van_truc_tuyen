@@ -1,5 +1,5 @@
 # Tài khoản: xác minh email, quên mật khẩu, xóa tài khoản (backend)
-Trạng thái: **Nháp** (2026-12-13; 4 câu hỏi đã chốt, chờ duyệt)
+Trạng thái: **Đã duyệt** (2026-12-13; người dùng: "Duyệt, làm đi")
 
 ## Mục tiêu
 Các màn tài khoản đã dựng (`specs/giao-dien-tai-khoan/`) nhưng bốn chức năng vẫn chạy bằng API giả (`notReady` trong

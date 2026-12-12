@@ -170,3 +170,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 ## 2026-12-13 — Backend tài khoản (spec)
 - Rà SRS v2: còn thiếu bắt buộc FR-01a/01b, FR-22, NFR-15 (tài khoản), FR-07 (stream), FR-15 + FR-23 (job, email cảnh báo), đổi vai trò. Người dùng chọn làm tài khoản trước.
 - `specs/tai-khoan/spec.md`: 16 tuổi, xác minh email (403 `EMAIL_NOT_VERIFIED` khi tạo buổi), quên/đặt lại mật khẩu, xóa tài khoản, giới hạn tần suất. Chốt: nodemailer + SMTP, @nestjs/throttler (đồng ý thêm 2 thư viện), tài khoản cũ coi như đã xác minh, đổi mật khẩu đăng xuất mọi nơi. Chờ duyệt.
+
+## 2026-12-13 — Tài khoản T1 (backend)
+- Thêm thư viện (người dùng đồng ý): `nodemailer`, `@types/nodemailer`, `@nestjs/throttler`.
+- Migration `tai_khoan`: `age_confirmed_at`, `email_verified_at`, `password_changed_at`, bảng `email_tokens` (chỉ bản băm SHA-256); tài khoản có sẵn coi như đã xác minh. Seed đánh dấu đã xác minh.
+- `MailModule`: SMTP khi có `SMTP_HOST`, không có thì in email ra log (production thiếu `SMTP_HOST` → không khởi động). Link dùng `APP_URL`.
+- Route mới: verify-email, resend-verification, forgot-password, reset-password, `DELETE /me`. Đăng ký bắt buộc `ageConfirmed: true`. `/auth/me` có `emailVerified`. Tạo buổi chưa xác minh → 403 `EMAIL_NOT_VERIFIED`.
+- Guard: tài khoản đã xóa hoặc JWT phát trước lần đặt lại mật khẩu → 401.
+- Giới hạn: 10 lần đăng nhập sai/15 phút theo email+IP (bộ đếm riêng); throttler `AUTH_RATE_LIMIT` (mặc định 20) request/15 phút mỗi IP cho từng route tài khoản; email 1/60 giây, 5/giờ.
+- Test bắt lỗi thật: hash mật khẩu hỏng làm `argon2.verify` ném lỗi → 500; sửa thành 401.
+- Biến môi trường mới (chưa thêm vào `.env.example` vì file đó đang có thay đổi của người khác): `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `AUTH_RATE_LIMIT`.
+- Kiểm tra: unit 46/46, e2e 57/57, typecheck, lint sạch.

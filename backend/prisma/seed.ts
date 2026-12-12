@@ -12,17 +12,17 @@ async function main() {
   const admin = await prisma.user.upsert({
     where: { email: 'admin@demo.vn' },
     update: {},
-    create: { email: 'admin@demo.vn', name: 'Quản trị Demo', passwordHash },
+    create: { email: 'admin@demo.vn', name: 'Quản trị Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
   });
   const interviewer = await prisma.user.upsert({
     where: { email: 'pv@demo.vn' },
     update: {},
-    create: { email: 'pv@demo.vn', name: 'Phỏng vấn viên Demo', passwordHash },
+    create: { email: 'pv@demo.vn', name: 'Phỏng vấn viên Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
   });
   await prisma.user.upsert({
     where: { email: 'timviec@demo.vn' },
     update: {},
-    create: { email: 'timviec@demo.vn', name: 'Người tìm việc Demo', passwordHash },
+    create: { email: 'timviec@demo.vn', name: 'Người tìm việc Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
   });
 
   for (const [user, role] of [[admin, OrgRole.ADMIN], [interviewer, OrgRole.INTERVIEWER]] as const) {
