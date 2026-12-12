@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
@@ -194,6 +195,12 @@ function Setup({ session }: { session: AppSession }) {
           <li>Dữ liệu luyện tập được giữ tối đa 180 ngày, không lưu ghi âm.</li>
           <li>Bạn có thể xóa từng buổi hoặc toàn bộ dữ liệu bất cứ lúc nào ở trang Tài khoản.</li>
         </ul>
+        <p className="mt-gutter-sm">
+          Chi tiết:{' '}
+          <Link href="/chinh-sach-du-lieu" target="_blank" className="text-primary-text underline">
+            Chính sách dữ liệu cá nhân
+          </Link>
+        </p>
       </Dialog>
     </div>
   );

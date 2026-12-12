@@ -1,5 +1,5 @@
 # Trang giới thiệu
-Trạng thái: **Nháp** (2026-12-13; 4 câu hỏi đã chốt, chờ duyệt)
+Trạng thái: **Đã duyệt** (2026-12-13; người dùng: "Duyệt, làm đi"; email liên hệ: cấu hình `NEXT_PUBLIC_LIEN_HE_EMAIL`, điền sau)
 
 ## Mục tiêu
 Người lạ mở địa chỉ trang web (từ link bạn bè gửi, nhóm Facebook tìm việc, kết quả tìm kiếm) hiện bị đẩy thẳng sang trang đăng

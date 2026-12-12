@@ -103,6 +103,13 @@ export function RegisterForm() {
           onChange={(e) => setAgeConfirmed(e.target.checked)}
           error={errors.age}
         />
+        <p className="font-body text-body-sm text-on-surface-variant">
+          Đăng ký nghĩa là bạn đã đọc{' '}
+          <Link href="/chinh-sach-du-lieu" className="text-primary-text underline">
+            Chính sách dữ liệu cá nhân
+          </Link>
+          .
+        </p>
         {apiError && (
           <Alert tone="error">
             {apiError.messages.map((m) => (

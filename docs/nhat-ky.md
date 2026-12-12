@@ -155,3 +155,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 
 ## 2026-12-13 — Trang giới thiệu (spec)
 - `specs/trang-gioi-thieu/spec.md`: trang `/` công khai thay cho chuyển thẳng sang đăng nhập, nội dung viết lại cho người tìm việc (bỏ toàn bộ phần doanh nghiệp của Stitch), thêm `/chinh-sach-du-lieu` (Nghị định 13). Chốt theo đề xuất: hình dựng từ component, \"sắp có\" chỉ trong hỏi đáp, đã đăng nhập thấy nút \"Vào trang chủ\". Chờ duyệt; còn hỏi email liên hệ.
+- Spec duyệt ("Duyệt, làm đi"). T1 (test đỏ trước): `features/gioi-thieu/` — trang `/` tĩnh (thanh trên, hero + khung phòng luyện
+  dựng từ component, 3 thẻ, 3 bước, dữ liệu của bạn, hỏi đáp `<details>`, kêu gọi, chân trang), nút thanh trên đổi "Vào trang chủ"
+  khi có token (đọc ở trình duyệt sau khi tải); `/chinh-sach-du-lieu` (Nghị định 13: thu gì, mục đích, Anthropic, 180 ngày / 12 tháng,
+  quyền xóa, 16 tuổi, liên hệ) — **người dùng cần tự đọc lại**; link chính sách ở đăng ký và hộp đồng ý dữ liệu; ảnh xem trước
+  `opengraph-image` (màu đọc từ token). Email liên hệ: `NEXT_PUBLIC_LIEN_HE_EMAIL` (chưa có → "đang cập nhật").
+  Ghi chú test: chọn câu hỏi bằng `selector: 'summary'` (câu trả lời cũng chứa "giọng nói"); năm bản quyền viết cố định 2026
+  vì `cacheComponents` không cho `new Date()` khi dựng tĩnh (build báo lỗi) → test kiểm "© 2026".
+- T2 Playwright `e2e/gioi-thieu.e2e.ts` (1366 + 390): không gọi API, không cuộn ngang, đã đăng nhập, ảnh xem trước trả PNG.
+  Bắt lỗi thật trên mobile: "Đăng nhập" không ẩn (lớp `hidden` thua `inline-flex`) và "Bắt đầu miễn phí" bị ép nhiều dòng → bọc span,
+  `whitespace-nowrap` (thêm kiểm tra vào test trước, thấy đỏ). Playwright 32/32 (2 lần), frontend 190/190, lint/typecheck/build sạch.
+  So ảnh Stitch thêm cặp `luyen-ai/trang-gioi-thieu`; cập nhật `danh-sach.md`, `he-thong-thiet-ke.md`.

@@ -72,6 +72,7 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
 
     const dialog = await screen.findByRole('dialog', { name: /Đồng ý xử lý dữ liệu/ });
     expect(dialog).toHaveTextContent(/180 ngày/);
+    expect(within(dialog).getByRole('link', { name: /Chính sách dữ liệu cá nhân/ })).toHaveAttribute('href', '/chinh-sach-du-lieu');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Đồng ý và bắt đầu' }));
 
     expect(consent).toHaveBeenCalledWith('tok');

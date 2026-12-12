@@ -264,6 +264,14 @@ Tiến bộ (spec `specs/tien-bo/`): 15 Tiến bộ `/tien-bo` và thẻ Tiến 
 - **Nút chuyển** (`SegmentedControl`): nhóm radio, chỉ hiện khi đã luyện từ 2 vị trí.
 - Khác Stitch có chủ đích: chuyển theo vị trí thay cho "Viết code / Thiết kế hệ thống / Phỏng vấn hành vi" (chưa có các loại
   buổi đó); lịch nhiệt không nhãn tháng; bảng lịch sử thành danh sách thẻ trên mobile; không thẻ "Mục tiêu tuần này".
+Trang công khai (spec `specs/trang-gioi-thieu/`): 13 Trang giới thiệu `/`, thêm `/chinh-sach-du-lieu` (Stitch không có).
+- Giữ bố cục Stitch (thanh trên, hero hai cột, khối nền `accent-container`, 3 thẻ, 3 bước, khối kêu gọi, chân trang); **viết lại
+  toàn bộ chữ** cho người tìm việc. Bỏ: nội dung doanh nghiệp, bảng giá, CV, "/100", "12+ ngôn ngữ", "24/7", ảnh người.
+- Hình hero: khung phòng luyện tĩnh dựng từ component thật (bong bóng chat, nhãn "Hỏi tiếp", `ScoreBadge`).
+- Link trông như nút: `features/gioi-thieu/styles.ts` (cỡ 40/44px, `whitespace-nowrap`). Muốn ẩn một link-nút theo cỡ màn hình
+  thì bọc span: `hidden` đặt cùng `inline-flex` thì `inline-flex` thắng.
+- Hỏi đáp dùng `<details>` (chạy cả khi chưa tải JS). Thêm mục "Dữ liệu của bạn" và câu hỏi thường gặp (Stitch không có).
+- Ảnh xem trước khi chia sẻ (`app/opengraph-image.tsx`) đọc màu từ token trong `globals.css`.
 - Ảnh so sánh Stitch / bản thật: chạy `pnpm --filter frontend test:e2e` rồi `node e2e/so-sanh.mjs` trong `frontend/`.
 
 ## Phụ lục A. Số thứ tự Stitch → file

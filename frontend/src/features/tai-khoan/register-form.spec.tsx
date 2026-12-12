@@ -72,4 +72,9 @@ describe('RegisterForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Email đã được sử dụng');
   });
+
+  it('có link tới chính sách dữ liệu cá nhân', () => {
+    render(<RegisterForm />);
+    expect(screen.getByRole('link', { name: /Chính sách dữ liệu cá nhân/ })).toHaveAttribute('href', '/chinh-sach-du-lieu');
+  });
 });
