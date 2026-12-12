@@ -31,3 +31,20 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Đối chiếu lại Stitch qua MCP (`list_screens`, `download_file`): vẫn 51 màn, không mới/đổi/xóa; token không đổi.
   34 màn lớn so từng byte: giống hệt; 16 màn nhỏ không so byte được (MCP trả thẳng vào hội thoại), màn 22 vượt giới hạn 16 MB.
   14 ảnh bản đầu chụp lại trùng khít từng điểm ảnh, không thay ảnh. Ghi chú vào `docs/he-thong-thiet-ke.md`.
+
+## 2026-12-12
+- Giao diện tài khoản (`specs/giao-dien-tai-khoan/`, plan T2–T4): tiếp nối phần nền T1 và các test đỏ có sẵn.
+  Thêm component `Logo`, `Card`, `Badge`, `StatusIcon`, `PasswordStrength`, `Dialog`, `Skeleton`; khung `AuthSplitLayout`,
+  `AuthStatusLayout`, `AppShell`; 6 màn `/dang-nhap`, `/dang-ky`, `/xac-thuc-email`, `/quen-mat-khau`, `/dat-lai-mat-khau`, `/tai-khoan`;
+  `/` chuyển về `/dang-nhap`. `TRANG_SAU_DANG_NHAP` tạm là `/tai-khoan`.
+  Sửa: icon Material Symbols trước đây luôn 24px (CSS của Google thắng lớp Tailwind) nên icon giờ bọc 2 lớp để lấy cỡ token;
+  bỏ cỡ chữ tùy ý `text-[18px]`, `text-[20px]` trong `ui/`.
+  Test: frontend 70/70, backend 10/10, typecheck qua, lint qua, `next build` qua.
+  Kiểm tra trong trình duyệt (API giả): đăng nhập sai/đúng, vào `/tai-khoan`, hộp xóa tài khoản (Esc đóng, focus trả về nút),
+  1366px và 390px không cuộn ngang, console không lỗi.
+  Khác Stitch (cố ý, theo D1–D31): bỏ nút Google/GitHub, bỏ bước chọn vai trò, thêm ô 16 tuổi, ô logo vàng, nút chính không viền,
+  thẻ không bóng, panel trái đổi câu chữ sang luyện phỏng vấn AI (nháp, chờ duyệt Q1), thanh bên chỉ có menu người tìm việc
+  (3 mục chưa có trang thì khóa), tài khoản bỏ 2FA/phiên/liên kết/ảnh đại diện. Test có sẵn yêu cầu đưa email lên URL
+  `/xac-thuc-email?email=` và chuyển `/dang-nhap` không kèm `?next`, khác spec; giữ theo test, ghi lại để bàn.
+  Chưa làm: T5 (test quét token, Playwright chụp so ảnh), T6 (tài liệu); backend còn thiếu API xác thực email, quên/đặt lại
+  mật khẩu, xóa tài khoản/dữ liệu (các nút này hiện báo "Tính năng này đang được hoàn thiện").

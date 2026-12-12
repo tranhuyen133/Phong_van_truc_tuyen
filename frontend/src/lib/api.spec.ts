@@ -1,0 +1,123 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, authApi, request } from './api';
+
+function mockFetch(status: number, body: unknown) {
+  const fn = vi.fn().mockResolvedValue(
+    new Response(body === undefined ? null : JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+  vi.stubGlobal('fetch', fn);
+  return fn;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('request', () => {
+  it('gửi JSON tới /api + đường dẫn và trả về dữ liệu đã parse', async () => {
+    const fetchFn = mockFetch(200, { ok: true });
+    const data = await request<{ ok: boolean }>('/auth/login', { method: 'POST', body: { a: 1 } });
+
+    expect(data).toEqual({ ok: true });
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/auth/login');
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe(JSON.stringify({ a: 1 }));
+    expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
+  });
+
+  it('gắn Authorization khi có token', async () => {
+    const fetchFn = mockFetch(200, {});
+    await request('/auth/me', { token: 'abc' });
+    const [, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer abc');
+  });
+
+  it('lỗi có message dạng chuỗi -> ApiError giữ status và câu báo lỗi', async () => {
+    mockFetch(401, { statusCode: 401, message: 'Email hoặc mật khẩu không đúng' });
+    const err = await request('/auth/login', { method: 'POST', body: {} }).catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(401);
+    expect((err as ApiError).message).toBe('Email hoặc mật khẩu không đúng');
+  });
+
+  it('lỗi validate có message dạng mảng -> giữ đủ từng câu', async () => {
+    mockFetch(400, { statusCode: 400, message: ['Email không hợp lệ', 'Mật khẩu tối thiểu 8 ký tự'] });
+    const err = (await request('/auth/register', { method: 'POST', body: {} }).catch((e: unknown) => e)) as ApiError;
+
+    expect(err.messages).toEqual(['Email không hợp lệ', 'Mật khẩu tối thiểu 8 ký tự']);
+    expect(err.message).toBe('Email không hợp lệ. Mật khẩu tối thiểu 8 ký tự');
+  });
+
+  it('không kết nối được máy chủ -> ApiError status 0, câu báo tiếng Việt', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const err = (await request('/auth/me').catch((e: unknown) => e)) as ApiError;
+
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(0);
+    expect(err.message).toBe('Không kết nối được máy chủ. Vui lòng thử lại.');
+  });
+
+  it('lỗi không có body JSON -> câu báo chung', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('oops', { status: 500 })));
+    const err = (await request('/auth/me').catch((e: unknown) => e)) as ApiError;
+
+    expect(err.status).toBe(500);
+    expect(err.message).toBe('Đã có lỗi xảy ra. Vui lòng thử lại.');
+  });
+});
+
+describe('authApi', () => {
+  it('login gọi POST /auth/login với email và mật khẩu', async () => {
+    const result = { accessToken: 't', user: { id: '1', email: 'a@b.vn', name: 'A', role: 'CANDIDATE' } };
+    const fetchFn = mockFetch(200, result);
+
+    await expect(authApi.login({ email: 'a@b.vn', password: '12345678' })).resolves.toEqual(result);
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/auth/login');
+    expect(JSON.parse(init.body as string)).toEqual({ email: 'a@b.vn', password: '12345678' });
+  });
+
+  it('register gửi đúng các trường backend chấp nhận (tên, email, mật khẩu)', async () => {
+    const fetchFn = mockFetch(201, { accessToken: 't', user: {} });
+    await authApi.register({ name: 'An', email: 'a@b.vn', password: '12345678' });
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/auth/register');
+    expect(JSON.parse(init.body as string)).toEqual({ name: 'An', email: 'a@b.vn', password: '12345678' });
+  });
+
+  it('me gửi token', async () => {
+    const fetchFn = mockFetch(200, { id: '1' });
+    await authApi.me('tok');
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/auth/me');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
+  });
+});
+
+describe('API backend chưa có', () => {
+  const notReady = [
+    () => authApi.verifyEmail('tok'),
+    () => authApi.resendVerification('a@b.vn'),
+    () => authApi.forgotPassword('a@b.vn'),
+    () => authApi.resetPassword({ token: 't', password: '12345678' }),
+    () => authApi.changePassword('tok', { currentPassword: 'a', newPassword: '12345678' }),
+    () => authApi.updateProfile('tok', { name: 'A' }),
+    () => authApi.deleteAccount('tok', { password: 'a' }),
+    () => authApi.deletePracticeData('tok'),
+  ];
+
+  it.each(notReady.map((fn, i) => [i, fn] as const))('hàm #%i báo "đang hoàn thiện" và không gọi mạng', async (_i, fn) => {
+    const fetchFn = vi.fn();
+    vi.stubGlobal('fetch', fetchFn);
+    const err = (await fn().catch((e: unknown) => e)) as ApiError;
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(501);
+    expect(err.message).toBe('Tính năng này đang được hoàn thiện.');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
