@@ -48,3 +48,19 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   `/xac-thuc-email?email=` và chuyển `/dang-nhap` không kèm `?next`, khác spec; giữ theo test, ghi lại để bàn.
   Chưa làm: T5 (test quét token, Playwright chụp so ảnh), T6 (tài liệu); backend còn thiếu API xác thực email, quên/đặt lại
   mật khẩu, xóa tài khoản/dữ liệu (các nút này hiện báo "Tính năng này đang được hoàn thiện").
+- T5 giao diện tài khoản: cài `@playwright/test` (đã được đồng ý) + Chromium; script `pnpm --filter frontend test:e2e`.
+  - `src/test/quy-uoc.spec.ts`: quét mã nguồn, không mã màu, không `text-[`/`bg-[`/`border-[`, không màu/cỡ chữ gốc Tailwind,
+    chỉ `lib/api.ts` gọi `fetch`; kiểm tra đủ token trong `globals.css`.
+  - `e2e/tai-khoan.e2e.ts`: 8 kịch bản × 2 cỡ (1366px, 390px), API giả bằng `page.route`; kiểm tra không cuộn ngang, console sạch,
+    390px ẩn panel giới thiệu và nút Đăng nhập nằm trong 884px đầu, `/tai-khoan` 390px không có thanh bên, thanh trên 56px.
+    Chụp 13 trạng thái mỗi cỡ vào `frontend/e2e/anh/` (không commit); `node e2e/so-sanh.mjs` ghép cạnh ảnh Stitch.
+  - **Playwright bắt được lỗi thật**: `/xac-thuc-email?token=…` xóa token khỏi URL rồi đọc lại URL nên quay về thẻ "Kiểm tra hộp thư",
+    không bao giờ hiện kết quả. Sửa: đọc token một lần vào state. Thêm unit test hồi quy (đỏ trước khi sửa, xanh sau).
+  - Thêm nhãn trạng thái trên thẻ (Chờ xác thực, Thành công, Hết hạn, Đã tiếp nhận yêu cầu) cho giống Stitch.
+  - Khác biệt còn lại so với Stitch (1366px): (1) mỗi route một thẻ thay vì 2–3 thẻ cạnh nhau (D7); (2) icon đầu thẻ chờ email là
+    vòng tròn, Stitch là ô vuông bo góc; (3) "Quay lại đăng nhập" chỉ ở thanh trên, Stitch có thêm ở chân thẻ form;
+    (4) Vùng nguy hiểm nền trắng viền đỏ, Stitch nền đỏ nhạt; (5) không có menu phụ Hồ sơ/Bảo mật/Thông báo/Ngôn ngữ (D28);
+    (6) thanh bên khóa 3 mục chưa có trang; (7) các khác biệt D1–D31 đã ghi ở mục trên.
+    390px: Stitch không có bản mobile; đã theo L10/D30/D31. Ảnh chụp toàn trang làm thanh bên (sticky) trông ngắn hơn trang, trên trình duyệt thật không bị.
+  - Chưa chụp được trạng thái thành công của xác thực email, quên/đặt lại mật khẩu, xóa dữ liệu: các hàm này chưa gọi mạng (backend chưa có API).
+  - Test: frontend 114 unit + 16 e2e, backend 10/10; typecheck, lint qua.

@@ -65,6 +65,7 @@ export function ResetPasswordForm() {
       <StatusCard
         icon="link_off"
         tone="error"
+        badge={{ tone: 'error', text: 'Hết hạn' }}
         title="Link đã hết hạn hoặc đã được dùng"
         footer={
           <Link href="/quen-mat-khau" className={primaryLink}>
@@ -82,6 +83,7 @@ export function ResetPasswordForm() {
       <StatusCard
         icon="check_circle"
         tone="success"
+        badge={{ tone: 'success', text: 'Thành công' }}
         title="Đổi mật khẩu thành công"
         footer={
           <Link href="/dang-nhap" className={primaryLink}>

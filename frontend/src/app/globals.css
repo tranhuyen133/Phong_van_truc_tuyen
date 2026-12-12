@@ -3,7 +3,7 @@
 /*
  * Design tokens, chép đúng cấu hình Tailwind của Stitch (docs/he-thong-thiet-ke.md).
  * Xóa bảng màu và cỡ chữ mặc định của Tailwind, nên chỉ dùng được token đã khai báo:
- * viết `text-blue-600` hay `text-sm` sẽ không có tác dụng.
+ * viết lớp màu hay cỡ chữ gốc của Tailwind (kiểu blue-600, sm) sẽ không có tác dụng.
  */
 @theme {
   --color-*: initial;

@@ -21,7 +21,9 @@ type VerifyState = { kind: 'verifying' } | { kind: 'done' } | { kind: 'failed'; 
  */
 export function VerifyEmail() {
   const searchParams = useSearchParams();
-  const token = searchParams.get('token');
+  // Đọc token một lần lúc mở trang: VerifyToken xóa token khỏi URL ngay sau đó,
+  // nếu đọc lại từ URL thì trang sẽ quay về thẻ "Kiểm tra hộp thư" giữa chừng.
+  const [token] = useState(() => searchParams.get('token'));
   return token ? <VerifyToken token={token} /> : <CheckInbox email={searchParams.get('email') ?? ''} />;
 }
 
@@ -59,6 +61,7 @@ function VerifyToken({ token }: { token: string }) {
       <StatusCard
         icon="verified"
         tone="success"
+        badge={{ tone: 'success', text: 'Thành công' }}
         title="Email đã được xác thực"
         footer={
           <Link
@@ -79,6 +82,7 @@ function VerifyToken({ token }: { token: string }) {
     <StatusCard
       icon="link_off"
       tone="error"
+      badge={{ tone: 'error', text: 'Hết hạn' }}
       title="Link đã hết hạn hoặc không hợp lệ"
       footer={
         <Link
@@ -137,6 +141,7 @@ function CheckInbox({ email }: { email: string }) {
     <StatusCard
       icon="mark_email_unread"
       tone="primary"
+      badge={{ tone: 'accent', text: 'Chờ xác thực' }}
       title="Kiểm tra hộp thư của bạn"
       footer={
         <>

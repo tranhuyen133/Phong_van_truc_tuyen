@@ -8,3 +8,11 @@ coverage/
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# spike giọng nói: không commit giọng thật (Nghị định 13) và âm thanh sinh ra
+spikes/voice/recordings/
+spikes/voice/out/
+
+# Playwright: ảnh chụp và kết quả chạy
+frontend/e2e/anh/
+frontend/e2e/.ket-qua/

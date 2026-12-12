@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { StatusIcon, type StatusTone } from '@/components/ui/status-icon';
 
@@ -6,18 +7,22 @@ import { StatusIcon, type StatusTone } from '@/components/ui/status-icon';
 export function StatusCard({
   icon,
   tone,
+  badge,
   title,
   children,
   footer,
 }: {
   icon: string;
   tone: StatusTone;
+  /** Nhãn nhỏ phía trên icon, như Stitch ("Chờ xác thực", "Thành công"). */
+  badge?: { tone: BadgeTone; text: string };
   title: string;
   children?: ReactNode;
   footer?: ReactNode;
 }) {
   return (
     <Card className="flex flex-col items-center gap-gutter-md p-gutter-lg text-center sm:p-gutter-xl">
+      {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
       <StatusIcon name={icon} tone={tone} />
       <h1 className="text-balance font-headline text-headline-md text-on-surface">{title}</h1>
       {children && <div className="flex w-full flex-col items-center gap-gutter-md font-body text-body-md text-on-surface-variant">{children}</div>}

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, authApi } from '@/lib/api';
-import { resetNavigation, setSearchParams } from '@/test/mocks';
+import { resetNavigation, router, setSearchParams } from '@/test/mocks';
 import { VerifyEmail } from './verify-email';
 
 vi.mock('next/navigation', async () => {
@@ -60,5 +60,15 @@ describe('VerifyEmail', () => {
     await userEvent.click(btn);
     expect(resend).toHaveBeenCalledWith('lan@devmail.vn');
     vi.useRealTimers();
+  });
+
+  it('token bị xóa khỏi URL sau khi đọc: vẫn hiện kết quả xác thực (lỗi Playwright bắt được)', async () => {
+    setSearchParams('token=abc');
+    router.replace.mockImplementation(() => setSearchParams(''));
+    vi.spyOn(authApi, 'verifyEmail').mockResolvedValue({ email: 'lan@gmail.com' });
+    const { rerender } = render(<VerifyEmail />);
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/xac-thuc-email'));
+    rerender(<VerifyEmail />); // Next vẽ lại trang khi URL đổi
+    expect(await screen.findByRole('heading', { name: 'Email đã được xác thực' })).toBeInTheDocument();
   });
 });

@@ -43,6 +43,7 @@ export function ForgotPasswordForm() {
       <StatusCard
         icon="mark_email_read"
         tone="success"
+        badge={{ tone: 'primary', text: 'Đã tiếp nhận yêu cầu' }}
         title="Đã gửi hướng dẫn đặt lại"
         footer={
           <Link href="/dang-nhap" className="inline-flex items-center justify-center gap-2 font-label text-label-sm text-primary-text hover:underline">
