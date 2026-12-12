@@ -144,3 +144,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   → neo chú thích theo vị trí, thưa nhãn theo bề ngang (thêm kiểm tra vào test trước, thấy đỏ, rồi sửa). Playwright 26/26 (2 lần).
   So ảnh Stitch thêm cặp `luyen-ai/tien-bo`. Cập nhật `danh-sach.md` (màn 15), `he-thong-thiet-ke.md`, `lo-trinh.md`
   (tính năng 3: Xong). Lint/typecheck/build sạch.
+
+## 2026-12-13 — Tính năng 4: Giọng nói (spec nháp)
+- Bài đo `spikes/voice` chưa chạy được: chưa có khóa (ElevenLabs, Google Cloud, Claude) trong `.env` và chưa có ghi âm.
+  README bộ đo ghi sai lệnh chạy: script tên `run` trùng lệnh của pnpm → phải gõ `pnpm run run --ids=…`.
+- Theo yêu cầu "cứ chạy tiếp": viết `specs/giong-noi/spec.md` dạng **Nháp**, phần phụ thuộc bài đo ghi [chờ đo]; chưa duyệt được.
+  Hướng đề xuất: trình duyệt → WebSocket → backend → STT/TTS (không dùng Web Speech API, không LiveKit); lượt AI phải stream trước.
+  7 câu hỏi mở (tiêu chí Cách nói, hạn mức/ngân sách, cách mở micro, nói lại, nhà cung cấp, thuật ngữ, giọng ba miền).
