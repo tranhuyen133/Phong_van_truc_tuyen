@@ -142,7 +142,103 @@ export const authApi = {
   updateProfile: (_token: string, _input: UpdateProfileInput) => notReady<PublicUser>(),
   /** Chưa có: DELETE /me { password } (FR-22) */
   deleteAccount: (_token: string, _input: DeleteAccountInput) => notReady<void>(),
-  /** Chưa có: DELETE /me/practice-data (FR-14) */
-  deletePracticeData: (_token: string) => notReady<void>(),
+  /** DELETE /me/practice-data (FR-14) */
+  deletePracticeData: (token: string) => request<void>('/me/practice-data', { method: 'DELETE', token }),
 };
 /* eslint-enable @typescript-eslint/no-unused-vars */
+
+/* ---------- Luyện phỏng vấn (khớp backend/src/practice) ---------- */
+
+export type PracticeLanguage = 'vi' | 'en';
+export type PracticeStatus = 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
+export type TurnKind = 'QUESTION' | 'FOLLOW_UP' | 'ANSWER' | 'CLOSING';
+
+export interface Track {
+  id: string;
+  industry: string;
+  slug: string;
+  nameVi: string;
+  nameEn: string;
+  levels: string[];
+  criteria: { key: string; nameVi: string; nameEn: string; description: string }[];
+}
+
+export interface Turn {
+  seq: number;
+  speaker: 'AI' | 'USER';
+  kind: TurnKind;
+  questionIndex: number;
+  text: string;
+  createdAt: string;
+}
+
+export interface SessionDetail {
+  id: string;
+  track: { id: string; slug: string; nameVi: string; nameEn: string };
+  level: string;
+  language: PracticeLanguage;
+  mainQuestionCount: number;
+  hasJd: boolean;
+  status: PracticeStatus;
+  currentQuestion: number;
+  startedAt: string;
+  endedAt: string | null;
+  turns: Turn[];
+}
+
+export interface SessionSummary {
+  id: string;
+  trackName: string;
+  level: string;
+  language: PracticeLanguage;
+  mainQuestionCount: number;
+  status: PracticeStatus;
+  startedAt: string;
+  endedAt: string | null;
+  averageScore: number | null;
+}
+
+export type Score = 1 | 2 | 3 | 4;
+
+export interface Feedback {
+  sessionId: string;
+  trackName: string;
+  level: string;
+  ratings: { criterionKey: string; name: string; description: string; score: Score; reason: string; evidence: string }[];
+  averageScore: number;
+  strengths: string[];
+  improvements: string[];
+  createdAt: string;
+}
+
+export interface Quota {
+  limit: number;
+  usedToday: number;
+  remaining: number;
+}
+
+export interface CreateSessionInput {
+  trackId: string;
+  level: string;
+  language: PracticeLanguage;
+  mainQuestionCount: number;
+  jdText?: string;
+}
+
+export const practiceApi = {
+  tracks: (token: string) => request<Track[]>('/tracks', { token }),
+  consent: (token: string) => request<{ dataConsentAt: string }>('/me/consent', { method: 'POST', token }),
+  quota: (token: string) => request<Quota>('/me/practice-quota', { token }),
+  create: (token: string, input: CreateSessionInput) =>
+    request<SessionDetail>('/practice-sessions', { method: 'POST', body: input, token }),
+  list: (token: string) => request<SessionSummary[]>('/practice-sessions', { token }),
+  get: (token: string, id: string) => request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}`, { token }),
+  answer: (token: string, id: string, text: string) =>
+    request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/answers`, { method: 'POST', body: { text }, token }),
+  end: (token: string, id: string) =>
+    request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/end`, { method: 'POST', token }),
+  feedback: (token: string, id: string) =>
+    request<Feedback>(`/practice-sessions/${encodeURIComponent(id)}/feedback`, { token }),
+  remove: (token: string, id: string) =>
+    request<void>(`/practice-sessions/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+};

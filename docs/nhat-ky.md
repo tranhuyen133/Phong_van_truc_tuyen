@@ -89,3 +89,17 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Lỗi test chập chờn: `auth.e2e-spec` xóa mọi email `e2e-*` khi chạy song song → đổi tiền tố sang `luyentap-e2e-`.
   - Biến môi trường mới (có mặc định): `AI_MODEL`, `AI_MONTHLY_BUDGET_USD`, `PRACTICE_DAILY_LIMIT`. Chưa thêm vào
     `.env.example` vì file này đang có thay đổi chưa commit của người khác (khóa spike giọng nói).
+- T4–T5 frontend (5 màn): `/trang-chu`, `/luyen-tap`, `/luyen-tap/thiet-lap`, `/luyen-tap/[id]`, `/luyen-tap/[id]/nhan-xet`.
+  - Thành phần mới: `ProtectedPage` (kiểm đăng nhập, 401 → /dang-nhap, bọc AppShell), `ChoiceGroup` (thẻ radio),
+    `TextArea` (đếm ký tự), `ScoreBadge` (1–4 kèm chữ Chưa đạt/Cần cải thiện/Đạt/Tốt).
+  - `practiceApi` trong `lib/api.ts`; `authApi.deletePracticeData` chạy thật.
+  - Đổi yêu cầu theo spec: sau đăng nhập về `/trang-chu` (sửa 2 test login/verify trước, thấy đỏ, rồi sửa code);
+    menu mở Trang chủ + Luyện phỏng vấn, mục sáng theo tiền tố đường dẫn.
+  - Route động bọc `Suspense` (cacheComponents yêu cầu khi dùng `useParams`).
+  - Đi thử thật trong trình duyệt (AI giả): đăng nhập → trang chủ → thiết lập → hộp đồng ý → chat, hỏi tiếp →
+    kết thúc → nhận xét; 390px không tràn ngang. Phát hiện và sửa:
+    - Backend: tiêu chí trong nhận xét bị xếp theo ABC thay vì thứ tự cấu hình (`validate.ts` sắp xếp chính mảng
+      dùng làm thứ tự). Thêm test đỏ trước, rồi sửa.
+    - Ô nhập dính đáy che tin nhắn cuối: chuyển mốc cuộn xuống dưới ô nhập. Câu chữ lặp "nhận nhận xét".
+  - Kiểm tra: frontend 155/155, backend unit 21/21, e2e 27/27, lint + typecheck sạch, `next build` qua.
+  - Còn lại: T6 (Playwright chụp 1366/390 so ảnh Stitch), adapter Anthropic (chờ duyệt cài `@anthropic-ai/sdk`).

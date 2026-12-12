@@ -16,8 +16,8 @@ export function clearToken(): void {
   sessionStorage.removeItem(KEY);
 }
 
-/** Trang mặc định sau khi đăng nhập. Tạm là /tai-khoan; đổi sang /trang-chu khi có trang đó (spec Q3). */
-export const TRANG_SAU_DANG_NHAP = '/tai-khoan';
+/** Trang mặc định sau khi đăng nhập (spec buoi-luyen-chu). */
+export const TRANG_SAU_DANG_NHAP = '/trang-chu';
 
 /** Chỉ nhận đường dẫn nội bộ ("/..."), chặn chuyển hướng ra trang ngoài như "//x.com", "https://x.com", "/\x.com". */
 export function safeNext(path: string | null | undefined): string {

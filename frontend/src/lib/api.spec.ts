@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authApi, request } from './api';
+import { ApiError, authApi, practiceApi, request } from './api';
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -108,7 +108,6 @@ describe('API backend chưa có', () => {
     () => authApi.changePassword('tok', { currentPassword: 'a', newPassword: '12345678' }),
     () => authApi.updateProfile('tok', { name: 'A' }),
     () => authApi.deleteAccount('tok', { password: 'a' }),
-    () => authApi.deletePracticeData('tok'),
   ];
 
   it.each(notReady.map((fn, i) => [i, fn] as const))('hàm #%i báo "đang hoàn thiện" và không gọi mạng', async (_i, fn) => {
@@ -119,5 +118,41 @@ describe('API backend chưa có', () => {
     expect(err.status).toBe(501);
     expect(err.message).toBe('Tính năng này đang được hoàn thiện.');
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
+describe('practiceApi (backend/src/practice)', () => {
+  it.each([
+    ['tracks', () => practiceApi.tracks('tok'), 'GET', '/api/tracks', undefined],
+    ['consent', () => practiceApi.consent('tok'), 'POST', '/api/me/consent', undefined],
+    ['quota', () => practiceApi.quota('tok'), 'GET', '/api/me/practice-quota', undefined],
+    [
+      'create',
+      () => practiceApi.create('tok', { trackId: 't', level: 'fresher', language: 'vi', mainQuestionCount: 5 }),
+      'POST',
+      '/api/practice-sessions',
+      { trackId: 't', level: 'fresher', language: 'vi', mainQuestionCount: 5 },
+    ],
+    ['list', () => practiceApi.list('tok'), 'GET', '/api/practice-sessions', undefined],
+    ['get', () => practiceApi.get('tok', 'abc'), 'GET', '/api/practice-sessions/abc', undefined],
+    ['answer', () => practiceApi.answer('tok', 'abc', 'Xin chào'), 'POST', '/api/practice-sessions/abc/answers', { text: 'Xin chào' }],
+    ['end', () => practiceApi.end('tok', 'abc'), 'POST', '/api/practice-sessions/abc/end', undefined],
+    ['feedback', () => practiceApi.feedback('tok', 'abc'), 'GET', '/api/practice-sessions/abc/feedback', undefined],
+    ['remove', () => practiceApi.remove('tok', 'abc'), 'DELETE', '/api/practice-sessions/abc', undefined],
+    ['xóa toàn bộ', () => authApi.deletePracticeData('tok'), 'DELETE', '/api/me/practice-data', undefined],
+  ] as const)('%s gọi đúng phương thức, đường dẫn, token', async (_name, call, method, url, body) => {
+    const fetchFn = mockFetch(200, {});
+    await call();
+    const [u, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(u).toBe(url);
+    expect(init.method).toBe(method);
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
+    expect(init.body).toBe(body === undefined ? undefined : JSON.stringify(body));
+  });
+
+  it('id lạ được mã hóa, không chèn được đường dẫn khác', async () => {
+    const fetchFn = mockFetch(200, {});
+    await practiceApi.get('tok', '../me');
+    expect(fetchFn.mock.calls[0][0]).toBe('/api/practice-sessions/..%2Fme');
   });
 });

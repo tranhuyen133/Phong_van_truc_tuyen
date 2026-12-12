@@ -169,3 +169,20 @@ describe('prompt chống chèn lệnh', () => {
     expect(user.split('</du_lieu>')).toHaveLength(2);
   });
 });
+
+describe('parseScore giữ thứ tự tiêu chí theo cấu hình', () => {
+  it('AI trả lộn thứ tự: kết quả xếp lại đúng thứ tự cấu hình (không theo ABC)', async () => {
+    const { parseScore } = await import('./validate.js');
+    const ctx = { ...scoreCtx, criteria: [
+      { key: 'problem_solving', name: 'A', description: '' },
+      { key: 'fundamentals', name: 'B', description: '' },
+      { key: 'communication', name: 'C', description: '' },
+    ] };
+    const r = (k: string) => ({ criterionKey: k, score: 3, reason: 'x', evidence: '' });
+    const out = parseScore(
+      { ratings: [r('communication'), r('problem_solving'), r('fundamentals')], strengths: ['a'], improvements: ['1', '2', '3'] },
+      ctx,
+    );
+    expect(out?.ratings.map((x) => x.criterionKey)).toEqual(['problem_solving', 'fundamentals', 'communication']);
+  });
+});

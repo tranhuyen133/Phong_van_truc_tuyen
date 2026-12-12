@@ -11,6 +11,12 @@ export const router = {
 
 export let searchParams = new URLSearchParams();
 
+export let params: Record<string, string> = {};
+
+export function setParams(next: Record<string, string>) {
+  params = next;
+}
+
 export function setSearchParams(query: string) {
   searchParams = new URLSearchParams(query);
 }
@@ -18,4 +24,5 @@ export function setSearchParams(query: string) {
 export function resetNavigation() {
   Object.values(router).forEach((fn) => fn.mockReset());
   searchParams = new URLSearchParams();
+  params = {};
 }

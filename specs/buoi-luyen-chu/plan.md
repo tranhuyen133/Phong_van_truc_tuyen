@@ -8,8 +8,8 @@ Spec: `specs/buoi-luyen-chu/spec.md` (đã duyệt 2026-12-12). Mỗi task: test
       khối dữ liệu chống prompt injection (unit test). Adapter Anthropic (`@anthropic-ai/sdk`) — cần duyệt thêm thư viện.
 - [x] T3. API buổi luyện: tạo (403/429/503), gửi câu trả lời (hỏi tiếp tối đa 2, 400/409/502), kết thúc, nhận xét,
       danh sách, xem, xóa buổi, xóa toàn bộ (e2e với FakeAi, người A/B → 404).
-- [ ] T4. Frontend: `lib/api.ts` thêm hàm; component (Select, Textarea, ChatBubble, ScoreBadge 1–4, ProgressBar);
+- [x] T4. Frontend: `lib/api.ts` thêm hàm; component (Select, Textarea, ChatBubble, ScoreBadge 1–4, ProgressBar);
       trang Thiết lập buổi + hộp đồng ý + hết lượt (unit test).
-- [ ] T5. Frontend: Phòng luyện dạng chat (AI đang suy nghĩ, lỗi thử lại, Câu x/y, Kết thúc), Nhận xét, Danh sách buổi
+- [x] T5. Frontend: Phòng luyện dạng chat (AI đang suy nghĩ, lỗi thử lại, Câu x/y, Kết thúc), Nhận xét, Danh sách buổi
       (xóa một buổi), Trang chủ; mở khóa menu Trang chủ / Luyện phỏng vấn.
 - [ ] T6. Playwright đi hết một buổi (API giả), chụp 1366/390 so ảnh Stitch; tài liệu, `lo-trinh.md` cập nhật trạng thái.

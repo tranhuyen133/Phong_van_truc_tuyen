@@ -37,7 +37,7 @@ describe('LoginForm', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
-  it('đúng: gọi API, lưu token, chuyển sang trang tài khoản', async () => {
+  it('đúng: gọi API, lưu token, chuyển sang trang chủ', async () => {
     const login = vi.spyOn(authApi, 'login').mockResolvedValue({ accessToken: 'tok', user });
     render(<LoginForm />);
     await userEvent.type(screen.getByLabelText('Email'), 'lan@devmail.vn');
@@ -46,7 +46,7 @@ describe('LoginForm', () => {
 
     expect(login).toHaveBeenCalledWith({ email: 'lan@devmail.vn', password: 'matkhau123' });
     expect(getToken()).toBe('tok');
-    expect(router.replace).toHaveBeenCalledWith('/tai-khoan');
+    expect(router.replace).toHaveBeenCalledWith('/trang-chu');
   });
 
   it('sai mật khẩu: hiện câu báo của backend, đánh dấu cả hai ô', async () => {

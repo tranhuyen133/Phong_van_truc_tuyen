@@ -31,10 +31,11 @@ export function parseScore(json: unknown, ctx: ScoreContext): ScoreResult | null
     if (s !== 1 && s !== 2 && s !== 3 && s !== 4) return null;
     ratings.push({ criterionKey: r.criterionKey, score: s, reason: r.reason, evidence: r.evidence });
   }
-  const want = ctx.criteria.map((c) => c.key).sort();
+  // Thứ tự cấu hình; so khớp trên bản sao đã sắp xếp để không làm đổi thứ tự này.
+  const order = ctx.criteria.map((c) => c.key);
+  const want = [...order].sort();
   const got = ratings.map((r) => r.criterionKey).sort();
   if (want.length !== got.length || want.some((k, i) => k !== got[i])) return null;
-  // Giữ thứ tự tiêu chí như cấu hình.
-  ratings.sort((a, b) => want.indexOf(a.criterionKey) - want.indexOf(b.criterionKey));
+  ratings.sort((a, b) => order.indexOf(a.criterionKey) - order.indexOf(b.criterionKey));
   return { ratings, strengths: strengths as string[], improvements: improvements as string[] };
 }

@@ -40,7 +40,7 @@ describe('VerifyEmail', () => {
     render(<VerifyEmail />);
     expect(await screen.findByRole('heading', { name: 'Email đã được xác thực' })).toBeInTheDocument();
     expect(verify).toHaveBeenCalledWith('abc');
-    expect(screen.getByRole('link', { name: /Tiếp tục/ })).toHaveAttribute('href', '/tai-khoan');
+    expect(screen.getByRole('link', { name: /Tiếp tục/ })).toHaveAttribute('href', '/trang-chu');
   });
 
   it('token hỏng: báo lỗi, cho quay lại đăng nhập', async () => {
