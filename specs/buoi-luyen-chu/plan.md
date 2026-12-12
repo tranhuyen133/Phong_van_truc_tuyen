@@ -4,7 +4,7 @@ Spec: `specs/buoi-luyen-chu/spec.md` (đã duyệt 2026-12-12). Mỗi task: test
 
 - [x] T1. Dữ liệu: migration mới (tracks, rubric_criteria, practice_sessions, practice_turns, practice_feedback, ai_usage,
       users.data_consent_at); seed IT backend/frontend + 4 tiêu chí. `GET /tracks`, `POST /me/consent` (e2e).
-- [ ] T2. AI Service: interface `AiService`, `FakeAiService`, kiểm tra schema JSON, ghi `ai_usage`, chặn trần tháng,
+- [x] T2. AI Service: interface `AiService`, `FakeAiService`, kiểm tra schema JSON, ghi `ai_usage`, chặn trần tháng,
       khối dữ liệu chống prompt injection (unit test). Adapter Anthropic (`@anthropic-ai/sdk`) — cần duyệt thêm thư viện.
 - [x] T3. API buổi luyện: tạo (403/429/503), gửi câu trả lời (hỏi tiếp tối đa 2, 400/409/502), kết thúc, nhận xét,
       danh sách, xem, xóa buổi, xóa toàn bộ (e2e với FakeAi, người A/B → 404).

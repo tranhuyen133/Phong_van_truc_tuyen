@@ -103,3 +103,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
     - Ô nhập dính đáy che tin nhắn cuối: chuyển mốc cuộn xuống dưới ô nhập. Câu chữ lặp "nhận nhận xét".
   - Kiểm tra: frontend 155/155, backend unit 21/21, e2e 27/27, lint + typecheck sạch, `next build` qua.
   - Còn lại: T6 (Playwright chụp 1366/390 so ảnh Stitch), adapter Anthropic (chờ duyệt cài `@anthropic-ai/sdk`).
+- T2 (phần còn lại) adapter Claude thật — người dùng duyệt cài `@anthropic-ai/sdk` (^1.20.0, backend).
+  - `backend/src/ai/anthropic-ai.provider.ts`: gọi `client.beta.messages.create` với `output_config.format` (JSON Schema),
+    effort `low` cho lượt hỏi, `medium` cho chấm điểm; bật `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`)
+    để khi model từ chối vì chính sách, API tự chạy lại trên model dự phòng. Bị từ chối cả chuỗi → lỗi → AiService trả 502.
+    Hết `max_tokens` hoặc JSON hỏng → `json: null` → AiService thử lại một lần (token vẫn được ghi chi phí).
+  - `ai.module.ts`: có `AI_API_KEY` thì dùng Claude (`AI_MODEL`, mặc định `claude-sonnet-5-5`, timeout 60 giây,
+    thử lại 2 lần), không có thì AI giả. Thêm giá `claude-sonnet-5` (model dự phòng).
+  - Test 8 ca với SDK giả (đỏ "không có module" trước). Chưa gọi API thật: chưa có khóa trong `.env`
+    (mình không đọc `.env`). Backend unit 29/29, e2e 27/27, frontend 155/155, lint/typecheck/build sạch.
