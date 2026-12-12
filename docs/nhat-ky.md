@@ -166,3 +166,7 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Bắt lỗi thật trên mobile: "Đăng nhập" không ẩn (lớp `hidden` thua `inline-flex`) và "Bắt đầu miễn phí" bị ép nhiều dòng → bọc span,
   `whitespace-nowrap` (thêm kiểm tra vào test trước, thấy đỏ). Playwright 32/32 (2 lần), frontend 190/190, lint/typecheck/build sạch.
   So ảnh Stitch thêm cặp `luyen-ai/trang-gioi-thieu`; cập nhật `danh-sach.md`, `he-thong-thiet-ke.md`.
+
+## 2026-12-13 — Backend tài khoản (spec)
+- Rà SRS v2: còn thiếu bắt buộc FR-01a/01b, FR-22, NFR-15 (tài khoản), FR-07 (stream), FR-15 + FR-23 (job, email cảnh báo), đổi vai trò. Người dùng chọn làm tài khoản trước.
+- `specs/tai-khoan/spec.md`: 16 tuổi, xác minh email (403 `EMAIL_NOT_VERIFIED` khi tạo buổi), quên/đặt lại mật khẩu, xóa tài khoản, giới hạn tần suất. Chốt: nodemailer + SMTP, @nestjs/throttler (đồng ý thêm 2 thư viện), tài khoản cũ coi như đã xác minh, đổi mật khẩu đăng xuất mọi nơi. Chờ duyệt.
