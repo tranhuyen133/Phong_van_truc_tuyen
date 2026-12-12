@@ -23,7 +23,7 @@ Nguồn: Stitch project "InterviewHub Vietnam Web Platform" (`188511486324557594
 | 12 | Thiết lập buổi luyện với AI | luyen-ai | 1280x1175 | [thiet-lap-buoi-luyen-voi-ai.png](luyen-ai/thiet-lap-buoi-luyen-voi-ai.png) | [html](luyen-ai/html/thiet-lap-buoi-luyen-voi-ai.html) | `/luyen-tap/thiet-lap` || Có, rút gọn (`buoi-luyen-chu`) |
 | 13 | Luyện phỏng vấn với AI | luyen-ai | 1280x1024 | [luyen-phong-van-voi-ai.png](luyen-ai/luyen-phong-van-voi-ai.png) | [html](luyen-ai/html/luyen-phong-van-voi-ai.html) | `/luyen-tap/[id]` || Một phần: phòng luyện dạng chữ `/luyen-tap/[id]` (`buoi-luyen-chu`); giọng nói chưa làm |
 | 14 | Nhận xét buổi luyện với AI | luyen-ai | 1280x2099 | [nhan-xet-buoi-luyen-voi-ai.png](luyen-ai/nhan-xet-buoi-luyen-voi-ai.png) | [html](luyen-ai/html/nhan-xet-buoi-luyen-voi-ai.html) | `/luyen-tap/[id]/nhan-xet` || Có, bỏ phần giọng nói/code (`buoi-luyen-chu`) |
-| 15 | Tiến bộ | luyen-ai | 1280x1756 | [tien-bo.png](luyen-ai/tien-bo.png) | [html](luyen-ai/html/tien-bo.html) | `/tien-bo` | |
+| 15 | Tiến bộ | luyen-ai | 1280x1756 | [tien-bo.png](luyen-ai/tien-bo.png) | [html](luyen-ai/html/tien-bo.html) | `/tien-bo` | ✓ |
 | 16 | CV của tôi | cv | 1280x1223 | [cv-cua-toi.png](cv/cv-cua-toi.png) | [html](cv/html/cv-cua-toi.html) | `/cv` | |
 | 17 | Soạn CV | cv | 1280x1251 | [soan-cv.png](cv/soan-cv.png) | [html](cv/html/soan-cv.html) | `/cv/[id]/soan` | |
 | 18 | Chấm CV | cv | 1280x1422 | [cham-cv.png](cv/cham-cv.png) | [html](cv/html/cham-cv.html) | `/cv/[id]/cham` | |

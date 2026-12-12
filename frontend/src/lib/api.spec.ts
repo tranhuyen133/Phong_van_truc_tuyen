@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authApi, practiceApi, request } from './api';
+import { ApiError, authApi, practiceApi, progressApi, request } from './api';
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(
@@ -154,5 +154,20 @@ describe('practiceApi (backend/src/practice)', () => {
     const fetchFn = mockFetch(200, {});
     await practiceApi.get('tok', '../me');
     expect(fetchFn.mock.calls[0][0]).toBe('/api/practice-sessions/..%2Fme');
+  });
+});
+
+describe('progressApi (backend/src/progress)', () => {
+  it.each([
+    ['get mặc định', () => progressApi.get('tok'), '/api/progress'],
+    ['get theo vị trí + số buổi', () => progressApi.get('tok', { trackId: 't 1', limit: 30 }), '/api/progress?trackId=t+1&limit=30'],
+    ['activity', () => progressApi.activity('tok'), '/api/progress/activity'],
+  ])('%s', async (_name, call, url) => {
+    const fetchFn = mockFetch(200, {});
+    await call();
+    const [calledUrl, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(calledUrl).toBe(url);
+    expect(init.method ?? 'GET').toBe('GET');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
   });
 });

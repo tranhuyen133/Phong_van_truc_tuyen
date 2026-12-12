@@ -19,6 +19,7 @@ const PAIRS = [
   ['luyen-ai/trang-chu-nguoi-tim-viec', '27-trang-chu-co-buoi'],
   ['luyen-ai/thiet-lap-buoi-luyen-voi-ai', '21-thiet-lap'],
   ['luyen-ai/nhan-xet-buoi-luyen-voi-ai', '25-nhan-xet'],
+  ['luyen-ai/tien-bo', '30-tien-bo'],
 ];
 
 mkdirSync(OUT, { recursive: true });

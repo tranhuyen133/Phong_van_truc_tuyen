@@ -253,8 +253,17 @@ dạng chữ thay cho 09 (giọng nói làm sau); thêm màn Danh sách buổi `
   điểm trung bình viết dấu phẩy thập phân (2,5).
 - **Bong bóng chat**: AI bên trái (nền trắng viền `outline`, avatar vàng), người dùng bên phải (nền `primary`); câu hỏi tiếp
   có nhãn "Hỏi tiếp". Ô nhập dính đáy; trên mobile chừa chiều cao thanh menu dưới khi cuộn tới tin mới.
-- Khác Stitch có chủ đích: không biểu đồ tiến bộ, CV, gợi ý, giọng nói, so sánh code, hình minh họa (thuộc tính năng sau
+- Khác Stitch có chủ đích: không CV, gợi ý, giọng nói, so sánh code, hình minh họa (thuộc tính năng sau
   hoặc link ảnh ngoài); số câu hỏi chính thay cho thời lượng; không có chọn "Loại" và "Cách trả lời".
+Tiến bộ (spec `specs/tien-bo/`): 15 Tiến bộ `/tien-bo` và thẻ Tiến bộ ở Trang chủ.
+- **Biểu đồ đường** (`LineChart`): SVG tự vẽ theo bề ngang thật của khung, trục 1–4, mỗi tiêu chí một màu token (primary,
+  success, accent, on-surface-variant nét đứt); thiếu điểm thì ngắt đường, không vẽ 0; nhãn ngày tự thưa cho khỏi đè; chạm/rê
+  điểm hiện chú thích (neo vào trong khung khi sát mép); kèm bảng số liệu `sr-only` (bọc trong div: `<table>` không chịu cắt).
+- **Lịch nhiệt** (`Heatmap`): 7 hàng (T2 → CN) × 20 tuần, 4 mức 0/1/2/3+ buổi bằng token; mỗi ô có `title` "dd/mm: N buổi";
+  mobile cuộn ngang trong khung.
+- **Nút chuyển** (`SegmentedControl`): nhóm radio, chỉ hiện khi đã luyện từ 2 vị trí.
+- Khác Stitch có chủ đích: chuyển theo vị trí thay cho "Viết code / Thiết kế hệ thống / Phỏng vấn hành vi" (chưa có các loại
+  buổi đó); lịch nhiệt không nhãn tháng; bảng lịch sử thành danh sách thẻ trên mobile; không thẻ "Mục tiêu tuần này".
 - Ảnh so sánh Stitch / bản thật: chạy `pnpm --filter frontend test:e2e` rồi `node e2e/so-sanh.mjs` trong `frontend/`.
 
 ## Phụ lục A. Số thứ tự Stitch → file

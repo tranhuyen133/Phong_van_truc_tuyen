@@ -21,7 +21,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { href: '/trang-chu', label: 'Trang chủ', short: 'Trang chủ', icon: 'home', ready: true },
   { href: '/luyen-tap', label: 'Luyện phỏng vấn', short: 'Luyện tập', icon: 'record_voice_over', ready: true },
-  { href: '/tien-bo', label: 'Tiến bộ', short: 'Tiến bộ', icon: 'trending_up', ready: false },
+  { href: '/tien-bo', label: 'Tiến bộ', short: 'Tiến bộ', icon: 'trending_up', ready: true },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 

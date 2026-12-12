@@ -242,3 +242,50 @@ export const practiceApi = {
   remove: (token: string, id: string) =>
     request<void>(`/practice-sessions/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
 };
+
+// ===== Tiến bộ (backend/src/progress, spec tien-bo) =====
+
+export interface ProgressPoint {
+  sessionId: string;
+  /** Ngày giờ VN, "YYYY-MM-DD". */
+  date: string;
+  level: string;
+  averageScore: number;
+  durationSec: number | null;
+  scores: Record<string, Score | null>;
+}
+
+export interface Progress {
+  track: { id: string; nameVi: string; nameEn: string } | null;
+  practicedTracks: { id: string; nameVi: string; sessions: number }[];
+  criteria: { key: string; name: string }[];
+  /** Cũ → mới. */
+  points: ProgressPoint[];
+  summary: {
+    latestAverage: number | null;
+    firstAverage: number | null;
+    perCriterion: { key: string; latest: number | null; change: number | null }[];
+    strongest: string | null;
+    weakest: string | null;
+    latestStrengths: string[];
+    latestImprovements: string[];
+  };
+}
+
+export interface Activity {
+  days: { date: string; count: number }[];
+  totalSessions: number;
+  currentStreak: number;
+  longestStreak: number;
+}
+
+export const progressApi = {
+  get: (token: string, q: { trackId?: string; limit?: number } = {}) => {
+    const params = new URLSearchParams();
+    if (q.trackId) params.set('trackId', q.trackId);
+    if (q.limit) params.set('limit', String(q.limit));
+    const qs = params.toString();
+    return request<Progress>(`/progress${qs ? `?${qs}` : ''}`, { token });
+  },
+  activity: (token: string) => request<Activity>('/progress/activity', { token }),
+};

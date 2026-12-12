@@ -7,7 +7,7 @@ Thứ tự chọn để có thứ dùng được sớm nhất, rẻ nhất, rồ
 |---|---|---|---|---|
 | 1 | Buổi luyện AI dạng chữ: hỏi đáp, hỏi tiếp, nhận xét 1–4 | `specs/buoi-luyen-chu/` | Lõi sản phẩm; chưa cần giọng nói hay sandbox; dùng được cho mọi ngành | Xong (2026-12-12); AI thật cần `AI_API_KEY` |
 | 2 | Giao diện web cho tính năng 1 (đăng nhập, tạo buổi, phòng luyện, nhận xét) | gộp trong spec 1 | Có người dùng thật thử được | Xong (2026-12-12) |
-| 3 | Lịch sử và tiến bộ qua các buổi | `specs/tien-bo/` | Lý do để quay lại | |
+| 3 | Lịch sử và tiến bộ qua các buổi | `specs/tien-bo/` | Lý do để quay lại | Xong (2026-12-12) |
 | 4 | Giọng nói: AI hỏi bằng giọng, nghe câu trả lời, chấm cách nói | `specs/giong-noi/` | Đắt và khó hơn; làm khi chữ đã ổn | |
 | 5 | Vòng code cho IT (editor + sandbox) | `specs/vong-code/` | Dùng lại sandbox có sẵn | |
 | 6 | Gói trả phí, thanh toán (payOS) | `specs/goi-tra-phi/` | Khi đã có người dùng thật | |

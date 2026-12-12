@@ -134,3 +134,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   vị trí mặc định = buổi chấm gần nhất, tóm tắt tăng/giảm, mạnh/yếu theo 3 buổi gần nhất) và `GET /progress/activity`
   (140 ngày giờ VN, chuỗi hiện tại/dài nhất). Hàm thuần `progress.calc.ts` (unit 11). e2e 9 ca, test đỏ 404 trước.
   Không bảng mới, không gọi AI; xóa buổi là mất khỏi số liệu. Backend unit 40/40, e2e 36/36 (2 lần), lint/typecheck sạch.
+- T2 frontend (test đỏ trước: thiếu `progressApi`, thiếu component): `progressApi` trong `lib/api.ts`; `LineChart`, `Heatmap`,
+  `SegmentedControl` ở `components/ui/`; trang `features/tien-bo/progress-page.tsx` + route `/tien-bo` (trống, 1 buổi, đổi vị trí,
+  Xem 30/8 buổi, lịch nhiệt + chuỗi, mạnh/yếu, lịch sử có "> 90 phút" và nút Xem → nhận xét); thẻ Tiến bộ ở trang chủ (ẩn khi
+  chưa có buổi chấm, lỗi thì ẩn thẻ); mở khóa menu Tiến bộ. Spec trang chủ thêm mock `progressApi.get` (yêu cầu mới, không phải
+  sửa cho pass). Frontend 176/176.
+- T3 Playwright `e2e/tien-bo.e2e.ts` (1366 + 390): bắt 3 lỗi thật trên mobile — bảng `sr-only` làm trang cuộn ngang 602px
+  (`<table>` không bị cắt → bọc div `sr-only`); chú thích điểm cuối lòi ra ngoài khung; nhãn ngày trục ngang đè nhau
+  → neo chú thích theo vị trí, thưa nhãn theo bề ngang (thêm kiểm tra vào test trước, thấy đỏ, rồi sửa). Playwright 26/26 (2 lần).
+  So ảnh Stitch thêm cặp `luyen-ai/tien-bo`. Cập nhật `danh-sach.md` (màn 15), `he-thong-thiet-ke.md`, `lo-trinh.md`
+  (tính năng 3: Xong). Lint/typecheck/build sạch.
