@@ -11,6 +11,9 @@ try {
   process.exit(1);
 }
 
+// Chỗ DUY NHẤT được nạp AppModule: dynamic import sau khi kiểm tra. oxlint chặn cả import() nên miễn trừ đúng dòng này;
+// import tĩnh './app.module.js' ở bất kỳ đâu trong file vẫn bị luật no-restricted-imports (.oxlintrc.json) chặn.
+// oxlint-disable-next-line no-restricted-imports
 const { AppModule, ObserveInstrument } = await import('./app.module.js');
 const { configureApp } = await import('./app.setup.js');
 

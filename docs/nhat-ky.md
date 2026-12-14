@@ -269,3 +269,20 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Đã chốt giữ tsx (lựa chọn a): tsx không sinh decorator metadata nên không dựng được AppModule; test chỉ phủ đường thoát sớm. Ghi Giới hạn trong spec; `docs/lo-trinh.md` thêm smoke test CI chạy `dist` + `/health`.
 - Đỏ: 13, 14, 15 đỏ đúng lý do (12 xanh ngay vì Nest chết ở bước tiêm phụ thuộc). Xanh 4/4. Kiểm thêm `nest build` + `node dist/main.js` env trống: một dòng, mã thoát 1 (cả `NODE_ENV=prod`).
 - Kiểm tra: typecheck, lint sạch; backend unit 102/102, e2e 93/93 (11 file), frontend 197/197.
+
+## 2026-12-14 — R1 T4 và sửa sau review R1
+**T4**
+- `backend/src/app.module.ts`: Observe mặc định `''` thay cho khóa mẫu `YOUR_APP_KEY`/`YOUR_APP_SECRET` (đã đọc `@nestjs/observe`: khóa rỗng = chưa liên kết, worker không chạy, không gửi gì).
+- `backend/.oxlintrc.json`: tiêu chí 27 (người dùng yêu cầu sau T3): `overrides` cho `src/main.ts`, `no-restricted-imports` cấm import `./app.module(.js)`. oxlint chặn cả `import()` nên dòng `await import('./app.module.js')` duy nhất có `oxlint-disable-next-line` kèm chú thích (`backend/src/main.ts`). Đỏ: import tĩnh tạm, lint cũ không báo; xanh: lint báo lỗi đúng thông báo; bỏ import tạm thì sạch.
+- `.env.example`: chú thích "Bắt buộc khi NODE_ENV=production" cho 7 biến, luật `JWT_SECRET`/`APP_URL`/`MAIL_FROM`/`NODE_ENV`; AI giả chỉ dev/test.
+- **Sự cố**: script Python `open(dst,'w').write(transform(open(src).read()))` với src = dst đã xóa trắng `.env.example` (mất 6 dòng spike chưa commit). Khôi phục từ stash đã drop `8f2f8ea` (còn trong kho git), so `diff` với HEAD đúng 6 dòng spike. Từ đây quy tắc mới trong CLAUDE.md: không sửa file repo bằng script ghi đè; dùng Edit hoặc file tạm rồi đổi tên.
+
+**Sửa sau review** (subagent `reviewer`, 7 mục; TDD: 9 test mới đỏ trước, rồi xanh)
+- `backend/src/config/env-check.ts`: `APP_URL` phải là `http:`/`https:` và có hostname (`localhost:3000` bị `new URL` hiểu thành scheme `localhost:`, hostname rỗng, trước đây lọt). Cảnh báo https xét `protocol` thay cho regex. Localhost: bỏ dấu chấm cuối, thêm `[::]`, cả dải `127.0.0.0/8`, IPv6 ánh xạ `[::ffff:7fxx:x]`. `MAIL_FROM` bỏ dấu chấm cuối. Thêm `nodeEnvOf` và `requiresProductionConfig` (production hoặc giá trị không hợp lệ → bắt buộc đủ biến, đóng an toàn).
+- Lớp thứ hai dùng `requiresProductionConfig`: `backend/src/mail/mail.module.ts` (tách `createMailTransport(env)` để test được), `backend/src/ai/budget-alert.service.ts`, `backend/src/ai/ai-provider.factory.ts`. Trước đây `NODE_ENV=Production` đi đường không qua `main.ts` thì cả ba coi là dev (AI giả, email in ra log).
+- `backend/test/khoi-dong-production.e2e-spec.ts`: đổi tên test 15 đúng phạm vi ("Nest chưa dựng module nào…"), chú thích lớp chặn import tĩnh là lint 27.
+- `.env.example`: `NODE_ENV=development` (bớt cảnh báo mỗi lần `pnpm dev:be`). Spec: tiêu chí 20d, 20e, 22c, 28, 29; giới hạn import bắc cầu; sửa câu cũ (so khớp chính xác `production`, "không chứa localhost").
+- Test mới: env-check 20d, 20e, 22c, 28, 28b; factory 9c; budgetAlertConfig (`' production '`, `Production`); `createMailTransport` 2 test.
+- `docs/lo-trinh.md`: R1 xong; ghi việc bật lại `no-explicit-any` (chưa làm). Plan: T4 `[x]`; `specs/canh-bao-chi-phi/plan.md`: R1 `[x]`.
+- Kiểm tra: typecheck, lint sạch; backend unit 111/111, e2e 93/93 (11 file), frontend 197/197. `nest build` + `node dist/main.js` với `APP_URL=localhost:3000` → "Sai: APP_URL (không phải URL hợp lệ)", `http://LOCALHOST.` → "trỏ về localhost", mã thoát 1.
+- Commit riêng phần spike giọng nói trong `.env.example` (5 tên biến, để trống; đã kiểm không có giá trị).

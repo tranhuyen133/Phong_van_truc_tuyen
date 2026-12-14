@@ -99,7 +99,10 @@ describe('Khởi động production với cấu hình thiếu (e2e, tiến trìn
     expect(tatCa).not.toContain('    at ');
   });
 
-  it('15. AppModule không được nạp trước khi kiểm tra biến môi trường (không có dấu vết Nest dựng module)', () => {
+  // Phạm vi: chỉ bắt "Nest đã bắt đầu dựng module" trước khi kiểm tra. Import tĩnh AppModule mà vẫn kiểm tra trước
+  // NestFactory.create thì test này vẫn xanh; lớp chặn import tĩnh là luật lint (tiêu chí 27). Lint không thấy import
+  // bắc cầu (vd. sau này app.setup.ts import app.module): xem mục Giới hạn của spec.
+  it('15. Nest chưa dựng module nào trước khi kiểm tra biến môi trường (không có dấu vết dựng module)', () => {
     const tatCa = `${kq.stdout}\n${kq.stderr}`;
     for (const dauVet of DAU_VET_NAP_APP_MODULE) {
       expect(tatCa, `AppModule đã bị nạp trước khi kiểm tra biến môi trường (thấy "${dauVet}"): main.ts phải kiểm tra rồi mới import('./app.module.js')`).not.toContain(dauVet);

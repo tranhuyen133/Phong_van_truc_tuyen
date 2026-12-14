@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { Logger } from '@nestjs/common';
+import { requiresProductionConfig } from '../config/env-check.js';
 import { AiProvider } from './ai.provider.js';
 import type { AiConfig } from './ai.service.js';
 import { AnthropicAiProvider } from './anthropic-ai.provider.js';
@@ -13,7 +14,7 @@ import { FakeAiProvider } from './fake-ai.provider.js';
 export function createAiProvider(env: NodeJS.ProcessEnv, config: AiConfig): AiProvider {
   const apiKey = env.AI_API_KEY?.trim();
   if (!apiKey) {
-    if (env.NODE_ENV?.trim() === 'production') {
+    if (requiresProductionConfig(env)) {
       throw new Error('Thiếu biến môi trường AI_API_KEY: không dùng AI giả ở production.');
     }
     new Logger('AiModule').warn('Chưa có AI_API_KEY: đang dùng AI giả (FakeAiProvider).');

@@ -48,7 +48,7 @@ Dùng lại:
       - Rủi ro: `tsx` + ESM + decorator khi spawn; nếu `node --import tsx` không chạy được `main.ts`, dừng và hỏi trước khi đổi cách
         (ví dụ build `dist` trong test).
 
-- [ ] T4. **Observe mặc định rỗng, `.env.example`, tài liệu** (30–45 phút)
+- [x] T4. **Observe mặc định rỗng, `.env.example`, tài liệu** (30–45 phút)
       - Mục tiêu: `app.module.ts` đổi mặc định `'YOUR_APP_KEY'`/`'YOUR_APP_SECRET'` thành `''`. Trước khi đổi: đọc
         `node_modules/@nestjs/observe` xem khóa rỗng được coi là "chưa liên kết" (không ném lỗi, không gửi); nếu khác, dừng và hỏi.
         `.env.example`: chú thích "Bắt buộc khi NODE_ENV=production" cho 7 biến, chú thích AI giả "chỉ ở dev/test", ghi chuỗi mẫu

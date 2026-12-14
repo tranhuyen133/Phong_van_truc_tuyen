@@ -30,6 +30,12 @@ describe('createAiProvider', () => {
     expect(() => createAiProvider({ NODE_ENV: ' production ' }, config)).toThrow(/AI_API_KEY/);
   });
 
+  it('9c. NODE_ENV sai chính tả (Production, prod) không khóa → ném lỗi, không dùng AI giả (đóng an toàn, dùng nodeEnvOf chung)', () => {
+    for (const nodeEnv of ['Production', 'prod']) {
+      expect(() => createAiProvider({ NODE_ENV: nodeEnv }, config), nodeEnv).toThrow(/AI_API_KEY/);
+    }
+  });
+
   it('10. development / test không có khóa → FakeAiProvider và WARN một lần như cũ', () => {
     for (const env of [{ NODE_ENV: 'development' }, { NODE_ENV: 'test' }, { NODE_ENV: 'test', AI_API_KEY: '  ' }]) {
       warn.mockClear();

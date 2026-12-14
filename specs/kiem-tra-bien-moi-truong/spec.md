@@ -83,24 +83,27 @@ Chỉ kiểm biến **đã có** giá trị (biến thiếu đã báo ở danh s
 | `JWT_SECRET` | bằng chuỗi mẫu trong `.env.example` (`doi-chuoi-nay`) | `đang dùng chuỗi mẫu` |
 | `JWT_SECRET` | ngắn hơn 32 ký tự (sau trim) | `ngắn hơn 32 ký tự` |
 | `APP_URL` | `new URL(APP_URL)` không phân tích được | `không phải URL hợp lệ` |
-| `APP_URL` | hostname là `localhost`, kết thúc bằng `.localhost`, `127.0.0.1`, `::1` hoặc `0.0.0.0` (xét hostname, không dò chuỗi con: `notlocalhost.vn`, `app-127-0-0-1.example.com` hợp lệ) | `trỏ về localhost` |
-| `MAIL_FROM` | domain của địa chỉ là `localhost` (bỏ tên hiển thị dạng `Tên <a@b>`; `a@localhost.luyen.vn` hợp lệ) | `địa chỉ @localhost` |
+| `APP_URL` | không phân tích được, hoặc protocol khác `http:`/`https:`, hoặc hostname rỗng (`localhost:3000` bị `new URL` hiểu thành scheme `localhost:`; `mailto:`, `ftp://`… cũng vậy) | `không phải URL hợp lệ` |
+| `APP_URL` | hostname (bỏ một dấu chấm cuối) là `localhost`, kết thúc bằng `.localhost`, `0.0.0.0`, `::1`, `::`, thuộc dải `127.0.0.0/8` (kể cả dạng IPv6 ánh xạ `::ffff:127.x.x.x`) (xét hostname, không dò chuỗi con: `notlocalhost.vn`, `app-127-0-0-1.example.com`, `127.luyen.vn` hợp lệ) | `trỏ về localhost` |
+| `MAIL_FROM` | domain của địa chỉ (bỏ một dấu chấm cuối) là `localhost` (bỏ tên hiển thị dạng `Tên <a@b>`; `a@localhost.luyen.vn` hợp lệ) | `địa chỉ @localhost` |
 
 **Cảnh báo** (in WARN, không chặn):
-- `APP_URL` không bắt đầu bằng `https://` → `APP_URL không dùng https` (bản demo có thể chạy http).
+- `APP_URL` hợp lệ nhưng protocol là `http:` → `APP_URL không dùng https` (bản demo có thể chạy http).
 - `NODE_ENV` không đặt hoặc rỗng → `NODE_ENV chưa đặt: không kiểm tra biến môi trường production` (xem Giới hạn). `NODE_ENV` là
   `development`/`test` → không cảnh báo gì.
 
 ### Hàm kiểm tra (mới: `backend/src/config/env-check.ts`)
 - `export const REQUIRED_IN_PRODUCTION: readonly string[]` theo bảng trên; `JWT_SECRET_SAMPLE = 'doi-chuoi-nay'`.
 - `export function checkProductionEnv(env: NodeJS.ProcessEnv): { missing: string[]; invalid: string[]; warnings: string[] }`:
-  - `missing`: chỉ khi `env.NODE_ENV === 'production'`; tên các biến mà `env[ten]?.trim()` rỗng hoặc `undefined`, theo thứ tự danh sách.
+  - `missing`: chỉ khi `nodeEnvOf(env) === 'production'`; tên các biến mà `env[ten]?.trim()` rỗng hoặc `undefined`, theo thứ tự danh sách.
   - `invalid`: chỉ khi production; dạng `'JWT_SECRET (đang dùng chuỗi mẫu)'`, theo thứ tự bảng kiểm tra giá trị.
   - `warnings`: `APP_URL` không https (chỉ production, chỉ khi có giá trị và không sai), `NODE_ENV` chưa đặt.
   - Hàm thuần: không đọc `process.env`, không in gì.
 - `export function assertProductionEnv(env: NodeJS.ProcessEnv): string[]`: `missing` hoặc `invalid` khác rỗng thì ném **một** `Error`
   gộp cả hai; không thì trả `warnings` để nơi gọi in.
-- `NODE_ENV` so khớp chính xác chuỗi `production` (giống `mail.module.ts`, `budget-alert.service.ts` hiện nay).
+- `NODE_ENV` đọc qua **một** hàm chung `nodeEnvOf(env)` (bỏ khoảng trắng; trả `development`/`test`/`production`/`unset`/`invalid`),
+  không so khớp chính xác chuỗi thô. Lớp thứ hai (`mail.module`, `budgetAlertConfig`, `createAiProvider`) dùng
+  `requiresProductionConfig(env)`: `production` **hoặc** `invalid` đều bắt buộc đủ biến (đóng an toàn; bổ sung sau review R1).
 
 Thông báo lỗi mẫu (một dòng, chỉ tên biến và lý do):
 ```
@@ -184,80 +187,100 @@ Không đổi. Không migration.
 - Test (c) chạy bằng `node --import tsx` (đã chốt khi làm T3): tsx/esbuild không sinh decorator metadata nên không dựng được
   `AppModule` kể cả khi cấu hình đúng. Test thêm khẳng định không có dấu vết dựng module (`InjectorLogger`, `decorator metadata`,
   `UndefinedDependencyException`) để bắt việc `main.ts` lỡ nạp `AppModule` trước khi kiểm tra. Đường "đủ biến" để cho smoke test
-  chạy bản `dist` trong CI (`docs/lo-trinh.md`).
+  chạy bản `dist` trong CI (`docs/lo-trinh.md`). Khẳng định 15 chỉ bắt "Nest đã bắt đầu dựng module": `main.ts` import tĩnh
+  `AppModule` mà vẫn kiểm tra trước `NestFactory.create` thì test vẫn xanh. Lớp chặn import tĩnh là luật lint (tiêu chí 27).
+- Luật lint 27 chỉ xét import **trực tiếp** trong `main.ts`. Import bắc cầu (ví dụ sau này `app.setup.ts` hay `env-check.ts` import
+  `app.module`) không bị bắt; ai sửa các file `main.ts` import tĩnh phải giữ chúng không kéo theo `AppModule`.
 - e2e và seed không đi qua `main.ts`, nên không được hàm kiểm tra bảo vệ (chỉ có lớp thứ hai).
 
 ## Tiêu chí nghiệm thu
 Hàm kiểm tra (unit, `env-check.spec.ts`):
-- [ ] 1. `NODE_ENV=production`, đủ 7 biến có giá trị hợp lệ (https, `JWT_SECRET` 32 ký tự) → `assertProductionEnv` không ném lỗi, `checkProductionEnv` trả
+- [x] 1. `NODE_ENV=production`, đủ 7 biến có giá trị hợp lệ (https, `JWT_SECRET` 32 ký tự) → `assertProductionEnv` không ném lỗi, `checkProductionEnv` trả
       `missing`, `invalid`, `warnings` đều `[]`.
-- [ ] 2. `NODE_ENV=production`, thiếu `AI_API_KEY`, `MAIL_FROM`, `APP_URL` → ném đúng **một** lỗi, thông báo chứa đủ cả ba tên, theo
+- [x] 2. `NODE_ENV=production`, thiếu `AI_API_KEY`, `MAIL_FROM`, `APP_URL` → ném đúng **một** lỗi, thông báo chứa đủ cả ba tên, theo
       thứ tự của `REQUIRED_IN_PRODUCTION`, và không chứa tên biến đã có.
-- [ ] 3. `NODE_ENV=production`, `env` chỉ có `NODE_ENV` → thông báo chứa đủ 7 tên biến.
-- [ ] 4. `NODE_ENV=production`, `SMTP_HOST='   '` (chỉ khoảng trắng), các biến khác đủ → lỗi nêu `SMTP_HOST`.
-- [ ] 5. `NODE_ENV=development`, `NODE_ENV=test`, và không có `NODE_ENV`, thiếu hết 7 biến → không ném lỗi.
-- [ ] 6. Thông báo lỗi không chứa giá trị của bất kỳ biến nào (test: đặt `JWT_SECRET='gia-tri-bi-mat-xyz'`, thiếu biến khác → thông
+- [x] 3. `NODE_ENV=production`, `env` chỉ có `NODE_ENV` → thông báo chứa đủ 7 tên biến.
+- [x] 4. `NODE_ENV=production`, `SMTP_HOST='   '` (chỉ khoảng trắng), các biến khác đủ → lỗi nêu `SMTP_HOST`.
+- [x] 5. `NODE_ENV=development`, `NODE_ENV=test`, và không có `NODE_ENV`, thiếu hết 7 biến → không ném lỗi.
+- [x] 6. Thông báo lỗi không chứa giá trị của bất kỳ biến nào (test: đặt `JWT_SECRET='gia-tri-bi-mat-xyz'`, thiếu biến khác → thông
       báo không chứa `gia-tri-bi-mat-xyz`).
-- [ ] 7. Hàm không đọc `process.env`: đặt `process.env` thiếu hết với `NODE_ENV=production` nhưng truyền `env` đủ → không lỗi.
+- [x] 7. Hàm không đọc `process.env`: đặt `process.env` thiếu hết với `NODE_ENV=production` nhưng truyền `env` đủ → không lỗi.
 
 Factory AI (unit):
-- [ ] 8. `createAiProvider({ NODE_ENV: 'production' }, config)` ném lỗi có chữ `AI_API_KEY`, không trả `FakeAiProvider`, không gọi
+- [x] 8. `createAiProvider({ NODE_ENV: 'production' }, config)` ném lỗi có chữ `AI_API_KEY`, không trả `FakeAiProvider`, không gọi
       `Logger.warn` với chữ "AI giả".
-- [ ] 9. `createAiProvider({ NODE_ENV: 'production', AI_API_KEY: '  ' }, config)` cũng ném lỗi (khoảng trắng tính là thiếu).
-- [ ] 10. `createAiProvider({ NODE_ENV: 'development' }, config)` và `({ NODE_ENV: 'test' }, …)` trả `instanceof FakeAiProvider` và
+- [x] 9. `createAiProvider({ NODE_ENV: 'production', AI_API_KEY: '  ' }, config)` cũng ném lỗi (khoảng trắng tính là thiếu).
+- [x] 10. `createAiProvider({ NODE_ENV: 'development' }, config)` và `({ NODE_ENV: 'test' }, …)` trả `instanceof FakeAiProvider` và
       gọi `Logger.warn` một lần như cũ.
-- [ ] 11. `createAiProvider({ NODE_ENV: 'production', AI_API_KEY: 'sk-gia' }, config)` trả `instanceof AnthropicAiProvider` (không gọi
+- [x] 11. `createAiProvider({ NODE_ENV: 'production', AI_API_KEY: 'sk-gia' }, config)` trả `instanceof AnthropicAiProvider` (không gọi
       mạng).
 
 Khởi động thật (tiến trình con):
-- [ ] 12. `NODE_ENV=production`, chỉ có `DATABASE_URL` và `JWT_SECRET` (giá trị giả) → tiến trình thoát với mã khác 0 trong thời gian chờ.
-- [ ] 13. stderr của lần chạy ở tiêu chí 12 có **đúng một** dòng chứa "Cấu hình production chưa đúng", dòng đó liệt kê đủ
+- [x] 12. `NODE_ENV=production`, chỉ có `DATABASE_URL` và `JWT_SECRET` (giá trị giả) → tiến trình thoát với mã khác 0 trong thời gian chờ.
+- [x] 13. stderr của lần chạy ở tiêu chí 12 có **đúng một** dòng chứa "Cấu hình production chưa đúng", dòng đó liệt kê đủ
       `AI_API_KEY`, `SMTP_HOST`, `MAIL_FROM`, `APP_URL`, `ADMIN_ALERT_EMAIL`.
-- [ ] 14. stdout và stderr của lần chạy đó không chứa "AI giả", không chứa "Nest application successfully started", không chứa giá trị
+- [x] 14. stdout và stderr của lần chạy đó không chứa "AI giả", không chứa "Nest application successfully started", không chứa giá trị
       giả của `DATABASE_URL`/`JWT_SECRET`.
 
 Khác:
-- [ ] 15. `main.ts` nạp `app.module.js` bằng dynamic import sau khi gọi `assertProductionEnv` (kiểm bằng review code; tiêu chí 14 là
+- [x] 15. `main.ts` nạp `app.module.js` bằng dynamic import sau khi gọi `assertProductionEnv` (kiểm bằng review code; tiêu chí 14 là
       bằng chứng hành vi).
-- [ ] 16. Toàn bộ `pnpm test`, `pnpm --filter backend test:e2e`, `pnpm lint && pnpm typecheck` xanh; không thêm dependency nào vào
+- [x] 16. Toàn bộ `pnpm test`, `pnpm --filter backend test:e2e`, `pnpm lint && pnpm typecheck` xanh; không thêm dependency nào vào
       `backend/package.json`.
-- [ ] 17. `.env.example` có chú thích "Bắt buộc khi NODE_ENV=production" cho đủ 7 biến trong danh sách; phần spike giọng nói không nằm
+- [x] 17. `.env.example` có chú thích "Bắt buộc khi NODE_ENV=production" cho đủ 7 biến trong danh sách; phần spike giọng nói không nằm
       trong commit.
 
 
 Kiểm tra giá trị và cảnh báo (unit, `env-check.spec.ts`; bổ sung khi duyệt; 20b, 20c, 22b bổ sung khi làm T1):
-- [ ] 20b. `APP_URL` bị chặn: `http://localhost:3000`, `http://127.0.0.1`, `http://[::1]`, `https://app.localhost`, `http://0.0.0.0:4000`;
+- [x] 20b. `APP_URL` bị chặn: `http://localhost:3000`, `http://127.0.0.1`, `http://[::1]`, `https://app.localhost`, `http://0.0.0.0:4000`;
       không bị chặn: `https://notlocalhost.vn`, `https://app-127-0-0-1.example.com`, `https://localhost.luyen.vn`.
-- [ ] 20c. `APP_URL='abc'` → lỗi `APP_URL (không phải URL hợp lệ)`, thông báo không chứa `abc`.
-- [ ] 22b. `MAIL_FROM`: `no-reply@localhost`, `"Hỗ trợ" <ho-tro@localhost>` bị chặn; `no-reply@localhost.luyen.vn`,
+- [x] 20c. `APP_URL='abc'` → lỗi `APP_URL (không phải URL hợp lệ)`, thông báo không chứa `abc`.
+- [x] 22b. `MAIL_FROM`: `no-reply@localhost`, `"Hỗ trợ" <ho-tro@localhost>` bị chặn; `no-reply@localhost.luyen.vn`,
       `Nhóm @localhost <no-reply@luyen.vn>` không bị chặn.
-- [ ] 18. Production, `JWT_SECRET='doi-chuoi-nay'` → lỗi có `JWT_SECRET (đang dùng chuỗi mẫu)`, không chứa `doi-chuoi-nay`.
-- [ ] 19. Production, `JWT_SECRET` 31 ký tự → lỗi `JWT_SECRET (ngắn hơn 32 ký tự)`; 32 ký tự → không lỗi về `JWT_SECRET`.
-- [ ] 20. Production, `APP_URL` là `http://localhost:3000`, `https://LOCALHOST`, `http://127.0.0.1:4000` → mỗi trường hợp lỗi
+- [x] 18. Production, `JWT_SECRET='doi-chuoi-nay'` → lỗi có `JWT_SECRET (đang dùng chuỗi mẫu)`, không chứa `doi-chuoi-nay`.
+- [x] 19. Production, `JWT_SECRET` 31 ký tự → lỗi `JWT_SECRET (ngắn hơn 32 ký tự)`; 32 ký tự → không lỗi về `JWT_SECRET`.
+- [x] 20. Production, `APP_URL` là `http://localhost:3000`, `https://LOCALHOST`, `http://127.0.0.1:4000` → mỗi trường hợp lỗi
       `APP_URL (trỏ về localhost)`.
-- [ ] 21. Production, `APP_URL='http://demo.example.vn'` → không lỗi, `warnings` có `APP_URL không dùng https`;
+- [x] 21. Production, `APP_URL='http://demo.example.vn'` → không lỗi, `warnings` có `APP_URL không dùng https`;
       `https://demo.example.vn` → không cảnh báo.
-- [ ] 22. Production, `MAIL_FROM='Luyện <no-reply@localhost>'` → lỗi `MAIL_FROM (địa chỉ @localhost)`.
-- [ ] 23. Production, vừa thiếu `AI_API_KEY` vừa `JWT_SECRET` là chuỗi mẫu → **một** lỗi có cả "Thiếu: AI_API_KEY" và
+- [x] 22. Production, `MAIL_FROM='Luyện <no-reply@localhost>'` → lỗi `MAIL_FROM (địa chỉ @localhost)`.
+- [x] 23. Production, vừa thiếu `AI_API_KEY` vừa `JWT_SECRET` là chuỗi mẫu → **một** lỗi có cả "Thiếu: AI_API_KEY" và
       "Sai: JWT_SECRET (đang dùng chuỗi mẫu)".
-- [ ] 24. Không có `NODE_ENV` (hoặc rỗng) → không lỗi, `warnings` có đúng "NODE_ENV chưa đặt: không kiểm tra biến môi trường
+- [x] 24. Không có `NODE_ENV` (hoặc rỗng) → không lỗi, `warnings` có đúng "NODE_ENV chưa đặt: không kiểm tra biến môi trường
       production"; `NODE_ENV=development`/`test` → `warnings` rỗng.
-- [ ] 25. `app.module.ts` không còn `'YOUR_APP_KEY'`/`'YOUR_APP_SECRET'`; không đặt khóa Observe thì mặc định `''`.
+- [x] 25. `app.module.ts` không còn `'YOUR_APP_KEY'`/`'YOUR_APP_SECRET'`; không đặt khóa Observe thì mặc định `''`.
 
 Bổ sung khi làm T2 (`NODE_ENV` không hợp lệ):
-- [ ] 26. `NODE_ENV` là `Production`, `prod`, `staging`, `PRODUCTION ` → một lỗi đúng nguyên văn
+- [x] 26. `NODE_ENV` là `Production`, `prod`, `staging`, `PRODUCTION ` → một lỗi đúng nguyên văn
       "Cấu hình production chưa đúng. Sai: NODE_ENV (giá trị không hợp lệ, phải là development/test/production). Sửa rồi khởi động lại
       (xem .env.example)."; không báo biến thiếu nào khác.
-- [ ] 26b. `NODE_ENV` rỗng hoặc chỉ có khoảng trắng = chưa đặt → chỉ cảnh báo; `' production '` vẫn là production.
-- [ ] 26c. `NODE_ENV='gia-tri-la-xyz-123'` → thông báo không chứa giá trị đó (kiểm "không in giá trị" bằng giá trị lính gác, không
+- [x] 26b. `NODE_ENV` rỗng hoặc chỉ có khoảng trắng = chưa đặt → chỉ cảnh báo; `' production '` vẫn là production.
+- [x] 26c. `NODE_ENV='gia-tri-la-xyz-123'` → thông báo không chứa giá trị đó (kiểm "không in giá trị" bằng giá trị lính gác, không
       bằng chuỗi có thể trùng chữ cố định trong thông báo; áp dụng cho cả tiêu chí 6, 20c).
-- [ ] 9b. Factory AI: `NODE_ENV=' production '` không khóa → ném lỗi (cùng cách hiểu `NODE_ENV` với hàm kiểm tra).
+- [x] 9b. Factory AI: `NODE_ENV=' production '` không khóa → ném lỗi (cùng cách hiểu `NODE_ENV` với hàm kiểm tra).
+
+Bổ sung khi làm T4 (người dùng yêu cầu sau T3):
+- [x] 27. Luật lint (`backend/.oxlintrc.json`, `no-restricted-imports`, chỉ áp cho `src/main.ts`): import tĩnh `./app.module(.js)`
+      bị báo lỗi với thông báo "main.ts phải kiểm tra biến môi trường trước, rồi mới await import('./app.module.js')". oxlint chặn cả
+      `import()` nên dòng `await import('./app.module.js')` duy nhất có `oxlint-disable-next-line` kèm chú thích. Kiểm chứng: tạm thêm
+      import tĩnh → `pnpm lint` báo lỗi; bỏ đi → sạch. Bịt trường hợp test 15 không bắt được (công cụ chạy có decorator metadata).
+
+Bổ sung sau review R1 (`/fix`, 2026-12-14):
+- [x] 20d. `APP_URL` không phải http/https hoặc hostname rỗng (`localhost:3000`, `luyen.vn:443`, `mailto:`, `javascript:`, `ftp://`,
+      `file://`) → `APP_URL (không phải URL hợp lệ)`.
+- [x] 20e. `APP_URL` dấu chấm cuối (`http://LOCALHOST.`), `[::]`, `[::ffff:127.0.0.1]`, `127.0.0.2`, `127.255.255.254` → `trỏ về localhost`;
+      `https://127.luyen.vn` hợp lệ.
+- [x] 22c. `MAIL_FROM` `a@localhost.` (dấu chấm cuối) → lỗi.
+- [x] 28. `nodeEnvOf` và `requiresProductionConfig` (`env-check.ts`) là cách hiểu `NODE_ENV` duy nhất; `mail.module`
+      (`createMailTransport`), `budgetAlertConfig`, `createAiProvider` dùng nó: `' production '` và `Production` thiếu biến → báo lỗi.
+- [x] 29. `.env.example` có `NODE_ENV=development` để `pnpm dev:be` không in cảnh báo "NODE_ENV chưa đặt" mỗi lần.
 
 ## Đã chốt (2026-12-14)
 1. `OBSERVE_APP_KEY`/`OBSERVE_APP_SECRET`: lựa chọn (b), mặc định `''` = chưa liên kết, không bắt buộc.
 2. Giữ các chỗ tự kiểm riêng lẻ (`mail.module`, `auth.module`, `budgetAlertConfig`, thêm `createAiProvider`) làm lớp thứ hai.
-3. Kiểm thêm giá trị bằng các kiểm tra rẻ: `JWT_SECRET` khác chuỗi mẫu và ≥ 32 ký tự; `APP_URL` không chứa `localhost`/`127.0.0.1`
-   (https chỉ cảnh báo, không chặn, vì bản demo có thể chạy http); `MAIL_FROM` không chứa `@localhost`. Thông báo chỉ ghi tên biến
+3. Kiểm thêm giá trị bằng các kiểm tra rẻ: `JWT_SECRET` khác chuỗi mẫu và ≥ 32 ký tự; `APP_URL` là URL http/https có hostname và
+   hostname không trỏ về máy cục bộ (xem bảng kiểm tra giá trị; https chỉ cảnh báo, không chặn, vì bản demo có thể chạy http);
+   domain của `MAIL_FROM` không phải `localhost`. (Ban đầu ghi "không chứa localhost"; đổi sang xét hostname/domain ở T1 và sau review.) Thông báo chỉ ghi tên biến
    và lý do, không in giá trị.
 4. `NODE_ENV` không đặt: chấp nhận là giới hạn, nhưng in WARN "NODE_ENV chưa đặt: không kiểm tra biến môi trường production" lúc
    khởi động.

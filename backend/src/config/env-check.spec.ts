@@ -1,4 +1,4 @@
-import { assertProductionEnv, checkProductionEnv, REQUIRED_IN_PRODUCTION } from './env-check.js';
+import { assertProductionEnv, checkProductionEnv, nodeEnvOf, REQUIRED_IN_PRODUCTION, requiresProductionConfig } from './env-check.js';
 
 const ALL = ['DATABASE_URL', 'JWT_SECRET', 'AI_API_KEY', 'SMTP_HOST', 'MAIL_FROM', 'APP_URL', 'ADMIN_ALERT_EMAIL'];
 const NODE_ENV_WARNING = 'NODE_ENV chưa đặt: không kiểm tra biến môi trường production';
@@ -160,6 +160,29 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
     expect(msg).not.toContain('linh-gac');
   });
 
+  it('20d. APP_URL không phải http/https hoặc không có hostname → "không phải URL hợp lệ" (localhost:3000 bị hiểu thành scheme "localhost:")', () => {
+    for (const url of ['localhost:3000', 'luyen.vn:443', 'mailto:a@luyen.vn', 'javascript:alert(1)', 'ftp://luyen.vn', 'file:///etc/passwd']) {
+      const r = checkProductionEnv({ ...valid(), APP_URL: url });
+      expect(r.invalid, url).toEqual(['APP_URL (không phải URL hợp lệ)']);
+      expect(r.warnings, url).toEqual([]);
+    }
+  });
+
+  it('20e. APP_URL: thêm dạng localhost (dấu chấm cuối, [::], IPv6 ánh xạ 127.x, cả dải 127.0.0.0/8); tên miền bắt đầu bằng "127." không bị chặn', () => {
+    for (const url of ['http://LOCALHOST.', 'http://app.localhost.:3000', 'http://[::]', 'http://[::ffff:127.0.0.1]', 'http://127.0.0.2', 'http://127.255.255.254:4000']) {
+      expect(checkProductionEnv({ ...valid(), APP_URL: url }).invalid, url).toEqual(['APP_URL (trỏ về localhost)']);
+    }
+    for (const url of ['https://127.luyen.vn', 'https://localhost-demo.luyen.vn']) {
+      expect(checkProductionEnv({ ...valid(), APP_URL: url }).invalid, url).toEqual([]);
+    }
+  });
+
+  it('22c. MAIL_FROM domain localhost có dấu chấm cuối → lỗi', () => {
+    for (const from of ['no-reply@localhost.', 'Luyện <no-reply@LOCALHOST.>']) {
+      expect(checkProductionEnv({ ...valid(), MAIL_FROM: from }).invalid, from).toEqual(['MAIL_FROM (địa chỉ @localhost)']);
+    }
+  });
+
   it('22b. MAIL_FROM: chỉ xét domain của địa chỉ (bỏ tên hiển thị); domain localhost mới bị chặn', () => {
     for (const from of ['no-reply@localhost', 'Luyện <no-reply@Localhost>', '"Hỗ trợ" <ho-tro@localhost>']) {
       expect(checkProductionEnv({ ...valid(), MAIL_FROM: from }).invalid).toEqual(['MAIL_FROM (địa chỉ @localhost)']);
@@ -222,6 +245,20 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
     }
     expect(checkProductionEnv({ ...valid(), NODE_ENV: ' production ' })).toEqual({ missing: [], invalid: [], warnings: [] });
     expect(checkProductionEnv({ NODE_ENV: ' production ' }).missing).toEqual(ALL);
+  });
+
+  it('28. nodeEnvOf: một cách hiểu NODE_ENV cho mọi nơi (trim; chưa đặt; sai chính tả là "invalid")', () => {
+    expect(nodeEnvOf({})).toBe('unset');
+    expect(nodeEnvOf({ NODE_ENV: '  ' })).toBe('unset');
+    expect(nodeEnvOf({ NODE_ENV: ' production ' })).toBe('production');
+    expect(nodeEnvOf({ NODE_ENV: 'development' })).toBe('development');
+    expect(nodeEnvOf({ NODE_ENV: 'test' })).toBe('test');
+    for (const v of ['Production', 'prod', 'staging']) expect(nodeEnvOf({ NODE_ENV: v }), v).toBe('invalid');
+  });
+
+  it('28b. requiresProductionConfig: production và giá trị không hợp lệ đều bắt buộc đủ biến (đóng an toàn); dev/test/chưa đặt thì không', () => {
+    for (const v of ['production', ' production ', 'Production', 'prod']) expect(requiresProductionConfig({ NODE_ENV: v }), v).toBe(true);
+    for (const v of [undefined, '', 'development', 'test']) expect(requiresProductionConfig({ NODE_ENV: v }), String(v)).toBe(false);
   });
 
   it('sai giá trị ở dev không bị kiểm (chỉ production)', () => {
