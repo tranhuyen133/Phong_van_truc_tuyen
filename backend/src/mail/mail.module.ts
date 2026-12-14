@@ -1,6 +1,7 @@
 import { Global, Logger, Module } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport/index.js';
+import { requiresProductionConfig } from '../config/env-check.js';
 import { appName, MailService } from './mail.service.js';
 import { MAIL_TRANSPORT, type MailMessage, type MailTransport } from './mail.types.js';
 
@@ -45,21 +46,26 @@ export function mailFrom(env: NodeJS.ProcessEnv): string {
   return env.MAIL_FROM?.trim() || `${appName(env)} <no-reply@localhost>`;
 }
 
+/**
+ * Chọn cách gửi email. Thiếu SMTP_HOST: production (và NODE_ENV sai chính tả, đóng an toàn) báo lỗi; dev/test in ra log.
+ * Lớp phòng thủ thứ hai cho đường không qua main.ts; đường chính đã chặn ở config/env-check.ts.
+ */
+export function createMailTransport(env: NodeJS.ProcessEnv): MailTransport {
+  const host = env.SMTP_HOST?.trim();
+  if (!host) {
+    if (requiresProductionConfig(env)) throw new Error('Thiếu biến môi trường SMTP_HOST');
+    new Logger('MailModule').warn('Chưa có SMTP_HOST: email sẽ được in ra log thay vì gửi đi.');
+    return new LogMailTransport();
+  }
+  return new SmtpMailTransport(nodemailer.createTransport(smtpOptions(env)), mailFrom(env));
+}
+
 @Global()
 @Module({
   providers: [
     {
       provide: MAIL_TRANSPORT,
-      useFactory: (): MailTransport => {
-        const host = process.env.SMTP_HOST?.trim();
-        if (!host) {
-          if (process.env.NODE_ENV === 'production') throw new Error('Thiếu biến môi trường SMTP_HOST');
-          new Logger('MailModule').warn('Chưa có SMTP_HOST: email sẽ được in ra log thay vì gửi đi.');
-          return new LogMailTransport();
-        }
-        const transporter = nodemailer.createTransport(smtpOptions(process.env));
-        return new SmtpMailTransport(transporter, mailFrom(process.env));
-      },
+      useFactory: (): MailTransport => createMailTransport(process.env),
     },
     MailService,
   ],

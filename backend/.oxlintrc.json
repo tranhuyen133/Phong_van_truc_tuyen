@@ -6,5 +6,23 @@
   },
   "env": {
     "node": true
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/main.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["./app.module", "./app.module.*", "**/app.module", "**/app.module.*"],
+                "message": "main.ts phải kiểm tra biến môi trường trước, rồi mới await import('./app.module.js') (R1, specs/kiem-tra-bien-moi-truong)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

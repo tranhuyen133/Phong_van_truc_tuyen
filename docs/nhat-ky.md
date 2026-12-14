@@ -249,3 +249,40 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - (3) `vitest.config.e2e.ts`: `ADMIN_ALERT_EMAIL: ''` (+ test `adminEmail` null). (4) Test 5 lần `checkAfterUsage` song song → 1 email; test email lỗi đi qua `AiService` với `BudgetAlertService` thật. (6) Log chỉ `err.name`/`err.code`. (7) e2e FR-23 dọn `ai_usage` theo `model` riêng mỗi file. (8) Spec: cột `TIMESTAMPTZ`, mục kết quả giành quyền; plan; bỏ user thừa trong test lỗi.
 - Test T1 đổi khẳng định `true/false` sang trạng thái theo yêu cầu đổi kiểu trả về (chặt hơn). Đỏ đúng lý do trước khi sửa; 3 test mới xanh ngay (hành vi đã đúng, giữ lại làm chốt).
 - Kiểm tra: typecheck, lint sạch; backend unit 73/73, e2e 89/89, frontend 197/197.
+
+## 2026-12-14 — R1 T1: hàm kiểm tra biến môi trường production
+- Mới `backend/src/config/env-check.ts`: `REQUIRED_IN_PRODUCTION` (DATABASE_URL, JWT_SECRET, AI_API_KEY, SMTP_HOST, MAIL_FROM, APP_URL, ADMIN_ALERT_EMAIL), `checkProductionEnv(env) → { missing, invalid, warnings }`, `assertProductionEnv(env)` ném một lỗi gộp "Thiếu: … Sai: …", chỉ tên biến và lý do. Hàm thuần, chưa nối vào `main.ts` (T3).
+- Kiểm tra giá trị: `JWT_SECRET` chuỗi mẫu / < 32 ký tự; `APP_URL` xét hostname bằng `new URL` (localhost, *.localhost, 127.0.0.1, ::1, 0.0.0.0; không phân tích được → "không phải URL hợp lệ"; http chỉ cảnh báo); `MAIL_FROM` xét domain của địa chỉ (bỏ tên hiển thị). `NODE_ENV` chưa đặt → cảnh báo.
+- Người dùng yêu cầu thêm khi làm (xét hostname/domain thay vì regex cả chuỗi): 3 test đỏ trước (`[::1]` lọt, `notlocalhost.vn` bị chặn nhầm, `abc` không báo, `@localhost.luyen.vn` bị chặn nhầm) rồi sửa; spec thêm tiêu chí 20b, 20c, 22b.
+- Test `env-check.spec.ts` 21 test: 13 đỏ đúng lý do với bản khung, 5 xanh ngay (các trường hợp "không được lỗi"). Kiểm tra: typecheck, lint sạch; backend unit 94/94, frontend 197/197.
+
+## 2026-12-14 — R1 T2: factory AI không dùng AI giả ở production; NODE_ENV chỉ nhận 3 giá trị
+- Mới `backend/src/ai/ai-provider.factory.ts`: `createAiProvider(env, config)` (chuyển nguyên từ `ai.module.ts` làm bản khung rồi mới đổi hành vi). Khóa trim; production (NODE_ENV trim) thiếu khóa → ném lỗi, không WARN "AI giả"; dev/test → `FakeAiProvider` như cũ. `ai.module.ts` chỉ gọi factory.
+- Người dùng yêu cầu thêm: `checkProductionEnv` báo lỗi khi `NODE_ENV` đã đặt nhưng khác development/test/production (`Production`, `prod`, `staging`…), không in giá trị, không kiểm biến khác; chỉ khoảng trắng = chưa đặt (cảnh báo).
+- Sửa test: test 26 cũ có `not.toContain(nodeEnv.trim())` sai logic, vì giá trị kiểm tra (`prod`) trùng chữ cố định "production" trong thông báo → báo đỏ oan dù code không in giá trị. Bỏ dòng đó (giữ `toBe` nguyên văn), thêm test 26c với giá trị lính gác `gia-tri-la-xyz-123`; test 6 và 20c cũng đổi sang giá trị lính gác (`…linh-gac…`).
+- Spec: thêm luật `NODE_ENV`, tiêu chí 9b, 26, 26b, 26c; sửa Giới hạn.
+- Đỏ trước: factory 3 đỏ (8, 9, 10) + 9b; env-check 26 đỏ. Kiểm tra: typecheck, lint sạch; backend unit 102/102, e2e 89/89, frontend 197/197.
+
+## 2026-12-14 — R1 T3: main.ts kiểm tra biến môi trường trước khi nạp AppModule
+- `backend/src/main.ts`: import tĩnh chỉ `NestFactory` + `config/env-check.js`; `assertProductionEnv(process.env)` lỗi → `console.error` một dòng, `process.exit(1)`; không lỗi → `console.warn` cảnh báo; sau đó mới `await import('./app.module.js')`, `app.setup.js`.
+- Mới `backend/test/khoi-dong-production.e2e-spec.ts` (subagent tester + bổ sung): tiến trình con `node --import tsx src/main.ts`, env tối thiểu (không kế thừa `process.env`), giá trị lính gác. Test 12–14 + test 15 (người dùng yêu cầu): không có dấu vết dựng AppModule (`InjectorLogger`, `decorator metadata`, `UndefinedDependencyException`).
+- Đã chốt giữ tsx (lựa chọn a): tsx không sinh decorator metadata nên không dựng được AppModule; test chỉ phủ đường thoát sớm. Ghi Giới hạn trong spec; `docs/lo-trinh.md` thêm smoke test CI chạy `dist` + `/health`.
+- Đỏ: 13, 14, 15 đỏ đúng lý do (12 xanh ngay vì Nest chết ở bước tiêm phụ thuộc). Xanh 4/4. Kiểm thêm `nest build` + `node dist/main.js` env trống: một dòng, mã thoát 1 (cả `NODE_ENV=prod`).
+- Kiểm tra: typecheck, lint sạch; backend unit 102/102, e2e 93/93 (11 file), frontend 197/197.
+
+## 2026-12-14 — R1 T4 và sửa sau review R1
+**T4**
+- `backend/src/app.module.ts`: Observe mặc định `''` thay cho khóa mẫu `YOUR_APP_KEY`/`YOUR_APP_SECRET` (đã đọc `@nestjs/observe`: khóa rỗng = chưa liên kết, worker không chạy, không gửi gì).
+- `backend/.oxlintrc.json`: tiêu chí 27 (người dùng yêu cầu sau T3): `overrides` cho `src/main.ts`, `no-restricted-imports` cấm import `./app.module(.js)`. oxlint chặn cả `import()` nên dòng `await import('./app.module.js')` duy nhất có `oxlint-disable-next-line` kèm chú thích (`backend/src/main.ts`). Đỏ: import tĩnh tạm, lint cũ không báo; xanh: lint báo lỗi đúng thông báo; bỏ import tạm thì sạch.
+- `.env.example`: chú thích "Bắt buộc khi NODE_ENV=production" cho 7 biến, luật `JWT_SECRET`/`APP_URL`/`MAIL_FROM`/`NODE_ENV`; AI giả chỉ dev/test.
+- **Sự cố**: script Python `open(dst,'w').write(transform(open(src).read()))` với src = dst đã xóa trắng `.env.example` (mất 6 dòng spike chưa commit). Khôi phục từ stash đã drop `8f2f8ea` (còn trong kho git), so `diff` với HEAD đúng 6 dòng spike. Từ đây quy tắc mới trong CLAUDE.md: không sửa file repo bằng script ghi đè; dùng Edit hoặc file tạm rồi đổi tên.
+
+**Sửa sau review** (subagent `reviewer`, 7 mục; TDD: 9 test mới đỏ trước, rồi xanh)
+- `backend/src/config/env-check.ts`: `APP_URL` phải là `http:`/`https:` và có hostname (`localhost:3000` bị `new URL` hiểu thành scheme `localhost:`, hostname rỗng, trước đây lọt). Cảnh báo https xét `protocol` thay cho regex. Localhost: bỏ dấu chấm cuối, thêm `[::]`, cả dải `127.0.0.0/8`, IPv6 ánh xạ `[::ffff:7fxx:x]`. `MAIL_FROM` bỏ dấu chấm cuối. Thêm `nodeEnvOf` và `requiresProductionConfig` (production hoặc giá trị không hợp lệ → bắt buộc đủ biến, đóng an toàn).
+- Lớp thứ hai dùng `requiresProductionConfig`: `backend/src/mail/mail.module.ts` (tách `createMailTransport(env)` để test được), `backend/src/ai/budget-alert.service.ts`, `backend/src/ai/ai-provider.factory.ts`. Trước đây `NODE_ENV=Production` đi đường không qua `main.ts` thì cả ba coi là dev (AI giả, email in ra log).
+- `backend/test/khoi-dong-production.e2e-spec.ts`: đổi tên test 15 đúng phạm vi ("Nest chưa dựng module nào…"), chú thích lớp chặn import tĩnh là lint 27.
+- `.env.example`: `NODE_ENV=development` (bớt cảnh báo mỗi lần `pnpm dev:be`). Spec: tiêu chí 20d, 20e, 22c, 28, 29; giới hạn import bắc cầu; sửa câu cũ (so khớp chính xác `production`, "không chứa localhost").
+- Test mới: env-check 20d, 20e, 22c, 28, 28b; factory 9c; budgetAlertConfig (`' production '`, `Production`); `createMailTransport` 2 test.
+- `docs/lo-trinh.md`: R1 xong; ghi việc bật lại `no-explicit-any` (chưa làm). Plan: T4 `[x]`; `specs/canh-bao-chi-phi/plan.md`: R1 `[x]`.
+- Kiểm tra: typecheck, lint sạch; backend unit 111/111, e2e 93/93 (11 file), frontend 197/197. `nest build` + `node dist/main.js` với `APP_URL=localhost:3000` → "Sai: APP_URL (không phải URL hợp lệ)", `http://LOCALHOST.` → "trỏ về localhost", mã thoát 1.
+- Commit riêng phần spike giọng nói trong `.env.example` (5 tên biến, để trống; đã kiểm không có giá trị).

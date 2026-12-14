@@ -1,4 +1,18 @@
-import { mailFrom, smtpOptions } from './mail.module.js';
+import { createMailTransport, mailFrom, smtpOptions } from './mail.module.js';
+
+describe('createMailTransport', () => {
+  it('thiếu SMTP_HOST với NODE_ENV production, " production " hoặc sai chính tả (Production) → báo lỗi (cùng cách hiểu với env-check)', () => {
+    for (const nodeEnv of ['production', ' production ', 'Production']) {
+      expect(() => createMailTransport({ NODE_ENV: nodeEnv }), nodeEnv).toThrow(/SMTP_HOST/);
+    }
+  });
+
+  it('dev/test/chưa đặt thiếu SMTP_HOST → không lỗi (in email ra log)', () => {
+    for (const nodeEnv of ['development', 'test', undefined]) {
+      expect(() => createMailTransport({ NODE_ENV: nodeEnv }), String(nodeEnv)).not.toThrow();
+    }
+  });
+});
 
 describe('smtpOptions', () => {
   it('thời gian chờ nhỏ hơn hẳn ngưỡng giành lại 5 phút của cảnh báo chi phí: kết nối 10s, chào 10s, socket 30s', () => {

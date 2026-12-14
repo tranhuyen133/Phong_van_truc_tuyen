@@ -71,7 +71,7 @@ Dùng lại: hàm giờ VN (sau review toàn bộ: gộp vào `src/common/vn-tim
 Ước lượng tổng: 4–6 giờ (dài hơn 2–3 giờ ước lượng ban đầu vì thêm giành lại sau 5 phút, thời gian chờ 30 giây và các test tương ứng).
 
 ## Task riêng (ngoài FR-23, chưa làm; xếp lịch sau)
-- [ ] R1. **Kiểm tra biến môi trường khi chạy production** (45–60 phút). Một hàm kiểm tra lúc khởi động: `NODE_ENV=production` thiếu
+- [x] R1. **Kiểm tra biến môi trường khi chạy production** (xong 2026-12-14: `specs/kiem-tra-bien-moi-truong/`) (45–60 phút). Một hàm kiểm tra lúc khởi động: `NODE_ENV=production` thiếu
       biến bắt buộc thì dừng, liệt kê **tất cả** biến thiếu: `AI_API_KEY` (hiện thiếu thì âm thầm dùng AI giả), `APP_URL` (link email
       trỏ về localhost), `MAIL_FROM` (người gửi `@localhost` dễ bị từ chối, vấn đề 8 của review), `SMTP_HOST`, `JWT_SECRET`,
       `ADMIN_ALERT_EMAIL`. `AiModule` không bao giờ trả AI giả ở production. Không thêm thư viện. Cần spec riêng.

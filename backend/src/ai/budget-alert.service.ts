@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { monthRangeVn, nextMonthKey } from '../common/vn-time.js';
+import { requiresProductionConfig } from '../config/env-check.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -20,7 +21,7 @@ export interface BudgetAlertConfig {
 export function budgetAlertConfig(env: NodeJS.ProcessEnv, monthlyBudgetUsd: number): BudgetAlertConfig {
   const adminEmail = env.ADMIN_ALERT_EMAIL?.trim() || null;
   if (!adminEmail) {
-    if (env.NODE_ENV === 'production') throw new Error('Thiếu ADMIN_ALERT_EMAIL: cần người nhận cảnh báo chi phí AI ở production.');
+    if (requiresProductionConfig(env)) throw new Error('Thiếu ADMIN_ALERT_EMAIL: cần người nhận cảnh báo chi phí AI ở production.');
     new Logger(BudgetAlertService.name).warn('Chưa đặt ADMIN_ALERT_EMAIL: sẽ không gửi email cảnh báo chi phí AI.');
   }
   return { monthlyBudgetUsd, adminEmail, sendTimeoutMs: 30_000 };

@@ -44,6 +44,8 @@ Hook sau mỗi lần sửa file .ts tự chạy typecheck + test liên quan (`.c
 - Mọi API kiểm tra quyền bằng RolesGuard (mặc định đóng, `@Public()` để mở).
 - Không sửa migration đã chạy; tạo migration mới.
 - Không commit `.env`, khóa API.
+- Không sửa file trong repo bằng script Python/shell ghi đè (dễ xóa trắng file khi đọc và ghi cùng một file).
+  Dùng công cụ Edit, hoặc ghi ra file tạm rồi đổi tên đè lên file gốc.
 
 # Giao diện
 - Giao diện tham khảo nằm ở `docs/thiet-ke/`, danh sách màn ở `docs/thiet-ke/danh-sach.md`.

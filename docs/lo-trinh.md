@@ -19,5 +19,11 @@ Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của d
 ## Việc phải xong trước khi ra mắt (ngoài các tính năng trên)
 - [ ] Đổi tên giao diện sang "Luyện phỏng vấn với AI": còn 22 file trong `frontend/src` ghi "InterviewHub" (logo, tiêu đề trang).
       Email đã đổi (FR-23 T2, `APP_NAME`). Ghi ngày 2026-12-14.
-- [ ] Kiểm tra biến môi trường khi chạy production (task R1 trong `specs/canh-bao-chi-phi/plan.md`).
+- [x] Kiểm tra biến môi trường khi chạy production (R1, xong 2026-12-14: `specs/kiem-tra-bien-moi-truong/`).
+- [ ] Smoke test khởi động trong job e2e của CI (ghi 2026-12-14, khi làm R1 T3): `nest build` rồi chạy `dist/main.js` với env đủ
+      (giá trị giả hợp lệ, không secret thật) và Postgres của CI, chờ `GET /health` trả 200 rồi tắt. Phủ phần "đủ biến thì khởi
+      động được" mà test tiến trình con bằng tsx không kiểm được (tsx không sinh decorator metadata).
+- [ ] Bật lại `typescript/no-explicit-any` trong `backend/.oxlintrc.json` (đang `"off"`, trái quy ước "không dùng `any`" của
+      CLAUDE.md) rồi sửa các chỗ dùng `any` mà lint báo. Ghi 2026-12-14 (review R1); chưa làm. Lưu ý: grep `: any`/`as any`
+      trong `backend/src` và `backend/test` hôm nay ra 0, nhưng phải chạy lint để thấy cả `any` ngầm định.
 

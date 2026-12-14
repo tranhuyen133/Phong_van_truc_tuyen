@@ -6,6 +6,12 @@ describe('budgetAlertConfig', () => {
     expect(() => budgetAlertConfig({ NODE_ENV: 'production', ADMIN_ALERT_EMAIL: '   ' }, 20)).toThrow(/ADMIN_ALERT_EMAIL/);
   });
 
+  it('NODE_ENV có khoảng trắng hoặc sai chính tả (" production ", Production) thiếu ADMIN_ALERT_EMAIL → báo lỗi (cùng cách hiểu với env-check)', () => {
+    for (const nodeEnv of [' production ', 'Production']) {
+      expect(() => budgetAlertConfig({ NODE_ENV: nodeEnv }, 20), nodeEnv).toThrow(/ADMIN_ALERT_EMAIL/);
+    }
+  });
+
   it('production có ADMIN_ALERT_EMAIL → dùng nó (bỏ khoảng trắng), giới hạn gửi 30 giây', () => {
     expect(budgetAlertConfig({ NODE_ENV: 'production', ADMIN_ALERT_EMAIL: ' admin@luyen.vn ' }, 20)).toEqual({
       monthlyBudgetUsd: 20,
