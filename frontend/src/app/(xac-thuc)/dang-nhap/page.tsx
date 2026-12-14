@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { AuthSplitLayout } from '@/components/layout/auth-split-layout';
 import { LoginForm } from '@/features/tai-khoan/login-form';
 
-export const metadata: Metadata = { title: 'Đăng nhập — InterviewHub' };
+export const metadata: Metadata = { title: 'Đăng nhập' };
 
 export default function Page() {
   return (

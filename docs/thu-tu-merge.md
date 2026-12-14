@@ -12,6 +12,7 @@ nếu không thì sửa tay ở nút "Edit" cạnh tiêu đề PR). Không rebas
 | 4 | `feat/don-dep-xoa-du-lieu` | `feat/don-dep-seed` | PR 4 dọn dẹp: T8–T10 job xóa dữ liệu quá hạn, `/health` | `feat/don-dep-seed` |
 | 5 | `feat/e2e-backend-that` | `feat/don-dep-xoa-du-lieu` | Playwright với backend thật cho luồng chính, job CI | `feat/don-dep-xoa-du-lieu` |
 | 6 | `feat/man-47-trang-loi` | `feat/e2e-backend-that` | Màn 47: trang 404 và trang lỗi chung | `feat/e2e-backend-that` |
+| 7 | `feat/doi-ten-giao-dien` | `feat/man-47-trang-loi` | Đổi tên giao diện sang "Luyện phỏng vấn với AI" | `feat/man-47-trang-loi` |
 
 Lưu ý khi merge PR có migration (PR 2): DB dev đã áp M2/M3 (xem `docs/nhat-ky.md`). DB khác (CI, máy mới) tự áp bằng
 `prisma migrate deploy`; nếu có DB production, làm lại quy trình sao lưu ở `specs/don-dep-huong-cu/spec.md` mục 6 trước.

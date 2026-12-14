@@ -60,6 +60,12 @@ describe('quy ước giao diện', () => {
     const callers = files.filter(({ text }) => /\bfetch\(/.test(text)).map(({ path }) => path);
     expect(callers).toEqual(['lib/api.ts']);
   });
+
+  // Đổi tên sản phẩm (docs/lo-trinh.md): tên hiển thị chỉ lấy từ TEN_SAN_PHAM trong src/lib/ten-san-pham.ts.
+  // Khóa lưu token 'interviewhub.token' (chữ thường, không hiển thị) không tính: đổi khóa sẽ đăng xuất mọi người.
+  it('không còn tên cũ "InterviewHub" trong mã giao diện', () => {
+    expect(offenders(/InterviewHub/)).toEqual([]);
+  });
 });
 
 describe('design token trong globals.css', () => {

@@ -85,7 +85,7 @@ describe('LandingPage (/)', () => {
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByRole('link', { name: 'Chính sách dữ liệu cá nhân' })).toHaveAttribute('href', '/chinh-sach-du-lieu');
     expect(footer).toHaveTextContent(/Liên hệ/);
-    expect(footer).toHaveTextContent(/© 2026 InterviewHub/);
+    expect(footer).toHaveTextContent(/© 2026 Luyện phỏng vấn với AI/);
   });
 
   it('không gọi API (trang tĩnh)', () => {

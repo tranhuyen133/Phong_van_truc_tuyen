@@ -418,3 +418,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Test viết trước: `system-state.spec.tsx` (4 test) đỏ vì chưa có module → xanh. `frontend/e2e/he-thong.e2e.ts` (mới): `/duong-dan-khong-ton-tai` trả HTTP 404, tiêu đề, link về `/`, không cuộn ngang, ảnh `e2e/anh/{desktop,mobile}/50-trang-404.png` (viết sau khi đã có `not-found.tsx`, nên không có bước đỏ cho e2e).
 - So với ảnh Stitch (`docs/thiet-ke/chung/cac-trang-thai-he-thong.png`, khối 1): nhãn "404" là badge phía trên icon (Stitch: chữ mono màu primary dưới icon); icon tròn 80px (Stitch: ô vuông bo góc ~48px); nút "Về trang chủ" rộng hết thẻ, có đường kẻ phía trên (Stitch: nút gọn giữa thẻ); có logo phía trên (Stitch là thư viện 6 khối). Ba điểm đầu theo quy tắc "thẻ trạng thái" đã chốt trong `docs/he-thong-thiet-ke.md` (giống màn xác thực email).
 - Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 201/201, e2e backend 134/134, Playwright 42/42.
+
+## 2026-12-14 — Đổi tên giao diện "InterviewHub" → "Luyện phỏng vấn với AI" (PR 7, nhánh `feat/doi-ten-giao-dien`)
+- Nhánh `feat/doi-ten-giao-dien` tách từ `feat/man-47-trang-loi` (PR 6 chưa merge).
+- `frontend/src/lib/ten-san-pham.ts` (mới): `TEN_SAN_PHAM` và `tieuDeTrang` (`title.template` "%s — Luyện phỏng vấn với AI" cho root layout).
+- 22 file `frontend/src` + 1 file e2e: logo, `layout.tsx` (template), 12 trang chỉ còn phần tiêu đề riêng ("Đăng nhập"…; `/luyen-tap` đổi "Luyện phỏng vấn" thành "Các buổi luyện" để khỏi lặp với tên), trang giới thiệu (title đầy đủ vì cùng segment với root layout), ảnh chia sẻ (dòng lớn đổi thành "Phỏng vấn thử cho người tìm việc" để khỏi lặp tên), chính sách dữ liệu, chân trang, `aria-label` cột giới thiệu ở đăng nhập/đăng ký.
+- Giữ nguyên khóa `localStorage` `interviewhub.token` (không hiển thị; đổi sẽ đăng xuất mọi người).
+- Test viết trước, đỏ: `ten-san-pham.spec.ts` (mới, 2), `logo.spec.tsx` (mới, 2), `quy-uoc.spec.ts` thêm luật "không còn tên cũ" (25 dòng vi phạm). Sau khi sửa: xanh.
+- Sửa 3 test cũ vì hành vi (tên hiển thị) đã đổi theo yêu cầu; chỉ đổi chuỗi mong đợi, điều kiểm giữ nguyên (bảng trong commit message): `landing-page.spec.tsx` chân trang, `privacy-page.spec.tsx` link về trang giới thiệu, `e2e/tai-khoan.e2e.ts` vùng giới thiệu ẩn trên mobile.
+- Xem ảnh 390px/1366px: logo dài không gây cuộn ngang (Playwright kiểm `scrollWidth`); trên mobile app shell chỉ hiện ô logo.
+- Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 206/206, Playwright 42/42.

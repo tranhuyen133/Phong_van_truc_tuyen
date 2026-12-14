@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/ui/logo';
+import { TEN_SAN_PHAM } from '@/lib/ten-san-pham';
 import { LIEN_HE_EMAIL, NAM_BAN_QUYEN } from './noi-dung';
 
 export function SiteFooter() {
@@ -9,7 +10,7 @@ export function SiteFooter() {
         <div className="flex items-center gap-gutter-sm">
           <Logo compact />
           <span className="font-body text-body-sm text-on-surface-variant">
-            © {NAM_BAN_QUYEN} InterviewHub. Luyện phỏng vấn với AI.
+            © {NAM_BAN_QUYEN} {TEN_SAN_PHAM}.
           </span>
         </div>
         <div className="flex flex-wrap gap-x-gutter-lg gap-y-2 font-label text-label-lg text-on-surface">

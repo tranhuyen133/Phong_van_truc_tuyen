@@ -26,6 +26,6 @@ describe('PrivacyPage (/chinh-sach-du-lieu)', () => {
 
   it('có đường về trang giới thiệu', () => {
     render(<PrivacyPage />);
-    expect(screen.getAllByRole('link', { name: /InterviewHub/ })[0]).toHaveAttribute('href', '/');
+    expect(screen.getAllByRole('link', { name: /Luyện phỏng vấn với AI/ })[0]).toHaveAttribute('href', '/');
   });
 });

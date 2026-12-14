@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Be_Vietnam_Pro, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { tieuDeTrang } from '@/lib/ten-san-pham';
 import './globals.css';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -21,7 +22,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'InterviewHub — Luyện phỏng vấn với AI',
+  title: tieuDeTrang,
   description: 'Luyện phỏng vấn với AI cho người tìm việc.',
 };
 

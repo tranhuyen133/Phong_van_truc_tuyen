@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Logo } from '@/components/ui/logo';
+import { TEN_SAN_PHAM } from '@/lib/ten-san-pham';
 
 /**
  * Khung 2 cột của Đăng nhập, Đăng ký (Stitch: grid 12 cột, mỗi bên 6).
@@ -12,7 +13,7 @@ export function AuthSplitLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen w-full items-center justify-center px-gutter-md py-gutter-xl sm:px-gutter-lg">
       <main className="grid w-full max-w-5xl overflow-hidden rounded-lg border border-outline bg-surface-container lg:grid-cols-12">
         <section
-          aria-label="Giới thiệu InterviewHub"
+          aria-label={`Giới thiệu ${TEN_SAN_PHAM}`}
           className="hidden flex-col justify-between gap-gutter-lg border-r border-outline bg-surface-container-low p-gutter-xl lg:col-span-6 lg:flex"
         >
           <div className="flex items-center justify-between gap-gutter-md">
