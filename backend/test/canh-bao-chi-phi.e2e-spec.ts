@@ -127,4 +127,33 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
     expect(await rowsOf(monthA)).toHaveLength(1);
     expect(await rowsOf(monthB)).toHaveLength(1);
   });
+
+  describe('sau review: khóa tháng, markSent, kiểu cột', () => {
+    it('claim và markSent từ chối tháng sai dạng (phải là YYYY-MM-01), không ghi gì vào DB', async () => {
+      await expect(alerts.claim('2099-09-15', spent, budget)).rejects.toThrow(/YYYY-MM-01/);
+      await expect(alerts.claim('2099-09', spent, budget)).rejects.toThrow(/YYYY-MM-01/);
+      await expect(alerts.claim('2099-11-30', spent, budget)).rejects.toThrow(/YYYY-MM-01/);
+      await expect(alerts.markSent('2099-09-15')).rejects.toThrow(/YYYY-MM-01/);
+      expect(await prisma.budgetAlert.count({ where: { month: { gte: asDate('2099-09-01'), lt: asDate('2099-10-01') } } })).toBe(0);
+      expect(await prisma.budgetAlert.count({ where: { month: asDate('2099-11-30') } })).toBe(0);
+    });
+
+    it('markSent trả false khi tháng chưa có dòng, true khi đánh dấu được', async () => {
+      expect(await alerts.markSent('2099-10-01')).toBe(false);
+      expect(await rowsOf('2099-10-01')).toHaveLength(0);
+      expect(await alerts.claim('2099-10-01', spent, budget)).toBe(true);
+      expect(await alerts.markSent('2099-10-01')).toBe(true);
+    });
+
+    it('claimed_at và sent_at là timestamptz (đọc qua Prisma không lệch theo múi giờ của phiên Postgres)', async () => {
+      const cols = await prisma.$queryRaw<{ column_name: string; data_type: string }[]>`
+        SELECT column_name, data_type FROM information_schema.columns
+        WHERE table_name = 'budget_alerts' AND column_name IN ('claimed_at', 'sent_at') ORDER BY column_name`;
+      expect(cols).toEqual([
+        { column_name: 'claimed_at', data_type: 'timestamp with time zone' },
+        { column_name: 'sent_at', data_type: 'timestamp with time zone' },
+      ]);
+    });
+  });
 });
+

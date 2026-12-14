@@ -299,9 +299,9 @@ model BudgetAlert {
   /// Ngày 1 của tháng theo giờ Việt Nam.
   month           DateTime  @id @db.Date
   /// Lúc giành quyền gửi gần nhất; quá 5 phút mà chưa gửi xong thì tiến trình khác được giành lại.
-  claimedAt       DateTime  @map("claimed_at")
+  claimedAt       DateTime  @map("claimed_at") @db.Timestamptz(3)
   /// Null = chưa gửi xong.
-  sentAt          DateTime? @map("sent_at")
+  sentAt          DateTime? @map("sent_at") @db.Timestamptz(3)
   spentUsdMicros  BigInt    @map("spent_usd_micros")
   budgetUsdMicros BigInt    @map("budget_usd_micros")
 

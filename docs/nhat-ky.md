@@ -218,3 +218,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `smtpOptions()`: `connectionTimeout` 10s, `greetingTimeout` 10s, `socketTimeout` 30s cho mọi email (mặc định nodemailer tới 10 phút, dài hơn ngưỡng giành lại 5 phút).
 - Đổi tên trong email: `APP_NAME` (mặc định "Luyện phỏng vấn với AI") ở tiêu đề, chữ ký của email xác minh, đặt lại mật khẩu, cảnh báo; `mailFrom()` dùng `MAIL_FROM` hoặc `APP_NAME <no-reply@localhost>`. `.env.example`: thêm `APP_NAME`, để trống `MAIL_FROM` (trước ghi "InterviewHub"). Frontend còn 22 file ghi "InterviewHub", chưa sửa (ngoài FR-23).
 - Kiểm tra: typecheck, lint sạch; backend unit 54/54, e2e 72/72, frontend 197/197.
+
+## 2026-12-14 — FR-23: sửa sau review T1+T2 (/fix)
+- `monthKeyVn(now)` → `'YYYY-MM-01'` theo giờ VN (nguồn duy nhất của khóa tháng); `claim`/`markSent` từ chối chuỗi sai dạng (test tái hiện: `claim('2099-09-15')` đã chèn được dòng). `markSent` trả boolean. Bỏ export `BudgetAlertService`.
+- Migration mới `20261214071842_canh_bao_chi_phi_timestamptz`: `claimed_at`, `sent_at` sang `TIMESTAMPTZ(3)` (ghi `now()` vào cột không múi giờ phụ thuộc TimeZone của phiên). Rà cột thời gian thêm hôm nay: chỉ `budget_alerts` bị ảnh hưởng.
+- Spec: tiêu đề `[<APP_NAME>] …`, mục tên ứng dụng trong email, mục khóa tháng, ghi chú `Promise.race` trong Giới hạn. Plan: vấn đề 6, 7 vào T3; task riêng R1 (kiểm tra biến môi trường khi chạy production). `docs/lo-trinh.md`: mục việc trước khi ra mắt (đổi tên giao diện 22 file, R1).
+- Kiểm tra: typecheck, lint sạch; backend unit 56/56, e2e 75/75, frontend 197/197.

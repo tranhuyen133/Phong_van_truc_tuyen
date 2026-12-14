@@ -44,6 +44,7 @@ const PRICES: AiConfig['prices'] = {
     AiService,
     BudgetAlertService,
   ],
-  exports: [AiService, BudgetAlertService],
+  // BudgetAlertService chỉ dùng trong module này (AiService gọi), không export.
+  exports: [AiService],
 })
 export class AiModule {}

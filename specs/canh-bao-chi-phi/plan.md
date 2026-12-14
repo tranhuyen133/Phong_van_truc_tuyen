@@ -27,11 +27,14 @@ Dùng lại: `startOfMonthVn()` (`src/ai/ai.service.ts`), `MailService.compose`/
       - File: `backend/src/mail/mail.service.ts`, `backend/src/mail/mail.module.ts` (tách hàm `smtpOptions()` để test được:
         `connectionTimeout` 10 000, `greetingTimeout` 10 000, `socketTimeout` 30 000).
       - Phủ tiêu chí: 9, 12 (phần transport).
-      - Unit test `mail.service.spec.ts`: tiêu đề "[InterviewHub] Chi phí AI tháng 12/2026 đã dùng 81% trần"; thân có "16,20 / 20,00 USD",
+      - Unit test `mail.service.spec.ts`: tiêu đề "[Luyện phỏng vấn với AI] Chi phí AI tháng 12/2026 đã dùng 81% trần" (tên từ `APP_NAME`); thân có "16,20 / 20,00 USD",
         "81%", số buổi, việc nên làm; HTML được escape; chỉ chứa dữ liệu truyền vào (không có tham số người dùng nào).
         Unit test mới `mail.module.spec.ts` cho `smtpOptions()`.
 
 - [ ] T3. **Luồng kiểm tra khi mọi thứ bình thường** (60–90 phút)
+      - Thêm từ review T1+T2: khóa tháng lấy bằng `monthKeyVn(now)` (đã có); dựng HTML email bằng hai mảng `summary`/`actions` riêng
+        thay vì cắt mảng theo vị trí (vấn đề 7); test thêm (vấn đề 6): HTML email cảnh báo được thoát ký tự, đúng 80%, trần = 0,
+        bản HTML không có lời chào theo tên.
       - Mục tiêu: `checkAfterUsage(now = new Date())`: nhớ "đã gửi" trong bộ nhớ → tổng chi phí tháng giờ VN → dưới 80% thì dừng →
         `claim` → đếm số buổi tháng (tổng `practice_daily_usage.count`) → gửi → `markSent`.
       - File: `backend/src/ai/budget-alert.service.ts`, `backend/src/ai/ai.module.ts` (đăng ký provider, đọc `AI_MONTHLY_BUDGET_USD`,
@@ -62,3 +65,9 @@ Dùng lại: `startOfMonthVn()` (`src/ai/ai.service.ts`), `MailService.compose`/
         E2E sẵn có (luyện tập) vẫn xanh.
 
 Ước lượng tổng: 4–6 giờ (dài hơn 2–3 giờ ước lượng ban đầu vì thêm giành lại sau 5 phút, thời gian chờ 30 giây và các test tương ứng).
+
+## Task riêng (ngoài FR-23, chưa làm; xếp lịch sau)
+- [ ] R1. **Kiểm tra biến môi trường khi chạy production** (45–60 phút). Một hàm kiểm tra lúc khởi động: `NODE_ENV=production` thiếu
+      biến bắt buộc thì dừng, liệt kê **tất cả** biến thiếu: `AI_API_KEY` (hiện thiếu thì âm thầm dùng AI giả), `APP_URL` (link email
+      trỏ về localhost), `MAIL_FROM` (người gửi `@localhost` dễ bị từ chối, vấn đề 8 của review), `SMTP_HOST`, `JWT_SECRET`,
+      `ADMIN_ALERT_EMAIL`. `AiModule` không bao giờ trả AI giả ở production. Không thêm thư viện. Cần spec riêng.

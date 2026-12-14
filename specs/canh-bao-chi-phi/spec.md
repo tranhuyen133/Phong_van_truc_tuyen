@@ -72,13 +72,24 @@ thêm một email (gửi trùng).
   động lại thì vẫn gửi được.
 
 ### Nội dung email (không có dữ liệu người dùng)
-Tiêu đề: `[InterviewHub] Chi phí AI tháng 12/2026 đã dùng 81% trần`
+Tiêu đề: `[<APP_NAME>] Chi phí AI tháng 12/2026 đã dùng 81% trần`, ví dụ `[Luyện phỏng vấn với AI] Chi phí AI tháng 12/2026 đã dùng 81% trần`.
 Thân:
 - Đã dùng 16,20 / 20,00 USD (81%) tính tới <thời điểm, giờ Việt Nam>.
 - Số buổi đã tạo trong tháng (tổng `practice_daily_usage.count` của tháng; tính cả buổi đã xóa).
 - Khi chạm 100%: tạo buổi và gửi lượt mới trả 503 cho mọi người dùng.
 - Việc có thể làm (NFR-09a): nạp thêm tiền tài khoản Anthropic và nâng `AI_MONTHLY_BUDGET_USD`; cho Haiku chấm thử 20 buổi mẫu.
 Không có: email, tên, nội dung buổi của bất kỳ người dùng nào.
+
+### Tên ứng dụng trong email (bổ sung 2026-12-14, người dùng yêu cầu khi làm T2)
+Dự án đã đổi tên thành "Luyện phỏng vấn với AI". Tên trong email lấy từ biến `APP_NAME` (mặc định "Luyện phỏng vấn với AI"),
+áp dụng cho **cả ba** email: cảnh báo chi phí, xác minh email, đặt lại mật khẩu (tiêu đề và chữ ký). Người gửi: `MAIL_FROM` nếu có,
+không thì `<APP_NAME> <no-reply@localhost>`. `.env.example`: thêm `APP_NAME`, để trống `MAIL_FROM` (trước ghi "InterviewHub").
+Giao diện web vẫn ghi "InterviewHub" (22 file): đổi ở task riêng trước khi ra mắt (`docs/lo-trinh.md`).
+
+### Khóa tháng (bổ sung sau review 2026-12-14)
+Khóa tháng chỉ tính bằng `monthKeyVn(now)` → `'YYYY-MM-01'` theo giờ Việt Nam. `claim`/`markSent` từ chối chuỗi sai dạng (ngày giữa
+tháng sẽ thành một khóa chính khác, tức có thể gửi nhiều email trong một tháng). `markSent` trả `false` khi tháng không có dòng.
+`claimed_at`, `sent_at` kiểu `timestamptz` (ghi `now()` vào cột không múi giờ phụ thuộc TimeZone của phiên).
 
 ### Không đổi
 API công khai, `isOverBudget()`, luồng 503 khi chạm trần.
@@ -91,6 +102,9 @@ API công khai, `isOverBudget()`, luồng 503 khi chạm trần.
 - Gửi trùng chỉ còn khả năng rất nhỏ: thời gian chờ SMTP (30 giây) nhỏ hơn hẳn ngưỡng giành lại (5 phút). Nếu vẫn xảy ra thì
   chấp nhận, vì gửi trùng tốt hơn mất cảnh báo.
 - Đổi trần giữa tháng sau khi đã gửi: không gửi lại trong tháng đó.
+- Giới hạn tổng 30 giây (`Promise.race`) không hủy được lần gửi nodemailer đang chạy: thư có thể vẫn tới nơi sau khi đã bị coi là lỗi.
+  Khi đó `sent_at` vẫn null và sau 5 phút sẽ gửi lại, thành email trùng. Chấp nhận (gửi trùng tốt hơn mất cảnh báo); `socketTimeout`
+  30 giây giới hạn thời gian lần gửi bị bỏ rơi còn chạy.
 
 ## Tiêu chí nghiệm thu
 - [ ] Tổng chi phí tháng dưới 80% trần → không gửi email, không có dòng `budget_alerts`.
