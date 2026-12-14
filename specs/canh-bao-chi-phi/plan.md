@@ -11,7 +11,7 @@ Tiêu chí nghiệm thu của spec, đánh số theo thứ tự trong spec:
 Dùng lại: `startOfMonthVn()` (`src/ai/ai.service.ts`), `MailService.compose`/`escapeHtml` (`src/mail/mail.service.ts`),
 `MailTransport` giả (như `tai-khoan.e2e-spec.ts`), mẫu upsert có điều kiện của FR-05 (`practice.service.ts`).
 
-- [ ] T1. **Bảng `budget_alerts` và giành quyền gửi** (60–90 phút)
+- [x] T1. **Bảng `budget_alerts` và giành quyền gửi** (60–90 phút)
       - Mục tiêu: dữ liệu + hai thao tác nguyên tử, chưa gửi email.
       - File: `backend/prisma/schema.prisma` (model `BudgetAlert`), migration mới `…_canh_bao_chi_phi`,
         mới `backend/src/ai/budget-alert.service.ts` với `claim(month, spentMicros, budgetMicros): Promise<boolean>`

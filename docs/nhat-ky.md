@@ -206,3 +206,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Test: 2 test lỗi gốc trong `practice.e2e-spec.ts`; file mới `han-muc.e2e-spec.ts` (AI lỗi không mất lượt; qua nửa đêm trả đúng ngày cũ, đã kiểm bằng cách cố tình làm sai; hết trần 503 không trừ lượt). Test cũ "sang ngày mới" chỉ đổi bước giả lập sang lùi `day` (người dùng duyệt).
 - Spec `buoi-luyen-chu`: thêm "Hạn chế đã biết" (trần tháng là giới hạn mềm; xóa tài khoản xóa dòng hạn mức).
 - Kiểm tra: typecheck, lint sạch; backend unit 46/46, e2e 65/65, frontend 197/197.
+
+## 2026-12-14 — FR-23 T1: bảng budget_alerts, claim và markSent
+- Nhánh `feat/fr23-canh-bao-chi-phi`. Migration `20261214070637_canh_bao_chi_phi` (bảng `budget_alerts`: `month` khóa chính, `claimed_at`, `sent_at`, số đã dùng, trần).
+- `BudgetAlertService.claim()`: `INSERT … ON CONFLICT DO NOTHING RETURNING`, không được thì `UPDATE … WHERE sent_at IS NULL AND claimed_at < now() - 5 phút RETURNING`; `markSent()`. Giờ lấy từ `now()` của Postgres. Chưa nối vào `AiService` (T5).
+- Test e2e (subagent tester viết, 7 test, tháng 2099): đỏ 7/7 với bản khung, xanh sau khi code; chạy 6 lần liền đều xanh.
+- Kiểm tra: typecheck, lint sạch; backend unit 46/46, e2e 72/72, frontend 197/197.

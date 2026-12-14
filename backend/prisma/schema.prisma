@@ -293,6 +293,21 @@ model PracticeDailyUsage {
   @@map("practice_daily_usage")
 }
 
+/// FR-23: mỗi tháng (giờ Việt Nam) một dòng cảnh báo chi phí 80% trần. Không chứa dữ liệu cá nhân.
+/// claimed_at/sent_at luôn ghi bằng now() của Postgres (một đồng hồ chung cho mọi tiến trình).
+model BudgetAlert {
+  /// Ngày 1 của tháng theo giờ Việt Nam.
+  month           DateTime  @id @db.Date
+  /// Lúc giành quyền gửi gần nhất; quá 5 phút mà chưa gửi xong thì tiến trình khác được giành lại.
+  claimedAt       DateTime  @map("claimed_at")
+  /// Null = chưa gửi xong.
+  sentAt          DateTime? @map("sent_at")
+  spentUsdMicros  BigInt    @map("spent_usd_micros")
+  budgetUsdMicros BigInt    @map("budget_usd_micros")
+
+  @@map("budget_alerts")
+}
+
 model PracticeTurn {
   id            String      @id @default(uuid()) @db.Uuid
   sessionId     String      @map("session_id") @db.Uuid
