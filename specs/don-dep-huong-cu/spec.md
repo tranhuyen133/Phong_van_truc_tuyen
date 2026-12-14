@@ -445,6 +445,10 @@ Chỉ đổi kiểu `Role` và dữ liệu mẫu trong test (mục 2). Không tr
 - `pv@demo.vn` còn trong DB dev với vai trò `JOB_SEEKER` sau khi bỏ khỏi seed (trừ khi chọn khác ở Câu hỏi mở 4).
 - Cấp ADMIN ở production chỉ bằng SQL tay cho tới khi có cách khác (Câu hỏi mở 3).
 - Nhiều instance: đúng nhưng làm việc thừa (mỗi instance tự chạy job).
+- Tài khoản `ADMIN` không tự xóa được dữ liệu của mình (phát hiện khi review PR 1, người dùng chốt 2026-12-14):
+  `DELETE /me` → 403 (đã chốt), còn `DELETE /me/practice-data` và `GET /me/practice-quota` nằm dưới `@Roles('JOB_SEEKER')` cấp class
+  của `PracticeController` nên cũng 403. Cách hiện tại: thu hồi `ADMIN` bằng SQL (`docs/deploy.md`) rồi tự xóa như người dùng thường.
+  Xử lý ở spec quản trị (FR-20/21), không sửa trong spec này.
 
 ## Tiêu chí nghiệm thu
 Vai trò (T1, T2):
