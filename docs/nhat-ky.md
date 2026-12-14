@@ -409,3 +409,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Đây là test bổ sung cho hành vi đã có (không phải đỏ-xanh cho code mới). Lần chạy đầu đỏ ở bước cuối do bộ chọn `getByLabel('Mật khẩu')` trùng nút "Hiện mật khẩu", thêm `exact: true` → xanh (13 giây). Sau khi chạy: không còn người dùng `that-e2e-`, cổng 4100/3100 đã đóng.
 - Chưa kiểm được trên GitHub Actions (máy không có `gh`); xem tab Actions của nhánh.
 - Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 197/197, e2e backend 134/134, Playwright (giả) 40/40, Playwright (thật) 1/1.
+
+## 2026-12-14 — Màn 47: trang 404 và trang lỗi chung (PR 6, nhánh `feat/man-47-trang-loi`)
+- Nhánh `feat/man-47-trang-loi` tách từ `feat/e2e-backend-that` (PR 5 chưa merge).
+- `specs/trang-loi/spec.md` (mới, **Chờ duyệt**): làm theo danh sách việc người dùng giao (mục 6), chưa qua bước duyệt spec như CLAUDE.md quy định; người dùng xem lại khi review PR. Chỉ khối "1. Lỗi 404" của màn 47 thuộc bản đầu; khối 2–6 thuộc hướng cũ/ngoài phạm vi.
+- `frontend/src/features/he-thong/system-state.tsx` (mới): `NotFoundView`, `ErrorView` dựng bằng `StatusCard`, `Logo`, `Button`, `Icon`; `ErrorView` không hiện `error.message`, chỉ hiện "Mã lỗi: <digest>" khi có.
+- `frontend/src/app/not-found.tsx`, `frontend/src/app/error.tsx` (mới). Đọc tài liệu Next 16.5 trong `node_modules/next/dist/docs`: `error.tsx` nhận `{ error, retry }` (không còn `reset`), `error` có kiểu `unknown`.
+- Test viết trước: `system-state.spec.tsx` (4 test) đỏ vì chưa có module → xanh. `frontend/e2e/he-thong.e2e.ts` (mới): `/duong-dan-khong-ton-tai` trả HTTP 404, tiêu đề, link về `/`, không cuộn ngang, ảnh `e2e/anh/{desktop,mobile}/50-trang-404.png` (viết sau khi đã có `not-found.tsx`, nên không có bước đỏ cho e2e).
+- So với ảnh Stitch (`docs/thiet-ke/chung/cac-trang-thai-he-thong.png`, khối 1): nhãn "404" là badge phía trên icon (Stitch: chữ mono màu primary dưới icon); icon tròn 80px (Stitch: ô vuông bo góc ~48px); nút "Về trang chủ" rộng hết thẻ, có đường kẻ phía trên (Stitch: nút gọn giữa thẻ); có logo phía trên (Stitch là thư viện 6 khối). Ba điểm đầu theo quy tắc "thẻ trạng thái" đã chốt trong `docs/he-thong-thiet-ke.md` (giống màn xác thực email).
+- Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 201/201, e2e backend 134/134, Playwright 42/42.
