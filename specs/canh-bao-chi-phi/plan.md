@@ -31,7 +31,7 @@ Dùng lại: `startOfMonthVn()` (`src/ai/ai.service.ts`), `MailService.compose`/
         "81%", số buổi, việc nên làm; HTML được escape; chỉ chứa dữ liệu truyền vào (không có tham số người dùng nào).
         Unit test mới `mail.module.spec.ts` cho `smtpOptions()`.
 
-- [ ] T3. **Luồng kiểm tra khi mọi thứ bình thường** (60–90 phút)
+- [x] T3. **Luồng kiểm tra khi mọi thứ bình thường** (60–90 phút)
       - Thêm từ review T1+T2: khóa tháng lấy bằng `monthKeyVn(now)` (đã có); dựng HTML email bằng hai mảng `summary`/`actions` riêng
         thay vì cắt mảng theo vị trí (vấn đề 7); test thêm (vấn đề 6): HTML email cảnh báo được thoát ký tự, đúng 80%, trần = 0,
         bản HTML không có lời chào theo tên.

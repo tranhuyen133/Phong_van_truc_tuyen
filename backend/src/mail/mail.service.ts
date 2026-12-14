@@ -73,19 +73,23 @@ export class MailService {
     const pct = d.budgetMicros > 0n ? Number((d.spentMicros * 100n) / d.budgetMicros) : 0;
     const name = appName();
     const subject = `[${name}] Chi phí AI tháng ${month}/${year} đã dùng ${pct}% trần`;
-    const lines = [
+    // Hai mảng riêng: thêm hay đổi một dòng không làm lệch cấu trúc HTML.
+    const summary = [
       `Chi phí AI tháng ${month}/${year} đã dùng ${usd(d.spentMicros)} / ${usd(d.budgetMicros)} USD (${pct}%), tính tới ${vnDateTime(d.at)} (giờ Việt Nam).`,
       `Số buổi luyện đã tạo trong tháng: ${d.sessionCount} (tính cả buổi đã xóa).`,
       'Khi chạm 100%, tạo buổi và gửi lượt mới sẽ trả 503 cho mọi người dùng tới hết tháng.',
       'Việc có thể làm:',
-      '- Nạp thêm tiền tài khoản Anthropic rồi nâng AI_MONTHLY_BUDGET_USD.',
-      '- Cho Haiku chấm thử 20 buổi mẫu, so với Sonnet trước khi đổi mô hình chấm.',
     ];
-    const text = [...lines, '', 'Email này gửi tối đa một lần mỗi tháng.', name].join('\n');
+    const actions = [
+      'Nạp thêm tiền tài khoản Anthropic rồi nâng AI_MONTHLY_BUDGET_USD.',
+      'Cho Haiku chấm thử 20 buổi mẫu, so với Sonnet trước khi đổi mô hình chấm.',
+    ];
+    const footer = 'Email này gửi tối đa một lần mỗi tháng.';
+    const text = [...summary, ...actions.map((a) => `- ${a}`), '', footer, name].join('\n');
     const html = [
-      ...lines.slice(0, 4).map((l) => `<p>${escapeHtml(l)}</p>`),
-      `<ul>${lines.slice(4).map((l) => `<li>${escapeHtml(l.slice(2))}</li>`).join('')}</ul>`,
-      `<p>Email này gửi tối đa một lần mỗi tháng.<br>${escapeHtml(name)}</p>`,
+      ...summary.map((l) => `<p>${escapeHtml(l)}</p>`),
+      `<ul>${actions.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`,
+      `<p>${escapeHtml(footer)}<br>${escapeHtml(name)}</p>`,
     ].join('\n');
     return this.transport.send({ to, subject, text, html });
   }

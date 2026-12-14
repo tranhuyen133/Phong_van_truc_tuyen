@@ -1,5 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+
+/** Cấu hình cảnh báo chi phí (FR-23), dựng trong AiModule từ biến môi trường. */
+export interface BudgetAlertConfig {
+  /** Trần chi phí AI tháng (USD), AI_MONTHLY_BUDGET_USD. */
+  monthlyBudgetUsd: number;
+  /** Người nhận, ADMIN_ALERT_EMAIL; null = chưa cấu hình. */
+  adminEmail: string | null;
+}
+
+export const BUDGET_ALERT_CONFIG = Symbol('BUDGET_ALERT_CONFIG');
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])-01$/;
@@ -7,6 +18,12 @@ const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])-01$/;
 /** Khóa tháng của bảng budget_alerts: ngày 1 của tháng theo giờ Việt Nam, 'YYYY-MM-01'. Nguồn duy nhất để tính khóa tháng. */
 export function monthKeyVn(now: Date = new Date()): string {
   return `${new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 7)}-01`;
+}
+
+/** Khóa của tháng kế tiếp: '2026-12-01' → '2027-01-01'. */
+function nextMonthKey(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
 }
 
 /** Chặn khóa sai dạng: ngày giữa tháng sẽ thành một khóa chính khác, tức có thể gửi nhiều email trong một tháng. */
@@ -21,7 +38,51 @@ function assertMonthKey(month: string): void {
  */
 @Injectable()
 export class BudgetAlertService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mail: MailService,
+    @Inject(BUDGET_ALERT_CONFIG) private readonly config: BudgetAlertConfig,
+  ) {}
+
+  /** Tháng mà tiến trình này đã biết là gửi xong: bỏ qua mọi truy vấn cho tới khi sang tháng mới. Mất khi khởi động lại (DB vẫn chặn gửi trùng). */
+  private sentMonth: string | null = null;
+
+  /**
+   * Gọi sau mỗi lần ghi ai_usage: tháng (giờ VN) của `now` đã dùng từ 80% trần và chưa gửi xong thì giành quyền rồi gửi email.
+   */
+  async checkAfterUsage(now: Date = new Date()): Promise<void> {
+    const month = monthKeyVn(now);
+    if (this.sentMonth === month) return;
+    const { adminEmail } = this.config;
+    const budgetMicros = BigInt(Math.round(this.config.monthlyBudgetUsd * 1_000_000));
+    if (!adminEmail || budgetMicros <= 0n) return;
+
+    const next = nextMonthKey(month);
+    // Ranh giới tháng theo giờ Việt Nam: 00:00 ngày 1 giờ VN = 17:00 UTC ngày cuối tháng trước.
+    const agg = await this.prisma.aiUsage.aggregate({
+      _sum: { costUsdMicros: true },
+      where: { createdAt: { gte: new Date(`${month}T00:00:00+07:00`), lt: new Date(`${next}T00:00:00+07:00`) } },
+    });
+    const spentMicros = agg._sum.costUsdMicros ?? 0n;
+    // Từ 80% trở lên, so bằng số nguyên: spent / budget >= 8 / 10.
+    if (spentMicros * 10n < budgetMicros * 8n) return;
+
+    if (!(await this.claim(month, spentMicros, budgetMicros))) return;
+
+    // Số buổi trong tháng (tính cả buổi đã xóa); cột day là DATE theo giờ VN.
+    const sessions = await this.prisma.practiceDailyUsage.aggregate({
+      _sum: { count: true },
+      where: { day: { gte: new Date(`${month}T00:00:00Z`), lt: new Date(`${next}T00:00:00Z`) } },
+    });
+    await this.mail.sendBudgetAlert(adminEmail, {
+      month,
+      spentMicros,
+      budgetMicros,
+      sessionCount: sessions._sum.count ?? 0,
+      at: now,
+    });
+    if (await this.markSent(month)) this.sentMonth = month;
+  }
 
   /**
    * Giành quyền gửi cảnh báo của tháng; true = tiến trình này được gửi.

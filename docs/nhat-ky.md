@@ -224,3 +224,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Migration mới `20261214071842_canh_bao_chi_phi_timestamptz`: `claimed_at`, `sent_at` sang `TIMESTAMPTZ(3)` (ghi `now()` vào cột không múi giờ phụ thuộc TimeZone của phiên). Rà cột thời gian thêm hôm nay: chỉ `budget_alerts` bị ảnh hưởng.
 - Spec: tiêu đề `[<APP_NAME>] …`, mục tên ứng dụng trong email, mục khóa tháng, ghi chú `Promise.race` trong Giới hạn. Plan: vấn đề 6, 7 vào T3; task riêng R1 (kiểm tra biến môi trường khi chạy production). `docs/lo-trinh.md`: mục việc trước khi ra mắt (đổi tên giao diện 22 file, R1).
 - Kiểm tra: typecheck, lint sạch; backend unit 56/56, e2e 75/75, frontend 197/197.
+
+## 2026-12-14 — FR-23 T3: luồng kiểm tra chi phí và gửi cảnh báo
+- `BudgetAlertService.checkAfterUsage(now)`: khóa tháng `monthKeyVn` → nhớ `sentMonth` thì dừng → tổng `ai_usage` trong tháng giờ VN → dưới 80% (so số nguyên `spent×10 < budget×8`) thì dừng → `claim` → đếm buổi từ `practice_daily_usage` → `sendBudgetAlert` → `markSent` true thì nhớ tháng. Cấu hình `BUDGET_ALERT_CONFIG` (trần từ `AI_CONFIG`, người nhận `ADMIN_ALERT_EMAIL`).
+- Review vấn đề 7: HTML email cảnh báo dựng từ mảng `summary`/`actions`. Vấn đề 6: thêm test đúng 80%, trần 0, thoát ký tự, cấu trúc HTML (xanh ngay vì code đã đúng; giữ hành vi khi tách mảng).
+- Test e2e mới `canh-bao-chi-phi-luong.e2e-spec.ts` (subagent tester, năm 2098): 5 đỏ đúng lý do với khung rỗng, 1 xanh ngay (dưới 80%); sau khi code 6/6.
+- Kiểm tra: typecheck, lint sạch; backend unit 58/58, e2e 81/81, frontend 197/197.

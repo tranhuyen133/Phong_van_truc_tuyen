@@ -99,10 +99,31 @@ describe('MailService', () => {
       expect(sent[0].text).toContain('1.599,90 / 2.000,00 USD');
     });
 
+    it('đúng 80% thì báo 80%; trần = 0 không lỗi (báo 0%)', async () => {
+      await svc.sendBudgetAlert('admin@luyen.vn', { ...data, spentMicros: 16_000_000n });
+      await svc.sendBudgetAlert('admin@luyen.vn', { ...data, budgetMicros: 0n });
+      expect(sent[0].subject).toContain('đã dùng 80% trần');
+      expect(sent[1].subject).toContain('đã dùng 0% trần');
+    });
+
+    it('HTML: tên ứng dụng được thoát ký tự; 4 đoạn tóm tắt và danh sách 2 việc nên làm, khớp bản chữ', async () => {
+      process.env.APP_NAME = 'Luyện <b>AI</b>';
+      await svc.sendBudgetAlert('admin@luyen.vn', data);
+      const { html, text } = sent[0];
+      expect(html).toContain('Luyện &lt;b&gt;AI&lt;/b&gt;');
+      expect(html).not.toContain('<b>AI</b>');
+      const items = [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
+      expect(items).toHaveLength(2);
+      for (const item of items) expect(text).toContain(`- ${item}`);
+      expect(html.match(/<p>/g)).toHaveLength(5); // 4 đoạn tóm tắt + đoạn chữ ký
+    });
+
     it('chỉ chứa dữ liệu tổng hợp truyền vào: không có link, không có lời chào theo tên người dùng', async () => {
       await svc.sendBudgetAlert('admin@luyen.vn', data);
       expect(sent[0].text).not.toMatch(/https?:\/\//);
       expect(sent[0].text).not.toMatch(/^Chào /m);
+      expect(sent[0].html).not.toMatch(/https?:\/\//);
+      expect(sent[0].html).not.toMatch(/Chào /);
     });
   });
 });
