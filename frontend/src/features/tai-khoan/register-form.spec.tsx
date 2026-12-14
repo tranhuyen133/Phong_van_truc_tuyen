@@ -11,7 +11,7 @@ vi.mock('next/navigation', async () => {
   return { useRouter: () => m.router, useSearchParams: () => m.searchParams };
 });
 
-const user = { id: '1', email: 'lan@devmail.vn', name: 'Lan', role: 'CANDIDATE' as const, emailVerified: true };
+const user = { id: '1', email: 'lan@devmail.vn', name: 'Lan', role: 'JOB_SEEKER' as const, emailVerified: true };
 
 async function fill({ age = true } = {}) {
   await userEvent.type(screen.getByLabelText('Họ tên'), 'Nguyễn Lan');

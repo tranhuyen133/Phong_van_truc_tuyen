@@ -93,7 +93,7 @@ test('Đăng nhập: trống, sai mật khẩu', async ({ page }) => {
   await shot(page, '01-dang-nhap');
 
   if (isMobile()) {
-    await expect(page.getByRole('region', { name: 'Giới thiệu InterviewHub' })).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Giới thiệu Luyện phỏng vấn với AI' })).toBeHidden();
     const box = await page.getByRole('button', { name: 'Đăng nhập' }).boundingBox();
     expect(box && box.y + box.height).toBeLessThanOrEqual(884);
   }

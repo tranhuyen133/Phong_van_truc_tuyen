@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/ui/logo';
+import { TEN_SAN_PHAM } from '@/lib/ten-san-pham';
 import { CAP_NHAT_CHINH_SACH, CHINH_SACH, LIEN_HE_EMAIL } from './noi-dung';
 import { SiteFooter } from './site-footer';
 
@@ -20,7 +21,7 @@ export function PrivacyPage() {
           <h1 className="font-headline text-display-lg-mobile text-on-surface md:text-display-lg">Chính sách dữ liệu cá nhân</h1>
           <p className="font-body text-body-sm text-on-surface-variant">Cập nhật lần cuối: {CAP_NHAT_CHINH_SACH}</p>
           <p className="font-body text-body-md text-on-surface">
-            InterviewHub là dịch vụ luyện phỏng vấn với AI. Trang này cho biết chúng tôi xử lý dữ liệu cá nhân của bạn thế nào,
+            {TEN_SAN_PHAM} là dịch vụ giúp người tìm việc luyện phỏng vấn với AI. Trang này cho biết chúng tôi xử lý dữ liệu cá nhân của bạn thế nào,
             theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
           </p>
         </div>

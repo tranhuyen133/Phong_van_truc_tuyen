@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { TEN_SAN_PHAM } from '@/lib/ten-san-pham';
 import { cn } from './cn';
 
-/** Logo InterviewHub. Quy tắc L2: ô vàng có viền đậm ở mọi nơi. */
+/** Logo sản phẩm. Quy tắc L2: ô vàng có viền đậm ở mọi nơi. */
 export function Logo({ href = '/', compact = false, className }: { href?: string; compact?: boolean; className?: string }) {
   return (
     <Link href={href} className={cn('inline-flex items-center gap-3', className)}>
@@ -12,8 +13,8 @@ export function Logo({ href = '/', compact = false, className }: { href?: string
           <path d="M13 5L11 19" />
         </svg>
       </span>
-      {!compact && <span className="font-headline text-headline-md text-on-surface">InterviewHub</span>}
-      {compact && <span className="sr-only">InterviewHub</span>}
+      {!compact && <span className="font-headline text-headline-md text-on-surface">{TEN_SAN_PHAM}</span>}
+      {compact && <span className="sr-only">{TEN_SAN_PHAM}</span>}
     </Link>
   );
 }

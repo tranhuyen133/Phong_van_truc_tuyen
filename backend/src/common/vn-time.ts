@@ -19,6 +19,17 @@ export function monthKeyVn(now: Date = new Date()): string {
   return `${vnDay(now).slice(0, 7)}-01`;
 }
 
+/**
+ * Số ms từ `now` tới lần kế tiếp đồng hồ VN chỉ đúng `hour`:00:00. Đúng giờ đó thì hẹn hôm sau (24 giờ),
+ * để bộ hẹn giờ chạy xong không tự hẹn lại ngay. Không phụ thuộc múi giờ máy chủ.
+ */
+export function msUntilNextVnTime(now: Date, hour: number): number {
+  const vn = vnClock(now);
+  const target = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate(), hour) - VN_OFFSET_MS;
+  const day = 24 * 60 * 60 * 1000;
+  return target > now.getTime() ? target - now.getTime() : target + day - now.getTime();
+}
+
 /** Khóa của tháng kế tiếp: '2026-12-01' → '2027-01-01'. */
 export function nextMonthKey(month: string): string {
   const [y, m] = month.split('-').map(Number);

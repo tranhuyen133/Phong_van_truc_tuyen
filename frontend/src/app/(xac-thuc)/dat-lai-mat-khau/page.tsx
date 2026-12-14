@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { AuthStatusLayout } from '@/components/layout/auth-status-layout';
 import { ResetPasswordForm } from '@/features/tai-khoan/reset-password-form';
 
-export const metadata: Metadata = { title: 'Đặt lại mật khẩu — InterviewHub' };
+export const metadata: Metadata = { title: 'Đặt lại mật khẩu' };
 
 export default function Page() {
   return (

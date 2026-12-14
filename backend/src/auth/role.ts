@@ -1,24 +1,20 @@
-import { OrgRole } from '@prisma/client';
+import type { UserRole } from '@prisma/client';
 
-/** 3 vai trò của hệ thống. CANDIDATE = người tìm việc, không thuộc tổ chức nào. */
-export const ROLES = ['ADMIN', 'INTERVIEWER', 'CANDIDATE'] as const;
+/** 2 vai trò, khớp enum UserRole (cột users.role). JOB_SEEKER = người tìm việc; ADMIN = quản trị. */
+export const ROLES = ['JOB_SEEKER', 'ADMIN'] as const satisfies readonly UserRole[];
 export type Role = (typeof ROLES)[number];
 
+/**
+ * Nội dung JWT: chỉ định danh. Vai trò KHÔNG nằm trong token: RolesGuard đọc users.role ở mỗi request (spec don-dep-huong-cu, cách C).
+ * Token cũ còn trường role (CANDIDATE…) vẫn hợp lệ; trường đó bị bỏ qua.
+ */
 export interface JwtPayload {
   sub: string;
   email: string;
-  role: Role;
 }
 
 export interface AuthUser {
   id: string;
   email: string;
   role: Role;
-}
-
-/** Vai trò hiệu lực = quyền cao nhất trong các membership; không có membership → CANDIDATE. */
-export function resolveRole(orgRoles: readonly OrgRole[]): Role {
-  if (orgRoles.includes(OrgRole.ADMIN)) return 'ADMIN';
-  if (orgRoles.includes(OrgRole.INTERVIEWER)) return 'INTERVIEWER';
-  return 'CANDIDATE';
 }

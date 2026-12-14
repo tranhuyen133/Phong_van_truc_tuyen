@@ -1,6 +1,6 @@
 import type { Activity, Progress, ProgressPoint, Score } from '@/lib/api';
 
-export const me = { id: 'u1', email: 'lan@devmail.vn', name: 'Trần Lan', role: 'CANDIDATE' as const, emailVerified: true };
+export const me = { id: 'u1', email: 'lan@devmail.vn', name: 'Trần Lan', role: 'JOB_SEEKER' as const, emailVerified: true };
 
 const criteria = [
   { key: 'problem_solving', name: 'Giải quyết vấn đề' },

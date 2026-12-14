@@ -1,0 +1,20 @@
+# Thứ tự merge các PR xếp chồng (stacked)
+
+Các nhánh dưới đây tách nối tiếp nhau vì PR trước chưa merge. **Merge đúng thứ tự từ trên xuống.**
+Sau khi merge một PR vào `main`, đổi base của PR kế tiếp sang `main` trên GitHub (GitHub tự làm khi xóa nhánh đã merge,
+nếu không thì sửa tay ở nút "Edit" cạnh tiêu đề PR). Không rebase bằng `--force`.
+
+| Thứ tự | Nhánh | Tách từ | Nội dung | Base khi tạo PR |
+|---|---|---|---|---|
+| 1 | `feat/don-dep-huong-cu` | `main` (`91b1e11`) | PR 1 dọn dẹp: T1–T4 vai trò trên `users.role` | `main` |
+| 2 | `feat/don-dep-xoa-bang` | `feat/don-dep-huong-cu` | PR 2 dọn dẹp: T5 (M2), T6 (M3) ⚠️ xóa bảng | `feat/don-dep-huong-cu` |
+| 3 | `feat/don-dep-seed` | `feat/don-dep-xoa-bang` | PR 3 dọn dẹp: T7 seed mới | `feat/don-dep-xoa-bang` |
+| 4 | `feat/don-dep-xoa-du-lieu` | `feat/don-dep-seed` | PR 4 dọn dẹp: T8–T10 job xóa dữ liệu quá hạn, `/health` | `feat/don-dep-seed` |
+| 5 | `feat/e2e-backend-that` | `feat/don-dep-xoa-du-lieu` | Playwright với backend thật cho luồng chính, job CI | `feat/don-dep-xoa-du-lieu` |
+| 6 | `feat/man-47-trang-loi` | `feat/e2e-backend-that` | Màn 47: trang 404 và trang lỗi chung | `feat/e2e-backend-that` |
+| 7 | `feat/doi-ten-giao-dien` | `feat/man-47-trang-loi` | Đổi tên giao diện sang "Luyện phỏng vấn với AI" | `feat/man-47-trang-loi` |
+| 8 | `docs/sua-danh-sach-man` | `feat/doi-ten-giao-dien` | Sửa danh-sach.md (ô thừa, màn 15, 47, 51), lộ trình | `feat/doi-ten-giao-dien` |
+| 9 | `spec/fr07-stream` | `docs/sua-danh-sach-man` | Spec cập nhật FR-07 (stream) và kế hoạch, **chờ duyệt**, chưa có code | `docs/sua-danh-sach-man` |
+
+Lưu ý khi merge PR có migration (PR 2): DB dev đã áp M2/M3 (xem `docs/nhat-ky.md`). DB khác (CI, máy mới) tự áp bằng
+`prisma migrate deploy`; nếu có DB production, làm lại quy trình sao lưu ở `specs/don-dep-huong-cu/spec.md` mục 6 trước.

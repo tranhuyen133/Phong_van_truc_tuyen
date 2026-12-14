@@ -5,7 +5,7 @@ import { ProgressQueryDto } from './progress.dto.js';
 import { ProgressService, type ActivityDto, type ProgressDto } from './progress.service.js';
 
 /** Tiến bộ của người tìm việc: chỉ đọc dữ liệu của chính mình (lọc theo JWT). */
-@Roles('CANDIDATE')
+@Roles('JOB_SEEKER')
 @Controller('progress')
 export class ProgressController {
   constructor(private readonly progress: ProgressService) {}

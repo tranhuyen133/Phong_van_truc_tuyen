@@ -88,3 +88,19 @@ jobs:
 
       - name: Test e2e backend
         run: pnpm --filter backend test:e2e
+
+      # Playwright với backend thật (frontend/playwright.that.config.ts): luồng chính trên trình duyệt, cùng Postgres ở trên.
+      # Backend chạy ở cổng 4100 với AI giả (AI_API_KEY rỗng), frontend next dev ở 3100; cấu hình tự dựng cả hai.
+      - name: Cài trình duyệt cho Playwright
+        run: pnpm --filter frontend exec playwright install --with-deps chromium
+
+      - name: Test e2e trình duyệt với backend thật
+        run: pnpm --filter frontend test:e2e:that
+
+      - name: Lưu kết quả Playwright khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-that
+          path: frontend/e2e/.ket-qua-that/
+          retention-days: 7

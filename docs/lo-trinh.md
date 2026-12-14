@@ -17,8 +17,8 @@ Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của d
 để không vừa xây vừa đập trong cùng một thay đổi.
 
 ## Việc phải xong trước khi ra mắt (ngoài các tính năng trên)
-- [ ] Đổi tên giao diện sang "Luyện phỏng vấn với AI": còn 22 file trong `frontend/src` ghi "InterviewHub" (logo, tiêu đề trang).
-      Email đã đổi (FR-23 T2, `APP_NAME`). Ghi ngày 2026-12-14.
+- [x] Đổi tên giao diện sang "Luyện phỏng vấn với AI" (xong 2026-12-14, nhánh `feat/doi-ten-giao-dien`: hằng `TEN_SAN_PHAM` trong
+      `frontend/src/lib/ten-san-pham.ts`, luật quét `quy-uoc.spec.ts`). Email đã đổi (FR-23 T2, `APP_NAME`).
 - [x] Kiểm tra biến môi trường khi chạy production (R1, xong 2026-12-14: `specs/kiem-tra-bien-moi-truong/`).
 - [ ] Smoke test khởi động trong job e2e của CI (ghi 2026-12-14, khi làm R1 T3): `nest build` rồi chạy `dist/main.js` với env đủ
       (giá trị giả hợp lệ, không secret thật) và Postgres của CI, chờ `GET /health` trả 200 rồi tắt. Phủ phần "đủ biến thì khởi

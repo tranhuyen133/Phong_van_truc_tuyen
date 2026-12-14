@@ -9,6 +9,7 @@ import { MailModule } from './mail/mail.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { PracticeModule } from './practice/practice.module.js';
 import { ProgressModule } from './progress/progress.module.js';
+import { RetentionModule } from './retention/retention.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -28,6 +29,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AiModule,
     PracticeModule,
     ProgressModule,
+    RetentionModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],

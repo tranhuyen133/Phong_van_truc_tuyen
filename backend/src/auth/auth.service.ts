@@ -1,4 +1,4 @@
-import { ConflictException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
 import argon2 from 'argon2';
@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { LoginDto, RegisterDto } from './auth.dto.js';
 import { EmailTokenService } from './email-token.service.js';
 import { LoginAttempts } from './login-attempts.js';
-import { resolveRole, type JwtPayload, type Role } from './role.js';
+import type { JwtPayload, Role } from './role.js';
 
 export interface PublicUser {
   id: string;
@@ -23,15 +23,16 @@ export interface AuthResult {
 }
 
 const INVALID_CREDENTIALS = 'Email hoặc mật khẩu không đúng';
+const ADMIN_CANNOT_SELF_DELETE = 'Tài khoản quản trị không tự xóa được. Hãy chuyển quyền quản trị cho tài khoản khác trước.';
 const userSelect = {
   id: true,
   email: true,
   name: true,
   emailVerifiedAt: true,
-  memberships: { select: { role: true } },
+  role: true,
 } as const;
 const DUMMY_HASH: Promise<string> = argon2.hash('dummy-password-for-timing');
-type UserWithMemberships = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+type SelectedUser = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 
 /** Hash hỏng/không phải argon2 → coi như sai mật khẩu (401), không để lọt thành lỗi 500. */
 const verifyPassword = (hash: string, password: string) => argon2.verify(hash, password).catch(() => false);
@@ -48,10 +49,10 @@ export class AuthService {
     private readonly mail: MailService,
   ) {}
 
-  /** Đăng ký công khai luôn tạo người tìm việc (không membership → CANDIDATE), rồi gửi email xác minh. */
+  /** Đăng ký công khai luôn tạo người tìm việc (users.role mặc định JOB_SEEKER), rồi gửi email xác minh. */
   async register(dto: RegisterDto): Promise<AuthResult> {
     const passwordHash = await argon2.hash(dto.password);
-    let user: UserWithMemberships;
+    let user: SelectedUser;
     try {
       user = await this.prisma.user.create({
         data: { email: dto.email, name: dto.name, passwordHash, ageConfirmedAt: new Date() },
@@ -129,12 +130,14 @@ export class AuthService {
 
   /** FR-22: xóa thật tài khoản và mọi dữ liệu luyện tập; ai_usage giữ lại ẩn danh. */
   async deleteAccount(userId: string, password: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true, role: true } });
+    // Chặn trước khi kiểm mật khẩu: hệ thống không được mất quản trị viên (spec don-dep-huong-cu). Không xóa gì.
+    if (user?.role === 'ADMIN') throw new ForbiddenException(ADMIN_CANNOT_SELF_DELETE);
     const ok = user?.passwordHash ? await verifyPassword(user.passwordHash, password) : false;
     if (!ok) throw new UnauthorizedException('Mật khẩu không đúng');
     await this.prisma.$transaction([
       this.prisma.aiUsage.updateMany({ where: { userId }, data: { userId: null, sessionId: null } }),
-      // Buổi, lượt, nhận xét, token email, membership xóa theo (onDelete: Cascade).
+      // Buổi, lượt, nhận xét, token email, hạn mức ngày xóa theo (onDelete: Cascade).
       this.prisma.user.delete({ where: { id: userId } }),
     ]);
   }
@@ -149,19 +152,20 @@ export class AuthService {
     this.log.error(`Gửi email ${kind} thất bại: ${e instanceof Error ? e.message : String(e)}`);
   }
 
-  private async issue(user: UserWithMemberships): Promise<AuthResult> {
+  /** Token chỉ mang định danh; vai trò do RolesGuard đọc từ DB ở mỗi request. */
+  private async issue(user: SelectedUser): Promise<AuthResult> {
     const pub = toPublic(user);
-    const payload: JwtPayload = { sub: pub.id, email: pub.email, role: pub.role };
+    const payload: JwtPayload = { sub: pub.id, email: pub.email };
     return { accessToken: await this.jwt.signAsync(payload), user: pub };
   }
 }
 
-function toPublic(user: UserWithMemberships): PublicUser {
+function toPublic(user: SelectedUser): PublicUser {
   return {
     id: user.id,
     email: user.email,
     name: user.name,
-    role: resolveRole(user.memberships.map((m) => m.role)),
+    role: user.role,
     emailVerified: user.emailVerifiedAt !== null,
   };
 }

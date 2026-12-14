@@ -26,6 +26,8 @@ Chạy từ thư mục gốc, sau khi `cp .env.example .env`:
 - Test: `pnpm test`; e2e backend: `pnpm --filter backend test:e2e` (cần DB đã migrate + seed)
 - Lint / typecheck: `pnpm lint && pnpm typecheck`
 - DB: `pnpm --filter backend db:migrate`, `pnpm --filter backend db:seed`
+  - Không dùng `prisma migrate dev` trên DB có dữ liệu (`db:migrate` chính là lệnh này; nó có thể đòi reset DB). Sinh SQL bằng
+    `prisma migrate diff`, chạy thử trên bản sao, rồi áp bằng `prisma migrate deploy`.
 - Chưa có: `pnpm dev:runner` (script `runner:dev` chưa tồn tại trong backend).
 
 # Quy trình bắt buộc

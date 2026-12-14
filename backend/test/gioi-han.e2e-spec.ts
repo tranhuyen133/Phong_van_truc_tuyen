@@ -53,7 +53,7 @@ describe('Giới hạn tần suất theo IP (e2e)', () => {
 
   it('DELETE /me (đã đăng nhập, sai mật khẩu): quá giới hạn → 429', async () => {
     const u = await prisma.user.create({ data: { email: `gioihan-e2e-${Date.now()}@test.vn`, name: 'X', passwordHash: 'x' } });
-    const token = await jwt.signAsync({ sub: u.id, email: u.email, role: 'CANDIDATE' });
+    const token = await jwt.signAsync({ sub: u.id, email: u.email });
     for (let i = 0; i < LIMIT; i++) {
       await request(app.getHttpServer()).delete('/me').set('Authorization', `Bearer ${token}`).send({ password: 'sai' }).expect(401);
     }

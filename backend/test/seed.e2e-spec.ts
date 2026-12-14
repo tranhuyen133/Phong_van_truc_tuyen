@@ -1,0 +1,139 @@
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { PrismaClient } from '@prisma/client';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+// Spec don-dep-huong-cu T7 (tiêu chí 20–24): seed chạy lại được, không tạo tài khoản demo ở production.
+// Không đụng DB dev: test tự tạo hai DB tạm cùng máy chủ Postgres (tên seed_e2e_<ngẫu nhiên>), migrate deploy, chạy seed
+// bằng tiến trình con với env tự dựng (không kế thừa process.env), rồi DROP chính hai DB đó. Cần quyền CREATEDB
+// (dev: user app; CI: user ci là chủ service postgres).
+
+const THU_MUC_BACKEND = path.resolve(import.meta.dirname, '..');
+const PRISMA_BIN = path.join(THU_MUC_BACKEND, 'node_modules', '.bin', 'prisma');
+const GIOI_HAN_MS = 120_000;
+
+interface KetQua {
+  maThoat: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function urlCuaDb(goc: string, tenDb: string): string {
+  const u = new URL(goc);
+  u.pathname = `/${tenDb}`;
+  return u.toString();
+}
+
+function chay(args: string[], env: Record<string, string>): Promise<KetQua> {
+  return new Promise((resolve, reject) => {
+    const moiTruong: NodeJS.ProcessEnv = { PATH: process.env.PATH ?? '', ...env };
+    if (process.env.HOME !== undefined) moiTruong.HOME = process.env.HOME;
+    const con = spawn(PRISMA_BIN, args, { cwd: THU_MUC_BACKEND, env: moiTruong, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    con.stdout.setEncoding('utf8');
+    con.stderr.setEncoding('utf8');
+    con.stdout.on('data', (d: string) => (stdout += d));
+    con.stderr.on('data', (d: string) => (stderr += d));
+    con.on('error', reject);
+    con.on('close', (maThoat) => resolve({ maThoat, stdout, stderr }));
+  });
+}
+
+async function demSeed(db: PrismaClient) {
+  const [tracks, criteria, questions, demo] = await Promise.all([
+    db.interviewTrack.count(),
+    db.rubricCriterion.count(),
+    db.question.count({ where: { title: 'Tổng hai số' } }),
+    db.user.count({ where: { email: { endsWith: '@demo.vn' } } }),
+  ]);
+  return { tracks, criteria, questions, demo };
+}
+
+describe('Seed mới (e2e, DB tạm)', () => {
+  const goc = process.env.DATABASE_URL;
+  if (!goc) throw new Error('Thiếu DATABASE_URL cho e2e');
+  const hauTo = randomBytes(4).toString('hex');
+  const tenDev = `seed_e2e_${hauTo}_dev`;
+  const tenProd = `seed_e2e_${hauTo}_prod`;
+  const urlDev = urlCuaDb(goc, tenDev);
+  const urlProd = urlCuaDb(goc, tenProd);
+  const quanTri = new PrismaClient();
+  let dbDev: PrismaClient;
+  let dbProd: PrismaClient;
+
+  beforeAll(async () => {
+    await quanTri.$executeRawUnsafe(`CREATE DATABASE "${tenDev}"`);
+    await quanTri.$executeRawUnsafe(`CREATE DATABASE "${tenProd}"`);
+    for (const url of [urlDev, urlProd]) {
+      const r = await chay(['migrate', 'deploy'], { DATABASE_URL: url });
+      if (r.maThoat !== 0) throw new Error(`migrate deploy lỗi: ${r.stderr.slice(-500)}`);
+    }
+    dbDev = new PrismaClient({ datasourceUrl: urlDev });
+    dbProd = new PrismaClient({ datasourceUrl: urlProd });
+  }, GIOI_HAN_MS);
+
+  afterAll(async () => {
+    await dbDev?.$disconnect();
+    await dbProd?.$disconnect();
+    // Chỉ xóa hai DB do chính test này tạo (tên có hậu tố ngẫu nhiên).
+    await quanTri.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${tenDev}" WITH (FORCE)`);
+    await quanTri.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${tenProd}" WITH (FORCE)`);
+    await quanTri.$disconnect();
+  }, GIOI_HAN_MS);
+
+  it('20. chạy hai lần liên tiếp: thoát 0 cả hai, số dòng không đổi (2 vị trí, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo)', async () => {
+    const lan1 = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(lan1.maThoat, lan1.stderr).toBe(0);
+    const sau1 = await demSeed(dbDev);
+    const lan2 = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(lan2.maThoat, lan2.stderr).toBe(0);
+    const sau2 = await demSeed(dbDev);
+    expect(sau1).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 2 });
+    expect(sau2).toEqual(sau1);
+    expect(lan2.stdout).toContain(
+      'Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo (mật khẩu dev Matkhau@123)',
+    );
+  }, GIOI_HAN_MS);
+
+  it('21. admin@demo.vn là ADMIN, timviec@demo.vn là JOB_SEEKER; cả hai đã xác minh email, xác nhận tuổi; timviec đã đồng ý dữ liệu', async () => {
+    const admin = await dbDev.user.findUniqueOrThrow({ where: { email: 'admin@demo.vn' } });
+    const timviec = await dbDev.user.findUniqueOrThrow({ where: { email: 'timviec@demo.vn' } });
+    expect(admin.role).toBe('ADMIN');
+    expect(timviec.role).toBe('JOB_SEEKER');
+    for (const u of [admin, timviec]) {
+      expect(u.emailVerifiedAt).not.toBeNull();
+      expect(u.ageConfirmedAt).not.toBeNull();
+    }
+    expect(timviec.dataConsentAt).not.toBeNull();
+  });
+
+  it('22. seed.ts không còn tổ chức ("Công ty Demo")', () => {
+    const src = readFileSync(path.join(THU_MUC_BACKEND, 'prisma', 'seed.ts'), 'utf8');
+    expect(src).not.toContain('Công ty Demo');
+    expect(src).not.toMatch(/organization|membership/i);
+  });
+
+  it('24. admin@demo.vn bị đổi về JOB_SEEKER và đổi mật khẩu → seed đặt lại ADMIN, giữ mật khẩu đã đổi', async () => {
+    const hashMoi = 'hash-da-doi-boi-nguoi-dung';
+    await dbDev.user.update({ where: { email: 'admin@demo.vn' }, data: { role: 'JOB_SEEKER', passwordHash: hashMoi } });
+    await dbDev.user.update({ where: { email: 'timviec@demo.vn' }, data: { passwordHash: hashMoi } });
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    const admin = await dbDev.user.findUniqueOrThrow({ where: { email: 'admin@demo.vn' } });
+    const timviec = await dbDev.user.findUniqueOrThrow({ where: { email: 'timviec@demo.vn' } });
+    expect(admin.role).toBe('ADMIN');
+    expect(admin.passwordHash).toBe(hashMoi);
+    expect(timviec.passwordHash).toBe(hashMoi);
+  }, GIOI_HAN_MS);
+
+  it('23. NODE_ENV=production: thoát 0, có vị trí và tiêu chí, không tạo tài khoản demo', async () => {
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlProd, NODE_ENV: 'production' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    expect(r.stdout).toContain('Bỏ qua tài khoản demo (NODE_ENV=production)');
+    expect(r.stdout).not.toContain('Matkhau@123');
+    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 0 });
+  }, GIOI_HAN_MS);
+});

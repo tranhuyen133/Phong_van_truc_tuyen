@@ -1,43 +1,27 @@
-import { PrismaClient, OrgRole, QuestionType, Difficulty } from '@prisma/client';
+import { PrismaClient, QuestionType, Difficulty, type UserRole } from '@prisma/client';
 import argon2 from 'argon2';
+import { nodeEnvOf } from '../src/config/env-check.js';
+
+// Seed chia hai phần (spec don-dep-huong-cu mục 4.2):
+// 1. Dữ liệu cấu hình (vị trí, tiêu chí, câu hỏi mẫu): mọi môi trường, kể cả production (GET /tracks cần).
+// 2. Tài khoản demo: chỉ khi NODE_ENV khác production. Chạy lại bao nhiêu lần cũng không nhân đôi.
 
 const prisma = new PrismaClient();
 
-async function main() {
-  const passwordHash = await argon2.hash('Matkhau@123');
+/** Mật khẩu chỉ dùng cho dev/CI (công khai trong repo); e2e đăng nhập bằng mật khẩu này. */
+const DEV_PASSWORD = 'Matkhau@123';
 
-  let org = await prisma.organization.findFirst({ where: { name: 'Công ty Demo' } });
-  if (!org) org = await prisma.organization.create({ data: { name: 'Công ty Demo' } });
+const DEMO_ACCOUNTS: { email: string; name: string; role: UserRole; consent: boolean }[] = [
+  { email: 'admin@demo.vn', name: 'Quản trị Demo', role: 'ADMIN', consent: false },
+  { email: 'timviec@demo.vn', name: 'Người tìm việc Demo', role: 'JOB_SEEKER', consent: true },
+];
 
-  const admin = await prisma.user.upsert({
-    where: { email: 'admin@demo.vn' },
-    update: {},
-    create: { email: 'admin@demo.vn', name: 'Quản trị Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
-  });
-  const interviewer = await prisma.user.upsert({
-    where: { email: 'pv@demo.vn' },
-    update: {},
-    create: { email: 'pv@demo.vn', name: 'Phỏng vấn viên Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
-  });
-  await prisma.user.upsert({
-    where: { email: 'timviec@demo.vn' },
-    update: {},
-    create: { email: 'timviec@demo.vn', name: 'Người tìm việc Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
-  });
-
-  for (const [user, role] of [[admin, OrgRole.ADMIN], [interviewer, OrgRole.INTERVIEWER]] as const) {
-    await prisma.membership.upsert({
-      where: { userId_orgId: { userId: user.id, orgId: org.id } },
-      update: { role },
-      create: { userId: user.id, orgId: org.id, role },
-    });
-  }
-
-  const exists = await prisma.question.findFirst({ where: { orgId: org.id, title: 'Tổng hai số' } });
+async function seedConfig() {
+  // Câu hỏi mẫu không thuộc tổ chức nào (M2); tìm trùng theo tiêu đề.
+  const exists = await prisma.question.findFirst({ where: { title: 'Tổng hai số' } });
   if (!exists) {
     await prisma.question.create({
       data: {
-        orgId: org.id,
         title: 'Tổng hai số',
         bodyMd: 'Đọc hai số nguyên a, b từ một dòng. In ra a + b.',
         type: QuestionType.ALGORITHM,
@@ -89,8 +73,38 @@ async function main() {
       });
     }
   }
+}
 
-  console.log('Seed xong: 1 tổ chức, 3 tài khoản (mật khẩu Matkhau@123), 1 câu hỏi, 2 vị trí luyện tập');
+async function seedDemoAccounts() {
+  const passwordHash = await argon2.hash(DEV_PASSWORD);
+  const now = new Date();
+  for (const a of DEMO_ACCOUNTS) {
+    await prisma.user.upsert({
+      where: { email: a.email },
+      // Đặt lại vai trò (DB dev cũ chuyển đúng), không đặt lại mật khẩu người dùng đã đổi.
+      update: { role: a.role },
+      create: {
+        email: a.email,
+        name: a.name,
+        role: a.role,
+        passwordHash,
+        emailVerifiedAt: now,
+        ageConfirmedAt: now,
+        dataConsentAt: a.consent ? now : null,
+      },
+    });
+  }
+}
+
+async function main() {
+  await seedConfig();
+  if (nodeEnvOf(process.env) === 'production') {
+    console.log('Bỏ qua tài khoản demo (NODE_ENV=production)');
+    console.log('Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu');
+    return;
+  }
+  await seedDemoAccounts();
+  console.log(`Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
 }
 
 main()

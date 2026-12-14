@@ -35,7 +35,7 @@ describe('Auth (e2e)', () => {
         .send({ email: `  ${email.toUpperCase()} `, name: 'Người E2E', password, ageConfirmed: true })
         .expect(201);
       expect(res.body.accessToken).toEqual(expect.any(String));
-      expect(res.body.user).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'CANDIDATE', emailVerified: false });
+      expect(res.body.user).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'JOB_SEEKER', emailVerified: false });
       expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|password_hash/);
 
       const saved = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -89,7 +89,7 @@ describe('Auth (e2e)', () => {
     it('đăng nhập đúng trả 200 và token', async () => {
       const res = await http().post('/auth/login').send({ email, password }).expect(200);
       expect(res.body.accessToken).toEqual(expect.any(String));
-      expect(res.body.user.role).toBe('CANDIDATE');
+      expect(res.body.user.role).toBe('JOB_SEEKER');
     });
 
     it('sai mật khẩu và email không tồn tại trả cùng một lỗi 401', async () => {
@@ -98,11 +98,11 @@ describe('Auth (e2e)', () => {
       expect(wrongPass.body.message).toBe(noUser.body.message);
     });
 
-    it('tài khoản admin trong seed có vai trò ADMIN, phỏng vấn viên có INTERVIEWER', async () => {
+    // Bỏ nửa "tài khoản phỏng vấn viên của seed có INTERVIEWER": vai trò INTERVIEWER không còn (spec don-dep-huong-cu). Giữ nửa admin vì đây là chỗ
+    // duy nhất kiểm đăng nhập trả role ADMIN (vai-tro.e2e chỉ kiểm cột users.role trong DB).
+    it('tài khoản admin trong seed đăng nhập có vai trò ADMIN', async () => {
       const admin = await http().post('/auth/login').send({ email: 'admin@demo.vn', password }).expect(200);
       expect(admin.body.user.role).toBe('ADMIN');
-      const pv = await http().post('/auth/login').send({ email: 'pv@demo.vn', password }).expect(200);
-      expect(pv.body.user.role).toBe('INTERVIEWER');
     });
   });
 
@@ -114,11 +114,27 @@ describe('Auth (e2e)', () => {
     it('trả thông tin người dùng hiện tại khi có token', async () => {
       const login = await http().post('/auth/login').send({ email, password }).expect(200);
       const res = await http().get('/auth/me').set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
-      expect(res.body).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'CANDIDATE', emailVerified: false });
+      expect(res.body).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'JOB_SEEKER', emailVerified: false });
+    });
+
+    // Tiêu chí 4 (phần còn lại, T7): tài khoản demo của seed mới đăng nhập và /auth/me trả đúng vai trò.
+    it.each([
+      ['admin@demo.vn', 'ADMIN'],
+      ['timviec@demo.vn', 'JOB_SEEKER'],
+    ])('tài khoản seed %s: đăng nhập và /auth/me cùng trả vai trò %s', async (seedEmail, role) => {
+      const login = await http().post('/auth/login').send({ email: seedEmail, password }).expect(200);
+      expect(login.body.user.role).toBe(role);
+      const me = await http().get('/auth/me').set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
+      expect(me.body.role).toBe(role);
     });
   });
 
   it('/health vẫn công khai', () => {
     return http().get('/health').expect(200);
+  });
+
+  it('40. /health không token: body đúng { status: ok, db: connected }, không có số người dùng', async () => {
+    const res = await http().get('/health').expect(200);
+    expect(res.body).toEqual({ status: 'ok', db: 'connected' });
   });
 });

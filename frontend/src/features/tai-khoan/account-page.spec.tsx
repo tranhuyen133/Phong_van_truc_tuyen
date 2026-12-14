@@ -11,7 +11,7 @@ vi.mock('next/navigation', async () => {
   return { useRouter: () => m.router, useSearchParams: () => m.searchParams, usePathname: () => '/tai-khoan' };
 });
 
-const user = { id: '1', email: 'lan@devmail.vn', name: 'Nguyễn Lan', role: 'CANDIDATE' as const, emailVerified: true };
+const user = { id: '1', email: 'lan@devmail.vn', name: 'Nguyễn Lan', role: 'JOB_SEEKER' as const, emailVerified: true };
 
 beforeEach(() => {
   resetNavigation();

@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
+import { TEN_SAN_PHAM } from '@/lib/ten-san-pham';
 
 /** Ảnh xem trước khi chia sẻ link `/` (1200×630). Màu đọc từ token trong globals.css, không đặt màu riêng. */
-export const alt = 'InterviewHub — Luyện phỏng vấn với AI';
+export const alt = `${TEN_SAN_PHAM} cho người tìm việc`;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -58,10 +59,10 @@ export default function OpenGraphImage() {
           >
             {'</>'}
           </div>
-          <div style={{ fontSize: 44, fontWeight: 700 }}>InterviewHub</div>
+          <div style={{ fontSize: 44, fontWeight: 700 }}>{TEN_SAN_PHAM}</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          <div style={{ fontSize: 68, fontWeight: 700, lineHeight: 1.15 }}>Luyện phỏng vấn với AI</div>
+          <div style={{ fontSize: 68, fontWeight: 700, lineHeight: 1.15 }}>Phỏng vấn thử cho người tìm việc</div>
           <div style={{ fontSize: 34, color: c.variant }}>Hỏi, hỏi tiếp như người thật · Chấm thang 1–4 có lý do</div>
         </div>
         <div style={{ display: 'flex', gap: 16 }}>

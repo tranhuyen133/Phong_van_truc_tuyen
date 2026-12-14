@@ -286,3 +286,164 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `docs/lo-trinh.md`: R1 xong; ghi việc bật lại `no-explicit-any` (chưa làm). Plan: T4 `[x]`; `specs/canh-bao-chi-phi/plan.md`: R1 `[x]`.
 - Kiểm tra: typecheck, lint sạch; backend unit 111/111, e2e 93/93 (11 file), frontend 197/197. `nest build` + `node dist/main.js` với `APP_URL=localhost:3000` → "Sai: APP_URL (không phải URL hợp lệ)", `http://LOCALHOST.` → "trỏ về localhost", mã thoát 1.
 - Commit riêng phần spike giọng nói trong `.env.example` (5 tên biến, để trống; đã kiểm không có giá trị).
+
+## 2026-12-14 — Dọn dẹp hướng cũ: spec, kế hoạch, T1 (M1 cột users.role)
+**Spec và kế hoạch** (`specs/don-dep-huong-cu/`, commit 929c36e): spec do subagent `spec-writer` viết, người dùng chốt 9 câu hỏi và gộp 4 PR. Kiểm chứng trên bản sao `interview_thu` (transaction + ROLLBACK): `DROP TABLE organizations` lỗi (còn FK), `DROP ... CASCADE` chỉ gỡ ràng buộc (questions/question_templates/test_cases giữ 1/2/3), `DELETE FROM organizations` cascade xóa cả 6 dòng; SQL do `prisma migrate diff` sinh không có `DELETE`. Đếm DB dev: organizations 1, memberships 2, 4 bảng cũ còn lại 0, `totp_secret` khác null 0.
+
+**T1** (PR 1):
+- `backend/prisma/schema.prisma`: `enum UserRole { JOB_SEEKER, ADMIN }`, `User.role` mặc định `JOB_SEEKER`.
+- Migration mới `backend/prisma/migrations/20261214143138_vai_tro_nguoi_dung/migration.sql`: tạo enum, thêm cột, dòng `UPDATE` thêm tay chép ADMIN từ `memberships`.
+- `backend/prisma/seed.ts`: `admin@demo.vn` đặt `role: 'ADMIN'` ở cả `create` và `update`; không đặt lại mật khẩu.
+- `backend/test/vai-tro.e2e-spec.ts` (mới, subagent `tester`): 3 test T1. Đỏ: 3/3 fail vì `column "role" does not exist`.
+- Không dùng `prisma migrate dev` (có thể đòi reset DB): sinh SQL bằng `prisma migrate diff` so với `interview_thu`, chạy thử `migrate deploy` trên `interview_thu`, rồi `migrate deploy` lên DB dev. Kết quả cả hai: ADMIN 1 (`admin@demo.vn`), JOB_SEEKER 3 (`pv@demo.vn` từ INTERVIEWER). Quy tắc này ghi vào CLAUDE.md (mục Lệnh, dòng DB; lưu ý `db:migrate` chính là `migrate dev`).
+- Kiểm tra: typecheck, lint sạch; backend unit 111/111, e2e 96/96 (12 file), frontend 197/197; `prisma migrate diff` schema ↔ DB dev rỗng; migration cũ không đổi.
+
+## 2026-12-14 — Dọn dẹp hướng cũ T2: guard đọc vai trò từ DB (cách C)
+- `backend/src/auth/role.ts`: `ROLES = ['JOB_SEEKER','ADMIN']` (khớp enum `UserRole`), `JwtPayload = { sub, email }`, bỏ `resolveRole`.
+- `backend/src/auth/roles.guard.ts`: một truy vấn mỗi request (`sessionRole`) chọn `passwordChangedAt` và `role`; `req.user.role` và `@Roles` dùng vai trò trong DB; không còn từ chối token có `role` lạ (token cũ mang `CANDIDATE` vẫn dùng được).
+- `backend/src/auth/auth.service.ts`: chọn `users.role`, `issue()` ký `{ sub, email }` (token mới không có `role`).
+- `backend/src/practice/practice.controller.ts`, `backend/src/progress/progress.controller.ts`: `@Roles('JOB_SEEKER')`.
+- Test mới, viết trước, đỏ đúng lý do:
+  - `backend/src/auth/roles.guard.spec.ts` viết lại: 6/10 đỏ, gồm token cũ, token khai ADMIN, ADMIN trong DB, thu hồi ngay.
+  - `backend/test/vai-tro.e2e-spec.ts` thêm 5 test T2 (subagent `tester`): 3 đỏ, gồm đăng ký trả `CANDIDATE`, token có `role`, ADMIN lọt 201. 2 test xanh sẵn vì là hành vi giữ nguyên (register kèm `role` → 400; token cũ → 200).
+- **Xóa `backend/src/auth/role.spec.ts`** (người dùng duyệt bảng phủ thay). (1) "không tổ chức → CANDIDATE" phủ bởi e2e T1 "người dùng mới là JOB_SEEKER" và T2 "đăng ký → JOB_SEEKER". (2) "INTERVIEWER → INTERVIEWER": bỏ vì hành vi không còn (M1 chuyển thành JOB_SEEKER, kiểm bằng SQL). (3) "ADMIN + INTERVIEWER → ADMIN": bỏ vì hành vi không còn; "membership ADMIN → ADMIN" do M1 làm, "ADMIN đọc từ DB" phủ bởi unit tiêu chí 8.
+- **Sửa 5 test cũ** (người dùng đồng ý; chuyển từ T3 lên T2 vì T2 làm chúng đỏ), giữ nguyên điều test kiểm:
+  - `auth.e2e` đăng ký, đăng nhập, `/auth/me`: `CANDIDATE` → `JOB_SEEKER`.
+  - `auth.e2e` "admin ADMIN, pv INTERVIEWER" → "admin trong seed đăng nhập có vai trò ADMIN": bỏ nửa phỏng vấn viên vì hành vi không còn; giữ nửa admin vì đây là chỗ duy nhất kiểm đăng nhập trả `ADMIN`.
+  - `progress.e2e` 403: người dùng ADMIN do test tự tạo thay cho tài khoản phỏng vấn viên của seed; vẫn kỳ vọng 403.
+- `specs/don-dep-huong-cu/plan.md`: T2 `[x]`, chuyển phần test e2e từ T3 lên T2, thêm quy tắc "task đổi hành vi thì sửa luôn test cũ kiểm hành vi đó trong cùng task".
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110 (bỏ 3 test `resolveRole`, unit guard 10), frontend 197/197, e2e 101/101 (12 file); `grep pv@demo.vn` trên `auth.e2e`, `progress.e2e` ra 0.
+
+## 2026-12-14 — Dọn dẹp hướng cũ T3: ADMIN không tự xóa tài khoản, hướng dẫn cấp ADMIN
+- `backend/src/auth/auth.service.ts`: `deleteAccount` chọn thêm `role`; `ADMIN` → 403 "Tài khoản quản trị không tự xóa được. Hãy chuyển quyền quản trị cho tài khoản khác trước.", không xóa gì. Chặn trước bước kiểm mật khẩu để `DELETE /me` không thành chỗ dò mật khẩu admin (ghi vào spec).
+- Test viết trước (subagent `tester`), `backend/test/vai-tro.e2e-spec.ts` +2: ADMIN `DELETE /me` đúng mật khẩu → 403, tài khoản, vai trò, buổi luyện còn nguyên (đỏ: nhận 204); JOB_SEEKER → 204 (xanh sẵn, giữ hành vi).
+- `backend/test/gioi-han.e2e-spec.ts`: token tự ký bỏ `role` (định dạng mới; điều test kiểm không đổi).
+- `docs/deploy.md` (trước đó trống): mục "Cấp quyền quản trị" với SQL cấp, kiểm, thu hồi.
+- `specs/don-dep-huong-cu/spec.md`: thêm lý do chặn ADMIN trước kiểm mật khẩu. `plan.md`: T3 `[x]`.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103 (12 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T4: frontend kiểu `Role` mới
+- `frontend/src/lib/api.ts`: `type Role = 'JOB_SEEKER' | 'ADMIN'` (khớp enum `UserRole`).
+- Đỏ: đổi kiểu trước, `pnpm --filter frontend typecheck` báo 18 lỗi, tất cả ở dữ liệu mẫu còn `CANDIDATE`.
+- Sửa giá trị dữ liệu mẫu (đã ghi trong plan T4; không đổi điều test kiểm): `lib/api.spec.ts`, `features/luyen-tap/fixtures.ts`, `features/tien-bo/fixtures.ts`, `features/tai-khoan/{register-form,login-form,account-page,verify-email}.spec.tsx`.
+- `grep CANDIDATE|INTERVIEWER frontend/src` ra 0. Frontend không có chỗ nào rẽ nhánh theo vai trò.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103.
+
+## 2026-12-14 — Review PR 1 dọn dẹp hướng cũ (T1–T4)
+- Subagent `reviewer`: không có lỗi chặn merge. Bảo mật đạt (guard mặc định đóng, vai trò chỉ đọc từ DB, ADMIN chặn trước argon2); migration M1 an toàn khi không có membership ADMIN; không có `any`.
+- Đã sửa (chỉ tài liệu): chú thích cũ ở đầu `backend/test/vai-tro.e2e-spec.ts`; bảng tiêu chí trong `plan.md` tách phần còn lại của tiêu chí 4 (`timviec@demo.vn`, `/auth/me` của ADMIN) sang T7.
+- Để người dùng quyết: ADMIN không tự xóa được dữ liệu luyện tập (`DELETE /me/practice-data` nằm dưới `@Roles('JOB_SEEKER')` cấp class) lẫn tài khoản; `auth.e2e` vẫn đăng nhập `admin@demo.vn` của seed (đã được đồng ý giữ). Chú thích "membership" trong `auth.service.ts`, `seed.ts` để T6, T7.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103 (12 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T5: M2 bỏ `questions.org_id` (PR 2, nhánh `feat/don-dep-xoa-bang`)
+- Nhánh `feat/don-dep-xoa-bang` tách từ `feat/don-dep-huong-cu` (PR 1 chưa merge; thứ tự merge ở `docs/thu-tu-merge.md`).
+- `backend/prisma/schema.prisma`: bỏ `Question.orgId`, quan hệ `org`, `@@index([orgId])`, `Organization.questions`.
+- Migration mới `backend/prisma/migrations/20261214154635_bo_org_khoi_cau_hoi/migration.sql`, sinh bằng `prisma migrate diff --from-url <DB dev> --to-schema-datamodel` (không dùng `migrate dev`): `DROP CONSTRAINT questions_org_id_fkey`, `DROP INDEX questions_org_id_idx`, `DROP COLUMN org_id`. `grep -ci delete` = 0.
+- `backend/prisma/seed.ts`: câu hỏi mẫu tìm theo `title`, không gắn `orgId`.
+- `specs/don-dep-huong-cu/khoi-phuc.md` (mới): khôi phục cả DB bằng `pg_restore --clean`, down thủ công M2/M3.
+- Test viết trước: `backend/test/schema-don-dep.e2e-spec.ts` (mới) 3 test. Đỏ 3/3: cột `org_id` còn, chưa có migration. (Sửa lỗi của chính test mới: so `uuid` với tham số text, thêm `::uuid`.)
+- Quy trình sao lưu (spec mục 6):
+  - Backend đang chạy ở cổng 4000 (`node dist/main`, khởi động 13:41, không do phiên này chạy) **không dừng**; M2 không ghi dữ liệu nên chấp nhận, ghi lại ở đây.
+  - Sao lưu `~/sao-luu-interview/truoc-M2-20261214-224642.dump` (43 952 byte, quyền 600, `pg_restore --list` đọc được 20 bảng dữ liệu).
+  - Đếm trước (DB dev): organizations 1, memberships 2, candidates/interviews/interview_participants/interview_questions 0, questions 1, question_templates 2, test_cases 3, users 4, totp_secret khác null 0, interview_tracks 2, rubric_criteria 8, practice_sessions 1, practice_turns 5, practice_feedback 1, ai_usage 21, practice_daily_usage 1, email_tokens 0, budget_alerts 0, _prisma_migrations 7.
+  - Chạy thử: nạp bản sao lưu vào `interview_thu` (`pg_restore --clean --if-exists`, số dòng khớp DB dev), `migrate deploy`, đếm sau: mọi bảng như trước, chỉ `_prisma_migrations` 8. e2e `schema-don-dep` trỏ vào `interview_thu` 3/3 xanh; `migrate diff --exit-code` schema ↔ `interview_thu` rỗng.
+  - Đủ điều kiện người dùng đặt (sao lưu > 0 byte, đã thử trên `interview_thu`, số dòng khớp spec, không DELETE) → áp `migrate deploy` lên DB dev. Đếm sau: như trước, `_prisma_migrations` 8.
+- Seed chạy thử trên `interview_thu`: thoát 0.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 106/106 (13 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T6: M3 xóa 6 bảng, 3 enum, `users.totp_secret` (PR 2)
+- `backend/prisma/schema.prisma`: bỏ model `Organization`, `Membership`, `Candidate`, `Interview`, `InterviewParticipant`, `InterviewQuestion`; enum `OrgRole`, `InterviewStatus`, `ParticipantRole`; `User.totpSecret`, `User.memberships`, `User.participations`; `Question.interviewQuestions`.
+- Migration mới `backend/prisma/migrations/20261214155039_xoa_bang_huong_doanh_nghiep/migration.sql` (sinh bằng `prisma migrate diff`): 9 `DROP CONSTRAINT` (FK thứ 10 `questions_org_id_fkey` đã gỡ ở M2), `DROP COLUMN totp_secret`, 6 `DROP TABLE`, 3 `DROP TYPE`. Sắp lại `DROP TABLE` con trước cha như spec mục 1.1 (Prisma xếp theo chữ cái; kết quả như nhau vì FK đã gỡ trước). `grep -ci delete` = 0.
+- `backend/prisma/seed.ts`: bỏ "Công ty Demo", membership, `pv@demo.vn`, import `OrgRole`; dòng log mới. (Seed hoàn chỉnh ở T7.) `backend/src/auth/auth.service.ts`: sửa chú thích còn nhắc membership.
+- Test viết trước: `backend/test/schema-don-dep.e2e-spec.ts` +10 test M3 (6 bảng, 3 enum, `totp_secret`, bảng giữ tạm còn, migration không DELETE). Đỏ 9/9 (test bảng giữ tạm xanh sẵn vì là hành vi giữ nguyên).
+- Quy trình sao lưu:
+  - Backend ở cổng 4000 (`node dist/main`, không do phiên này chạy) vẫn không dừng. **Bản build đó dùng Prisma Client cũ, có thể lỗi ở truy vấn `users` không có `select` (cột `totp_secret` đã mất); cần build lại/khởi động lại.**
+  - Sao lưu `~/sao-luu-interview/truoc-M3-20261214-225054.dump` (43 308 byte, quyền 600, đọc được 20 bảng dữ liệu).
+  - Đếm trước (DB dev): như sau M2 (organizations 1, memberships 2, 4 bảng cũ 0, totp khác null 0, questions 1/2/3, users 4, …, _prisma_migrations 8). Khớp spec mục 1.
+  - Chạy thử trên `interview_thu`. Lần đầu lệnh nạp bản sao lưu không chạy (biến `$DC` trong zsh không tách chữ) nên M3 áp lên bản sao trạng thái sau M2 (tương đương DB dev); làm lại đúng quy trình: nạp bản sao lưu trước M3 (`pg_restore --clean`, số dòng khớp DB dev), `migrate deploy`. Đếm sau: questions 1, question_templates 2, test_cases 3, users 4, interview_tracks 2, rubric_criteria 8, practice_sessions 1, practice_turns 5, practice_feedback 1, ai_usage 21, practice_daily_usage 1, email_tokens 0, budget_alerts 0, _prisma_migrations 9; bảng cũ còn 0, enum cũ còn 0, ADMIN 1. e2e `schema-don-dep` trên bản sao 13/13; `migrate diff --exit-code` rỗng. Seed chạy trên bản sao: thoát 0.
+  - Đủ điều kiện → áp lên DB dev. Đếm sau trùng khớp bản thử.
+- `specs/don-dep-huong-cu/khoi-phuc.md`: điền tên migration và bản sao lưu M3.
+- `git diff main -- backend/prisma/migrations` chỉ có thư mục mới (tiêu chí 19).
+- Tiêu chí 12 chưa đạt trọn: `CANDIDATE`/`INTERVIEWER` còn trong test token cũ (`roles.guard.spec.ts` tiêu chí 6, `vai-tro.e2e-spec.ts`) và chú thích giải thích tương thích ngược (`role.ts`, `roles.guard.ts`). Không sửa vì chính tiêu chí 6 cần chuỗi đó; hỏi người dùng (ghi ở `docs/bao-cao-dem.md`).
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 116/116 (13 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T7: seed mới (PR 3, nhánh `feat/don-dep-seed`)
+- Nhánh `feat/don-dep-seed` tách từ `feat/don-dep-xoa-bang` (PR 2 chưa merge).
+- `backend/prisma/seed.ts` viết lại: `seedConfig()` (2 vị trí, 8 tiêu chí, câu hỏi mẫu, mọi môi trường) và `seedDemoAccounts()` (chỉ khi `nodeEnvOf(process.env) !== 'production'`). `admin@demo.vn` ADMIN, `timviec@demo.vn` JOB_SEEKER có `dataConsentAt`; cả hai đã xác minh email và xác nhận tuổi. Upsert `update` chỉ đặt lại `role`, không đặt lại mật khẩu. Production in "Bỏ qua tài khoản demo (NODE_ENV=production)". Dòng log cuối theo spec mục 4.2.
+- Test viết trước: `backend/test/seed.e2e-spec.ts` (mới). Test tự tạo hai DB tạm `seed_e2e_<ngẫu nhiên>_{dev,prod}` trên cùng Postgres, `migrate deploy`, chạy `prisma db seed` bằng tiến trình con với env tối thiểu, rồi `DROP DATABASE ... WITH (FORCE)` đúng hai DB đó (không đụng DB dev). Đỏ 3/5 (log, `dataConsentAt`, chặn production); 22 và 24 xanh sẵn (T6 đã bỏ tổ chức; upsert cũ đã không đặt lại mật khẩu). Kiểm sau khi chạy: không còn DB `seed_e2e%`.
+- `backend/test/auth.e2e-spec.ts` +2 test (tiêu chí 4 phần chuyển sang T7): đăng nhập và `/auth/me` của `admin@demo.vn` → ADMIN, `timviec@demo.vn` → JOB_SEEKER. Xanh ngay khi viết (hành vi đã có từ T2 + seed), là test bổ sung chứ không phải đỏ-xanh.
+- Chạy `pnpm --filter backend db:seed` trên DB dev (chỉ upsert): "Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo …". `pv@demo.vn` vẫn còn (đã chốt 4).
+- Tiêu chí 12: grep còn 13 dòng, đều có chủ đích (test token cũ `CANDIDATE` của tiêu chí 6, chú thích tương thích ngược, test khẳng định bảng/enum đã mất). Hỏi người dùng có nới tiêu chí 12 không.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 123/123 (14 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T8: `RetentionService.purge(now, batch)` (PR 4, nhánh `feat/don-dep-xoa-du-lieu`)
+- Nhánh `feat/don-dep-xoa-du-lieu` tách từ `feat/don-dep-seed` (PR 3 chưa merge).
+- `backend/src/retention/retention.service.ts` (mới): xóa theo lô (chọn khóa `take: batch` rồi `deleteMany` theo khóa, tối đa 200 lô mỗi bảng, còn thì WARN):
+  - `practice_sessions` có `started_at < mốc AND (ended_at < mốc OR ended_at null)` (= `COALESCE(ended_at, started_at) < mốc`), mốc `now − 180 ngày`; trong một `$transaction`: `ai_usage.session_id = null` rồi xóa buổi (lượt, nhận xét xóa theo cascade).
+  - `ai_usage` `created_at < now − 365 ngày`; `practice_daily_usage` `day < ngày VN hôm nay − 180 ngày`; `email_tokens` `expires_at < now − 1 ngày`.
+  - Một dòng log "Xóa dữ liệu quá hạn: n buổi, n dòng ai_usage, n hạn mức ngày, n token email (ms)", chỉ số đếm.
+- `backend/src/retention/retention.module.ts` (mới); chưa đăng ký trong `AppModule` (T9 cùng bộ hẹn giờ).
+- Test viết trước: `backend/test/xoa-du-lieu-qua-han.e2e-spec.ts` (mới, 9 test, `now` = 2001-06-01, dữ liệu năm 2000, người dùng `xoahan-e2e-`). Đỏ: trước hết thiếu module; dựng bản rỗng trả 0 thì đỏ 8/9 (test 32 "dữ liệu khác không đổi" xanh sẵn vì không xóa gì). Code thật: 9/9.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 132/132 (15 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T9: hẹn giờ 03:00 giờ VN và 60 giây sau khởi động (PR 4)
+- `backend/src/common/vn-time.ts`: `msUntilNextVnTime(now, hour)` (đúng giờ thì hẹn hôm sau).
+- `backend/src/retention/retention.scheduler.ts` (mới): `onApplicationBootstrap` chỉ hẹn giờ rồi trả về ngay (60 giây sau khởi động + 03:00 VN hằng ngày), `unref()`, `onModuleDestroy` hủy cả hai, cờ `running` chống chạy chồng, `NODE_ENV=test` không hẹn gì; lỗi chỉ ghi `err.name` + `err.code`. Env qua token `RETENTION_ENV` (mặc định `process.env`) để test truyền env riêng.
+- `RetentionModule` đăng ký scheduler; `AppModule` import `RetentionModule`. (e2e dựng `AppModule` với `NODE_ENV=test` nên không tự xóa.)
+- Test viết trước: `vn-time.spec.ts` +4 (tiêu chí 36), `retention.scheduler.spec.ts` (mới, 6 test, fake timers: 37, 38, 47, chống chồng, 39). Đỏ: thiếu hàm/lớp. e2e `xoa-du-lieu-qua-han` +1 (39): dựng module với `NODE_ENV=development`, `close()` hủy đúng 2 timer, không gọi `purge`.
+- Lần chạy toàn bộ đầu tiên đỏ 2 test do chính test mới viết sai (lần sửa 1/2): (a) test 32 đếm `ai_usage` cả bảng trong khi file e2e khác chạy song song cũng ghi → đếm theo hai người dùng test, thêm một dòng `ai_usage` mới của người dùng khác để kiểm nó còn; (b) test 39 đếm timer bằng `process.getActiveResourcesInfo()`, nhưng timer đã `unref()` không hiện ở đó → theo dõi `setTimeout`/`clearTimeout`. Điều kiểm không đổi.
+- Kiểm tra: typecheck, lint sạch; backend unit 120/120, frontend 197/197, e2e 133/133 (15 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T10: `GET /health` bỏ số người dùng, DB lỗi trả 503 (PR 4)
+- `backend/src/health.controller.ts`: trả `{ status: 'ok', db: 'connected' }`; `SELECT 1` lỗi → 503 `{ statusCode: 503, message: 'DB không kết nối được' }`, không trả lỗi gốc của Prisma.
+- Test viết trước: `backend/src/health.controller.spec.ts` (mới, 2 test, tiêu chí 40, 41) đỏ 2/2; `backend/test/auth.e2e-spec.ts` thêm test mới kiểm body (tiêu chí 40), đỏ vì còn `users`. Test cũ "/health vẫn công khai" giữ nguyên.
+- **Test chập chờn có sẵn** (không do task này): `frontend/src/features/tien-bo/progress-page.spec.tsx` "tiêu đề, biểu đồ có bảng số liệu…" đỏ khoảng 1/3 lần chạy (`get` chưa được gọi khi tiêu đề đã hiện). Chạy riêng 3 lần: xanh, đỏ, xanh; chạy toàn bộ lại: 197/197. Chưa sửa; để `/fix` (ghi ở `docs/bao-cao-dem.md`).
+- Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 197/197 (lần chạy lại), e2e 134/134.
+
+## 2026-12-14 — Playwright với backend thật cho luồng chính, thêm vào job e2e của CI (PR 5, nhánh `feat/e2e-backend-that`)
+- Nhánh `feat/e2e-backend-that` tách từ `feat/don-dep-xoa-du-lieu` (PR 4 chưa merge; cần seed mới và DB sau M3).
+- `frontend/playwright.that.config.ts` (mới): tự dựng backend thật ở cổng 4100 (build `tsc` ra `backend/dist-e2e/` để không ghi đè `dist/` của tiến trình đang chạy ở 4000; `node --env-file-if-exists=.env`) với `AI_API_KEY` rỗng (AI giả, không tốn tiền), `SMTP_HOST` rỗng, `JWT_SECRET` riêng; frontend `next dev` ở 3100 trỏ `/api` sang 4100. Một worker, một trình duyệt desktop.
+- `frontend/e2e/luong-chinh.that.ts` (mới): đăng ký người dùng mới `that-e2e-<giờ>@test.vn` → đánh dấu email đã xác minh bằng SQL (`prisma db execute` của backend, không thêm thư viện) → trang chủ "Còn 3/3" → thiết lập Fresher 3 câu → hộp đồng ý → câu 1, trả lời ngắn bị hỏi tiếp, trả lời đủ sang câu 2 → kết thúc → nhận xét 4 tiêu chí, 3 việc cần cải thiện → danh sách "Đã chấm" → trang chủ "Còn 2/3" → xóa tài khoản → đăng nhập lại bị từ chối. `afterAll` xóa người dùng `that-e2e-` còn sót nếu test dừng giữa chừng.
+- `frontend/package.json`: script `test:e2e:that`. `.gitignore`: `frontend/e2e/.ket-qua-that/`, `backend/dist-e2e/`.
+- `.github/workflows/ci.yml` job `e2e-backend`: cài Chromium, chạy `test:e2e:that`, lưu kết quả Playwright 7 ngày khi lỗi.
+- Đây là test bổ sung cho hành vi đã có (không phải đỏ-xanh cho code mới). Lần chạy đầu đỏ ở bước cuối do bộ chọn `getByLabel('Mật khẩu')` trùng nút "Hiện mật khẩu", thêm `exact: true` → xanh (13 giây). Sau khi chạy: không còn người dùng `that-e2e-`, cổng 4100/3100 đã đóng.
+- Chưa kiểm được trên GitHub Actions (máy không có `gh`); xem tab Actions của nhánh.
+- Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 197/197, e2e backend 134/134, Playwright (giả) 40/40, Playwright (thật) 1/1.
+
+## 2026-12-14 — Màn 47: trang 404 và trang lỗi chung (PR 6, nhánh `feat/man-47-trang-loi`)
+- Nhánh `feat/man-47-trang-loi` tách từ `feat/e2e-backend-that` (PR 5 chưa merge).
+- `specs/trang-loi/spec.md` (mới, **Chờ duyệt**): làm theo danh sách việc người dùng giao (mục 6), chưa qua bước duyệt spec như CLAUDE.md quy định; người dùng xem lại khi review PR. Chỉ khối "1. Lỗi 404" của màn 47 thuộc bản đầu; khối 2–6 thuộc hướng cũ/ngoài phạm vi.
+- `frontend/src/features/he-thong/system-state.tsx` (mới): `NotFoundView`, `ErrorView` dựng bằng `StatusCard`, `Logo`, `Button`, `Icon`; `ErrorView` không hiện `error.message`, chỉ hiện "Mã lỗi: <digest>" khi có.
+- `frontend/src/app/not-found.tsx`, `frontend/src/app/error.tsx` (mới). Đọc tài liệu Next 16.5 trong `node_modules/next/dist/docs`: `error.tsx` nhận `{ error, retry }` (không còn `reset`), `error` có kiểu `unknown`.
+- Test viết trước: `system-state.spec.tsx` (4 test) đỏ vì chưa có module → xanh. `frontend/e2e/he-thong.e2e.ts` (mới): `/duong-dan-khong-ton-tai` trả HTTP 404, tiêu đề, link về `/`, không cuộn ngang, ảnh `e2e/anh/{desktop,mobile}/50-trang-404.png` (viết sau khi đã có `not-found.tsx`, nên không có bước đỏ cho e2e).
+- So với ảnh Stitch (`docs/thiet-ke/chung/cac-trang-thai-he-thong.png`, khối 1): nhãn "404" là badge phía trên icon (Stitch: chữ mono màu primary dưới icon); icon tròn 80px (Stitch: ô vuông bo góc ~48px); nút "Về trang chủ" rộng hết thẻ, có đường kẻ phía trên (Stitch: nút gọn giữa thẻ); có logo phía trên (Stitch là thư viện 6 khối). Ba điểm đầu theo quy tắc "thẻ trạng thái" đã chốt trong `docs/he-thong-thiet-ke.md` (giống màn xác thực email).
+- Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 201/201, e2e backend 134/134, Playwright 42/42.
+
+## 2026-12-14 — Đổi tên giao diện "InterviewHub" → "Luyện phỏng vấn với AI" (PR 7, nhánh `feat/doi-ten-giao-dien`)
+- Nhánh `feat/doi-ten-giao-dien` tách từ `feat/man-47-trang-loi` (PR 6 chưa merge).
+- `frontend/src/lib/ten-san-pham.ts` (mới): `TEN_SAN_PHAM` và `tieuDeTrang` (`title.template` "%s — Luyện phỏng vấn với AI" cho root layout).
+- 22 file `frontend/src` + 1 file e2e: logo, `layout.tsx` (template), 12 trang chỉ còn phần tiêu đề riêng ("Đăng nhập"…; `/luyen-tap` đổi "Luyện phỏng vấn" thành "Các buổi luyện" để khỏi lặp với tên), trang giới thiệu (title đầy đủ vì cùng segment với root layout), ảnh chia sẻ (dòng lớn đổi thành "Phỏng vấn thử cho người tìm việc" để khỏi lặp tên), chính sách dữ liệu, chân trang, `aria-label` cột giới thiệu ở đăng nhập/đăng ký.
+- Giữ nguyên khóa `localStorage` `interviewhub.token` (không hiển thị; đổi sẽ đăng xuất mọi người).
+- Test viết trước, đỏ: `ten-san-pham.spec.ts` (mới, 2), `logo.spec.tsx` (mới, 2), `quy-uoc.spec.ts` thêm luật "không còn tên cũ" (25 dòng vi phạm). Sau khi sửa: xanh.
+- Sửa 3 test cũ vì hành vi (tên hiển thị) đã đổi theo yêu cầu; chỉ đổi chuỗi mong đợi, điều kiểm giữ nguyên (bảng trong commit message): `landing-page.spec.tsx` chân trang, `privacy-page.spec.tsx` link về trang giới thiệu, `e2e/tai-khoan.e2e.ts` vùng giới thiệu ẩn trên mobile.
+- Xem ảnh 390px/1366px: logo dài không gây cuộn ngang (Playwright kiểm `scrollWidth`); trên mobile app shell chỉ hiện ô logo.
+- Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 206/206, Playwright 42/42.
+
+## 2026-12-14 — Sửa `docs/thiet-ke/danh-sach.md` (PR 8, nhánh `docs/sua-danh-sach-man`)
+- Bỏ ô thừa `||` ở dòng màn 11–14 (bảng lệch cột); cả 51 dòng giờ đủ 8 cột.
+- Cột "Đã dựng": màn 15 "✓" → "Có (`tien-bo`)" cho cùng kiểu; màn 47 "Một phần" (404 + trang lỗi chung, `trang-loi`); màn 51 "Có" (dùng chung trang nhận xét màn 14 ở 390px).
+- `docs/lo-trinh.md`: đánh dấu xong việc đổi tên giao diện.
+- Chỉ sửa tài liệu; không chạy lại test.
+
+## 2026-12-14 — FR-07 stream: cập nhật spec và kế hoạch, DỪNG (nhánh `spec/fr07-stream`)
+- `specs/buoi-luyen-chu/spec.md`: bản cập nhật FR-07 theo `docs/srs-v2.md` mục 9.1, trạng thái **chờ duyệt**. Thêm mục
+  "Stream lượt AI (FR-07)" (Q1–Q8): một lời gọi, JSON `{action,text}` đọc dần, `action.enum` theo từng lượt; lượt đầu tách
+  sang `POST /practice-sessions/:id/opening`; SSE trên POST với `delta`/`done`/`error`; lưu khi xong; không thử lại lượt hỏi
+  sai khuôn; `CLOSING` rồi client gọi `/end`; hủy khi client ngắt; `ai_usage.latency_first_token_ms` và SQL P95; hai biến
+  `AI_MODEL_TURN`/`AI_MODEL_FEEDBACK`. Đổi vai trò ghi trong spec sang `JOB_SEEKER`, điền số đã chốt (3 buổi, 180 ngày).
+  Thêm 16 tiêu chí nghiệm thu và câu hỏi mở 6–8.
+- `specs/buoi-luyen-chu/plan-fr07.md`: T1–T8, chưa làm task nào.
+- **Lý do dừng:** đúng điểm dừng "xong mục 9" của lượt chạy đêm. Ngoài ra CLAUDE.md quy định không code khi spec chưa được
+  duyệt; bản cập nhật có 3 câu hỏi cần chốt (6: trả lượt ngày khi lượt đầu lỗi, ngoại lệ của FR-05; 7: bỏ tự thử lại lượt hỏi
+  sai khuôn; 8: chạy thử Haiku bằng khóa thật).
+- Chỉ sửa tài liệu; không chạy lại test.

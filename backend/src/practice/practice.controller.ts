@@ -11,7 +11,7 @@ import {
 } from './practice.service.js';
 
 /** Buổi luyện của người tìm việc. Mọi truy vấn đều lọc theo người đang đăng nhập (buổi người khác → 404). */
-@Roles('CANDIDATE')
+@Roles('JOB_SEEKER')
 @Controller()
 export class PracticeController {
   constructor(private readonly practice: PracticeService) {}

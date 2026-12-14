@@ -7,7 +7,7 @@ import { App } from 'supertest/types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Public, Roles } from './decorators.js';
 import { RolesGuard } from './roles.guard.js';
-import type { AuthUser, JwtPayload } from './role.js';
+import type { AuthUser, Role } from './role.js';
 
 @Controller('t')
 class TestController {
@@ -28,27 +28,31 @@ class TestController {
     return 'admin';
   }
 
-  @Roles('ADMIN', 'INTERVIEWER')
-  @Get('staff')
-  staff() {
-    return 'staff';
+  @Roles('JOB_SEEKER')
+  @Get('seeker')
+  seeker() {
+    return 'seeker';
   }
 }
 
 const SECRET = 'test-secret';
 
-/** Người dùng trong "DB" giả: u1 tồn tại; passwordChangedAt chỉnh theo từng test. */
-const users = new Map<string, { passwordChangedAt: Date | null }>();
+/** "DB" giả: vai trò và mốc đổi mật khẩu của từng người; chỉnh theo từng test. Cách C: guard đọc vai trò ở đây, không từ token. */
+const users = new Map<string, { passwordChangedAt: Date | null; role: Role }>();
 const fakePrisma = {
   user: { findUnique: async ({ where }: { where: { id: string } }) => users.get(where.id) ?? null },
 };
 
-describe('RolesGuard', () => {
+describe('RolesGuard (vai trò đọc từ DB)', () => {
   let app: INestApplication<App>;
   let jwt: JwtService;
 
-  const tokenFor = (role: JwtPayload['role']) =>
-    jwt.sign({ sub: 'u1', email: 'a@b.vn', role } satisfies JwtPayload);
+  /** Token định dạng mới: chỉ { sub, email }. */
+  const tokenFor = (sub = 'u1') => jwt.sign({ sub, email: 'a@b.vn' });
+  /** Token định dạng cũ (trước dọn dẹp) còn mang trường role. */
+  const oldToken = (role: string, sub = 'u1') => jwt.sign({ sub, email: 'a@b.vn', role });
+  const get = (path: string, token: string) =>
+    request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${token}`);
 
   beforeAll(async () => {
     const mod = await Test.createTestingModule({
@@ -63,7 +67,7 @@ describe('RolesGuard', () => {
 
   beforeEach(() => {
     users.clear();
-    users.set('u1', { passwordChangedAt: null });
+    users.set('u1', { passwordChangedAt: null, role: 'JOB_SEEKER' });
   });
 
   afterAll(() => app.close());
@@ -72,54 +76,54 @@ describe('RolesGuard', () => {
     return request(app.getHttpServer()).get('/t/public').expect(200);
   });
 
-  it('route mặc định trả 401 khi không có token', () => {
+  it('11. route mặc định trả 401 khi không có token', () => {
     return request(app.getHttpServer()).get('/t/any').expect(401);
   });
 
-  it('trả 401 khi token ký bằng khóa khác', () => {
-    const forged = new JwtService({ secret: 'khoa-khac' }).sign({ sub: 'u1', email: 'a@b.vn', role: 'ADMIN' });
-    return request(app.getHttpServer()).get('/t/any').set('Authorization', `Bearer ${forged}`).expect(401);
+  it('11. trả 401 khi token ký bằng khóa khác', () => {
+    const forged = new JwtService({ secret: 'khoa-khac' }).sign({ sub: 'u1', email: 'a@b.vn' });
+    return get('/t/any', forged).expect(401);
   });
 
-  it('token hợp lệ thì gắn req.user', async () => {
-    const res = await request(app.getHttpServer())
-      .get('/t/any')
-      .set('Authorization', `Bearer ${tokenFor('CANDIDATE')}`)
-      .expect(200);
-    expect(res.body).toEqual({ id: 'u1', email: 'a@b.vn', role: 'CANDIDATE' });
+  it('token hợp lệ thì gắn req.user, vai trò lấy từ DB', async () => {
+    const res = await get('/t/any', tokenFor()).expect(200);
+    expect(res.body).toEqual({ id: 'u1', email: 'a@b.vn', role: 'JOB_SEEKER' });
   });
 
-  it('trả 403 khi vai trò không nằm trong @Roles', async () => {
-    await request(app.getHttpServer())
-      .get('/t/admin')
-      .set('Authorization', `Bearer ${tokenFor('INTERVIEWER')}`)
-      .expect(403);
-    await request(app.getHttpServer())
-      .get('/t/staff')
-      .set('Authorization', `Bearer ${tokenFor('CANDIDATE')}`)
-      .expect(403);
+  it('6. token cũ mang role CANDIDATE của người JOB_SEEKER vẫn dùng được (không bị đăng xuất), vai trò là JOB_SEEKER', async () => {
+    const res = await get('/t/any', oldToken('CANDIDATE')).expect(200);
+    expect(res.body.role).toBe('JOB_SEEKER');
+    await get('/t/seeker', oldToken('CANDIDATE')).expect(200);
+    await get('/t/seeker', oldToken('INTERVIEWER')).expect(200);
   });
 
-  it('cho qua khi vai trò nằm trong @Roles', async () => {
-    await request(app.getHttpServer())
-      .get('/t/admin')
-      .set('Authorization', `Bearer ${tokenFor('ADMIN')}`)
-      .expect(200);
-    await request(app.getHttpServer())
-      .get('/t/staff')
-      .set('Authorization', `Bearer ${tokenFor('INTERVIEWER')}`)
-      .expect(200);
+  it('7. token khai ADMIN của người mà DB ghi JOB_SEEKER → 403 ở route @Roles(ADMIN)', () => {
+    return get('/t/admin', oldToken('ADMIN')).expect(403);
   });
 
-  it('trả 401 khi tài khoản trong token không còn tồn tại (đã xóa)', () => {
+  it('8. DB ghi ADMIN, token không có role → @Roles(ADMIN) 200, @Roles(JOB_SEEKER) 403', async () => {
+    users.set('u1', { passwordChangedAt: null, role: 'ADMIN' });
+    await get('/t/admin', tokenFor()).expect(200);
+    await get('/t/seeker', tokenFor()).expect(403);
+  });
+
+  it('9. đổi vai trò trong DB từ ADMIN sang JOB_SEEKER → request kế tiếp với cùng token bị 403 ngay', async () => {
+    users.set('u1', { passwordChangedAt: null, role: 'ADMIN' });
+    const token = tokenFor();
+    await get('/t/admin', token).expect(200);
+    users.set('u1', { passwordChangedAt: null, role: 'JOB_SEEKER' });
+    await get('/t/admin', token).expect(403);
+  });
+
+  it('11. trả 401 khi tài khoản trong token không còn tồn tại (đã xóa)', () => {
     users.clear();
-    return request(app.getHttpServer()).get('/t/any').set('Authorization', `Bearer ${tokenFor('CANDIDATE')}`).expect(401);
+    return get('/t/any', tokenFor()).expect(401);
   });
 
-  it('trả 401 khi token phát trước lần đổi mật khẩu; token phát sau thì qua', async () => {
-    const old = jwt.sign({ sub: 'u1', email: 'a@b.vn', role: 'CANDIDATE', iat: Math.floor(Date.now() / 1000) - 10 });
-    users.set('u1', { passwordChangedAt: new Date(Date.now() - 5000) });
-    await request(app.getHttpServer()).get('/t/any').set('Authorization', `Bearer ${old}`).expect(401);
-    await request(app.getHttpServer()).get('/t/any').set('Authorization', `Bearer ${tokenFor('CANDIDATE')}`).expect(200);
+  it('11. trả 401 khi token phát trước lần đổi mật khẩu; token phát sau thì qua', async () => {
+    const old = jwt.sign({ sub: 'u1', email: 'a@b.vn', iat: Math.floor(Date.now() / 1000) - 10 });
+    users.set('u1', { passwordChangedAt: new Date(Date.now() - 5000), role: 'JOB_SEEKER' });
+    await get('/t/any', old).expect(401);
+    await get('/t/any', tokenFor()).expect(200);
   });
 });

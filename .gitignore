@@ -16,3 +16,6 @@ spikes/voice/out/
 # Playwright: ảnh chụp và kết quả chạy
 frontend/e2e/anh/
 frontend/e2e/.ket-qua/
+frontend/e2e/.ket-qua-that/
+# Bản build backend riêng cho Playwright với backend thật (frontend/playwright.that.config.ts)
+backend/dist-e2e/
