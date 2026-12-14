@@ -133,11 +133,38 @@ describe('Luyện tập (e2e)', () => {
       const quota = await http().get('/me/practice-quota').set(auth(u.token)).expect(200);
       expect(quota.body).toEqual({ limit: 3, usedToday: 3, remaining: 0 });
 
-      await prisma.practiceSession.updateMany({
+      // Giả lập sang ngày mới: lượt đã dùng thuộc về ngày hôm qua (bảng practice_daily_usage).
+      await prisma.practiceDailyUsage.updateMany({
         where: { userId: u.id },
-        data: { startedAt: new Date(Date.now() - 26 * 60 * 60 * 1000) },
+        data: { day: new Date(Date.now() - 26 * 60 * 60 * 1000) },
       });
       await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(201);
+    });
+
+    it('FR-05: buổi đã xóa vẫn được tính (xóa một buổi hay xóa toàn bộ đều không lấy lại lượt)', async () => {
+      const u = await consentedUser('quota-xoa');
+      const ids: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const res = await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(201);
+        ids.push(res.body.id as string);
+      }
+      await http().delete(`/practice-sessions/${ids[0]}`).set(auth(u.token)).expect(204);
+      await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(429);
+
+      await http().delete('/me/practice-data').set(auth(u.token)).expect(204);
+      await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(429);
+      const quota = await http().get('/me/practice-quota').set(auth(u.token)).expect(200);
+      expect(quota.body).toEqual({ limit: 3, usedToday: 3, remaining: 0 });
+    });
+
+    it('FR-05: 6 yêu cầu tạo buổi cùng lúc chỉ tạo đúng 3 buổi, còn lại 429', async () => {
+      const u = await consentedUser('quota-dong-thoi');
+      const results = await Promise.all(
+        Array.from({ length: 6 }, () => http().post('/practice-sessions').set(auth(u.token)).send(body())),
+      );
+      const statuses = results.map((r) => r.status).sort((a, b) => a - b);
+      expect(statuses).toEqual([201, 201, 201, 429, 429, 429]);
+      expect(await prisma.practiceSession.count({ where: { userId: u.id } })).toBe(3);
     });
   });
 

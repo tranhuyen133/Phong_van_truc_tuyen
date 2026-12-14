@@ -199,3 +199,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `specs/tai-khoan/thu-bang-curl.md`: bộ lệnh curl tự thử, đã chạy thử trên backend thật (cổng phụ).
 - File mẫu spec chuyển `docs/specs/_template.md` → `specs/_template.md`, bỏ thư mục `docs/specs/`; CLAUDE.md cập nhật đường dẫn.
 - Kiểm tra: backend unit 46/46, e2e 60/60, frontend 197/197, typecheck, lint sạch.
+
+## 2026-12-14 — Sửa FR-05 hạn mức ngày (/fix)
+- Lỗi: hạn mức đếm từ `practice_sessions` nên (1) xóa buổi thì lấy lại lượt, (2) "kiểm rồi mới tạo" không khóa: 6 yêu cầu cùng lúc tạo được cả 6 buổi. Test tái hiện đỏ trước khi sửa.
+- Sửa: bảng mới `practice_daily_usage` (`user_id`, `day` giờ VN, `count`), migration `20261214064051_han_muc_ngay` có bước chép số buổi đã có. Trừ lượt bằng một câu upsert có điều kiện `count < limit` (`$queryRaw` tagged template); trả lượt cho đúng ngày đã trừ khi lời gọi AI đầu tiên (hoặc tạo buổi) lỗi; kiểm trần tháng trước khi trừ lượt.
+- Test: 2 test lỗi gốc trong `practice.e2e-spec.ts`; file mới `han-muc.e2e-spec.ts` (AI lỗi không mất lượt; qua nửa đêm trả đúng ngày cũ, đã kiểm bằng cách cố tình làm sai; hết trần 503 không trừ lượt). Test cũ "sang ngày mới" chỉ đổi bước giả lập sang lùi `day` (người dùng duyệt).
+- Spec `buoi-luyen-chu`: thêm "Hạn chế đã biết" (trần tháng là giới hạn mềm; xóa tài khoản xóa dòng hạn mức).
+- Kiểm tra: typecheck, lint sạch; backend unit 46/46, e2e 65/65, frontend 197/197.

@@ -69,10 +69,11 @@ model User {
   /// JWT phát trước mốc này bị từ chối (đặt lại mật khẩu = đăng xuất mọi nơi).
   passwordChangedAt DateTime? @map("password_changed_at")
 
-  memberships      Membership[]
-  emailTokens      EmailToken[]
-  participations   InterviewParticipant[]
-  practiceSessions PracticeSession[]
+  memberships        Membership[]
+  emailTokens        EmailToken[]
+  participations     InterviewParticipant[]
+  practiceSessions   PracticeSession[]
+  practiceDailyUsage PracticeDailyUsage[]
 
   @@map("users")
 }
@@ -277,6 +278,19 @@ model PracticeSession {
 
   @@index([userId, startedAt])
   @@map("practice_sessions")
+}
+
+/// FR-05: số buổi đã tạo theo (người dùng, ngày giờ Việt Nam). Không gắn với buổi nên xóa buổi không trả lại lượt.
+model PracticeDailyUsage {
+  userId String   @map("user_id") @db.Uuid
+  /// Ngày theo giờ Việt Nam (Asia/Ho_Chi_Minh).
+  day    DateTime @db.Date
+  count  Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("practice_daily_usage")
 }
 
 model PracticeTurn {

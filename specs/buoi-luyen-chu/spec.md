@@ -132,3 +132,13 @@ Tất cả cần JWT, vai trò `CANDIDATE` (người tìm việc), trừ khi ghi
 3. ~~Nhà cung cấp, model, trần tháng~~ **Đã chốt:** Anthropic `claude-sonnet-5-5`, trần 20 USD/tháng.
 4. ~~Hạn mức, thời gian giữ~~ **Đã chốt:** 3 buổi/người/ngày, giữ tối đa 180 ngày.
 5. ~~Tên vai trò~~ **Đã chốt:** giữ `CANDIDATE`; đổi tên khi dọn mô hình cũ.
+
+## Hạn chế đã biết (ghi 2026-12-14)
+- **Trần tháng là giới hạn mềm.** Khi tạo buổi, bước kiểm trần tháng (503) chạy trước bước trừ lượt ngày, nhưng không nguyên tử
+  với các lời gọi AI đang chạy: vài yêu cầu sát trần vẫn có thể lọt qua. Mức vượt tối đa ≈ số lời gọi đồng thời × chi phí một
+  lời gọi (NFR-07). Rào chắn cứng là tài khoản Anthropic nạp trước, tắt tự nạp (NFR-09a). Chặn chặt hơn (giữ trước chi phí ước
+  tính theo tháng) chỉ đáng làm khi trần lớn hoặc nhiều người dùng đồng thời.
+- **Xóa tài khoản xóa luôn dòng hạn mức ngày** (`practice_daily_usage`, xóa theo `users`). Đăng ký lại bằng cùng email trong ngày
+  thì có lại lượt, nhưng phải xác minh email lại (FR-01b). Chấp nhận cho bản đầu.
+- Hạn mức ngày (FR-05) đếm bằng bảng `practice_daily_usage` (một dòng mỗi người mỗi ngày giờ Việt Nam), trừ bằng một câu upsert có
+  điều kiện nên chặn được yêu cầu đồng thời; xóa buổi không trả lượt; lời gọi AI đầu tiên lỗi thì trả lượt cho đúng ngày đã trừ.

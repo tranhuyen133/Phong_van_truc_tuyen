@@ -70,10 +70,9 @@ export interface Quota {
   remaining: number;
 }
 
-/** 0h hôm nay theo giờ Việt Nam, đổi về UTC. */
-function startOfTodayVn(now = new Date()): Date {
-  const vn = new Date(now.getTime() + VN_OFFSET_MS);
-  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate()) - VN_OFFSET_MS);
+/** Ngày theo giờ Việt Nam, dạng 'YYYY-MM-DD' (khóa của bảng practice_daily_usage). */
+export function vnDay(now = new Date()): string {
+  return new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 const sessionInclude = {
@@ -102,11 +101,37 @@ export class PracticeService {
   }
 
   async quota(userId: string): Promise<Quota> {
-    const usedToday = await this.prisma.practiceSession.count({
-      where: { userId, startedAt: { gte: startOfTodayVn() } },
+    const row = await this.prisma.practiceDailyUsage.findUnique({
+      where: { userId_day: { userId, day: new Date(`${vnDay()}T00:00:00.000Z`) } },
+      select: { count: true },
     });
+    const usedToday = row?.count ?? 0;
     const limit = this.dailyLimit;
     return { limit, usedToday, remaining: Math.max(0, limit - usedToday) };
+  }
+
+  /**
+   * FR-05: trừ một lượt của ngày hôm nay (giờ Việt Nam) bằng một câu lệnh duy nhất. Postgres khóa đúng dòng
+   * (user, ngày) nên các yêu cầu đồng thời xếp hàng; dòng đã đủ `limit` thì không tăng và không trả dòng nào.
+   * Trả về ngày đã trừ (để trả lượt đúng ngày đó), hoặc null nếu hết lượt.
+   */
+  private async reserveDailySlot(userId: string, limit: number): Promise<string | null> {
+    if (limit <= 0) return null;
+    const day = vnDay();
+    const rows = await this.prisma.$queryRaw<{ count: number }[]>`
+      INSERT INTO practice_daily_usage (user_id, day, count)
+      VALUES (${userId}::uuid, ${day}::date, 1)
+      ON CONFLICT (user_id, day) DO UPDATE SET count = practice_daily_usage.count + 1
+        WHERE practice_daily_usage.count < ${limit}
+      RETURNING count`;
+    return rows.length > 0 ? day : null;
+  }
+
+  /** Trả lại lượt cho đúng ngày đã trừ (không tính lại "hôm nay": có thể đã qua 0h). */
+  private async releaseDailySlot(userId: string, day: string): Promise<void> {
+    await this.prisma.$executeRaw`
+      UPDATE practice_daily_usage SET count = count - 1
+      WHERE user_id = ${userId}::uuid AND day = ${day}::date AND count > 0`;
   }
 
   async create(userId: string, dto: CreateSessionDto): Promise<SessionDetail> {
@@ -129,28 +154,31 @@ export class PracticeService {
     if (!track) throw new BadRequestException('Vị trí không tồn tại');
     if (!track.levels.includes(dto.level)) throw new BadRequestException('Cấp độ không hợp lệ cho vị trí này');
 
-    const q = await this.quota(userId);
-    if (q.remaining <= 0) {
-      throw new HttpException(
-        `Bạn đã dùng hết ${q.limit} buổi hôm nay. Quay lại sau 0h nhé.`,
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+    // Kiểm trần tháng TRƯỚC khi trừ lượt: hệ thống tạm ngưng thì không ai bị trừ lượt oan.
+    // Bước này không nguyên tử với các lời gọi AI đang chạy: vài yêu cầu sát trần vẫn có thể lọt qua.
+    // Chấp nhận được vì trần tháng là giới hạn mềm (NFR-07: vượt tối đa ≈ số lời gọi đồng thời × chi phí một lời gọi).
     if (await this.ai.isOverBudget()) {
       throw new ServiceUnavailableException('Hệ thống tạm ngưng luyện tập vì đã dùng hết ngân sách AI tháng này.');
     }
+    const limit = this.dailyLimit;
+    const day = await this.reserveDailySlot(userId, limit);
+    if (!day) {
+      throw new HttpException(`Bạn đã dùng hết ${limit} buổi hôm nay. Quay lại sau 0h nhé.`, HttpStatus.TOO_MANY_REQUESTS);
+    }
 
-    const session = await this.prisma.practiceSession.create({
-      data: {
-        userId,
-        trackId: track.id,
-        level: dto.level,
-        language: dto.language,
-        mainQuestionCount: dto.mainQuestionCount,
-        jdText: dto.jdText || null,
-      },
-    });
+    let sessionId: string | null = null;
     try {
+      const session = await this.prisma.practiceSession.create({
+        data: {
+          userId,
+          trackId: track.id,
+          level: dto.level,
+          language: dto.language,
+          mainQuestionCount: dto.mainQuestionCount,
+          jdText: dto.jdText || null,
+        },
+      });
+      sessionId = session.id;
       const first = await this.ai.nextTurn(
         {
           language: dto.language,
@@ -169,12 +197,15 @@ export class PracticeService {
         data: { sessionId: session.id, seq: 1, speaker: 'AI', kind: 'QUESTION', questionIndex: 1, text: first.text },
       });
     } catch (e) {
-      // Không có câu hỏi đầu tiên thì buổi vô nghĩa và không tính vào hạn mức.
-      await this.prisma.aiUsage.updateMany({ where: { sessionId: session.id }, data: { sessionId: null } });
-      await this.prisma.practiceSession.delete({ where: { id: session.id } });
+      // Không có câu hỏi đầu tiên thì buổi vô nghĩa: xóa buổi và trả lượt (chi phí lời gọi lỗi, nếu có, vẫn nằm trong ai_usage).
+      if (sessionId) {
+        await this.prisma.aiUsage.updateMany({ where: { sessionId }, data: { sessionId: null } });
+        await this.prisma.practiceSession.delete({ where: { id: sessionId } });
+      }
+      await this.releaseDailySlot(userId, day);
       throw e;
     }
-    return this.detail(userId, session.id);
+    return this.detail(userId, sessionId);
   }
 
   async list(userId: string): Promise<SessionSummary[]> {
