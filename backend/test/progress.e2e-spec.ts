@@ -83,10 +83,12 @@ describe('Tiến bộ (e2e)', () => {
   }
 
   describe('GET /progress', () => {
-    it('cần đăng nhập (401); vai trò khác CANDIDATE bị chặn (403)', async () => {
+    it('cần đăng nhập (401); vai trò khác JOB_SEEKER (ADMIN) bị chặn (403)', async () => {
       await http().get('/progress').expect(401);
-      const pv = await http().post('/auth/login').send({ email: 'pv@demo.vn', password }).expect(200);
-      await http().get('/progress').set(auth(pv.body.accessToken)).expect(403);
+      // Người dùng ADMIN do test tự tạo (không dựa vào tài khoản seed); guard đọc vai trò từ DB nên token đăng ký vẫn dùng được.
+      const admin = await newUser('admin');
+      await prisma.user.update({ where: { id: admin.id }, data: { role: 'ADMIN' } });
+      await http().get('/progress').set(auth(admin.token)).expect(403);
     });
 
     it('trackId sai định dạng hoặc không tồn tại: 400; limit ngoài 2–30: 400', async () => {

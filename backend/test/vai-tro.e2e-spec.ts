@@ -1,5 +1,7 @@
 import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AiService } from '../src/ai/ai.service.js';
@@ -13,6 +15,7 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 describe('Vai trò trên users.role (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let jwt: JwtService;
   const ai = { isOverBudget: vi.fn().mockResolvedValue(false), nextTurn: vi.fn() };
 
   beforeAll(async () => {
@@ -24,6 +27,7 @@ describe('Vai trò trên users.role (e2e)', () => {
     configureApp(app);
     await app.init();
     prisma = mod.get(PrismaService);
+    jwt = mod.get(JwtService);
   });
 
   afterAll(async () => {
@@ -63,5 +67,96 @@ describe('Vai trò trên users.role (e2e)', () => {
     const email = `vaitro-e2e-${Date.now()}@test.vn`;
     await prisma.user.create({ data: { email, name: 'Người vai trò' } });
     expect(await roleOf(email)).toBe('JOB_SEEKER');
+  });
+
+  // ===== T2: guard đọc vai trò từ DB, token mới chỉ có { sub, email } =====
+  const password = 'Matkhau@123';
+  const http = () => request(app.getHttpServer());
+  const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+  let seq = 0;
+  const newEmail = (tag: string) => `vaitro-e2e-${tag}-${Date.now()}-${++seq}@test.vn`;
+
+  function payloadOf(token: string): Record<string, unknown> {
+    const part = token.split('.')[1] ?? '';
+    return JSON.parse(Buffer.from(part, 'base64url').toString('utf8')) as Record<string, unknown>;
+  }
+
+  async function register(tag: string): Promise<{ email: string; id: string; token: string; role: unknown }> {
+    const email = newEmail(tag);
+    const res = await http()
+      .post('/auth/register')
+      .send({ email, name: `Người ${tag}`, password, ageConfirmed: true })
+      .expect(201);
+    const body = res.body as { accessToken: string; user: { id: string; role: unknown } };
+    return { email, id: body.user.id, token: body.accessToken, role: body.user.role };
+  }
+
+  /** Đặt đủ điều kiện luyện tập (đã xác minh email, xác nhận tuổi, đồng ý dữ liệu). */
+  async function makeEligible(id: string): Promise<void> {
+    const now = new Date();
+    await prisma.user.update({ where: { id }, data: { emailVerifiedAt: now, ageConfirmedAt: now, dataConsentAt: now } });
+  }
+
+  it('T2. POST /auth/register hợp lệ trả 201, user.role là JOB_SEEKER và users.role trong DB là JOB_SEEKER', async () => {
+    const u = await register('dangky');
+    expect(u.role).toBe('JOB_SEEKER');
+    expect(await roleOf(u.email)).toBe('JOB_SEEKER');
+  });
+
+  it('T2. POST /auth/register kèm role ADMIN bị từ chối 400', async () => {
+    await http()
+      .post('/auth/register')
+      .send({ email: newEmail('tukhai'), name: 'Tự khai admin', password, ageConfirmed: true, role: 'ADMIN' })
+      .expect(400);
+  });
+
+  it('T2. token khi đăng ký và khi đăng nhập không chứa role, có sub và email', async () => {
+    const u = await register('token');
+    const reg = payloadOf(u.token);
+    expect(reg).not.toHaveProperty('role');
+    expect(reg).toMatchObject({ sub: u.id, email: u.email });
+
+    const login = await http().post('/auth/login').send({ email: u.email, password }).expect(200);
+    const lg = payloadOf((login.body as { accessToken: string }).accessToken);
+    expect(lg).not.toHaveProperty('role');
+    expect(lg).toMatchObject({ sub: u.id, email: u.email });
+  });
+
+  it('T2. token định dạng cũ mang role CANDIDATE của người JOB_SEEKER vẫn gọi được GET /practice-sessions (200)', async () => {
+    const now = new Date();
+    const user = await prisma.user.create({
+      data: {
+        email: newEmail('tokencu'),
+        name: 'Người token cũ',
+        role: 'JOB_SEEKER',
+        emailVerifiedAt: now,
+        ageConfirmedAt: now,
+        dataConsentAt: now,
+      },
+    });
+    const token = await jwt.signAsync({ sub: user.id, email: user.email, role: 'CANDIDATE' });
+    await http().get('/practice-sessions').set(auth(token)).expect(200);
+  });
+
+  it('T2. người dùng ADMIN (vai trò trong DB) gọi POST /practice-sessions và GET /progress nhận 403', async () => {
+    ai.nextTurn.mockResolvedValue({ action: 'NEXT_QUESTION', text: 'Câu 1: Giới thiệu về bản thân.' });
+    const u = await register('admin');
+    await makeEligible(u.id);
+    await prisma.$executeRaw`UPDATE users SET role = 'ADMIN'::"UserRole" WHERE id = ${u.id}::uuid`;
+    expect(await roleOf(u.email)).toBe('ADMIN');
+
+    const login = await http().post('/auth/login').send({ email: u.email, password }).expect(200);
+    const token = (login.body as { accessToken: string }).accessToken;
+
+    const tracks = await http().get('/tracks').set(auth(token)).expect(200);
+    const backend = (tracks.body as { id: string; slug: string }[]).find((t) => t.slug === 'backend');
+    expect(backend).toBeDefined();
+
+    await http()
+      .post('/practice-sessions')
+      .set(auth(token))
+      .send({ trackId: backend?.id, level: 'fresher', language: 'vi', mainQuestionCount: 3 })
+      .expect(403);
+    await http().get('/progress').set(auth(token)).expect(403);
   });
 });

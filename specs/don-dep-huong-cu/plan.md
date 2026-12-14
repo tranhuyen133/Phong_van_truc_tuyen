@@ -2,7 +2,12 @@
 Spec: `specs/don-dep-huong-cu/spec.md` (Đã duyệt 2026-12-14). Nhánh hiện tại: `feat/don-dep-huong-cu` (từ main `91b1e11`).
 
 Gộp theo 4 PR đã chốt. Mỗi task: TDD (test đỏ trước), rồi `pnpm typecheck`, `pnpm lint`, `pnpm test`,
-`pnpm --filter backend test:e2e` xanh, ghi `docs/nhat-ky.md`, commit riêng. Mỗi PR một nhánh tách từ main mới nhất sau khi PR trước merge
+`pnpm --filter backend test:e2e` xanh, ghi `docs/nhat-ky.md`, commit riêng.
+
+**Quy tắc (rút kinh nghiệm ở T2, 2026-12-14):** task nào làm đổi hành vi thì sửa luôn các test cũ kiểm hành vi đó **trong cùng task**,
+để task kết thúc với toàn bộ test xanh. Trước khi viết code, grep test cũ đang kiểm hành vi sắp đổi và ghi chúng vào mục "File" của
+task. Sửa test cũ vẫn phải hỏi người dùng trước, và giữ nguyên điều test kiểm tra (chỉ đổi giá trị theo spec hoặc cách dựng dữ liệu);
+hành vi không còn thì nói rõ test nào phủ thay hoặc vì sao bỏ. Mỗi PR một nhánh tách từ main mới nhất sau khi PR trước merge
 (PR 1 dùng nhánh hiện tại).
 
 **Không thêm thư viện nào** (đã chốt cách (b) cho job, không dùng `@nestjs/schedule`).
@@ -26,7 +31,7 @@ Gộp theo 4 PR đã chốt. Mỗi task: TDD (test đỏ trước), rồi `pnpm 
     `UserRole`; `admin@demo.vn` là `ADMIN` sau seed. Đỏ vì chưa có cột.
   - Kiểm thêm bằng SQL trên DB dev sau khi migrate: `ADMIN 1`, `JOB_SEEKER 3`; ghi nhật ký.
 
-- [ ] **T2. Guard đọc vai trò từ DB (cách C), token không còn `role`** (≈ 90 phút)
+- [x] **T2. Guard đọc vai trò từ DB (cách C), token không còn `role`** (≈ 90 phút)
   - Mục tiêu: một nguồn sự thật cho vai trò; token cũ mang `CANDIDATE` vẫn dùng được; thu hồi ADMIN có hiệu lực ngay.
   - File:
     - `backend/src/auth/role.ts`: `ROLES = ['JOB_SEEKER','ADMIN']`, `JwtPayload` bỏ `role`, bỏ `resolveRole`.
@@ -34,25 +39,26 @@ Gộp theo 4 PR đã chốt. Mỗi task: TDD (test đỏ trước), rồi `pnpm 
     - `backend/src/auth/auth.service.ts`: `userSelect` chọn `role`, `toPublic` trả `user.role`, `issue()` ký `{ sub, email }`.
     - `backend/src/practice/practice.controller.ts`, `backend/src/progress/progress.controller.ts`: `@Roles('JOB_SEEKER')`.
     - `backend/src/auth/roles.guard.spec.ts`: sửa theo spec mục 2.
-    - `backend/src/auth/role.spec.ts`: **xóa** (hỏi trước).
-  - Tiêu chí: 2, 3, 5, 6, 7, 8, 9, 10, 11.
+    - `backend/src/auth/role.spec.ts`: **xóa** (đã hỏi; bảng phủ thay được duyệt 2026-12-14).
+    - Chuyển từ T3 lên (người dùng đồng ý 2026-12-14, vì T2 làm 5 test cũ đỏ): `backend/test/auth.e2e-spec.ts` (`CANDIDATE` →
+      `JOB_SEEKER` ở 3 chỗ; test "admin ADMIN, pv INTERVIEWER" bỏ nửa `pv@demo.vn`, giữ nửa admin), `backend/test/progress.e2e-spec.ts`
+      (403 bằng người dùng ADMIN do test tự tạo thay cho `pv@demo.vn`).
+  - Tiêu chí: 2, 3, 4 (phần đăng nhập admin), 5, 6, 7, 8, 9, 10, 11, 44.
   - Test (viết trước):
     - Unit `roles.guard.spec.ts`: DB giả có `role`; token cũ `CANDIDATE` + DB `JOB_SEEKER` → qua; token khai `ADMIN` + DB `JOB_SEEKER`
       → 403; DB đổi `ADMIN` → `JOB_SEEKER` giữa hai request → 403 (9); các ca 401 giữ nguyên.
     - e2e `vai-tro.e2e-spec.ts`: đăng ký → `JOB_SEEKER`, JWT giải mã không có `role` (5); token tự ký định dạng cũ `role: 'CANDIDATE'`
       → `GET /practice-sessions` 200 (6); ADMIN → 403 ở `POST /practice-sessions`, `GET /progress` (10).
 
-- [ ] **T3. Test e2e bỏ phụ thuộc `pv@demo.vn`; ADMIN không tự xóa tài khoản; hướng dẫn cấp ADMIN** (≈ 60 phút)
-  - Mục tiêu: các quyết định 4, 6, 3 ở mục "Đã chốt" của spec.
+- [ ] **T3. ADMIN không tự xóa tài khoản; hướng dẫn cấp ADMIN; token tự ký trong test bỏ `role`** (≈ 45 phút)
+  - Mục tiêu: các quyết định 6, 3 ở mục "Đã chốt" của spec. (Phần bỏ phụ thuộc `pv@demo.vn` đã làm ở T2.)
   - File:
-    - `backend/test/auth.e2e-spec.ts`, `backend/test/progress.e2e-spec.ts`: tự tạo người dùng riêng (ADMIN, JOB_SEEKER) bằng Prisma, dọn
-      sau khi chạy. Không đổi điều test kiểm tra; `role: 'CANDIDATE'` trong dữ liệu kỳ vọng đổi thành `JOB_SEEKER`.
-    - `backend/test/gioi-han.e2e-spec.ts`: payload tự ký bỏ `role`.
+    - `backend/test/gioi-han.e2e-spec.ts`: payload tự ký bỏ `role` (test vẫn xanh vì guard bỏ qua `role`; chỉ dọn cho đúng định dạng mới).
     - `backend/src/auth/auth.controller.ts` (`DELETE /me`), có thể cả `auth.service.ts`: ADMIN → 403 với thông báo đã chốt, không xóa gì.
     - `docs/deploy.md`: câu SQL mẫu cấp ADMIN và câu kiểm tra.
-  - Tiêu chí: 4, 43, 44, 45.
+  - Tiêu chí: 43, 45.
   - Test (viết trước): e2e trong `vai-tro.e2e-spec.ts`: ADMIN `DELETE /me` → 403 + thông báo, tài khoản còn nguyên; JOB_SEEKER xóa được
-    (test cũ). Kiểm `grep pv@demo.vn` trên hai file test ra rỗng.
+    (test cũ trong `tai-khoan.e2e-spec.ts`, phải vẫn xanh).
 
 - [ ] **T4. Frontend: kiểu `Role` mới** (≈ 30 phút)
   - Mục tiêu: frontend khớp API (`role` là `JOB_SEEKER` | `ADMIN`).
@@ -149,8 +155,8 @@ Chung (mọi task): tiêu chí 42.
 | Tiêu chí | Task |
 |---|---|
 | 1, 19 | T1 (19 kiểm lại ở T5, T6) |
-| 2, 3, 5–11 | T2 |
-| 4, 43, 44, 45 | T3 |
+| 2, 3, 4, 5–11, 44 | T2 |
+| 43, 45 | T3 |
 | 13 | T4 |
 | 12 | T4 (frontend), T6 (backend), T7 (seed, hoàn tất) |
 | 14, 18, 46 | T5 (18, 46 cả ở T6) |

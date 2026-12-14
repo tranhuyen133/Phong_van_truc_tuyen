@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { LoginDto, RegisterDto } from './auth.dto.js';
 import { EmailTokenService } from './email-token.service.js';
 import { LoginAttempts } from './login-attempts.js';
-import { resolveRole, type JwtPayload, type Role } from './role.js';
+import type { JwtPayload, Role } from './role.js';
 
 export interface PublicUser {
   id: string;
@@ -28,10 +28,10 @@ const userSelect = {
   email: true,
   name: true,
   emailVerifiedAt: true,
-  memberships: { select: { role: true } },
+  role: true,
 } as const;
 const DUMMY_HASH: Promise<string> = argon2.hash('dummy-password-for-timing');
-type UserWithMemberships = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+type SelectedUser = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 
 /** Hash hỏng/không phải argon2 → coi như sai mật khẩu (401), không để lọt thành lỗi 500. */
 const verifyPassword = (hash: string, password: string) => argon2.verify(hash, password).catch(() => false);
@@ -48,10 +48,10 @@ export class AuthService {
     private readonly mail: MailService,
   ) {}
 
-  /** Đăng ký công khai luôn tạo người tìm việc (không membership → CANDIDATE), rồi gửi email xác minh. */
+  /** Đăng ký công khai luôn tạo người tìm việc (users.role mặc định JOB_SEEKER), rồi gửi email xác minh. */
   async register(dto: RegisterDto): Promise<AuthResult> {
     const passwordHash = await argon2.hash(dto.password);
-    let user: UserWithMemberships;
+    let user: SelectedUser;
     try {
       user = await this.prisma.user.create({
         data: { email: dto.email, name: dto.name, passwordHash, ageConfirmedAt: new Date() },
@@ -149,19 +149,20 @@ export class AuthService {
     this.log.error(`Gửi email ${kind} thất bại: ${e instanceof Error ? e.message : String(e)}`);
   }
 
-  private async issue(user: UserWithMemberships): Promise<AuthResult> {
+  /** Token chỉ mang định danh; vai trò do RolesGuard đọc từ DB ở mỗi request. */
+  private async issue(user: SelectedUser): Promise<AuthResult> {
     const pub = toPublic(user);
-    const payload: JwtPayload = { sub: pub.id, email: pub.email, role: pub.role };
+    const payload: JwtPayload = { sub: pub.id, email: pub.email };
     return { accessToken: await this.jwt.signAsync(payload), user: pub };
   }
 }
 
-function toPublic(user: UserWithMemberships): PublicUser {
+function toPublic(user: SelectedUser): PublicUser {
   return {
     id: user.id,
     email: user.email,
     name: user.name,
-    role: resolveRole(user.memberships.map((m) => m.role)),
+    role: user.role,
     emailVerified: user.emailVerifiedAt !== null,
   };
 }

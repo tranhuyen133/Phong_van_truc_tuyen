@@ -297,3 +297,19 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `backend/test/vai-tro.e2e-spec.ts` (mới, subagent `tester`): 3 test T1. Đỏ: 3/3 fail vì `column "role" does not exist`.
 - Không dùng `prisma migrate dev` (có thể đòi reset DB): sinh SQL bằng `prisma migrate diff` so với `interview_thu`, chạy thử `migrate deploy` trên `interview_thu`, rồi `migrate deploy` lên DB dev. Kết quả cả hai: ADMIN 1 (`admin@demo.vn`), JOB_SEEKER 3 (`pv@demo.vn` từ INTERVIEWER). Quy tắc này ghi vào CLAUDE.md (mục Lệnh, dòng DB; lưu ý `db:migrate` chính là `migrate dev`).
 - Kiểm tra: typecheck, lint sạch; backend unit 111/111, e2e 96/96 (12 file), frontend 197/197; `prisma migrate diff` schema ↔ DB dev rỗng; migration cũ không đổi.
+
+## 2026-12-14 — Dọn dẹp hướng cũ T2: guard đọc vai trò từ DB (cách C)
+- `backend/src/auth/role.ts`: `ROLES = ['JOB_SEEKER','ADMIN']` (khớp enum `UserRole`), `JwtPayload = { sub, email }`, bỏ `resolveRole`.
+- `backend/src/auth/roles.guard.ts`: một truy vấn mỗi request (`sessionRole`) chọn `passwordChangedAt` và `role`; `req.user.role` và `@Roles` dùng vai trò trong DB; không còn từ chối token có `role` lạ (token cũ mang `CANDIDATE` vẫn dùng được).
+- `backend/src/auth/auth.service.ts`: chọn `users.role`, `issue()` ký `{ sub, email }` (token mới không có `role`).
+- `backend/src/practice/practice.controller.ts`, `backend/src/progress/progress.controller.ts`: `@Roles('JOB_SEEKER')`.
+- Test mới, viết trước, đỏ đúng lý do:
+  - `backend/src/auth/roles.guard.spec.ts` viết lại: 6/10 đỏ, gồm token cũ, token khai ADMIN, ADMIN trong DB, thu hồi ngay.
+  - `backend/test/vai-tro.e2e-spec.ts` thêm 5 test T2 (subagent `tester`): 3 đỏ, gồm đăng ký trả `CANDIDATE`, token có `role`, ADMIN lọt 201. 2 test xanh sẵn vì là hành vi giữ nguyên (register kèm `role` → 400; token cũ → 200).
+- **Xóa `backend/src/auth/role.spec.ts`** (người dùng duyệt bảng phủ thay). (1) "không tổ chức → CANDIDATE" phủ bởi e2e T1 "người dùng mới là JOB_SEEKER" và T2 "đăng ký → JOB_SEEKER". (2) "INTERVIEWER → INTERVIEWER": bỏ vì hành vi không còn (M1 chuyển thành JOB_SEEKER, kiểm bằng SQL). (3) "ADMIN + INTERVIEWER → ADMIN": bỏ vì hành vi không còn; "membership ADMIN → ADMIN" do M1 làm, "ADMIN đọc từ DB" phủ bởi unit tiêu chí 8.
+- **Sửa 5 test cũ** (người dùng đồng ý; chuyển từ T3 lên T2 vì T2 làm chúng đỏ), giữ nguyên điều test kiểm:
+  - `auth.e2e` đăng ký, đăng nhập, `/auth/me`: `CANDIDATE` → `JOB_SEEKER`.
+  - `auth.e2e` "admin ADMIN, pv INTERVIEWER" → "admin trong seed đăng nhập có vai trò ADMIN": bỏ nửa phỏng vấn viên vì hành vi không còn; giữ nửa admin vì đây là chỗ duy nhất kiểm đăng nhập trả `ADMIN`.
+  - `progress.e2e` 403: người dùng ADMIN do test tự tạo thay cho tài khoản phỏng vấn viên của seed; vẫn kỳ vọng 403.
+- `specs/don-dep-huong-cu/plan.md`: T2 `[x]`, chuyển phần test e2e từ T3 lên T2, thêm quy tắc "task đổi hành vi thì sửa luôn test cũ kiểm hành vi đó trong cùng task".
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110 (bỏ 3 test `resolveRole`, unit guard 10), frontend 197/197, e2e 101/101 (12 file); `grep pv@demo.vn` trên `auth.e2e`, `progress.e2e` ra 0.
