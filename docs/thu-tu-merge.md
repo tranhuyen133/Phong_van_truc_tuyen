@@ -19,6 +19,7 @@ nếu không thì sửa tay ở nút "Edit" cạnh tiêu đề PR). Không rebas
 
 **Cập nhật 2026-12-15:** người dùng chọn merge PR 1–8 bằng **một PR gộp** `main...docs/sua-danh-sach-man`. Hai nhánh 9 và 10
 cùng tách từ `docs/sua-danh-sach-man` (song song, không chồng lên nhau).
+| 9 | `spec/fr07-stream` | `docs/sua-danh-sach-man` | Spec cập nhật FR-07 (stream) và kế hoạch, **chờ duyệt**, chưa có code | `docs/sua-danh-sach-man` |
 
 Lưu ý khi merge PR có migration (PR 2): DB dev đã áp M2/M3 (xem `docs/nhat-ky.md`). DB khác (CI, máy mới) tự áp bằng
 `prisma migrate deploy`; nếu có DB production, làm lại quy trình sao lưu ở `specs/don-dep-huong-cu/spec.md` mục 6 trước.
