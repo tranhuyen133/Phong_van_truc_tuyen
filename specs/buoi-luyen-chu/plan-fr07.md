@@ -1,7 +1,8 @@
 # Kế hoạch: FR-07 stream lượt AI
 
 Spec: `specs/buoi-luyen-chu/spec.md`, mục "Stream lượt AI (FR-07)" và các phần ghi "(FR-07)". Bản cập nhật **chờ duyệt**:
-chưa làm task nào. Kế hoạch theo các đề xuất của câu hỏi mở 6–8; nếu chốt khác thì sửa T5 (câu 6) và T4 (câu 7).
+chưa làm task nào. Câu hỏi mở 6–8 đã chốt 2026-12-14 (xem spec); kế hoạch dưới đây đã theo các quyết định đó.
+Câu 8 (chạy thử Haiku bằng khóa thật) **không** nằm trong task nào: chỉ làm khi người dùng ngồi ở máy và tự đặt khóa.
 
 Mỗi task: test trước (đỏ) → code (xanh) → typecheck, lint, test, e2e backend, Playwright → commit → `docs/nhat-ky.md` → push.
 Không thêm thư viện: SDK `@anthropic-ai/sdk` đã có hàm stream (`client.beta.messages.stream`), Node có sẵn `ReadableStream`,
@@ -33,7 +34,8 @@ Không thêm thư viện: SDK `@anthropic-ai/sdk` đã có hàm stream (`client.
       Test (e2e, đọc thân SSE bằng supertest): đủ tiêu chí nghiệm thu FR-07 phần API trong spec (`POST /practice-sessions`
       không gọi AI; `/opening` 200 stream/409/404/503; `answers` stream, lỗi trước stream là JSON; AI lỗi sau 2 `delta` không lưu,
       gửi lại được; timeout; client ngắt → hủy; `CLOSING` rồi `/end` → `COMPLETED`; hai `/opening` cùng lúc → một `CONFLICT`;
-      người A/B → 404). Nếu câu hỏi mở 6 chốt "xóa buổi chưa có lượt thì trả lượt": thêm test cho `DELETE`.
+      người A/B → 404; `/opening` lỗi → trả lượt ngày đúng ngày đã trừ, xóa buổi 0 lượt, `ai_usage` còn; sai khuôn ở `answers`
+      → không lưu, có `ai_usage`, lượt ngày không đổi; `DELETE` buổi 0 lượt không trả lượt).
       Code: hàm ghi SSE dùng chung (đặt header, ghi `event:`/`data:`, đóng khi xong, nghe `close` để hủy); `practice.service`
       tách `create` (không AI) và `open`, `answer` nhận `onDelta`; `answer` không còn gọi `finish` khi `CLOSE`.
 - [ ] T6. `frontend/src/lib/api.ts`: đọc stream.
@@ -42,7 +44,8 @@ Không thêm thư viện: SDK `@anthropic-ai/sdk` đã có hàm stream (`client.
       `ApiError` có `code`; hủy bằng `AbortSignal`. Test quét "chỉ `api.ts` gọi `fetch`" vẫn xanh.
 - [ ] T7. Giao diện phòng luyện.
       Test (unit): "AI đang suy nghĩ" tới `delta` đầu; bong bóng dài dần, `aria-busy`; `done` cập nhật "Câu x/n"; `error` bỏ
-      bong bóng dở, giữ câu trả lời, nút "Thử lại"; buổi 0 lượt thì tự gọi `/opening`; `CLOSING` thì tự gọi `/end` rồi sang
+      bong bóng dở, giữ câu trả lời, nút "Thử lại"; buổi 0 lượt thì tự gọi `/opening`; `/opening` lỗi thì báo rõ, "Thử lại" tạo buổi mới cùng thiết lập (có thể gặp 429);
+      `AI_INVALID` có thông báo riêng, rõ ràng; `CLOSING` thì tự gọi `/end` rồi sang
       trang nhận xét; "Kết thúc" giữa stream hủy stream. Thiết lập buổi: tạo xong chuyển sang phòng luyện (không chờ câu 1).
       Playwright API giả: thêm phản hồi SSE giả, chụp lại 1366/390, so ảnh Stitch màn 13. Playwright backend thật
       (`luong-chinh.that.ts`) chạy với FakeAi stream.

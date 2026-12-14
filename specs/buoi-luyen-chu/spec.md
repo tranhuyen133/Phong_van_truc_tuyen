@@ -120,9 +120,9 @@ server chuyển tới đó (như nghe người ta nói). Câu hỏi chưa xong t
 
 **Q2. Lượt đầu.** Đề xuất: tách khỏi tạo buổi. `POST /practice-sessions` chỉ kiểm tra (đồng ý, email, trần, hạn mức), trừ lượt
 ngày, tạo buổi `turns: []`, không gọi AI. Phòng luyện gọi `POST /practice-sessions/:id/opening` để stream câu 1.
-`/opening` chỉ chạy khi buổi `IN_PROGRESS` và chưa có lượt nào (đã có → 409). Lỗi giữa chừng → `error`, buổi giữ nguyên,
-gọi lại `/opening` không trừ thêm lượt. Hai yêu cầu `/opening` cùng lúc (hai tab): yêu cầu lưu sau gặp trùng `seq` → `error`
-mã `CONFLICT`, client tải lại buổi. Trả lượt ngày khi lượt đầu lỗi: xem câu hỏi mở 6.
+`/opening` chỉ chạy khi buổi `IN_PROGRESS` và chưa có lượt nào (đã có → 409).
+Hai yêu cầu `/opening` cùng lúc (hai tab): yêu cầu lưu sau gặp trùng `seq` → `error` mã `CONFLICT`, client tải lại buổi.
+Lỗi lượt đầu (đã chốt, câu hỏi mở 6): server trả lượt ngày ngay, xóa buổi 0 lượt, gửi `error`; "Thử lại" tạo buổi mới.
 
 **Q3. Định dạng.** Server-Sent Events trên `POST` (`Content-Type: text/event-stream`, `Cache-Control: no-cache`,
 `X-Accel-Buffering: no`). `@Sse()` của NestJS chỉ cho `GET` nên route ghi trực tiếp vào response; không qua interceptor bọc
@@ -216,7 +216,11 @@ Bổ sung cho FR-07 (stream). Các tiêu chí cũ nói "trả lượt AI" / "502
       gửi lại đúng câu trả lời đó thì thành công.
 - [ ] AI không trả gì trong 30 giây (bản giả treo, đồng hồ giả hoặc timeout cấu hình ngắn trong test): `error` `AI_UNAVAILABLE`.
 - [ ] Schema gửi cho AI ở lượt đã có 2 câu hỏi tiếp không chứa `FOLLOW_UP` trong `action.enum`.
-- [ ] Sai khuôn: `error` mã `AI_INVALID`, không lưu, không tự thử lại lượt hỏi.
+- [ ] Sai khuôn: `error` mã `AI_INVALID`, không lưu, không tự thử lại lượt hỏi; có một dòng `ai_usage` cho lần lỗi; lượt ngày
+      không đổi; gửi lại thì thành công.
+- [ ] `/opening` lỗi (`AI_UNAVAILABLE` hoặc `AI_INVALID`): lượt ngày đã dùng trở về như trước khi tạo buổi, buổi 0 lượt bị xóa,
+      dòng `ai_usage` của lời gọi lỗi còn (không liên kết buổi).
+- [ ] Xóa buổi (đã có hay chưa có lượt) không làm giảm số lượt ngày đã dùng (FR-05).
 - [ ] Client đóng kết nối giữa chừng: lời gọi AI bị hủy (bản giả nhận tín hiệu hủy), không lưu lượt.
 - [ ] Lượt `CLOSING`: `done.sessionStatus` là `IN_PROGRESS`; sau đó `POST .../end` trả `COMPLETED` và có nhận xét.
 - [ ] Mỗi lượt hỏi stream ghi đúng một dòng `ai_usage` có `model` = `AI_MODEL_TURN` và `latency_first_token_ms` ≥ 0; lượt chấm có
@@ -235,14 +239,22 @@ Bổ sung cho FR-07 (stream). Các tiêu chí cũ nói "trả lượt AI" / "502
 4. ~~Hạn mức, thời gian giữ~~ **Đã chốt:** 3 buổi/người/ngày, giữ tối đa 180 ngày.
 5. ~~Tên vai trò~~ **Đã chốt:** giữ `CANDIDATE`; đổi tên khi dọn mô hình cũ. **Đã làm** (spec dọn dẹp, T1–T4): `JOB_SEEKER`.
 
-Mới, của bản cập nhật FR-07 (cần chốt trước khi làm; kế hoạch theo đề xuất):
-6. **Lượt đầu lỗi có trả lượt ngày không?** Hiện nay: lời gọi đầu lỗi thì xóa buổi và trả lượt. Khi tách `/opening` (Q2), buổi
-   còn lại với 0 lượt. Đề xuất: không trả lượt tự động (người dùng bấm "Thử lại" miễn phí); nếu người dùng **xóa buổi chưa có
-   lượt nào** thì trả lượt. Đây là ngoại lệ hẹp của FR-05 ("buổi đã xóa vẫn tính"), vì người dùng chưa nhận được gì.
-   Phương án khác: giữ đúng FR-05, không bao giờ trả lượt.
-7. **Không tự thử lại lượt hỏi khi sai khuôn** (Q4): đổi so với hành vi hiện tại. Đồng ý không?
-8. **Lượt hỏi đổi sang Haiku 5.5** (NFR-05): chất lượng câu hỏi tiếp có thể khác Sonnet. Đề xuất chạy thử 10 buổi mẫu bằng
-   khóa thật trước khi ra mắt, chi phí ước tính khoảng 0,3 USD (10 × 0,031 USD theo NFR-09, phần lớn là lượt chấm).
+Của bản cập nhật FR-07 (người dùng chốt 2026-12-14):
+6. ~~Lượt đầu lỗi có trả lượt ngày không?~~ **Đã chốt: giữ đúng FR-05**, xóa buổi **không bao giờ** trả lượt (kể cả buổi chưa có
+   lượt nào), để không có lỗ hổng "xóa để lấy lại lượt". Thay vào đó, khi lời gọi AI đầu tiên (`/opening`) lỗi (`AI_UNAVAILABLE`,
+   `AI_INVALID`, hủy giữa chừng) thì server **tự trả lượt ngay lúc lỗi**, như hiện nay: `releaseDailySlot` đúng ngày đã trừ, xóa
+   buổi 0 lượt (dòng `ai_usage` của lời gọi lỗi giữ lại, bỏ liên kết buổi), rồi gửi `error`. "Thử lại" ở giao diện tạo buổi mới
+   với cùng thiết lập (trừ lượt lại, có thể 429). Có test e2e: lỗi `/opening` → số lượt đã dùng trong ngày trở về như trước,
+   buổi không còn; xóa buổi (có hay chưa có lượt) → số lượt đã dùng không giảm.
+7. ~~Không tự thử lại lượt hỏi khi sai khuôn~~ **Đã chốt: đồng ý.** Sai khuôn → không lưu lượt, sự kiện `error` `AI_INVALID` với
+   thông báo rõ ràng, giao diện hiện nút "Thử lại"; bấm thì gửi lại cùng câu trả lời, **không trừ lượt ngày**. Chi phí lần lỗi vẫn
+   ghi vào `ai_usage`. Có test (backend: không lưu, có dòng `ai_usage`, lượt ngày không đổi; giao diện: thông báo + "Thử lại").
+8. ~~Chạy thử Haiku 5.5~~ **Đã chốt: đồng ý chạy thử 10 buổi bằng khóa thật**, nhưng **chỉ khi người dùng ngồi ở máy và tự đặt
+   khóa**; không chạy trong lượt tự động. Chi phí ước tính khoảng 0,3 USD (10 × 0,031 USD theo NFR-09, phần lớn là lượt chấm).
+   Kết quả so sánh Haiku với Sonnet ghi vào mục "Kết quả chạy thử Haiku" dưới đây.
+
+## Kết quả chạy thử Haiku (câu hỏi mở 8)
+Chưa chạy. Ghi: ngày, số buổi, vị trí/cấp độ, nhận xét chất lượng câu hỏi tiếp so với Sonnet, độ trễ chữ đầu (P95), chi phí thật.
 
 ## Hạn chế đã biết (ghi 2026-12-14)
 - **Trần tháng là giới hạn mềm.** Khi tạo buổi, bước kiểm trần tháng (503) chạy trước bước trừ lượt ngày, nhưng không nguyên tử
