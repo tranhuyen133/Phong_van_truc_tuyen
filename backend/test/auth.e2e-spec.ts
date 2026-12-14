@@ -116,6 +116,17 @@ describe('Auth (e2e)', () => {
       const res = await http().get('/auth/me').set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
       expect(res.body).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'JOB_SEEKER', emailVerified: false });
     });
+
+    // Tiêu chí 4 (phần còn lại, T7): tài khoản demo của seed mới đăng nhập và /auth/me trả đúng vai trò.
+    it.each([
+      ['admin@demo.vn', 'ADMIN'],
+      ['timviec@demo.vn', 'JOB_SEEKER'],
+    ])('tài khoản seed %s: đăng nhập và /auth/me cùng trả vai trò %s', async (seedEmail, role) => {
+      const login = await http().post('/auth/login').send({ email: seedEmail, password }).expect(200);
+      expect(login.body.user.role).toBe(role);
+      const me = await http().get('/auth/me').set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
+      expect(me.body.role).toBe(role);
+    });
   });
 
   it('/health vẫn công khai', () => {

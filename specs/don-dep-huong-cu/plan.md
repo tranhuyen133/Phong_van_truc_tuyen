@@ -102,7 +102,7 @@ Viết `specs/don-dep-huong-cu/khoi-phuc.md` (lệnh `pg_restore` và cách làm
 
 ## PR 3: seed mới
 
-- [ ] **T7. Seed: tách cấu hình và tài khoản demo, chặn demo ở production** (≈ 75 phút)
+- [x] **T7. Seed: tách cấu hình và tài khoản demo, chặn demo ở production** (≈ 75 phút)
   - File: `backend/prisma/seed.ts`. Phần cấu hình (vị trí, tiêu chí, câu hỏi mẫu) chạy ở mọi môi trường; tài khoản demo chỉ chạy khi
     `nodeEnvOf(process.env) !== 'production'`. `timviec@demo.vn` có `dataConsentAt`. Upsert cập nhật `role` nhưng không đặt lại mật khẩu.
   - Tiêu chí: 20, 21, 22, 23, 24; hoàn tất 12 (grep ra 0).

@@ -366,3 +366,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `git diff main -- backend/prisma/migrations` chỉ có thư mục mới (tiêu chí 19).
 - Tiêu chí 12 chưa đạt trọn: `CANDIDATE`/`INTERVIEWER` còn trong test token cũ (`roles.guard.spec.ts` tiêu chí 6, `vai-tro.e2e-spec.ts`) và chú thích giải thích tương thích ngược (`role.ts`, `roles.guard.ts`). Không sửa vì chính tiêu chí 6 cần chuỗi đó; hỏi người dùng (ghi ở `docs/bao-cao-dem.md`).
 - Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 116/116 (13 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T7: seed mới (PR 3, nhánh `feat/don-dep-seed`)
+- Nhánh `feat/don-dep-seed` tách từ `feat/don-dep-xoa-bang` (PR 2 chưa merge).
+- `backend/prisma/seed.ts` viết lại: `seedConfig()` (2 vị trí, 8 tiêu chí, câu hỏi mẫu, mọi môi trường) và `seedDemoAccounts()` (chỉ khi `nodeEnvOf(process.env) !== 'production'`). `admin@demo.vn` ADMIN, `timviec@demo.vn` JOB_SEEKER có `dataConsentAt`; cả hai đã xác minh email và xác nhận tuổi. Upsert `update` chỉ đặt lại `role`, không đặt lại mật khẩu. Production in "Bỏ qua tài khoản demo (NODE_ENV=production)". Dòng log cuối theo spec mục 4.2.
+- Test viết trước: `backend/test/seed.e2e-spec.ts` (mới). Test tự tạo hai DB tạm `seed_e2e_<ngẫu nhiên>_{dev,prod}` trên cùng Postgres, `migrate deploy`, chạy `prisma db seed` bằng tiến trình con với env tối thiểu, rồi `DROP DATABASE ... WITH (FORCE)` đúng hai DB đó (không đụng DB dev). Đỏ 3/5 (log, `dataConsentAt`, chặn production); 22 và 24 xanh sẵn (T6 đã bỏ tổ chức; upsert cũ đã không đặt lại mật khẩu). Kiểm sau khi chạy: không còn DB `seed_e2e%`.
+- `backend/test/auth.e2e-spec.ts` +2 test (tiêu chí 4 phần chuyển sang T7): đăng nhập và `/auth/me` của `admin@demo.vn` → ADMIN, `timviec@demo.vn` → JOB_SEEKER. Xanh ngay khi viết (hành vi đã có từ T2 + seed), là test bổ sung chứ không phải đỏ-xanh.
+- Chạy `pnpm --filter backend db:seed` trên DB dev (chỉ upsert): "Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo …". `pv@demo.vn` vẫn còn (đã chốt 4).
+- Tiêu chí 12: grep còn 13 dòng, đều có chủ đích (test token cũ `CANDIDATE` của tiêu chí 6, chú thích tương thích ngược, test khẳng định bảng/enum đã mất). Hỏi người dùng có nới tiêu chí 12 không.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 123/123 (14 file).
