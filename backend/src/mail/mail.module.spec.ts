@@ -1,0 +1,25 @@
+import { mailFrom, smtpOptions } from './mail.module.js';
+
+describe('smtpOptions', () => {
+  it('thời gian chờ nhỏ hơn hẳn ngưỡng giành lại 5 phút của cảnh báo chi phí: kết nối 10s, chào 10s, socket 30s', () => {
+    const o = smtpOptions({ SMTP_HOST: 'smtp.vd.vn' });
+    expect(o).toMatchObject({ host: 'smtp.vd.vn', connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 30_000 });
+  });
+
+  it('cổng mặc định 587 không mã hóa ngay; cổng 465 dùng secure; có SMTP_USER thì có auth', () => {
+    expect(smtpOptions({ SMTP_HOST: 'h' })).toMatchObject({ port: 587, secure: false, auth: undefined });
+    expect(smtpOptions({ SMTP_HOST: 'h', SMTP_PORT: '465', SMTP_USER: 'u', SMTP_PASS: 'p' })).toMatchObject({
+      port: 465,
+      secure: true,
+      auth: { user: 'u', pass: 'p' },
+    });
+  });
+});
+
+describe('mailFrom', () => {
+  it('MAIL_FROM đặt thì dùng nguyên giá trị; không đặt thì tên người gửi là APP_NAME (mặc định "Luyện phỏng vấn với AI")', () => {
+    expect(mailFrom({ MAIL_FROM: 'Ban tổ chức <hi@luyen.vn>' })).toBe('Ban tổ chức <hi@luyen.vn>');
+    expect(mailFrom({})).toBe('Luyện phỏng vấn với AI <no-reply@localhost>');
+    expect(mailFrom({ APP_NAME: 'Luyện Pro' })).toBe('Luyện Pro <no-reply@localhost>');
+  });
+});

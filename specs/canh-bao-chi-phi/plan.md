@@ -22,7 +22,7 @@ Dùng lại: `startOfMonthVn()` (`src/ai/ai.service.ts`), `MailService.compose`/
         giành lần đầu được; lần hai không; đã `sent_at` thì không giành lại được; lùi `claimed_at` 6 phút → giành lại được;
         lùi 4 phút → không; 5 lần giành cùng lúc → đúng 1 lần được.
 
-- [ ] T2. **Nội dung email và thời gian chờ SMTP** (30–60 phút)
+- [x] T2. **Nội dung email và thời gian chờ SMTP** (30–60 phút)
       - Mục tiêu: `MailService.sendBudgetAlert(to, { month, spentMicros, budgetMicros, sessionCount, at })`; transport SMTP có timeout.
       - File: `backend/src/mail/mail.service.ts`, `backend/src/mail/mail.module.ts` (tách hàm `smtpOptions()` để test được:
         `connectionTimeout` 10 000, `greetingTimeout` 10 000, `socketTimeout` 30 000).

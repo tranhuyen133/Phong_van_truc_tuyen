@@ -212,3 +212,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `BudgetAlertService.claim()`: `INSERT … ON CONFLICT DO NOTHING RETURNING`, không được thì `UPDATE … WHERE sent_at IS NULL AND claimed_at < now() - 5 phút RETURNING`; `markSent()`. Giờ lấy từ `now()` của Postgres. Chưa nối vào `AiService` (T5).
 - Test e2e (subagent tester viết, 7 test, tháng 2099): đỏ 7/7 với bản khung, xanh sau khi code; chạy 6 lần liền đều xanh.
 - Kiểm tra: typecheck, lint sạch; backend unit 46/46, e2e 72/72, frontend 197/197.
+
+## 2026-12-14 — FR-23 T2: email cảnh báo chi phí, thời gian chờ SMTP
+- `MailService.sendBudgetAlert()`: chỉ số liệu tổng hợp (tháng, đã dùng/trần, % làm tròn xuống bằng bigint, giờ VN, số buổi, việc nên làm); không link, không dữ liệu người dùng.
+- `smtpOptions()`: `connectionTimeout` 10s, `greetingTimeout` 10s, `socketTimeout` 30s cho mọi email (mặc định nodemailer tới 10 phút, dài hơn ngưỡng giành lại 5 phút).
+- Đổi tên trong email: `APP_NAME` (mặc định "Luyện phỏng vấn với AI") ở tiêu đề, chữ ký của email xác minh, đặt lại mật khẩu, cảnh báo; `mailFrom()` dùng `MAIL_FROM` hoặc `APP_NAME <no-reply@localhost>`. `.env.example`: thêm `APP_NAME`, để trống `MAIL_FROM` (trước ghi "InterviewHub"). Frontend còn 22 file ghi "InterviewHub", chưa sửa (ngoài FR-23).
+- Kiểm tra: typecheck, lint sạch; backend unit 54/54, e2e 72/72, frontend 197/197.
