@@ -50,7 +50,7 @@ hành vi không còn thì nói rõ test nào phủ thay hoặc vì sao bỏ. M�
     - e2e `vai-tro.e2e-spec.ts`: đăng ký → `JOB_SEEKER`, JWT giải mã không có `role` (5); token tự ký định dạng cũ `role: 'CANDIDATE'`
       → `GET /practice-sessions` 200 (6); ADMIN → 403 ở `POST /practice-sessions`, `GET /progress` (10).
 
-- [ ] **T3. ADMIN không tự xóa tài khoản; hướng dẫn cấp ADMIN; token tự ký trong test bỏ `role`** (≈ 45 phút)
+- [x] **T3. ADMIN không tự xóa tài khoản; hướng dẫn cấp ADMIN; token tự ký trong test bỏ `role`** (≈ 45 phút)
   - Mục tiêu: các quyết định 6, 3 ở mục "Đã chốt" của spec. (Phần bỏ phụ thuộc `pv@demo.vn` đã làm ở T2.)
   - File:
     - `backend/test/gioi-han.e2e-spec.ts`: payload tự ký bỏ `role` (test vẫn xanh vì guard bỏ qua `role`; chỉ dọn cho đúng định dạng mới).

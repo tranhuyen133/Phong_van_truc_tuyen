@@ -1,4 +1,4 @@
-import { ConflictException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
 import argon2 from 'argon2';
@@ -23,6 +23,7 @@ export interface AuthResult {
 }
 
 const INVALID_CREDENTIALS = 'Email hoặc mật khẩu không đúng';
+const ADMIN_CANNOT_SELF_DELETE = 'Tài khoản quản trị không tự xóa được. Hãy chuyển quyền quản trị cho tài khoản khác trước.';
 const userSelect = {
   id: true,
   email: true,
@@ -129,7 +130,9 @@ export class AuthService {
 
   /** FR-22: xóa thật tài khoản và mọi dữ liệu luyện tập; ai_usage giữ lại ẩn danh. */
   async deleteAccount(userId: string, password: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true, role: true } });
+    // Chặn trước khi kiểm mật khẩu: hệ thống không được mất quản trị viên (spec don-dep-huong-cu). Không xóa gì.
+    if (user?.role === 'ADMIN') throw new ForbiddenException(ADMIN_CANNOT_SELF_DELETE);
     const ok = user?.passwordHash ? await verifyPassword(user.passwordHash, password) : false;
     if (!ok) throw new UnauthorizedException('Mật khẩu không đúng');
     await this.prisma.$transaction([

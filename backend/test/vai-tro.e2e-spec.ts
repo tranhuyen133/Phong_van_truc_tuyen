@@ -159,4 +159,38 @@ describe('Vai trò trên users.role (e2e)', () => {
       .expect(403);
     await http().get('/progress').set(auth(token)).expect(403);
   });
+
+  // ===== T3: tiêu chí 43, ADMIN không tự xóa tài khoản qua DELETE /me =====
+  it('T3. ADMIN gọi DELETE /me (đúng mật khẩu) → 403 kèm thông báo, tài khoản và dữ liệu còn nguyên', async () => {
+    const u = await register('xoa-admin');
+    await prisma.user.update({ where: { id: u.id }, data: { role: 'ADMIN' } });
+    const track = await prisma.interviewTrack.findFirstOrThrow();
+    await prisma.practiceSession.create({
+      data: {
+        userId: u.id,
+        trackId: track.id,
+        level: 'fresher',
+        language: 'vi',
+        mainQuestionCount: 3,
+        status: 'IN_PROGRESS',
+        startedAt: new Date(),
+      },
+    });
+
+    const res = await http().delete('/me').set(auth(u.token)).send({ password }).expect(403);
+    expect((res.body as { message?: unknown }).message).toBe(
+      'Tài khoản quản trị không tự xóa được. Hãy chuyển quyền quản trị cho tài khoản khác trước.',
+    );
+
+    const after = await prisma.user.findUnique({ where: { id: u.id } });
+    expect(after).not.toBeNull();
+    expect(after?.role).toBe('ADMIN');
+    expect(await prisma.practiceSession.count({ where: { userId: u.id } })).toBe(1);
+  });
+
+  it('T3. JOB_SEEKER gọi DELETE /me đúng mật khẩu vẫn xóa được (204)', async () => {
+    const u = await register('xoa-ungvien');
+    await http().delete('/me').set(auth(u.token)).send({ password }).expect(204);
+    expect(await prisma.user.findUnique({ where: { id: u.id } })).toBeNull();
+  });
 });

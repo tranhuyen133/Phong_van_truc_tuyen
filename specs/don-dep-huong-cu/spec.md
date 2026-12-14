@@ -416,6 +416,8 @@ Chỉ đổi kiểu `Role` và dữ liệu mẫu trong test (mục 2). Không tr
 - **`DELETE /me` với `ADMIN` → 403** (đã chốt), thông báo rõ: "Tài khoản quản trị không tự xóa được. Hãy chuyển quyền quản trị cho
   tài khoản khác trước." Không xóa gì (tài khoản, buổi luyện còn nguyên). Lý do: hệ thống không được mất quản trị viên. Vai trò lấy
   từ DB (cách C), không từ token. `POST /me/consent` vẫn không gắn `@Roles` (đã chốt).
+  Chặn `ADMIN` **trước** bước kiểm mật khẩu (đã chốt khi làm T3): ADMIN gửi sai mật khẩu cũng nhận 403, không phải 401, để không ai
+  dùng được `DELETE /me` làm chỗ dò mật khẩu admin (đúng hay sai đều cùng một câu trả lời).
 - Cấp `ADMIN` chỉ bằng SQL tay, câu lệnh mẫu ở `docs/deploy.md`:
   `UPDATE "users" SET "role" = 'ADMIN' WHERE "email" = '<email>';` (kiểm lại bằng `SELECT "email", "role" FROM "users" WHERE "role" = 'ADMIN';`).
 - Seed không tạo tài khoản demo (mật khẩu công khai) ở production.

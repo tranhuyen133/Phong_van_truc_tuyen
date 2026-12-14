@@ -313,3 +313,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - `progress.e2e` 403: người dùng ADMIN do test tự tạo thay cho tài khoản phỏng vấn viên của seed; vẫn kỳ vọng 403.
 - `specs/don-dep-huong-cu/plan.md`: T2 `[x]`, chuyển phần test e2e từ T3 lên T2, thêm quy tắc "task đổi hành vi thì sửa luôn test cũ kiểm hành vi đó trong cùng task".
 - Kiểm tra: typecheck, lint sạch; backend unit 110/110 (bỏ 3 test `resolveRole`, unit guard 10), frontend 197/197, e2e 101/101 (12 file); `grep pv@demo.vn` trên `auth.e2e`, `progress.e2e` ra 0.
+
+## 2026-12-14 — Dọn dẹp hướng cũ T3: ADMIN không tự xóa tài khoản, hướng dẫn cấp ADMIN
+- `backend/src/auth/auth.service.ts`: `deleteAccount` chọn thêm `role`; `ADMIN` → 403 "Tài khoản quản trị không tự xóa được. Hãy chuyển quyền quản trị cho tài khoản khác trước.", không xóa gì. Chặn trước bước kiểm mật khẩu để `DELETE /me` không thành chỗ dò mật khẩu admin (ghi vào spec).
+- Test viết trước (subagent `tester`), `backend/test/vai-tro.e2e-spec.ts` +2: ADMIN `DELETE /me` đúng mật khẩu → 403, tài khoản, vai trò, buổi luyện còn nguyên (đỏ: nhận 204); JOB_SEEKER → 204 (xanh sẵn, giữ hành vi).
+- `backend/test/gioi-han.e2e-spec.ts`: token tự ký bỏ `role` (định dạng mới; điều test kiểm không đổi).
+- `docs/deploy.md` (trước đó trống): mục "Cấp quyền quản trị" với SQL cấp, kiểm, thu hồi.
+- `specs/don-dep-huong-cu/spec.md`: thêm lý do chặn ADMIN trước kiểm mật khẩu. `plan.md`: T3 `[x]`.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103 (12 file).
