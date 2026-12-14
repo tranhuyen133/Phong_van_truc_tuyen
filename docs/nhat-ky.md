@@ -328,3 +328,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa giá trị dữ liệu mẫu (đã ghi trong plan T4; không đổi điều test kiểm): `lib/api.spec.ts`, `features/luyen-tap/fixtures.ts`, `features/tien-bo/fixtures.ts`, `features/tai-khoan/{register-form,login-form,account-page,verify-email}.spec.tsx`.
 - `grep CANDIDATE|INTERVIEWER frontend/src` ra 0. Frontend không có chỗ nào rẽ nhánh theo vai trò.
 - Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103.
+
+## 2026-12-14 — Review PR 1 dọn dẹp hướng cũ (T1–T4)
+- Subagent `reviewer`: không có lỗi chặn merge. Bảo mật đạt (guard mặc định đóng, vai trò chỉ đọc từ DB, ADMIN chặn trước argon2); migration M1 an toàn khi không có membership ADMIN; không có `any`.
+- Đã sửa (chỉ tài liệu): chú thích cũ ở đầu `backend/test/vai-tro.e2e-spec.ts`; bảng tiêu chí trong `plan.md` tách phần còn lại của tiêu chí 4 (`timviec@demo.vn`, `/auth/me` của ADMIN) sang T7.
+- Để người dùng quyết: ADMIN không tự xóa được dữ liệu luyện tập (`DELETE /me/practice-data` nằm dưới `@Roles('JOB_SEEKER')` cấp class) lẫn tài khoản; `auth.e2e` vẫn đăng nhập `admin@demo.vn` của seed (đã được đồng ý giữ). Chú thích "membership" trong `auth.service.ts`, `seed.ts` để T6, T7.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103 (12 file).

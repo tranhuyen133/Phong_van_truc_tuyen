@@ -10,7 +10,7 @@ import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 // Spec don-dep-huong-cu: vai trò nằm trên users.role (enum UserRole: JOB_SEEKER, ADMIN).
-// Đọc cột role bằng $queryRaw vì Prisma Client chưa có trường role trước T1.
+// Test T1 đọc cột bằng $queryRaw (viết lúc Prisma Client chưa có trường role) và giữ vậy vì còn kiểm kiểu cột, enum trong DB.
 // AiService được thay bằng bản giả (không gọi AI thật); cần Postgres đã migrate + seed.
 describe('Vai trò trên users.role (e2e)', () => {
   let app: INestApplication<App>;

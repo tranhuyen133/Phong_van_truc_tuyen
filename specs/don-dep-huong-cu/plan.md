@@ -155,7 +155,8 @@ Chung (mọi task): tiêu chí 42.
 | Tiêu chí | Task |
 |---|---|
 | 1, 19 | T1 (19 kiểm lại ở T5, T6) |
-| 2, 3, 4, 5–11, 44 | T2 |
+| 2, 3, 4 (phần đăng nhập admin), 5–11, 44 | T2 |
+| 4 (phần còn lại: `timviec@demo.vn` → `JOB_SEEKER`, `/auth/me` của ADMIN) | T7 |
 | 43, 45 | T3 |
 | 13 | T4 |
 | 12 | T4 (frontend), T6 (backend), T7 (seed, hoàn tất) |
