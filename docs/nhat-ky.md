@@ -434,3 +434,15 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Cột "Đã dựng": màn 15 "✓" → "Có (`tien-bo`)" cho cùng kiểu; màn 47 "Một phần" (404 + trang lỗi chung, `trang-loi`); màn 51 "Có" (dùng chung trang nhận xét màn 14 ở 390px).
 - `docs/lo-trinh.md`: đánh dấu xong việc đổi tên giao diện.
 - Chỉ sửa tài liệu; không chạy lại test.
+
+## 2026-12-14 — Review gộp PR 1–8 và các câu người dùng chốt
+- **Màn 47 làm trước khi spec được duyệt:** `specs/trang-loi/spec.md` (trạng thái "Chờ duyệt") được viết và làm luôn trong lượt chạy
+  đêm vì nằm trong danh sách việc, trái quy trình 1 của CLAUDE.md. Người dùng sẽ đọc và duyệt sau; nếu spec đổi thì sửa code theo.
+- Review gộp `main...docs/sua-danh-sach-man` (subagent `reviewer`): không có vấn đề Nặng/Vừa; 8 vấn đề Nhẹ. Sửa trên nhánh
+  `fix/sau-review`: mock `CANDIDATE` ở 3 file e2e, seed dùng `requiresProductionConfig`, test tiến bộ đỏ ngẫu nhiên, tiêu chí 12.
+  Các vấn đề Nhẹ còn lại (job xóa chạy khi Playwright backend thật, `ai_usage` sót khi test dừng giữa chừng, nửa sau tiêu chí 21,
+  thứ tự test seed, `HomeLink` thiếu viền focus, thời gian job CI) ghi ở `docs/bao-cao-dem.md` để làm sau.
+- Kiểm tra đầy đủ trên `docs/sua-danh-sach-man`: typecheck, lint sạch; unit backend 122/122, frontend 206/206; e2e backend 134/134
+  (15 file); Playwright API giả 42/42; Playwright backend thật 1/1.
+- Người dùng chốt câu hỏi mở FR-07 6–8 (ghi trong spec, nhánh `spec/fr07-stream`); review gộp PR 2–8 một lần, tạo một PR duy nhất
+  `main...docs/sua-danh-sach-man`.
