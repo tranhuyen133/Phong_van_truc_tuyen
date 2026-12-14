@@ -115,7 +115,7 @@ Viết `specs/don-dep-huong-cu/khoi-phuc.md` (lệnh `pg_restore` và cách làm
 
 ## PR 4: job xóa dữ liệu quá hạn và `/health`
 
-- [ ] **T8. `RetentionService.purge(now, batch)`** (≈ 90 phút)
+- [x] **T8. `RetentionService.purge(now, batch)`** (≈ 90 phút)
   - File (mới): `backend/src/retention/retention.service.ts`, `backend/src/retention/retention.module.ts`.
   - Xóa theo lô, đúng bảng và mốc ở spec mục 5.1–5.2:
     - buổi quá 180 ngày (trước khi xóa, đặt `ai_usage.session_id` về null);

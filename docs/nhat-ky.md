@@ -375,3 +375,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Chạy `pnpm --filter backend db:seed` trên DB dev (chỉ upsert): "Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo …". `pv@demo.vn` vẫn còn (đã chốt 4).
 - Tiêu chí 12: grep còn 13 dòng, đều có chủ đích (test token cũ `CANDIDATE` của tiêu chí 6, chú thích tương thích ngược, test khẳng định bảng/enum đã mất). Hỏi người dùng có nới tiêu chí 12 không.
 - Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 123/123 (14 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T8: `RetentionService.purge(now, batch)` (PR 4, nhánh `feat/don-dep-xoa-du-lieu`)
+- Nhánh `feat/don-dep-xoa-du-lieu` tách từ `feat/don-dep-seed` (PR 3 chưa merge).
+- `backend/src/retention/retention.service.ts` (mới): xóa theo lô (chọn khóa `take: batch` rồi `deleteMany` theo khóa, tối đa 200 lô mỗi bảng, còn thì WARN):
+  - `practice_sessions` có `started_at < mốc AND (ended_at < mốc OR ended_at null)` (= `COALESCE(ended_at, started_at) < mốc`), mốc `now − 180 ngày`; trong một `$transaction`: `ai_usage.session_id = null` rồi xóa buổi (lượt, nhận xét xóa theo cascade).
+  - `ai_usage` `created_at < now − 365 ngày`; `practice_daily_usage` `day < ngày VN hôm nay − 180 ngày`; `email_tokens` `expires_at < now − 1 ngày`.
+  - Một dòng log "Xóa dữ liệu quá hạn: n buổi, n dòng ai_usage, n hạn mức ngày, n token email (ms)", chỉ số đếm.
+- `backend/src/retention/retention.module.ts` (mới); chưa đăng ký trong `AppModule` (T9 cùng bộ hẹn giờ).
+- Test viết trước: `backend/test/xoa-du-lieu-qua-han.e2e-spec.ts` (mới, 9 test, `now` = 2001-06-01, dữ liệu năm 2000, người dùng `xoahan-e2e-`). Đỏ: trước hết thiếu module; dựng bản rỗng trả 0 thì đỏ 8/9 (test 32 "dữ liệu khác không đổi" xanh sẵn vì không xóa gì). Code thật: 9/9.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 132/132 (15 file).
