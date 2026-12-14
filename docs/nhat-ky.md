@@ -428,3 +428,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa 3 test cũ vì hành vi (tên hiển thị) đã đổi theo yêu cầu; chỉ đổi chuỗi mong đợi, điều kiểm giữ nguyên (bảng trong commit message): `landing-page.spec.tsx` chân trang, `privacy-page.spec.tsx` link về trang giới thiệu, `e2e/tai-khoan.e2e.ts` vùng giới thiệu ẩn trên mobile.
 - Xem ảnh 390px/1366px: logo dài không gây cuộn ngang (Playwright kiểm `scrollWidth`); trên mobile app shell chỉ hiện ô logo.
 - Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 206/206, Playwright 42/42.
+
+## 2026-12-14 — Sửa `docs/thiet-ke/danh-sach.md` (PR 8, nhánh `docs/sua-danh-sach-man`)
+- Bỏ ô thừa `||` ở dòng màn 11–14 (bảng lệch cột); cả 51 dòng giờ đủ 8 cột.
+- Cột "Đã dựng": màn 15 "✓" → "Có (`tien-bo`)" cho cùng kiểu; màn 47 "Một phần" (404 + trang lỗi chung, `trang-loi`); màn 51 "Có" (dùng chung trang nhận xét màn 14 ở 390px).
+- `docs/lo-trinh.md`: đánh dấu xong việc đổi tên giao diện.
+- Chỉ sửa tài liệu; không chạy lại test.
