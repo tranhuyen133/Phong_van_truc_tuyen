@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
  * Backend giả: 8 buổi Backend đã chấm + 1 buổi Frontend, lịch 140 ngày có chuỗi 5 ngày.
  */
 
-const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'CANDIDATE', emailVerified: true };
+const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'JOB_SEEKER', emailVerified: true };
 const CRITERIA = [
   { key: 'problem_solving', name: 'Giải quyết vấn đề' },
   { key: 'fundamentals', name: 'Kiến thức nền tảng' },

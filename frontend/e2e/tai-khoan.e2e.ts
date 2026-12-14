@@ -6,8 +6,8 @@ import { expect, test, type Page } from '@playwright/test';
  * Backend giả bằng page.route, khớp hợp đồng API của specs/tai-khoan (backend thật có e2e riêng).
  */
 
-const USER = { id: '1', email: 'minh.nguyen@gmail.com', name: 'Nguyễn Văn Minh', role: 'CANDIDATE', emailVerified: true };
-const NEW_USER = { id: '2', email: 'lan.moi@devmail.vn', name: 'Trần Lan', role: 'CANDIDATE' };
+const USER = { id: '1', email: 'minh.nguyen@gmail.com', name: 'Nguyễn Văn Minh', role: 'JOB_SEEKER', emailVerified: true };
+const NEW_USER = { id: '2', email: 'lan.moi@devmail.vn', name: 'Trần Lan', role: 'JOB_SEEKER' };
 
 async function mockApi(page: Page) {
   const state = { verified: false, registered: null as null | Record<string, unknown> };

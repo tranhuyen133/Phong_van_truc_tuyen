@@ -4,7 +4,7 @@ import { nodeEnvOf } from '../src/config/env-check.js';
 
 // Seed chia hai phần (spec don-dep-huong-cu mục 4.2):
 // 1. Dữ liệu cấu hình (vị trí, tiêu chí, câu hỏi mẫu): mọi môi trường, kể cả production (GET /tracks cần).
-// 2. Tài khoản demo: chỉ khi NODE_ENV khác production. Chạy lại bao nhiêu lần cũng không nhân đôi.
+// 2. Tài khoản demo: chỉ khi NODE_ENV là development hoặc test (chốt sau review 2026-12-15). Chạy lại không nhân đôi.
 
 const prisma = new PrismaClient();
 
@@ -98,8 +98,15 @@ async function seedDemoAccounts() {
 
 async function main() {
   await seedConfig();
-  if (nodeEnvOf(process.env) === 'production') {
-    console.log('Bỏ qua tài khoản demo (NODE_ENV=production)');
+  // Mở theo danh sách cho phép (đóng an toàn): chỉ development/test tạo tài khoản demo (ADMIN, mật khẩu công khai).
+  // Trống, viết sai (Production) hay giá trị lạ đều bỏ qua: chạy seed lên DB production từ shell thiếu NODE_ENV không tạo ADMIN.
+  const nodeEnv = nodeEnvOf(process.env);
+  if (nodeEnv !== 'development' && nodeEnv !== 'test') {
+    console.log(
+      nodeEnv === 'production'
+        ? 'Bỏ qua tài khoản demo (NODE_ENV=production)'
+        : 'Bỏ qua tài khoản demo (NODE_ENV trống hoặc không hợp lệ; đặt NODE_ENV=development để tạo)',
+    );
     console.log('Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu');
     return;
   }

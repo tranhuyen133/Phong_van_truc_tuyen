@@ -32,7 +32,7 @@ export class RolesGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
     }
-    // Vai trò lấy từ DB, không từ token (cách C): token cũ còn role CANDIDATE vẫn dùng được, cấp/thu hồi ADMIN có hiệu lực ngay.
+    // (vai-tro-cu) Vai trò lấy từ DB, không từ token (cách C): token cũ còn role CANDIDATE vẫn dùng được, cấp/thu hồi ADMIN có hiệu lực ngay.
     const role = await this.sessionRole(payload);
     req.user = { id: payload.sub, email: payload.email, role };
 

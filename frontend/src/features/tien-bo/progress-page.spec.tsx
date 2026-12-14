@@ -26,8 +26,9 @@ describe('ProgressPage (/tien-bo)', () => {
     const get = vi.spyOn(progressApi, 'get').mockResolvedValue(progress());
     render(<ProgressPage />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Tiến bộ luyện tập' })).toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith('tok', { limit: 8 });
     expect(await screen.findByRole('table', { name: /Điểm từng tiêu chí/ })).toBeInTheDocument();
+    // Kiểm sau khi bảng hiện: get chạy trong useEffect, sau lần render đầu đã có tiêu đề; bảng chỉ có khi dữ liệu của get đã về.
+    expect(get).toHaveBeenCalledWith('tok', { limit: 8 });
     const legend = screen.getByRole('list', { name: 'Chú thích tiêu chí' });
     expect(within(legend).getByText(/Giải quyết vấn đề/).closest('li')).toHaveTextContent('4/4');
     expect(within(legend).getByText(/Giải quyết vấn đề/).closest('li')).toHaveTextContent('+2');
