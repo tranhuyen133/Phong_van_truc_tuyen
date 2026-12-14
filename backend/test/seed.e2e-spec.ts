@@ -113,7 +113,7 @@ describe('Seed mới (e2e, DB tạm)', () => {
   it('22. seed.ts không còn tổ chức ("Công ty Demo")', () => {
     const src = readFileSync(path.join(THU_MUC_BACKEND, 'prisma', 'seed.ts'), 'utf8');
     expect(src).not.toContain('Công ty Demo');
-    expect(src).not.toMatch(/organization|membership/i);
+    expect(src).not.toMatch(/organization|membership/i); // (vai-tro-cu) kiểm đã không còn
   });
 
   it('24. admin@demo.vn bị đổi về JOB_SEEKER và đổi mật khẩu → seed đặt lại ADMIN, giữ mật khẩu đã đổi', async () => {
@@ -135,5 +135,29 @@ describe('Seed mới (e2e, DB tạm)', () => {
     expect(r.stdout).toContain('Bỏ qua tài khoản demo (NODE_ENV=production)');
     expect(r.stdout).not.toContain('Matkhau@123');
     expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 0 });
+  }, GIOI_HAN_MS);
+
+  // Sau review gộp (người dùng chốt 2026-12-15): chỉ development/test mới tạo tài khoản demo; trống hay giá trị khác thì không.
+  // NODE_ENV: '' (không bỏ hẳn khóa): prisma.config.ts nạp backend/.env bằng dotenv, dotenv không ghi đè biến đã có, kể cả rỗng.
+  // Chạy trên DB "prod": không có tài khoản demo trước đó, seed cấu hình chạy lại không đổi số, nên không phụ thuộc thứ tự test.
+  it.each([
+    ['trống', ''],
+    ['chỉ có dấu cách', '  '],
+    ['viết sai (Production)', 'Production'],
+    ['giá trị lạ (staging)', 'staging'],
+  ])('25. NODE_ENV %s: thoát 0, có cấu hình, không tạo tài khoản demo', async (_ten, giaTri) => {
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlProd, NODE_ENV: giaTri });
+    expect(r.maThoat, r.stderr).toBe(0);
+    expect(r.stdout).toContain('Bỏ qua tài khoản demo');
+    expect(r.stdout).not.toContain('Matkhau@123');
+    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 0 });
+  }, GIOI_HAN_MS);
+
+  it('26. NODE_ENV=test: tạo tài khoản demo (CI đặt NODE_ENV=test cho bước seed)', async () => {
+    await dbProd.user.deleteMany({ where: { email: { endsWith: '@demo.vn' } } });
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlProd, NODE_ENV: 'test' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 2 });
+    await dbProd.user.deleteMany({ where: { email: { endsWith: '@demo.vn' } } });
   }, GIOI_HAN_MS);
 });

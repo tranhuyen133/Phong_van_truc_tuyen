@@ -6,7 +6,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
  * Backend giả có trạng thái (đồng ý dữ liệu, hạn mức, các lượt hỏi) để luồng chạy như thật mà không gọi AI.
  */
 
-const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'CANDIDATE', emailVerified: true };
+const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'JOB_SEEKER', emailVerified: true };
 const TRACK = { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' };
 const TRACKS = [
   { ...TRACK, industry: 'it', levels: ['intern', 'fresher', 'junior'], criteria: [] },

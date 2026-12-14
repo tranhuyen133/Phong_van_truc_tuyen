@@ -83,8 +83,11 @@ jobs:
       - name: Chạy migration
         run: pnpm --filter backend exec prisma migrate deploy
 
+      # Seed chỉ tạo tài khoản demo (admin@demo.vn, timviec@demo.vn; e2e dùng) khi NODE_ENV là development hoặc test.
       - name: Seed dữ liệu
         run: pnpm --filter backend db:seed
+        env:
+          NODE_ENV: test
 
       - name: Test e2e backend
         run: pnpm --filter backend test:e2e

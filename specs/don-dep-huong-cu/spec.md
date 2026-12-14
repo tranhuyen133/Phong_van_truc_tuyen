@@ -213,7 +213,8 @@ Chia hai phần trong cùng file:
    `intern/fresher/junior`, 4 tiêu chí mỗi vị trí. Giữ nguyên nội dung và cách upsert hiện có (FR-03, kết quả: 2 dòng
    `interview_tracks`, 8 dòng `rubric_criteria`). Câu hỏi mẫu "Tổng hai số" (2 template, 3 test case) giữ lại, tìm trùng theo
    `title` (không còn `orgId`).
-2. **Tài khoản demo** (chỉ khi `nodeEnvOf(process.env)` khác `production`, dùng hàm có sẵn ở `backend/src/config/env-check.ts`):
+2. **Tài khoản demo** (chỉ khi `nodeEnvOf(process.env)` là `development` hoặc `test`, dùng hàm có sẵn ở `backend/src/config/env-check.ts`;
+   sửa 2026-12-15 sau review gộp: trước đây là "khác `production`", nên `NODE_ENV` trống hay viết sai vẫn tạo ADMIN demo):
 
 | Email | Vai trò | `emailVerifiedAt` | `ageConfirmedAt` | `dataConsentAt` | Dùng để |
 |---|---|---|---|---|---|
@@ -224,7 +225,8 @@ Chia hai phần trong cùng file:
   (để DB dev cũ chuyển đúng vai trò) nhưng **không** đặt lại mật khẩu.
 - Không tạo tổ chức, membership, `pv@demo.vn`. Dòng `pv@demo.vn` sẵn có ở DB dev **không bị seed xóa** (xóa tài khoản = xóa dữ liệu,
   xem Câu hỏi mở 4).
-- Production: in "Bỏ qua tài khoản demo (NODE_ENV=production)" rồi chỉ chạy phần cấu hình.
+- Production: in "Bỏ qua tài khoản demo (NODE_ENV=production)" rồi chỉ chạy phần cấu hình. `NODE_ENV` trống hoặc không hợp lệ:
+  in "Bỏ qua tài khoản demo (NODE_ENV trống hoặc không hợp lệ; …)", cũng chỉ chạy phần cấu hình. CI đặt `NODE_ENV=test` cho bước seed.
 - Dòng log cuối: `Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo (mật khẩu dev Matkhau@123)`
   (production: không có phần tài khoản).
 
@@ -463,7 +465,11 @@ Vai trò (T1, T2):
 - [ ] 9. Đổi `users.role` từ `ADMIN` sang `JOB_SEEKER` trong DB → request kế tiếp với cùng token vào route `@Roles('ADMIN')` → 403 (không chờ hết hạn token).
 - [ ] 10. `ADMIN` gọi `POST /practice-sessions` → 403; `GET /progress` → 403.
 - [ ] 11. Không token → 401 ở route không `@Public`; token ký khóa khác → 401; tài khoản đã xóa → 401; token trước lần đổi mật khẩu → 401 (test cũ vẫn xanh).
-- [ ] 12. Grep `CANDIDATE|INTERVIEWER|resolveRole|OrgRole|memberships?\b` trong `backend/src`, `backend/test`, `backend/prisma/seed.ts`, `frontend/src` → 0 kết quả (migration cũ không tính).
+- [ ] 12. (Sửa 2026-12-15, người dùng chốt sau review gộp) Lệnh sau ra 0 dòng (migration cũ không tính):
+      `grep -rnE '\b(CANDIDATE|INTERVIEWER)\b|resolveRole|OrgRole|memberships?\b' backend/src backend/test backend/prisma/seed.ts frontend/src frontend/e2e | grep -v -e 'vai-tro-cu' -e 'roles.guard.spec.ts' -e 'vai-tro.e2e-spec.ts' -e 'schema-don-dep.e2e-spec.ts' -e 'quy-uoc.spec.ts'`.
+      Loại trừ có chủ đích: chú thích đánh dấu `(vai-tro-cu)`; test tương thích token cũ (`roles.guard.spec.ts` test 6,
+      `vai-tro.e2e-spec.ts` T2); test kiểm "đã không còn" (`schema-don-dep.e2e-spec.ts`, `quy-uoc.spec.ts`). Dữ liệu giả trong
+      `frontend/e2e/` dùng `JOB_SEEKER` (test quét trong `quy-uoc.spec.ts` giữ điều này).
 - [ ] 13. `frontend/src/lib/api.ts` có `type Role = 'JOB_SEEKER' | 'ADMIN'`; `pnpm --filter frontend typecheck` và test frontend xanh.
 
 Xóa bảng (T3, T4):
@@ -479,6 +485,7 @@ Seed (T5):
 - [ ] 21. Trên DB mới migrate + seed: `admin@demo.vn` có `role = ADMIN`, `timviec@demo.vn` có `role = JOB_SEEKER`, cả hai có `email_verified_at`, `age_confirmed_at`; `timviec@demo.vn` có `data_consent_at` và `POST /practice-sessions` của người này không trả 403.
 - [ ] 22. Seed không tạo bảng/dòng tổ chức nào; file `seed.ts` không chứa "Công ty Demo".
 - [ ] 23. Seed với `NODE_ENV=production` → thoát mã 0, tạo/cập nhật vị trí và tiêu chí, **không** tạo `admin@demo.vn`/`timviec@demo.vn` (DB test không có sẵn hai tài khoản này).
+- [ ] 23a. (Thêm 2026-12-15) Seed với `NODE_ENV` trống, chỉ có dấu cách, `Production`, `staging` → như 23; với `NODE_ENV=test` → có tài khoản demo.
 - [ ] 24. Seed chạy lại trên DB dev có `admin@demo.vn` mà `role = JOB_SEEKER` → sau seed là `ADMIN`; mật khẩu đã đổi của tài khoản demo không bị đặt lại.
 
 Job xóa dữ liệu quá hạn (T6):

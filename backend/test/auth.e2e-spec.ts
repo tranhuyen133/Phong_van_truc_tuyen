@@ -98,7 +98,7 @@ describe('Auth (e2e)', () => {
       expect(wrongPass.body.message).toBe(noUser.body.message);
     });
 
-    // Bỏ nửa "tài khoản phỏng vấn viên của seed có INTERVIEWER": vai trò INTERVIEWER không còn (spec don-dep-huong-cu). Giữ nửa admin vì đây là chỗ
+    // (vai-tro-cu) Bỏ nửa "tài khoản phỏng vấn viên của seed có INTERVIEWER": vai trò INTERVIEWER không còn (spec don-dep-huong-cu). Giữ nửa admin vì đây là chỗ
     // duy nhất kiểm đăng nhập trả role ADMIN (vai-tro.e2e chỉ kiểm cột users.role trong DB).
     it('tài khoản admin trong seed đăng nhập có vai trò ADMIN', async () => {
       const admin = await http().post('/auth/login').send({ email: 'admin@demo.vn', password }).expect(200);
