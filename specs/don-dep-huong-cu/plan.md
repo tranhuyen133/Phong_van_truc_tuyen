@@ -90,7 +90,7 @@ Viết `specs/don-dep-huong-cu/khoi-phuc.md` (lệnh `pg_restore` và cách làm
   - Test (viết trước): e2e `backend/test/schema-don-dep.e2e-spec.ts` (mới, giao `tester`): `information_schema.columns` không có
     `questions.org_id`. Đỏ trước migration. Kiểm `migration.sql` không có `DELETE`.
 
-- [ ] **T6. Migration M3: xóa 6 bảng, 3 enum, `users.totp_secret`** (≈ 90 phút)
+- [x] **T6. Migration M3: xóa 6 bảng, 3 enum, `users.totp_secret`** (≈ 90 phút)
   - File:
     - `backend/prisma/schema.prisma`: bỏ các model, enum, cột (spec mục 2).
     - Migration mới `<ts>_xoa_bang_huong_doanh_nghiep`: so với SQL đã kiểm chứng ở spec mục 1.1.

@@ -137,7 +137,7 @@ export class AuthService {
     if (!ok) throw new UnauthorizedException('Mật khẩu không đúng');
     await this.prisma.$transaction([
       this.prisma.aiUsage.updateMany({ where: { userId }, data: { userId: null, sessionId: null } }),
-      // Buổi, lượt, nhận xét, token email, membership xóa theo (onDelete: Cascade).
+      // Buổi, lượt, nhận xét, token email, hạn mức ngày xóa theo (onDelete: Cascade).
       this.prisma.user.delete({ where: { id: userId } }),
     ]);
   }

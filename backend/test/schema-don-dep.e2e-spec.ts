@@ -52,4 +52,38 @@ describe('Schema sau dọn dẹp hướng cũ (e2e)', () => {
       expect(migrationSql('_bo_org_khoi_cau_hoi')).not.toMatch(/delete/i);
     });
   });
+
+  describe('M3: xóa bảng, enum, cột hướng doanh nghiệp (tiêu chí 15, 16, 46)', () => {
+    const dropped = ['organizations', 'memberships', 'candidates', 'interviews', 'interview_participants', 'interview_questions'];
+
+    it.each(dropped)('bảng %s không còn', async (table) => {
+      const rows = await prisma.$queryRaw<{ r: string | null }[]>`SELECT to_regclass(${table})::text AS r`;
+      expect(rows[0]?.r ?? null).toBeNull();
+    });
+
+    it('không còn enum OrgRole, InterviewStatus, ParticipantRole', async () => {
+      const rows = await prisma.$queryRaw<{ typname: string }[]>`
+        SELECT typname::text AS typname FROM pg_type
+        WHERE typname IN ('OrgRole', 'InterviewStatus', 'ParticipantRole')`;
+      expect(rows).toEqual([]);
+    });
+
+    it('users không còn cột totp_secret', async () => {
+      expect(await columnExists('users', 'totp_secret')).toBe(false);
+    });
+
+    it('bảng giữ tạm còn: questions, question_templates, test_cases, enum QuestionType, Difficulty', async () => {
+      for (const table of ['questions', 'question_templates', 'test_cases']) {
+        const rows = await prisma.$queryRaw<{ r: string | null }[]>`SELECT to_regclass(${table})::text AS r`;
+        expect(rows[0]?.r).toBe(table);
+      }
+      const types = await prisma.$queryRaw<{ typname: string }[]>`
+        SELECT typname::text AS typname FROM pg_type WHERE typname IN ('QuestionType', 'Difficulty') ORDER BY typname`;
+      expect(types.map((t) => t.typname)).toEqual(['Difficulty', 'QuestionType']);
+    });
+
+    it('migration.sql của M3 không có DELETE', () => {
+      expect(migrationSql('_xoa_bang_huong_doanh_nghiep')).not.toMatch(/delete/i);
+    });
+  });
 });

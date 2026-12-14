@@ -6,7 +6,7 @@ không commit, xóa sau 7 ngày khi task sau đã chạy ổn).
 | Migration | Thư mục | Bản sao lưu trước khi áp |
 |---|---|---|
 | M2 | `backend/prisma/migrations/20261214154635_bo_org_khoi_cau_hoi` | `~/sao-luu-interview/truoc-M2-20261214-224642.dump` |
-| M3 | `backend/prisma/migrations/<ts>_xoa_bang_huong_doanh_nghiep` | `~/sao-luu-interview/truoc-M3-<giờ>.dump` (ghi khi làm T6) |
+| M3 | `backend/prisma/migrations/20261214155039_xoa_bang_huong_doanh_nghiep` | `~/sao-luu-interview/truoc-M3-20261214-225054.dump` |
 
 Mọi lệnh chạy từ thư mục gốc repo. `DC="docker compose -f infra/docker-compose.yml exec -T postgres"`.
 
@@ -57,10 +57,10 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261214154635_bo_org
    ```bash
    $DC pg_restore -U app -d interview --data-only --no-owner \
      -t organizations -t memberships -t candidates -t interviews -t interview_participants -t interview_questions \
-     < ~/sao-luu-interview/truoc-M3-<giờ>.dump
+     < ~/sao-luu-interview/truoc-M3-20261214-225054.dump
    ```
    `totp_secret`: đếm trước M3 là 0 dòng khác null, không cần nạp.
-4. `DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_xoa_bang_huong_doanh_nghiep';`
+4. `DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261214155039_xoa_bang_huong_doanh_nghiep';`
 5. Đưa `schema.prisma` và code về commit trước M3, `prisma generate`, kiểm `migrate diff --exit-code`.
 
 Lưu ý: không bao giờ chạy `DELETE FROM organizations` (cascade xóa câu hỏi, mẫu, test case; xem spec mục 1.1).

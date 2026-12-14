@@ -350,3 +350,19 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Đủ điều kiện người dùng đặt (sao lưu > 0 byte, đã thử trên `interview_thu`, số dòng khớp spec, không DELETE) → áp `migrate deploy` lên DB dev. Đếm sau: như trước, `_prisma_migrations` 8.
 - Seed chạy thử trên `interview_thu`: thoát 0.
 - Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 106/106 (13 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T6: M3 xóa 6 bảng, 3 enum, `users.totp_secret` (PR 2)
+- `backend/prisma/schema.prisma`: bỏ model `Organization`, `Membership`, `Candidate`, `Interview`, `InterviewParticipant`, `InterviewQuestion`; enum `OrgRole`, `InterviewStatus`, `ParticipantRole`; `User.totpSecret`, `User.memberships`, `User.participations`; `Question.interviewQuestions`.
+- Migration mới `backend/prisma/migrations/20261214155039_xoa_bang_huong_doanh_nghiep/migration.sql` (sinh bằng `prisma migrate diff`): 9 `DROP CONSTRAINT` (FK thứ 10 `questions_org_id_fkey` đã gỡ ở M2), `DROP COLUMN totp_secret`, 6 `DROP TABLE`, 3 `DROP TYPE`. Sắp lại `DROP TABLE` con trước cha như spec mục 1.1 (Prisma xếp theo chữ cái; kết quả như nhau vì FK đã gỡ trước). `grep -ci delete` = 0.
+- `backend/prisma/seed.ts`: bỏ "Công ty Demo", membership, `pv@demo.vn`, import `OrgRole`; dòng log mới. (Seed hoàn chỉnh ở T7.) `backend/src/auth/auth.service.ts`: sửa chú thích còn nhắc membership.
+- Test viết trước: `backend/test/schema-don-dep.e2e-spec.ts` +10 test M3 (6 bảng, 3 enum, `totp_secret`, bảng giữ tạm còn, migration không DELETE). Đỏ 9/9 (test bảng giữ tạm xanh sẵn vì là hành vi giữ nguyên).
+- Quy trình sao lưu:
+  - Backend ở cổng 4000 (`node dist/main`, không do phiên này chạy) vẫn không dừng. **Bản build đó dùng Prisma Client cũ, có thể lỗi ở truy vấn `users` không có `select` (cột `totp_secret` đã mất); cần build lại/khởi động lại.**
+  - Sao lưu `~/sao-luu-interview/truoc-M3-20261214-225054.dump` (43 308 byte, quyền 600, đọc được 20 bảng dữ liệu).
+  - Đếm trước (DB dev): như sau M2 (organizations 1, memberships 2, 4 bảng cũ 0, totp khác null 0, questions 1/2/3, users 4, …, _prisma_migrations 8). Khớp spec mục 1.
+  - Chạy thử trên `interview_thu`. Lần đầu lệnh nạp bản sao lưu không chạy (biến `$DC` trong zsh không tách chữ) nên M3 áp lên bản sao trạng thái sau M2 (tương đương DB dev); làm lại đúng quy trình: nạp bản sao lưu trước M3 (`pg_restore --clean`, số dòng khớp DB dev), `migrate deploy`. Đếm sau: questions 1, question_templates 2, test_cases 3, users 4, interview_tracks 2, rubric_criteria 8, practice_sessions 1, practice_turns 5, practice_feedback 1, ai_usage 21, practice_daily_usage 1, email_tokens 0, budget_alerts 0, _prisma_migrations 9; bảng cũ còn 0, enum cũ còn 0, ADMIN 1. e2e `schema-don-dep` trên bản sao 13/13; `migrate diff --exit-code` rỗng. Seed chạy trên bản sao: thoát 0.
+  - Đủ điều kiện → áp lên DB dev. Đếm sau trùng khớp bản thử.
+- `specs/don-dep-huong-cu/khoi-phuc.md`: điền tên migration và bản sao lưu M3.
+- `git diff main -- backend/prisma/migrations` chỉ có thư mục mới (tiêu chí 19).
+- Tiêu chí 12 chưa đạt trọn: `CANDIDATE`/`INTERVIEWER` còn trong test token cũ (`roles.guard.spec.ts` tiêu chí 6, `vai-tro.e2e-spec.ts`) và chú thích giải thích tương thích ngược (`role.ts`, `roles.guard.ts`). Không sửa vì chính tiêu chí 6 cần chuỗi đó; hỏi người dùng (ghi ở `docs/bao-cao-dem.md`).
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 116/116 (13 file).

@@ -1,4 +1,4 @@
-import { PrismaClient, OrgRole, QuestionType, Difficulty } from '@prisma/client';
+import { PrismaClient, QuestionType, Difficulty } from '@prisma/client';
 import argon2 from 'argon2';
 
 const prisma = new PrismaClient();
@@ -6,33 +6,17 @@ const prisma = new PrismaClient();
 async function main() {
   const passwordHash = await argon2.hash('Matkhau@123');
 
-  let org = await prisma.organization.findFirst({ where: { name: 'Công ty Demo' } });
-  if (!org) org = await prisma.organization.create({ data: { name: 'Công ty Demo' } });
-
-  const admin = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: 'admin@demo.vn' },
-    // DB mới (CI, máy mới): M1 không có membership để chép, nên seed tự đặt vai trò ở cả hai nhánh. Không đặt lại mật khẩu.
+    // Vai trò nằm trên users.role, seed tự đặt ở cả hai nhánh. Không đặt lại mật khẩu.
     update: { role: 'ADMIN' },
     create: { email: 'admin@demo.vn', name: 'Quản trị Demo', role: 'ADMIN', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
-  });
-  const interviewer = await prisma.user.upsert({
-    where: { email: 'pv@demo.vn' },
-    update: {},
-    create: { email: 'pv@demo.vn', name: 'Phỏng vấn viên Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
   });
   await prisma.user.upsert({
     where: { email: 'timviec@demo.vn' },
     update: {},
     create: { email: 'timviec@demo.vn', name: 'Người tìm việc Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
   });
-
-  for (const [user, role] of [[admin, OrgRole.ADMIN], [interviewer, OrgRole.INTERVIEWER]] as const) {
-    await prisma.membership.upsert({
-      where: { userId_orgId: { userId: user.id, orgId: org.id } },
-      update: { role },
-      create: { userId: user.id, orgId: org.id, role },
-    });
-  }
 
   // Câu hỏi mẫu không còn thuộc tổ chức (M2); tìm trùng theo tiêu đề.
   const exists = await prisma.question.findFirst({ where: { title: 'Tổng hai số' } });
@@ -91,7 +75,7 @@ async function main() {
     }
   }
 
-  console.log('Seed xong: 1 tổ chức, 3 tài khoản (mật khẩu Matkhau@123), 1 câu hỏi, 2 vị trí luyện tập');
+  console.log('Seed xong: 2 tài khoản (mật khẩu Matkhau@123), 1 câu hỏi, 2 vị trí luyện tập');
 }
 
 main()
