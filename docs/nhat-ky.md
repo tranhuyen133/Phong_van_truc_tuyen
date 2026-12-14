@@ -399,3 +399,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Test viết trước: `backend/src/health.controller.spec.ts` (mới, 2 test, tiêu chí 40, 41) đỏ 2/2; `backend/test/auth.e2e-spec.ts` thêm test mới kiểm body (tiêu chí 40), đỏ vì còn `users`. Test cũ "/health vẫn công khai" giữ nguyên.
 - **Test chập chờn có sẵn** (không do task này): `frontend/src/features/tien-bo/progress-page.spec.tsx` "tiêu đề, biểu đồ có bảng số liệu…" đỏ khoảng 1/3 lần chạy (`get` chưa được gọi khi tiêu đề đã hiện). Chạy riêng 3 lần: xanh, đỏ, xanh; chạy toàn bộ lại: 197/197. Chưa sửa; để `/fix` (ghi ở `docs/bao-cao-dem.md`).
 - Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 197/197 (lần chạy lại), e2e 134/134.
+
+## 2026-12-14 — Playwright với backend thật cho luồng chính, thêm vào job e2e của CI (PR 5, nhánh `feat/e2e-backend-that`)
+- Nhánh `feat/e2e-backend-that` tách từ `feat/don-dep-xoa-du-lieu` (PR 4 chưa merge; cần seed mới và DB sau M3).
+- `frontend/playwright.that.config.ts` (mới): tự dựng backend thật ở cổng 4100 (build `tsc` ra `backend/dist-e2e/` để không ghi đè `dist/` của tiến trình đang chạy ở 4000; `node --env-file-if-exists=.env`) với `AI_API_KEY` rỗng (AI giả, không tốn tiền), `SMTP_HOST` rỗng, `JWT_SECRET` riêng; frontend `next dev` ở 3100 trỏ `/api` sang 4100. Một worker, một trình duyệt desktop.
+- `frontend/e2e/luong-chinh.that.ts` (mới): đăng ký người dùng mới `that-e2e-<giờ>@test.vn` → đánh dấu email đã xác minh bằng SQL (`prisma db execute` của backend, không thêm thư viện) → trang chủ "Còn 3/3" → thiết lập Fresher 3 câu → hộp đồng ý → câu 1, trả lời ngắn bị hỏi tiếp, trả lời đủ sang câu 2 → kết thúc → nhận xét 4 tiêu chí, 3 việc cần cải thiện → danh sách "Đã chấm" → trang chủ "Còn 2/3" → xóa tài khoản → đăng nhập lại bị từ chối. `afterAll` xóa người dùng `that-e2e-` còn sót nếu test dừng giữa chừng.
+- `frontend/package.json`: script `test:e2e:that`. `.gitignore`: `frontend/e2e/.ket-qua-that/`, `backend/dist-e2e/`.
+- `.github/workflows/ci.yml` job `e2e-backend`: cài Chromium, chạy `test:e2e:that`, lưu kết quả Playwright 7 ngày khi lỗi.
+- Đây là test bổ sung cho hành vi đã có (không phải đỏ-xanh cho code mới). Lần chạy đầu đỏ ở bước cuối do bộ chọn `getByLabel('Mật khẩu')` trùng nút "Hiện mật khẩu", thêm `exact: true` → xanh (13 giây). Sau khi chạy: không còn người dùng `that-e2e-`, cổng 4100/3100 đã đóng.
+- Chưa kiểm được trên GitHub Actions (máy không có `gh`); xem tab Actions của nhánh.
+- Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 197/197, e2e backend 134/134, Playwright (giả) 40/40, Playwright (thật) 1/1.
