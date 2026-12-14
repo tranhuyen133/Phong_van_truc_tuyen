@@ -11,8 +11,9 @@ async function main() {
 
   const admin = await prisma.user.upsert({
     where: { email: 'admin@demo.vn' },
-    update: {},
-    create: { email: 'admin@demo.vn', name: 'Quản trị Demo', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
+    // DB mới (CI, máy mới): M1 không có membership để chép, nên seed tự đặt vai trò ở cả hai nhánh. Không đặt lại mật khẩu.
+    update: { role: 'ADMIN' },
+    create: { email: 'admin@demo.vn', name: 'Quản trị Demo', role: 'ADMIN', passwordHash, emailVerifiedAt: new Date(), ageConfirmedAt: new Date() },
   });
   const interviewer = await prisma.user.upsert({
     where: { email: 'pv@demo.vn' },

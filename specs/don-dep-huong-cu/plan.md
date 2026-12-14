@@ -15,7 +15,7 @@ Gộp theo 4 PR đã chốt. Mỗi task: TDD (test đỏ trước), rồi `pnpm 
 
 ## PR 1: vai trò trên `users.role` (không xóa dữ liệu)
 
-- [ ] **T1. Migration M1: cột `users.role`, chép ADMIN; seed đặt vai trò** (≈ 45 phút)
+- [x] **T1. Migration M1: cột `users.role`, chép ADMIN; seed đặt vai trò** (≈ 45 phút)
   - Mục tiêu: có enum `UserRole` và cột `role` (mặc định `JOB_SEEKER`); người có membership ADMIN thành `ADMIN`. Code chưa đọc cột này.
   - File:
     - `backend/prisma/schema.prisma`: thêm `enum UserRole`, `User.role`.

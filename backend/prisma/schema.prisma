@@ -8,6 +8,12 @@ datasource db {
 }
 
 // ===== Enum =====
+
+/// Vai trò người dùng (spec don-dep-huong-cu). Thay cho vai trò suy ra từ membership.
+enum UserRole {
+  JOB_SEEKER
+  ADMIN
+}
 enum OrgRole {
   ADMIN
   INTERVIEWER
@@ -58,6 +64,8 @@ model User {
   id                String    @id @default(uuid()) @db.Uuid
   email             String    @unique @db.VarChar(255)
   name              String    @db.VarChar(120)
+  /// Nguồn sự thật cho vai trò; guard đọc cột này ở mỗi request (cách C). Đăng ký công khai luôn là JOB_SEEKER.
+  role              UserRole  @default(JOB_SEEKER)
   passwordHash      String?   @map("password_hash")
   totpSecret        String?   @map("totp_secret")
   createdAt         DateTime  @default(now()) @map("created_at")

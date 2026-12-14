@@ -286,3 +286,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `docs/lo-trinh.md`: R1 xong; ghi việc bật lại `no-explicit-any` (chưa làm). Plan: T4 `[x]`; `specs/canh-bao-chi-phi/plan.md`: R1 `[x]`.
 - Kiểm tra: typecheck, lint sạch; backend unit 111/111, e2e 93/93 (11 file), frontend 197/197. `nest build` + `node dist/main.js` với `APP_URL=localhost:3000` → "Sai: APP_URL (không phải URL hợp lệ)", `http://LOCALHOST.` → "trỏ về localhost", mã thoát 1.
 - Commit riêng phần spike giọng nói trong `.env.example` (5 tên biến, để trống; đã kiểm không có giá trị).
+
+## 2026-12-14 — Dọn dẹp hướng cũ: spec, kế hoạch, T1 (M1 cột users.role)
+**Spec và kế hoạch** (`specs/don-dep-huong-cu/`, commit 929c36e): spec do subagent `spec-writer` viết, người dùng chốt 9 câu hỏi và gộp 4 PR. Kiểm chứng trên bản sao `interview_thu` (transaction + ROLLBACK): `DROP TABLE organizations` lỗi (còn FK), `DROP ... CASCADE` chỉ gỡ ràng buộc (questions/question_templates/test_cases giữ 1/2/3), `DELETE FROM organizations` cascade xóa cả 6 dòng; SQL do `prisma migrate diff` sinh không có `DELETE`. Đếm DB dev: organizations 1, memberships 2, 4 bảng cũ còn lại 0, `totp_secret` khác null 0.
+
+**T1** (PR 1):
+- `backend/prisma/schema.prisma`: `enum UserRole { JOB_SEEKER, ADMIN }`, `User.role` mặc định `JOB_SEEKER`.
+- Migration mới `backend/prisma/migrations/20261214143138_vai_tro_nguoi_dung/migration.sql`: tạo enum, thêm cột, dòng `UPDATE` thêm tay chép ADMIN từ `memberships`.
+- `backend/prisma/seed.ts`: `admin@demo.vn` đặt `role: 'ADMIN'` ở cả `create` và `update`; không đặt lại mật khẩu.
+- `backend/test/vai-tro.e2e-spec.ts` (mới, subagent `tester`): 3 test T1. Đỏ: 3/3 fail vì `column "role" does not exist`.
+- Không dùng `prisma migrate dev` (có thể đòi reset DB): sinh SQL bằng `prisma migrate diff` so với `interview_thu`, chạy thử `migrate deploy` trên `interview_thu`, rồi `migrate deploy` lên DB dev. Kết quả cả hai: ADMIN 1 (`admin@demo.vn`), JOB_SEEKER 3 (`pv@demo.vn` từ INTERVIEWER). Quy tắc này ghi vào CLAUDE.md (mục Lệnh, dòng DB; lưu ý `db:migrate` chính là `migrate dev`).
+- Kiểm tra: typecheck, lint sạch; backend unit 111/111, e2e 96/96 (12 file), frontend 197/197; `prisma migrate diff` schema ↔ DB dev rỗng; migration cũ không đổi.
