@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { App } from 'supertest/types.js';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BUDGET_ALERT_CONFIG,
   BudgetAlertService,
@@ -36,12 +36,11 @@ describe('Cảnh báo chi phí: luồng kiểm tra sau mỗi lần ghi ai_usage 
   const USER_PREFIX = 'canhbao-e2e-';
   let userId = '';
 
-  // Khoảng đủ rộng bao trọn năm 2098 theo cả giờ UTC lẫn giờ VN.
-  const yearFrom = new Date('2097-12-31T00:00:00.000Z');
-  const yearTo = new Date('2099-01-01T00:00:00.000Z');
+  // Dấu riêng của file này trong ai_usage: dọn theo dấu, không theo khoảng ngày (tránh xóa nhầm dữ liệu file khác).
+  const MODEL = 'test-fr23-luong';
 
   async function cleanup(): Promise<void> {
-    await prisma.aiUsage.deleteMany({ where: { createdAt: { gte: yearFrom, lt: yearTo } } });
+    await prisma.aiUsage.deleteMany({ where: { model: MODEL } });
     await prisma.budgetAlert.deleteMany({
       where: { month: { gte: new Date('2098-01-01T00:00:00.000Z'), lt: new Date('2099-01-01T00:00:00.000Z') } },
     });
@@ -53,7 +52,7 @@ describe('Cảnh báo chi phí: luồng kiểm tra sau mỗi lần ghi ai_usage 
     prisma.aiUsage.create({
       data: {
         purpose: 'TURN',
-        model: 'test',
+        model: MODEL,
         inputTokens: 0,
         outputTokens: 0,
         costUsdMicros: BigInt(costUsdMicros),
@@ -145,6 +144,18 @@ describe('Cảnh báo chi phí: luồng kiểm tra sau mỗi lần ghi ai_usage 
     await restarted.checkAfterUsage(now);
     expect(transport.sent).toHaveLength(1);
 
+    // Sau khi biết tháng đã gửi (claim trả 'sent'), tiến trình mới không truy vấn thêm lần nào trong tháng.
+    const aggregate = vi.spyOn(prisma.aiUsage, 'aggregate');
+    const queryRaw = vi.spyOn(prisma, '$queryRaw');
+    try {
+      await restarted.checkAfterUsage(now);
+      expect(aggregate).not.toHaveBeenCalled();
+      expect(queryRaw).not.toHaveBeenCalled();
+    } finally {
+      aggregate.mockRestore();
+      queryRaw.mockRestore();
+    }
+
     const rows = await rowsOf('2098-04-01');
     expect(rows).toHaveLength(1);
     expect(rows[0].sentAt).toBeInstanceOf(Date);
@@ -196,4 +207,19 @@ describe('Cảnh báo chi phí: luồng kiểm tra sau mỗi lần ghi ai_usage 
     expect(rows).toHaveLength(1);
     expect(rows[0].sentAt).toBeInstanceOf(Date);
   });
+
+  it('5 lần kiểm tra chạy cùng lúc đều thấy vượt 80% → chỉ 1 email (tiêu chí 5)', async () => {
+    await addCost(900_000, '2098-10-10T05:00:00.000Z');
+    const now = new Date('2098-10-15T05:00:00.000Z');
+    const services = Array.from({ length: 5 }, () => new BudgetAlertService(prisma, mail, config));
+
+    await Promise.all(services.map((s) => s.checkAfterUsage(now)));
+
+    expect(transport.sent).toHaveLength(1);
+    expect(transport.sent[0].subject).toContain('10/2098');
+    const rows = await rowsOf('2098-10-01');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sentAt).toBeInstanceOf(Date);
+  });
 });
+

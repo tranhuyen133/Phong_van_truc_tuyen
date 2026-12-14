@@ -35,8 +35,8 @@ Không đổi.
 | Cột | Kiểu | Ý nghĩa |
 |---|---|---|
 | `month` | `DATE`, khóa chính | Ngày 1 của tháng theo giờ Việt Nam, ví dụ `2026-12-01` |
-| `claimed_at` | `TIMESTAMP`, bắt buộc | Lúc một tiến trình giành quyền gửi (lần gần nhất) |
-| `sent_at` | `TIMESTAMP`, có thể null | Lúc gửi xong; null = chưa gửi xong |
+| `claimed_at` | `TIMESTAMPTZ`, bắt buộc | Lúc một tiến trình giành quyền gửi (lần gần nhất) |
+| `sent_at` | `TIMESTAMPTZ`, có thể null | Lúc gửi xong; null = chưa gửi xong |
 | `spent_usd_micros` | `BIGINT` | Chi phí tháng lúc giành quyền (để đối chiếu) |
 | `budget_usd_micros` | `BIGINT` | Trần lúc giành quyền |
 
@@ -89,6 +89,13 @@ Giao diện web vẫn ghi "InterviewHub" (22 file): đổi ở task riêng trư�
 ### Khóa tháng (bổ sung sau review 2026-12-14)
 Khóa tháng chỉ tính bằng `monthKeyVn(now)` → `'YYYY-MM-01'` theo giờ Việt Nam. `claim`/`markSent` từ chối chuỗi sai dạng (ngày giữa
 tháng sẽ thành một khóa chính khác, tức có thể gửi nhiều email trong một tháng). `markSent` trả `false` khi tháng không có dòng.
+Hàm giờ VN dùng chung ở `backend/src/common/vn-time.ts` (`monthKeyVn`, `monthRangeVn`, `vnDay`); `isOverBudget` cũng lọc theo khoảng
+tháng có cận trên (bổ sung sau review toàn bộ, 2026-12-14).
+
+### Kết quả giành quyền (bổ sung sau review toàn bộ, 2026-12-14)
+`claim()` trả `'claimed'` (được gửi), `'sent'` (tháng đã gửi xong), `'busy'` (tiến trình khác đang gửi, chưa quá 5 phút).
+`'sent'` → tiến trình ghi nhớ tháng, kể cả ngay sau khi khởi động lại: từ đó tới hết tháng không thêm truy vấn nào.
+Log lỗi chỉ ghi tên/mã lỗi (`err.name`, `err.code`), không ghi `err.message` (lỗi SMTP có thể chứa địa chỉ người nhận).
 `claimed_at`, `sent_at` kiểu `timestamptz` (ghi `now()` vào cột không múi giờ phụ thuộc TimeZone của phiên).
 
 ### Không đổi

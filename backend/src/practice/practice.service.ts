@@ -11,12 +11,12 @@ import {
 import { Prisma, type PracticeTurn, type TurnKind } from '@prisma/client';
 import { AiService } from '../ai/ai.service.js';
 import type { Rating, TranscriptLine, TurnAction } from '../ai/ai.types.js';
+import { vnDay } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AnswerDto, CreateSessionDto } from './practice.dto.js';
 
 const MAX_FOLLOW_UPS = 2;
 const ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 export interface TurnDto {
   seq: number;
@@ -68,11 +68,6 @@ export interface Quota {
   limit: number;
   usedToday: number;
   remaining: number;
-}
-
-/** Ngày theo giờ Việt Nam, dạng 'YYYY-MM-DD' (khóa của bảng practice_daily_usage). */
-export function vnDay(now = new Date()): string {
-  return new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 const sessionInclude = {

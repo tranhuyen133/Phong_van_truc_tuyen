@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { monthRangeVn, nextMonthKey } from '../common/vn-time.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -40,18 +41,16 @@ async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 
 export const BUDGET_ALERT_CONFIG = Symbol('BUDGET_ALERT_CONFIG');
 
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])-01$/;
 
-/** Khóa tháng của bảng budget_alerts: ngày 1 của tháng theo giờ Việt Nam, 'YYYY-MM-01'. Nguồn duy nhất để tính khóa tháng. */
-export function monthKeyVn(now: Date = new Date()): string {
-  return `${new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 7)}-01`;
-}
+/** Kết quả giành quyền gửi: được gửi / tháng đã gửi xong / tiến trình khác đang gửi (chưa quá 5 phút). */
+export type ClaimResult = 'claimed' | 'sent' | 'busy';
 
-/** Khóa của tháng kế tiếp: '2026-12-01' → '2027-01-01'. */
-function nextMonthKey(month: string): string {
-  const [y, m] = month.split('-').map(Number);
-  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+/** Tên và mã lỗi để ghi log; không dùng message (lỗi SMTP có thể chứa địa chỉ người nhận). */
+function errorTag(err: unknown): string {
+  if (!(err instanceof Error)) return 'unknown';
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'string' || typeof code === 'number' ? `${err.name} (${code})` : err.name;
 }
 
 /** Chặn khóa sai dạng: ngày giữa tháng sẽ thành một khóa chính khác, tức có thể gửi nhiều email trong một tháng. */
@@ -85,34 +84,34 @@ export class BudgetAlertService {
     try {
       await this.check(now);
     } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Kiểm tra cảnh báo chi phí AI thất bại: ${reason}`);
+      this.logger.error(`Kiểm tra cảnh báo chi phí AI thất bại: ${errorTag(err)}`);
     }
   }
 
   private async check(now: Date): Promise<void> {
-    const month = monthKeyVn(now);
+    const { month, gte, lt } = monthRangeVn(now);
     if (this.sentMonth === month) return;
     const { adminEmail } = this.config;
     const budgetMicros = BigInt(Math.round(this.config.monthlyBudgetUsd * 1_000_000));
     if (!adminEmail || budgetMicros <= 0n) return;
 
-    const next = nextMonthKey(month);
     // Ranh giới tháng theo giờ Việt Nam: 00:00 ngày 1 giờ VN = 17:00 UTC ngày cuối tháng trước.
     const agg = await this.prisma.aiUsage.aggregate({
       _sum: { costUsdMicros: true },
-      where: { createdAt: { gte: new Date(`${month}T00:00:00+07:00`), lt: new Date(`${next}T00:00:00+07:00`) } },
+      where: { createdAt: { gte, lt } },
     });
     const spentMicros = agg._sum.costUsdMicros ?? 0n;
     // Từ 80% trở lên, so bằng số nguyên: spent / budget >= 8 / 10.
     if (spentMicros * 10n < budgetMicros * 8n) return;
 
-    if (!(await this.claim(month, spentMicros, budgetMicros))) return;
+    const claim = await this.claim(month, spentMicros, budgetMicros);
+    if (claim === 'sent') this.sentMonth = month; // vd. vừa khởi động lại: từ giờ tới hết tháng không truy vấn nữa
+    if (claim !== 'claimed') return;
 
     // Số buổi trong tháng (tính cả buổi đã xóa); cột day là DATE theo giờ VN.
     const sessions = await this.prisma.practiceDailyUsage.aggregate({
       _sum: { count: true },
-      where: { day: { gte: new Date(`${month}T00:00:00Z`), lt: new Date(`${next}T00:00:00Z`) } },
+      where: { day: { gte: new Date(`${month}T00:00:00Z`), lt: new Date(`${nextMonthKey(month)}T00:00:00Z`) } },
     });
     try {
       const sending = this.mail.sendBudgetAlert(adminEmail, {
@@ -126,8 +125,7 @@ export class BudgetAlertService {
     } catch (err) {
       // Không ném ra ngoài: lời gọi AI không được hỏng vì email. sent_at để null, sau 5 phút sẽ giành lại và gửi lại.
       // Log chỉ có tháng và lý do lỗi, không có nội dung thư.
-      const reason = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Gửi cảnh báo chi phí AI tháng ${month} thất bại: ${reason}`);
+      this.logger.error(`Gửi cảnh báo chi phí AI tháng ${month} thất bại: ${errorTag(err)}`);
       return;
     }
     if (await this.markSent(month)) this.sentMonth = month;
@@ -140,21 +138,25 @@ export class BudgetAlertService {
    *    Một câu UPDATE có điều kiện: Postgres khóa dòng nên chỉ một tiến trình giành lại được.
    * 3. Còn lại (đang có người gửi, hoặc đã gửi xong) → false.
    */
-  async claim(month: string, spentMicros: bigint, budgetMicros: bigint): Promise<boolean> {
+  async claim(month: string, spentMicros: bigint, budgetMicros: bigint): Promise<ClaimResult> {
     assertMonthKey(month);
     const inserted = await this.prisma.$queryRaw<{ month: Date }[]>`
       INSERT INTO budget_alerts (month, claimed_at, sent_at, spent_usd_micros, budget_usd_micros)
       VALUES (${month}::date, now(), NULL, ${spentMicros}, ${budgetMicros})
       ON CONFLICT (month) DO NOTHING
       RETURNING month`;
-    if (inserted.length > 0) return true;
+    if (inserted.length > 0) return 'claimed';
 
     const reclaimed = await this.prisma.$queryRaw<{ month: Date }[]>`
       UPDATE budget_alerts
       SET claimed_at = now(), spent_usd_micros = ${spentMicros}, budget_usd_micros = ${budgetMicros}
       WHERE month = ${month}::date AND sent_at IS NULL AND claimed_at < now() - interval '5 minutes'
       RETURNING month`;
-    return reclaimed.length > 0;
+    if (reclaimed.length > 0) return 'claimed';
+
+    const row = await this.prisma.$queryRaw<{ sent: boolean }[]>`
+      SELECT sent_at IS NOT NULL AS sent FROM budget_alerts WHERE month = ${month}::date`;
+    return row[0]?.sent ? 'sent' : 'busy';
   }
 
   /** Đánh dấu đã gửi xong cảnh báo của tháng. false = không có dòng của tháng (gọi sai tháng), không được coi là đã gửi. */

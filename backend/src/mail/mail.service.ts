@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { vnClock } from '../common/vn-time.js';
 import { MAIL_TRANSPORT, type MailTransport } from './mail.types.js';
 
 /** Dữ liệu tổng hợp cho email cảnh báo chi phí (FR-23). Không chứa dữ liệu của người dùng nào. */
@@ -13,7 +14,6 @@ export interface BudgetAlertData {
   at: Date;
 }
 
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 /** Tên ứng dụng trong email (tiêu đề, chữ ký, tên người gửi). Đọc lúc gửi để đổi bằng biến môi trường. */
 export function appName(env: NodeJS.ProcessEnv = process.env): string {
@@ -26,7 +26,7 @@ const usd = (micros: bigint) =>
 
 /** '14/12/2026 21:05' theo giờ Việt Nam. */
 function vnDateTime(at: Date): string {
-  const d = new Date(at.getTime() + VN_OFFSET_MS);
+  const d = vnClock(at);
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }

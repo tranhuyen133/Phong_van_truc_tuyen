@@ -1,4 +1,5 @@
 import { BadGatewayException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { monthRangeVn } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiProvider, type AiRequest } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
@@ -14,14 +15,6 @@ export interface AiConfig {
 }
 
 export const AI_CONFIG = Symbol('AI_CONFIG');
-
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-/** Đầu tháng hiện tại theo giờ Việt Nam, đổi về UTC. */
-export function startOfMonthVn(now = new Date()): Date {
-  const vn = new Date(now.getTime() + VN_OFFSET_MS);
-  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), 1) - VN_OFFSET_MS);
-}
 
 /**
  * Cửa duy nhất để gọi AI: chặn khi chạm trần tháng, ghi chi phí từng lời gọi,
@@ -56,11 +49,12 @@ export class AiService {
     );
   }
 
-  /** Tổng chi phí tháng này (micro-USD) đã chạm trần chưa. */
-  async isOverBudget(): Promise<boolean> {
+  /** Tổng chi phí tháng này (giờ VN, micro-USD) đã chạm trần chưa. Có cận trên: dòng mang ngày tương lai không tính vào tháng này. */
+  async isOverBudget(now: Date = new Date()): Promise<boolean> {
+    const { gte, lt } = monthRangeVn(now);
     const agg = await this.prisma.aiUsage.aggregate({
       _sum: { costUsdMicros: true },
-      where: { createdAt: { gte: startOfMonthVn() } },
+      where: { createdAt: { gte, lt } },
     });
     const spent = agg._sum.costUsdMicros ?? 0n;
     return spent >= BigInt(Math.round(this.config.monthlyBudgetUsd * 1_000_000));

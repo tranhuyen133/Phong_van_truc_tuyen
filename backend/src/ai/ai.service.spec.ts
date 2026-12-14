@@ -266,3 +266,44 @@ describe('AiService gọi kiểm tra cảnh báo chi phí (FR-23)', () => {
   }
 });
 
+describe('AiService.isOverBudget', () => {
+  it('chỉ cộng chi phí trong tháng hiện tại theo giờ VN: có cả cận dưới và cận trên', async () => {
+    const prisma = fakePrisma();
+    const ai = new AiService(new ScriptedProvider([]), prisma as never, config, fakeAlerts() as never);
+    await ai.isOverBudget(new Date('2026-12-14T05:00:00Z'));
+    expect(prisma.aiUsage.aggregate).toHaveBeenCalledWith({
+      _sum: { costUsdMicros: true },
+      where: { createdAt: { gte: new Date('2026-11-30T17:00:00Z'), lt: new Date('2026-12-31T17:00:00Z') } },
+    });
+  });
+});
+
+describe('AiService + BudgetAlertService thật: email gửi lỗi (tiêu chí 10)', () => {
+  it('đủ 80%, sendBudgetAlert bị từ chối → lượt AI vẫn trả kết quả, email có được thử, không unhandled rejection', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (r: unknown) => unhandled.push(r);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const db = {
+        aiUsage: { aggregate: vi.fn().mockResolvedValue({ _sum: { costUsdMicros: 900_000n } }) },
+        $queryRaw: vi.fn().mockResolvedValue([{ month: new Date(), sent: false }]),
+        $executeRaw: vi.fn().mockResolvedValue(1),
+        practiceDailyUsage: { aggregate: vi.fn().mockResolvedValue({ _sum: { count: 2 } }) },
+      };
+      const send = vi.fn().mockRejectedValue(new Error('SMTP lỗi'));
+      const alerts = new BudgetAlertService(db as never, { sendBudgetAlert: send } as never, {
+        monthlyBudgetUsd: 1,
+        adminEmail: 'admin@luyen.vn',
+        sendTimeoutMs: 50,
+      });
+      const ai = new AiService(new ScriptedProvider([{ action: 'FOLLOW_UP', text: 'Vì sao?' }]), fakePrisma() as never, config, alerts);
+      await expect(ai.nextTurn(turnCtx, owner)).resolves.toEqual({ action: 'FOLLOW_UP', text: 'Vì sao?' });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(db.$executeRaw).not.toHaveBeenCalled(); // không markSent
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+});
