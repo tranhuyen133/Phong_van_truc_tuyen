@@ -15,3 +15,9 @@ Thứ tự chọn để có thứ dùng được sớm nhất, rẻ nhất, rồ
 
 Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của doanh nghiệp) làm thành một spec riêng sau tính năng 1,
 để không vừa xây vừa đập trong cùng một thay đổi.
+
+## Việc phải xong trước khi ra mắt (ngoài các tính năng trên)
+- [ ] Đổi tên giao diện sang "Luyện phỏng vấn với AI": còn 22 file trong `frontend/src` ghi "InterviewHub" (logo, tiêu đề trang).
+      Email đã đổi (FR-23 T2, `APP_NAME`). Ghi ngày 2026-12-14.
+- [ ] Kiểm tra biến môi trường khi chạy production (task R1 trong `specs/canh-bao-chi-phi/plan.md`).
+

@@ -1,6 +1,7 @@
 import { Global, Logger, Module } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
-import { MailService } from './mail.service.js';
+import type SMTPTransport from 'nodemailer/lib/smtp-transport/index.js';
+import { appName, MailService } from './mail.service.js';
 import { MAIL_TRANSPORT, type MailMessage, type MailTransport } from './mail.types.js';
 
 /** Không có SMTP_HOST (máy dev, CI): in email ra log để lấy link, không gửi đi đâu. */
@@ -21,6 +22,29 @@ class SmtpMailTransport implements MailTransport {
   }
 }
 
+/**
+ * Cấu hình SMTP. Thời gian chờ phải nhỏ hơn hẳn ngưỡng giành lại 5 phút của cảnh báo chi phí (FR-23), nếu không
+ * một lần gửi treo có thể khiến tiến trình khác giành lại và gửi trùng. Mặc định của nodemailer là tới 10 phút.
+ */
+export function smtpOptions(env: NodeJS.ProcessEnv): SMTPTransport.Options {
+  const port = Number(env.SMTP_PORT ?? 587);
+  const user = env.SMTP_USER;
+  return {
+    host: env.SMTP_HOST?.trim(),
+    port,
+    secure: port === 465,
+    auth: user ? { user, pass: env.SMTP_PASS ?? '' } : undefined,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 30_000,
+  };
+}
+
+/** Địa chỉ người gửi: MAIL_FROM nếu có, không thì tên ứng dụng (APP_NAME) với địa chỉ no-reply cục bộ. */
+export function mailFrom(env: NodeJS.ProcessEnv): string {
+  return env.MAIL_FROM?.trim() || `${appName(env)} <no-reply@localhost>`;
+}
+
 @Global()
 @Module({
   providers: [
@@ -33,15 +57,8 @@ class SmtpMailTransport implements MailTransport {
           new Logger('MailModule').warn('Chưa có SMTP_HOST: email sẽ được in ra log thay vì gửi đi.');
           return new LogMailTransport();
         }
-        const port = Number(process.env.SMTP_PORT ?? 587);
-        const user = process.env.SMTP_USER;
-        const transporter = nodemailer.createTransport({
-          host,
-          port,
-          secure: port === 465,
-          auth: user ? { user, pass: process.env.SMTP_PASS ?? '' } : undefined,
-        });
-        return new SmtpMailTransport(transporter, process.env.MAIL_FROM ?? 'InterviewHub <no-reply@localhost>');
+        const transporter = nodemailer.createTransport(smtpOptions(process.env));
+        return new SmtpMailTransport(transporter, mailFrom(process.env));
       },
     },
     MailService,

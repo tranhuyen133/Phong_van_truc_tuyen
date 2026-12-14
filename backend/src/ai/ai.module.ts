@@ -3,6 +3,7 @@ import { Global, Logger, Module } from '@nestjs/common';
 import { AiProvider } from './ai.provider.js';
 import { AI_CONFIG, AiService, type AiConfig } from './ai.service.js';
 import { AnthropicAiProvider } from './anthropic-ai.provider.js';
+import { BUDGET_ALERT_CONFIG, budgetAlertConfig, BudgetAlertService, type BudgetAlertConfig } from './budget-alert.service.js';
 import { FakeAiProvider } from './fake-ai.provider.js';
 
 /** Bảng giá USD/1M token. Đổi giá hoặc thêm model: sửa ở đây. */
@@ -41,7 +42,14 @@ const PRICES: AiConfig['prices'] = {
       },
     },
     AiService,
+    {
+      provide: BUDGET_ALERT_CONFIG,
+      inject: [AI_CONFIG],
+      useFactory: (ai: AiConfig): BudgetAlertConfig => budgetAlertConfig(process.env, ai.monthlyBudgetUsd),
+    },
+    BudgetAlertService,
   ],
+  // BudgetAlertService chỉ dùng trong module này (AiService gọi), không export.
   exports: [AiService],
 })
 export class AiModule {}

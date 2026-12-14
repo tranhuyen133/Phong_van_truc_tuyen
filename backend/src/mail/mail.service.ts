@@ -1,6 +1,36 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { MAIL_TRANSPORT, type MailTransport } from './mail.types.js';
 
+/** Dữ liệu tổng hợp cho email cảnh báo chi phí (FR-23). Không chứa dữ liệu của người dùng nào. */
+export interface BudgetAlertData {
+  /** Ngày 1 của tháng theo giờ Việt Nam, 'YYYY-MM-01'. */
+  month: string;
+  spentMicros: bigint;
+  budgetMicros: bigint;
+  /** Số buổi đã tạo trong tháng (tính cả buổi đã xóa). */
+  sessionCount: number;
+  /** Thời điểm tính số liệu. */
+  at: Date;
+}
+
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/** Tên ứng dụng trong email (tiêu đề, chữ ký, tên người gửi). Đọc lúc gửi để đổi bằng biến môi trường. */
+export function appName(env: NodeJS.ProcessEnv = process.env): string {
+  return env.APP_NAME?.trim() || 'Luyện phỏng vấn với AI';
+}
+
+/** micro-USD → '16,20' (kiểu Việt Nam: dấu phẩy thập phân, dấu chấm ngăn hàng nghìn). */
+const usd = (micros: bigint) =>
+  (Number(micros) / 1_000_000).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** '14/12/2026 21:05' theo giờ Việt Nam. */
+function vnDateTime(at: Date): string {
+  const d = new Date(at.getTime() + VN_OFFSET_MS);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -15,7 +45,7 @@ export class MailService {
   sendVerifyEmail(to: string, name: string, token: string): Promise<void> {
     const link = this.link('/xac-thuc-email', token);
     return this.compose(to, name, {
-      subject: 'Xác minh email cho tài khoản InterviewHub',
+      subject: `Xác minh email cho tài khoản ${appName()}`,
       intro: 'Bấm vào link dưới đây để xác minh email và bắt đầu luyện phỏng vấn.',
       button: 'Xác minh email',
       link,
@@ -27,13 +57,41 @@ export class MailService {
   sendResetPassword(to: string, name: string, token: string): Promise<void> {
     const link = this.link('/dat-lai-mat-khau', token);
     return this.compose(to, name, {
-      subject: 'Đặt lại mật khẩu InterviewHub',
+      subject: `Đặt lại mật khẩu ${appName()}`,
       intro: 'Có người (có thể là bạn) vừa yêu cầu đặt lại mật khẩu. Bấm vào link dưới đây để đặt mật khẩu mới.',
       button: 'Đặt mật khẩu mới',
       link,
       expiry: 'Link có hiệu lực trong 1 giờ và chỉ dùng được một lần.',
       ignore: 'Nếu bạn không yêu cầu, hãy bỏ qua email này; mật khẩu của bạn không đổi.',
     });
+  }
+
+  /** FR-23: báo quản trị chi phí AI tháng đã chạm 80% trần. Chỉ số liệu tổng hợp, không có link hay dữ liệu người dùng. */
+  sendBudgetAlert(to: string, d: BudgetAlertData): Promise<void> {
+    const [year, month] = d.month.split('-');
+    // Làm tròn xuống: 79,9% không được báo thành 80%.
+    const pct = d.budgetMicros > 0n ? Number((d.spentMicros * 100n) / d.budgetMicros) : 0;
+    const name = appName();
+    const subject = `[${name}] Chi phí AI tháng ${month}/${year} đã dùng ${pct}% trần`;
+    // Hai mảng riêng: thêm hay đổi một dòng không làm lệch cấu trúc HTML.
+    const summary = [
+      `Chi phí AI tháng ${month}/${year} đã dùng ${usd(d.spentMicros)} / ${usd(d.budgetMicros)} USD (${pct}%), tính tới ${vnDateTime(d.at)} (giờ Việt Nam).`,
+      `Số buổi luyện đã tạo trong tháng: ${d.sessionCount} (tính cả buổi đã xóa).`,
+      'Khi chạm 100%, tạo buổi và gửi lượt mới sẽ trả 503 cho mọi người dùng tới hết tháng.',
+      'Việc có thể làm:',
+    ];
+    const actions = [
+      'Nạp thêm tiền tài khoản Anthropic rồi nâng AI_MONTHLY_BUDGET_USD.',
+      'Cho Haiku chấm thử 20 buổi mẫu, so với Sonnet trước khi đổi mô hình chấm.',
+    ];
+    const footer = 'Email này gửi tối đa một lần mỗi tháng.';
+    const text = [...summary, ...actions.map((a) => `- ${a}`), '', footer, name].join('\n');
+    const html = [
+      ...summary.map((l) => `<p>${escapeHtml(l)}</p>`),
+      `<ul>${actions.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`,
+      `<p>${escapeHtml(footer)}<br>${escapeHtml(name)}</p>`,
+    ].join('\n');
+    return this.transport.send({ to, subject, text, html });
   }
 
   private link(path: string, token: string): string {
@@ -46,13 +104,13 @@ export class MailService {
     name: string,
     c: { subject: string; intro: string; button: string; link: string; expiry: string; ignore: string },
   ): Promise<void> {
-    const text = [`Chào ${name},`, '', c.intro, '', c.link, '', c.expiry, c.ignore, '', 'InterviewHub'].join('\n');
+    const text = [`Chào ${name},`, '', c.intro, '', c.link, '', c.expiry, c.ignore, '', appName()].join('\n');
     const html = [
       `<p>Chào ${escapeHtml(name)},</p>`,
       `<p>${escapeHtml(c.intro)}</p>`,
       `<p><a href="${escapeHtml(c.link)}">${escapeHtml(c.button)}</a></p>`,
       `<p>${escapeHtml(c.expiry)}<br>${escapeHtml(c.ignore)}</p>`,
-      '<p>InterviewHub</p>',
+      `<p>${escapeHtml(appName())}</p>`,
     ].join('\n');
     return this.transport.send({ to, subject: c.subject, text, html });
   }

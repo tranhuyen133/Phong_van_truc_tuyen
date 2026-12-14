@@ -206,3 +206,33 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Test: 2 test lỗi gốc trong `practice.e2e-spec.ts`; file mới `han-muc.e2e-spec.ts` (AI lỗi không mất lượt; qua nửa đêm trả đúng ngày cũ, đã kiểm bằng cách cố tình làm sai; hết trần 503 không trừ lượt). Test cũ "sang ngày mới" chỉ đổi bước giả lập sang lùi `day` (người dùng duyệt).
 - Spec `buoi-luyen-chu`: thêm "Hạn chế đã biết" (trần tháng là giới hạn mềm; xóa tài khoản xóa dòng hạn mức).
 - Kiểm tra: typecheck, lint sạch; backend unit 46/46, e2e 65/65, frontend 197/197.
+
+## 2026-12-14 — FR-23 T1: bảng budget_alerts, claim và markSent
+- Nhánh `feat/fr23-canh-bao-chi-phi`. Migration `20261214070637_canh_bao_chi_phi` (bảng `budget_alerts`: `month` khóa chính, `claimed_at`, `sent_at`, số đã dùng, trần).
+- `BudgetAlertService.claim()`: `INSERT … ON CONFLICT DO NOTHING RETURNING`, không được thì `UPDATE … WHERE sent_at IS NULL AND claimed_at < now() - 5 phút RETURNING`; `markSent()`. Giờ lấy từ `now()` của Postgres. Chưa nối vào `AiService` (T5).
+- Test e2e (subagent tester viết, 7 test, tháng 2099): đỏ 7/7 với bản khung, xanh sau khi code; chạy 6 lần liền đều xanh.
+- Kiểm tra: typecheck, lint sạch; backend unit 46/46, e2e 72/72, frontend 197/197.
+
+## 2026-12-14 — FR-23 T2: email cảnh báo chi phí, thời gian chờ SMTP
+- `MailService.sendBudgetAlert()`: chỉ số liệu tổng hợp (tháng, đã dùng/trần, % làm tròn xuống bằng bigint, giờ VN, số buổi, việc nên làm); không link, không dữ liệu người dùng.
+- `smtpOptions()`: `connectionTimeout` 10s, `greetingTimeout` 10s, `socketTimeout` 30s cho mọi email (mặc định nodemailer tới 10 phút, dài hơn ngưỡng giành lại 5 phút).
+- Đổi tên trong email: `APP_NAME` (mặc định "Luyện phỏng vấn với AI") ở tiêu đề, chữ ký của email xác minh, đặt lại mật khẩu, cảnh báo; `mailFrom()` dùng `MAIL_FROM` hoặc `APP_NAME <no-reply@localhost>`. `.env.example`: thêm `APP_NAME`, để trống `MAIL_FROM` (trước ghi "InterviewHub"). Frontend còn 22 file ghi "InterviewHub", chưa sửa (ngoài FR-23).
+- Kiểm tra: typecheck, lint sạch; backend unit 54/54, e2e 72/72, frontend 197/197.
+
+## 2026-12-14 — FR-23: sửa sau review T1+T2 (/fix)
+- `monthKeyVn(now)` → `'YYYY-MM-01'` theo giờ VN (nguồn duy nhất của khóa tháng); `claim`/`markSent` từ chối chuỗi sai dạng (test tái hiện: `claim('2099-09-15')` đã chèn được dòng). `markSent` trả boolean. Bỏ export `BudgetAlertService`.
+- Migration mới `20261214071842_canh_bao_chi_phi_timestamptz`: `claimed_at`, `sent_at` sang `TIMESTAMPTZ(3)` (ghi `now()` vào cột không múi giờ phụ thuộc TimeZone của phiên). Rà cột thời gian thêm hôm nay: chỉ `budget_alerts` bị ảnh hưởng.
+- Spec: tiêu đề `[<APP_NAME>] …`, mục tên ứng dụng trong email, mục khóa tháng, ghi chú `Promise.race` trong Giới hạn. Plan: vấn đề 6, 7 vào T3; task riêng R1 (kiểm tra biến môi trường khi chạy production). `docs/lo-trinh.md`: mục việc trước khi ra mắt (đổi tên giao diện 22 file, R1).
+- Kiểm tra: typecheck, lint sạch; backend unit 56/56, e2e 75/75, frontend 197/197.
+
+## 2026-12-14 — FR-23 T3: luồng kiểm tra chi phí và gửi cảnh báo
+- `BudgetAlertService.checkAfterUsage(now)`: khóa tháng `monthKeyVn` → nhớ `sentMonth` thì dừng → tổng `ai_usage` trong tháng giờ VN → dưới 80% (so số nguyên `spent×10 < budget×8`) thì dừng → `claim` → đếm buổi từ `practice_daily_usage` → `sendBudgetAlert` → `markSent` true thì nhớ tháng. Cấu hình `BUDGET_ALERT_CONFIG` (trần từ `AI_CONFIG`, người nhận `ADMIN_ALERT_EMAIL`).
+- Review vấn đề 7: HTML email cảnh báo dựng từ mảng `summary`/`actions`. Vấn đề 6: thêm test đúng 80%, trần 0, thoát ký tự, cấu trúc HTML (xanh ngay vì code đã đúng; giữ hành vi khi tách mảng).
+- Test e2e mới `canh-bao-chi-phi-luong.e2e-spec.ts` (subagent tester, năm 2098): 5 đỏ đúng lý do với khung rỗng, 1 xanh ngay (dưới 80%); sau khi code 6/6.
+- Kiểm tra: typecheck, lint sạch; backend unit 58/58, e2e 81/81, frontend 197/197.
+
+## 2026-12-14 — FR-23 T4: gửi lỗi, gửi treo, thiếu người nhận
+- `budgetAlertConfig(env, budget)`: production thiếu `ADMIN_ALERT_EMAIL` → ném lỗi lúc khởi động; dev cảnh báo một lần, không giành quyền. `sendTimeoutMs` 30 giây.
+- `checkAfterUsage`: gửi bọc `withTimeout` (`Promise.race`, luôn `clearTimeout`) + `try/catch`; lỗi/quá giờ → log error (tháng + lý do, không nội dung thư), `sent_at` null, không ném ra ngoài.
+- Test: unit `budget-alert-config.spec.ts` (1 đỏ đúng lý do, 2 xanh ngay); e2e `canh-bao-chi-phi-loi.e2e-spec.ts` (subagent tester, năm 2097; 4 đỏ đúng lý do, 2 xanh ngay do T1/T3 đã đúng). File test T3 thêm `sendTimeoutMs` vào cấu hình dựng tay.
+- Kiểm tra: typecheck, lint sạch; backend unit 61/61, e2e 87/87, frontend 197/197.
