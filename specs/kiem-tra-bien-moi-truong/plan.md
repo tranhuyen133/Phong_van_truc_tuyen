@@ -12,7 +12,7 @@ Dùng lại:
 
 ## Task
 
-- [ ] T1. **Hàm kiểm tra biến môi trường** (60–75 phút)
+- [x] T1. **Hàm kiểm tra biến môi trường** (60–75 phút)
       - Mục tiêu: `backend/src/config/env-check.ts` với `REQUIRED_IN_PRODUCTION`, `JWT_SECRET_SAMPLE`,
         `checkProductionEnv(env) → { missing, invalid, warnings }`, `assertProductionEnv(env) → warnings` (ném **một** lỗi gộp
         "Thiếu: …" và "Sai: …"). Hàm thuần: không đọc `process.env`, không in gì, không import Nest.

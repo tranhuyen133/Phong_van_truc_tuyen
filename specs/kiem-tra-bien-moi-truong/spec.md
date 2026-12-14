@@ -81,8 +81,9 @@ Chỉ kiểm biến **đã có** giá trị (biến thiếu đã báo ở danh s
 |---|---|---|
 | `JWT_SECRET` | bằng chuỗi mẫu trong `.env.example` (`doi-chuoi-nay`) | `đang dùng chuỗi mẫu` |
 | `JWT_SECRET` | ngắn hơn 32 ký tự (sau trim) | `ngắn hơn 32 ký tự` |
-| `APP_URL` | chứa `localhost` hoặc `127.0.0.1` (không phân biệt hoa thường) | `trỏ về localhost` |
-| `MAIL_FROM` | chứa `@localhost` (không phân biệt hoa thường) | `địa chỉ @localhost` |
+| `APP_URL` | `new URL(APP_URL)` không phân tích được | `không phải URL hợp lệ` |
+| `APP_URL` | hostname là `localhost`, kết thúc bằng `.localhost`, `127.0.0.1`, `::1` hoặc `0.0.0.0` (xét hostname, không dò chuỗi con: `notlocalhost.vn`, `app-127-0-0-1.example.com` hợp lệ) | `trỏ về localhost` |
+| `MAIL_FROM` | domain của địa chỉ là `localhost` (bỏ tên hiển thị dạng `Tên <a@b>`; `a@localhost.luyen.vn` hợp lệ) | `địa chỉ @localhost` |
 
 **Cảnh báo** (in WARN, không chặn):
 - `APP_URL` không bắt đầu bằng `https://` → `APP_URL không dùng https` (bản demo có thể chạy http).
@@ -218,7 +219,12 @@ Khác:
       trong commit.
 
 
-Kiểm tra giá trị và cảnh báo (unit, `env-check.spec.ts`; bổ sung khi duyệt):
+Kiểm tra giá trị và cảnh báo (unit, `env-check.spec.ts`; bổ sung khi duyệt; 20b, 20c, 22b bổ sung khi làm T1):
+- [ ] 20b. `APP_URL` bị chặn: `http://localhost:3000`, `http://127.0.0.1`, `http://[::1]`, `https://app.localhost`, `http://0.0.0.0:4000`;
+      không bị chặn: `https://notlocalhost.vn`, `https://app-127-0-0-1.example.com`, `https://localhost.luyen.vn`.
+- [ ] 20c. `APP_URL='abc'` → lỗi `APP_URL (không phải URL hợp lệ)`, thông báo không chứa `abc`.
+- [ ] 22b. `MAIL_FROM`: `no-reply@localhost`, `"Hỗ trợ" <ho-tro@localhost>` bị chặn; `no-reply@localhost.luyen.vn`,
+      `Nhóm @localhost <no-reply@luyen.vn>` không bị chặn.
 - [ ] 18. Production, `JWT_SECRET='doi-chuoi-nay'` → lỗi có `JWT_SECRET (đang dùng chuỗi mẫu)`, không chứa `doi-chuoi-nay`.
 - [ ] 19. Production, `JWT_SECRET` 31 ký tự → lỗi `JWT_SECRET (ngắn hơn 32 ký tự)`; 32 ký tự → không lỗi về `JWT_SECRET`.
 - [ ] 20. Production, `APP_URL` là `http://localhost:3000`, `https://LOCALHOST`, `http://127.0.0.1:4000` → mỗi trường hợp lỗi

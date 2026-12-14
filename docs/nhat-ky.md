@@ -249,3 +249,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - (3) `vitest.config.e2e.ts`: `ADMIN_ALERT_EMAIL: ''` (+ test `adminEmail` null). (4) Test 5 lần `checkAfterUsage` song song → 1 email; test email lỗi đi qua `AiService` với `BudgetAlertService` thật. (6) Log chỉ `err.name`/`err.code`. (7) e2e FR-23 dọn `ai_usage` theo `model` riêng mỗi file. (8) Spec: cột `TIMESTAMPTZ`, mục kết quả giành quyền; plan; bỏ user thừa trong test lỗi.
 - Test T1 đổi khẳng định `true/false` sang trạng thái theo yêu cầu đổi kiểu trả về (chặt hơn). Đỏ đúng lý do trước khi sửa; 3 test mới xanh ngay (hành vi đã đúng, giữ lại làm chốt).
 - Kiểm tra: typecheck, lint sạch; backend unit 73/73, e2e 89/89, frontend 197/197.
+
+## 2026-12-14 — R1 T1: hàm kiểm tra biến môi trường production
+- Mới `backend/src/config/env-check.ts`: `REQUIRED_IN_PRODUCTION` (DATABASE_URL, JWT_SECRET, AI_API_KEY, SMTP_HOST, MAIL_FROM, APP_URL, ADMIN_ALERT_EMAIL), `checkProductionEnv(env) → { missing, invalid, warnings }`, `assertProductionEnv(env)` ném một lỗi gộp "Thiếu: … Sai: …", chỉ tên biến và lý do. Hàm thuần, chưa nối vào `main.ts` (T3).
+- Kiểm tra giá trị: `JWT_SECRET` chuỗi mẫu / < 32 ký tự; `APP_URL` xét hostname bằng `new URL` (localhost, *.localhost, 127.0.0.1, ::1, 0.0.0.0; không phân tích được → "không phải URL hợp lệ"; http chỉ cảnh báo); `MAIL_FROM` xét domain của địa chỉ (bỏ tên hiển thị). `NODE_ENV` chưa đặt → cảnh báo.
+- Người dùng yêu cầu thêm khi làm (xét hostname/domain thay vì regex cả chuỗi): 3 test đỏ trước (`[::1]` lọt, `notlocalhost.vn` bị chặn nhầm, `abc` không báo, `@localhost.luyen.vn` bị chặn nhầm) rồi sửa; spec thêm tiêu chí 20b, 20c, 22b.
+- Test `env-check.spec.ts` 21 test: 13 đỏ đúng lý do với bản khung, 5 xanh ngay (các trường hợp "không được lỗi"). Kiểm tra: typecheck, lint sạch; backend unit 94/94, frontend 197/197.
