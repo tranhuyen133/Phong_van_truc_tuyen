@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -8,6 +8,34 @@ export interface BudgetAlertConfig {
   monthlyBudgetUsd: number;
   /** Người nhận, ADMIN_ALERT_EMAIL; null = chưa cấu hình. */
   adminEmail: string | null;
+  /** Giới hạn tổng cho một lần gửi email cảnh báo (kết nối + gửi). Spec: 30 giây, nhỏ hơn hẳn ngưỡng giành lại 5 phút. */
+  sendTimeoutMs: number;
+}
+
+/**
+ * Dựng cấu hình từ biến môi trường, chạy một lần lúc khởi động.
+ * Thiếu ADMIN_ALERT_EMAIL: production dừng khởi động (giống SMTP_HOST); dev/test cảnh báo một lần, không gửi cảnh báo.
+ */
+export function budgetAlertConfig(env: NodeJS.ProcessEnv, monthlyBudgetUsd: number): BudgetAlertConfig {
+  const adminEmail = env.ADMIN_ALERT_EMAIL?.trim() || null;
+  if (!adminEmail) {
+    if (env.NODE_ENV === 'production') throw new Error('Thiếu ADMIN_ALERT_EMAIL: cần người nhận cảnh báo chi phí AI ở production.');
+    new Logger(BudgetAlertService.name).warn('Chưa đặt ADMIN_ALERT_EMAIL: sẽ không gửi email cảnh báo chi phí AI.');
+  }
+  return { monthlyBudgetUsd, adminEmail, sendTimeoutMs: 30_000 };
+}
+
+/** Chờ `work` tối đa `ms`; quá thì báo lỗi. Không hủy được `work` đang chạy (xem mục Giới hạn của spec). */
+async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Gửi email quá ${ms} ms`)), ms);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export const BUDGET_ALERT_CONFIG = Symbol('BUDGET_ALERT_CONFIG');
@@ -38,6 +66,8 @@ function assertMonthKey(month: string): void {
  */
 @Injectable()
 export class BudgetAlertService {
+  private readonly logger = new Logger(BudgetAlertService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
@@ -74,13 +104,22 @@ export class BudgetAlertService {
       _sum: { count: true },
       where: { day: { gte: new Date(`${month}T00:00:00Z`), lt: new Date(`${next}T00:00:00Z`) } },
     });
-    await this.mail.sendBudgetAlert(adminEmail, {
-      month,
-      spentMicros,
-      budgetMicros,
-      sessionCount: sessions._sum.count ?? 0,
-      at: now,
-    });
+    try {
+      const sending = this.mail.sendBudgetAlert(adminEmail, {
+        month,
+        spentMicros,
+        budgetMicros,
+        sessionCount: sessions._sum.count ?? 0,
+        at: now,
+      });
+      await withTimeout(sending, this.config.sendTimeoutMs);
+    } catch (err) {
+      // Không ném ra ngoài: lời gọi AI không được hỏng vì email. sent_at để null, sau 5 phút sẽ giành lại và gửi lại.
+      // Log chỉ có tháng và lý do lỗi, không có nội dung thư.
+      const reason = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Gửi cảnh báo chi phí AI tháng ${month} thất bại: ${reason}`);
+      return;
+    }
     if (await this.markSent(month)) this.sentMonth = month;
   }
 

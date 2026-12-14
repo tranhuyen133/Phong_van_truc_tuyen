@@ -44,7 +44,7 @@ Dùng lại: `startOfMonthVn()` (`src/ai/ai.service.ts`), `MailService.compose`/
         79% không gửi, không có dòng; 81% gửi 1 thư đúng người nhận, dòng có `sent_at`; gọi thêm không gửi (kể cả service mới tạo lại,
         mô phỏng khởi động lại); tháng 2099-01 đã gửi, 2099-02 vượt → gửi; chi phí 23:30 ngày 31/01 giờ VN không tính vào tháng 2.
 
-- [ ] T4. **Lỗi khi gửi và thiếu người nhận** (45–60 phút)
+- [x] T4. **Lỗi khi gửi và thiếu người nhận** (45–60 phút)
       - Mục tiêu: gửi lỗi hoặc quá 30 giây → ghi log (không có nội dung thư), `sent_at` null, không ném lỗi ra ngoài;
         thiếu `ADMIN_ALERT_EMAIL`: production báo lỗi lúc khởi động, dev chỉ cảnh báo và không giành quyền.
       - File: `backend/src/ai/budget-alert.service.ts` (giới hạn tổng 30 giây bằng `Promise.race`, số giây truyền qua cấu hình để test

@@ -230,3 +230,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Review vấn đề 7: HTML email cảnh báo dựng từ mảng `summary`/`actions`. Vấn đề 6: thêm test đúng 80%, trần 0, thoát ký tự, cấu trúc HTML (xanh ngay vì code đã đúng; giữ hành vi khi tách mảng).
 - Test e2e mới `canh-bao-chi-phi-luong.e2e-spec.ts` (subagent tester, năm 2098): 5 đỏ đúng lý do với khung rỗng, 1 xanh ngay (dưới 80%); sau khi code 6/6.
 - Kiểm tra: typecheck, lint sạch; backend unit 58/58, e2e 81/81, frontend 197/197.
+
+## 2026-12-14 — FR-23 T4: gửi lỗi, gửi treo, thiếu người nhận
+- `budgetAlertConfig(env, budget)`: production thiếu `ADMIN_ALERT_EMAIL` → ném lỗi lúc khởi động; dev cảnh báo một lần, không giành quyền. `sendTimeoutMs` 30 giây.
+- `checkAfterUsage`: gửi bọc `withTimeout` (`Promise.race`, luôn `clearTimeout`) + `try/catch`; lỗi/quá giờ → log error (tháng + lý do, không nội dung thư), `sent_at` null, không ném ra ngoài.
+- Test: unit `budget-alert-config.spec.ts` (1 đỏ đúng lý do, 2 xanh ngay); e2e `canh-bao-chi-phi-loi.e2e-spec.ts` (subagent tester, năm 2097; 4 đỏ đúng lý do, 2 xanh ngay do T1/T3 đã đúng). File test T3 thêm `sendTimeoutMs` vào cấu hình dựng tay.
+- Kiểm tra: typecheck, lint sạch; backend unit 61/61, e2e 87/87, frontend 197/197.

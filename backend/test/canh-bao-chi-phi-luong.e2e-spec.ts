@@ -32,7 +32,7 @@ describe('Cảnh báo chi phí: luồng kiểm tra sau mỗi lần ghi ai_usage 
   const transport = new FakeTransport();
 
   const ADMIN = 'admin-canh-bao@test.vn';
-  const config: BudgetAlertConfig = { monthlyBudgetUsd: 1, adminEmail: ADMIN }; // trần 1 000 000 micro, 80% = 800 000
+  const config: BudgetAlertConfig = { monthlyBudgetUsd: 1, adminEmail: ADMIN, sendTimeoutMs: 30_000 }; // trần 1 000 000 micro, 80% = 800 000
   const USER_PREFIX = 'canhbao-e2e-';
   let userId = '';
 
