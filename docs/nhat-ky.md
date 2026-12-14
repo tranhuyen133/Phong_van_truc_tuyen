@@ -191,3 +191,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sự cố khi chạy Playwright: máy tải nặng (load 7). Máy chủ dev preview cũ chạy 2 giờ trả lỗi console "instant navigation" ở `/` và chậm; tắt rồi chạy trên bản build production. Với 4 luồng vẫn có 1–3 test quá 30 giây ở bước chờ font (`load`, `document.fonts.ready`), mỗi lần một test khác; với `--workers=2` qua 40/40 hai lần liền. Chưa sửa cấu hình số luồng.
 - Chỗ còn chưa đẹp: câu "Đã gửi lại email xác minh" ở trang thiết lập nằm trong khung lỗi màu đỏ.
 - Kiểm tra: frontend unit 197/197, typecheck, lint, build sạch; Playwright 40/40 (2 lần, 2 luồng); backend không đổi từ T1 (unit 46/46, e2e 57/57).
+
+## 2026-12-14 — T06 đăng ký, đăng nhập (đóng lại)
+- Đối chiếu FR-01, FR-01a, FR-01b, FR-22, NFR-15 với code: đã có đủ từ tính năng tài khoản. Giữ quyết định cũ: JWT 12 giờ, không refresh token, không sửa `api.ts`. Bảng hướng cũ và đổi `CANDIDATE` → `JOB_SEEKER` để spec dọn dẹp.
+- Test mới (`backend/test/auth.e2e-spec.ts`): họ tên trống → 400 "Tên không được để trống", họ tên > 120 ký tự → 400, mật khẩu > 128 ký tự → 400. Đã cố tình bỏ ràng buộc trong DTO để thấy đỏ (bỏ giới hạn 120 thì ra 500 vì cột DB), rồi trả lại.
+- `specs/tai-khoan/spec.md`: sửa quên mật khẩu "200" → "204" cho khớp code; thêm "Hạn chế đã biết" (đăng xuất chỉ phía trình duyệt) và bảng nối yêu cầu SRS với test.
+- `specs/tai-khoan/thu-bang-curl.md`: bộ lệnh curl tự thử, đã chạy thử trên backend thật (cổng phụ).
+- File mẫu spec chuyển `docs/specs/_template.md` → `specs/_template.md`, bỏ thư mục `docs/specs/`; CLAUDE.md cập nhật đường dẫn.
+- Kiểm tra: backend unit 46/46, e2e 60/60, frontend 197/197, typecheck, lint sạch.

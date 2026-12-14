@@ -67,5 +67,5 @@ Khái niệm mới thì giải thích bằng ví dụ đời thường. Cuối m
 - `docs/he-thong-thiet-ke.md`: hệ thống thiết kế rút từ Stitch.
 - `docs/srs.md`: đặc tả cũ (hướng doanh nghiệp), còn giá trị tham khảo.
 - `docs/srs-review.md`: nhận xét SRS cũ, đối chiếu với code.
-- `specs/<tinh-nang>/spec.md`: đặc tả từng tính năng (mẫu: `docs/specs/_template.md`).
+- `specs/<tinh-nang>/spec.md`: đặc tả từng tính năng (mẫu: `specs/_template.md`).
 - `docs/nhat-ky.md`: nhật ký công việc.

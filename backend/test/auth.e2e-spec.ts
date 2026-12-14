@@ -61,6 +61,28 @@ describe('Auth (e2e)', () => {
         .send({ email: 'e2e-role@test.vn', name: 'X', password, ageConfirmed: true, role: 'ADMIN' })
         .expect(400);
     });
+
+    it('trả 400 "Tên không được để trống" khi họ tên chỉ có khoảng trắng', async () => {
+      const res = await http()
+        .post('/auth/register')
+        .send({ email: 'e2e-ten-trong@test.vn', name: '   ', password, ageConfirmed: true })
+        .expect(400);
+      expect(JSON.stringify(res.body)).toContain('Tên không được để trống');
+    });
+
+    it('trả 400 khi họ tên dài hơn 120 ký tự', () => {
+      return http()
+        .post('/auth/register')
+        .send({ email: 'e2e-ten-dai@test.vn', name: 'a'.repeat(121), password, ageConfirmed: true })
+        .expect(400);
+    });
+
+    it('trả 400 khi mật khẩu dài hơn 128 ký tự', () => {
+      return http()
+        .post('/auth/register')
+        .send({ email: 'e2e-mk-dai@test.vn', name: 'X', password: 'a'.repeat(129), ageConfirmed: true })
+        .expect(400);
+    });
   });
 
   describe('POST /auth/login', () => {

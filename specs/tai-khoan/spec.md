@@ -20,7 +20,7 @@ Có:
 - **Xác minh email (FR-01b):** đăng ký xong gửi email có link `/xac-thuc-email?token=…` (hết hạn 24 giờ). `POST /auth/verify-email`
   đặt `users.email_verified_at`. `POST /auth/resend-verification` gửi lại. Chưa xác minh: đăng nhập **được**, xem trang được,
   nhưng **tạo buổi trả 403** với mã riêng `EMAIL_NOT_VERIFIED`. `GET /auth/me` trả thêm `emailVerified`.
-- **Quên mật khẩu:** `POST /auth/forgot-password { email }` luôn trả 200 (không lộ email nào đã đăng ký); nếu email có tài khoản
+- **Quên mật khẩu:** `POST /auth/forgot-password { email }` luôn trả 204 (không lộ email nào đã đăng ký); nếu email có tài khoản
   thì gửi link `/dat-lai-mat-khau?token=…` (hết hạn 1 giờ). `POST /auth/reset-password { token, password }` đổi mật khẩu.
 - **Đặt lại mật khẩu làm mất hiệu lực mọi phiên đăng nhập cũ** (JWT phát trước lúc đổi bị từ chối).
 - **Xóa tài khoản (FR-22):** `DELETE /me { password }`. Sai mật khẩu → 401. Đúng → xóa thật người dùng, buổi, lượt, nhận xét, token
@@ -53,7 +53,7 @@ Không:
 Trường hợp lỗi:
 - Link sai, đã dùng, hết hạn → 400 với thông báo rõ; trang cho gửi lại link mới.
 - Xác minh lại email đã xác minh → 200 (không báo lỗi).
-- Gửi email thất bại (dịch vụ lỗi) → đăng ký vẫn thành công; người dùng bấm "Gửi lại" sau. Quên mật khẩu vẫn trả 200, ghi log lỗi
+- Gửi email thất bại (dịch vụ lỗi) → đăng ký vẫn thành công; người dùng bấm "Gửi lại" sau. Quên mật khẩu vẫn trả 204, ghi log lỗi
   (không ghi token).
 - Xóa tài khoản đang có buổi chấm dở → xóa luôn, lời gọi AI đang chạy (nếu có) không ghi được vào buổi đã xóa, không lỗi 500.
 
@@ -111,3 +111,20 @@ Mật khẩu mới theo đúng quy tắc đăng ký (8–128 ký tự).
 2. Giới hạn tần suất bằng `@nestjs/throttler` (đồng ý thêm thư viện), cộng bộ đếm theo email cho việc gửi thư.
 3. Tài khoản có sẵn: migration đặt `email_verified_at` và `age_confirmed_at` = `created_at`.
 4. Đặt lại mật khẩu → đăng xuất mọi nơi (`password_changed_at`; xóa tài khoản cũng làm JWT cũ thành 401 vì người dùng không còn).
+
+## Hạn chế đã biết (ghi 2026-12-14)
+- **Đăng xuất chỉ ở phía trình duyệt.** Nút "Đăng xuất" xóa token trong `localStorage`/`sessionStorage` rồi về `/dang-nhap`;
+  server không biết. Token đã bị lộ (ví dụ bị chép ra ngoài) vẫn dùng được tới khi hết 12 giờ. Chấp nhận cho bản đầu
+  (không làm refresh token, không sửa `frontend/src/lib/api.ts`, quyết định 2026-12-14). Cách khắc phục nhẹ nếu cần sau này:
+  `POST /auth/logout` cập nhật một cột thời điểm trên `users` để guard từ chối token phát trước đó (cùng cơ chế `password_changed_at`).
+
+## Đối chiếu yêu cầu SRS v2 với test (ghi 2026-12-14)
+| Yêu cầu | Test (file › tên test) |
+|---|---|
+| FR-01 đăng ký, đăng nhập, argon2, không tự gán vai trò | `backend/test/auth.e2e-spec.ts` › POST /auth/register (tạo tài khoản…, 409, 400 email, 400 mật khẩu < 8 hoặc > 128, 400 họ tên trống hoặc > 120, 400 trường lạ); POST /auth/login (200, cùng lỗi 401); GET /auth/me |
+| FR-01a đủ 16 tuổi | `backend/test/tai-khoan.e2e-spec.ts` › Đăng ký: 16 tuổi + gửi email xác minh |
+| FR-01b xác minh email | `tai-khoan.e2e-spec.ts` › Chưa xác minh; POST /auth/verify-email; POST /auth/resend-verification; `frontend/e2e/tai-khoan.e2e.ts` › Đăng ký mới → … → trang chủ hết dải nhắc |
+| Đặt lại mật khẩu = đăng xuất mọi nơi | `tai-khoan.e2e-spec.ts` › Quên / đặt lại mật khẩu; `backend/src/auth/roles.guard.spec.ts` › token phát trước lần đổi mật khẩu |
+| FR-22 xóa tài khoản | `tai-khoan.e2e-spec.ts` › DELETE /me; `frontend/e2e/tai-khoan.e2e.ts` › Xóa tài khoản |
+| NFR-15 giới hạn tần suất | `backend/test/gioi-han.e2e-spec.ts` (6 route `/auth/*` và `DELETE /me` → 429); `tai-khoan.e2e-spec.ts` › đăng nhập sai quá 10 lần; `backend/src/auth/login-attempts.spec.ts` |
+| Đăng xuất phía trình duyệt | `frontend/src/features/tai-khoan/account-page.spec.tsx` (bấm "Đăng xuất" → xóa token, về `/dang-nhap`) |
