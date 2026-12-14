@@ -34,11 +34,11 @@ async function main() {
     });
   }
 
-  const exists = await prisma.question.findFirst({ where: { orgId: org.id, title: 'Tổng hai số' } });
+  // Câu hỏi mẫu không còn thuộc tổ chức (M2); tìm trùng theo tiêu đề.
+  const exists = await prisma.question.findFirst({ where: { title: 'Tổng hai số' } });
   if (!exists) {
     await prisma.question.create({
       data: {
-        orgId: org.id,
         title: 'Tổng hai số',
         bodyMd: 'Đọc hai số nguyên a, b từ một dòng. In ra a + b.',
         type: QuestionType.ALGORITHM,

@@ -334,3 +334,19 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Đã sửa (chỉ tài liệu): chú thích cũ ở đầu `backend/test/vai-tro.e2e-spec.ts`; bảng tiêu chí trong `plan.md` tách phần còn lại của tiêu chí 4 (`timviec@demo.vn`, `/auth/me` của ADMIN) sang T7.
 - Để người dùng quyết: ADMIN không tự xóa được dữ liệu luyện tập (`DELETE /me/practice-data` nằm dưới `@Roles('JOB_SEEKER')` cấp class) lẫn tài khoản; `auth.e2e` vẫn đăng nhập `admin@demo.vn` của seed (đã được đồng ý giữ). Chú thích "membership" trong `auth.service.ts`, `seed.ts` để T6, T7.
 - Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103 (12 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T5: M2 bỏ `questions.org_id` (PR 2, nhánh `feat/don-dep-xoa-bang`)
+- Nhánh `feat/don-dep-xoa-bang` tách từ `feat/don-dep-huong-cu` (PR 1 chưa merge; thứ tự merge ở `docs/thu-tu-merge.md`).
+- `backend/prisma/schema.prisma`: bỏ `Question.orgId`, quan hệ `org`, `@@index([orgId])`, `Organization.questions`.
+- Migration mới `backend/prisma/migrations/20261214154635_bo_org_khoi_cau_hoi/migration.sql`, sinh bằng `prisma migrate diff --from-url <DB dev> --to-schema-datamodel` (không dùng `migrate dev`): `DROP CONSTRAINT questions_org_id_fkey`, `DROP INDEX questions_org_id_idx`, `DROP COLUMN org_id`. `grep -ci delete` = 0.
+- `backend/prisma/seed.ts`: câu hỏi mẫu tìm theo `title`, không gắn `orgId`.
+- `specs/don-dep-huong-cu/khoi-phuc.md` (mới): khôi phục cả DB bằng `pg_restore --clean`, down thủ công M2/M3.
+- Test viết trước: `backend/test/schema-don-dep.e2e-spec.ts` (mới) 3 test. Đỏ 3/3: cột `org_id` còn, chưa có migration. (Sửa lỗi của chính test mới: so `uuid` với tham số text, thêm `::uuid`.)
+- Quy trình sao lưu (spec mục 6):
+  - Backend đang chạy ở cổng 4000 (`node dist/main`, khởi động 13:41, không do phiên này chạy) **không dừng**; M2 không ghi dữ liệu nên chấp nhận, ghi lại ở đây.
+  - Sao lưu `~/sao-luu-interview/truoc-M2-20261214-224642.dump` (43 952 byte, quyền 600, `pg_restore --list` đọc được 20 bảng dữ liệu).
+  - Đếm trước (DB dev): organizations 1, memberships 2, candidates/interviews/interview_participants/interview_questions 0, questions 1, question_templates 2, test_cases 3, users 4, totp_secret khác null 0, interview_tracks 2, rubric_criteria 8, practice_sessions 1, practice_turns 5, practice_feedback 1, ai_usage 21, practice_daily_usage 1, email_tokens 0, budget_alerts 0, _prisma_migrations 7.
+  - Chạy thử: nạp bản sao lưu vào `interview_thu` (`pg_restore --clean --if-exists`, số dòng khớp DB dev), `migrate deploy`, đếm sau: mọi bảng như trước, chỉ `_prisma_migrations` 8. e2e `schema-don-dep` trỏ vào `interview_thu` 3/3 xanh; `migrate diff --exit-code` schema ↔ `interview_thu` rỗng.
+  - Đủ điều kiện người dùng đặt (sao lưu > 0 byte, đã thử trên `interview_thu`, số dòng khớp spec, không DELETE) → áp `migrate deploy` lên DB dev. Đếm sau: như trước, `_prisma_migrations` 8.
+- Seed chạy thử trên `interview_thu`: thoát 0.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 106/106 (13 file).

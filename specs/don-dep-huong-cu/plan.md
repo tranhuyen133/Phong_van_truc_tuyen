@@ -80,7 +80,7 @@ Mỗi migration theo đúng quy trình spec mục 6:
 
 Viết `specs/don-dep-huong-cu/khoi-phuc.md` (lệnh `pg_restore` và cách làm lại thủ công) ở T5.
 
-- [ ] **T5. Migration M2: bỏ `questions.org_id`** (≈ 60 phút)
+- [x] **T5. Migration M2: bỏ `questions.org_id`** (≈ 60 phút)
   - File:
     - `backend/prisma/schema.prisma`: bỏ `Question.orgId`, `org`, `@@index([orgId])`.
     - Migration mới `<ts>_bo_org_khoi_cau_hoi`.

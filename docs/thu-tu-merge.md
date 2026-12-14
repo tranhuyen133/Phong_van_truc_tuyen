@@ -1,0 +1,13 @@
+# Thứ tự merge các PR xếp chồng (stacked)
+
+Các nhánh dưới đây tách nối tiếp nhau vì PR trước chưa merge. **Merge đúng thứ tự từ trên xuống.**
+Sau khi merge một PR vào `main`, đổi base của PR kế tiếp sang `main` trên GitHub (GitHub tự làm khi xóa nhánh đã merge,
+nếu không thì sửa tay ở nút "Edit" cạnh tiêu đề PR). Không rebase bằng `--force`.
+
+| Thứ tự | Nhánh | Tách từ | Nội dung | Base khi tạo PR |
+|---|---|---|---|---|
+| 1 | `feat/don-dep-huong-cu` | `main` (`91b1e11`) | PR 1 dọn dẹp: T1–T4 vai trò trên `users.role` | `main` |
+| 2 | `feat/don-dep-xoa-bang` | `feat/don-dep-huong-cu` | PR 2 dọn dẹp: T5 (M2), T6 (M3) ⚠️ xóa bảng | `feat/don-dep-huong-cu` |
+
+Lưu ý khi merge PR có migration (PR 2): DB dev đã áp M2/M3 (xem `docs/nhat-ky.md`). DB khác (CI, máy mới) tự áp bằng
+`prisma migrate deploy`; nếu có DB production, làm lại quy trình sao lưu ở `specs/don-dep-huong-cu/spec.md` mục 6 trước.
