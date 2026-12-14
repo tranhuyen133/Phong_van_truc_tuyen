@@ -321,3 +321,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `docs/deploy.md` (trước đó trống): mục "Cấp quyền quản trị" với SQL cấp, kiểm, thu hồi.
 - `specs/don-dep-huong-cu/spec.md`: thêm lý do chặn ADMIN trước kiểm mật khẩu. `plan.md`: T3 `[x]`.
 - Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103 (12 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T4: frontend kiểu `Role` mới
+- `frontend/src/lib/api.ts`: `type Role = 'JOB_SEEKER' | 'ADMIN'` (khớp enum `UserRole`).
+- Đỏ: đổi kiểu trước, `pnpm --filter frontend typecheck` báo 18 lỗi, tất cả ở dữ liệu mẫu còn `CANDIDATE`.
+- Sửa giá trị dữ liệu mẫu (đã ghi trong plan T4; không đổi điều test kiểm): `lib/api.spec.ts`, `features/luyen-tap/fixtures.ts`, `features/tien-bo/fixtures.ts`, `features/tai-khoan/{register-form,login-form,account-page,verify-email}.spec.tsx`.
+- `grep CANDIDATE|INTERVIEWER frontend/src` ra 0. Frontend không có chỗ nào rẽ nhánh theo vai trò.
+- Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 103/103.

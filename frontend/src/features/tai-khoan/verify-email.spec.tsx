@@ -77,7 +77,7 @@ describe('VerifyEmail', () => {
   it('mở thẻ chờ mà không có email trên URL nhưng đã đăng nhập: lấy email tài khoản để gửi lại', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     saveToken('tok');
-    vi.spyOn(authApi, 'me').mockResolvedValue({ id: '1', email: 'lan@devmail.vn', name: 'Lan', role: 'CANDIDATE', emailVerified: false });
+    vi.spyOn(authApi, 'me').mockResolvedValue({ id: '1', email: 'lan@devmail.vn', name: 'Lan', role: 'JOB_SEEKER', emailVerified: false });
     const resend = vi.spyOn(authApi, 'resendVerification').mockResolvedValue(undefined);
     render(<VerifyEmail />);
     expect(await screen.findByText('lan@devmail.vn')).toBeInTheDocument();

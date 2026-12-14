@@ -82,7 +82,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
 /* ---------- Tài khoản (khớp backend/src/auth) ---------- */
 
-export type Role = 'ADMIN' | 'INTERVIEWER' | 'CANDIDATE';
+/** Khớp enum UserRole của backend (cột users.role): người tìm việc hoặc quản trị. */
+export type Role = 'JOB_SEEKER' | 'ADMIN';
 
 export interface PublicUser {
   id: string;

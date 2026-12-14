@@ -60,7 +60,7 @@ hành vi không còn thì nói rõ test nào phủ thay hoặc vì sao bỏ. M�
   - Test (viết trước): e2e trong `vai-tro.e2e-spec.ts`: ADMIN `DELETE /me` → 403 + thông báo, tài khoản còn nguyên; JOB_SEEKER xóa được
     (test cũ trong `tai-khoan.e2e-spec.ts`, phải vẫn xanh).
 
-- [ ] **T4. Frontend: kiểu `Role` mới** (≈ 30 phút)
+- [x] **T4. Frontend: kiểu `Role` mới** (≈ 30 phút)
   - Mục tiêu: frontend khớp API (`role` là `JOB_SEEKER` | `ADMIN`).
   - File: `frontend/src/lib/api.ts` (`type Role`), `frontend/src/lib/api.spec.ts`, `frontend/src/features/luyen-tap/fixtures.ts`,
     `frontend/src/features/tien-bo/fixtures.ts` và 4 file `frontend/src/features/tai-khoan/*.spec.tsx` (spec mục 2).

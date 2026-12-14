@@ -73,7 +73,7 @@ describe('request', () => {
 
 describe('authApi', () => {
   it('login gọi POST /auth/login với email và mật khẩu', async () => {
-    const result = { accessToken: 't', user: { id: '1', email: 'a@b.vn', name: 'A', role: 'CANDIDATE' } };
+    const result = { accessToken: 't', user: { id: '1', email: 'a@b.vn', name: 'A', role: 'JOB_SEEKER' } };
     const fetchFn = mockFetch(200, result);
 
     await expect(authApi.login({ email: 'a@b.vn', password: '12345678' })).resolves.toEqual(result);
