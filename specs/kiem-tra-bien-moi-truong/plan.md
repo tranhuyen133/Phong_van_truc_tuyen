@@ -33,7 +33,7 @@ Dùng lại:
       - Phủ tiêu chí: 8–11.
       - Test unit: bốn trường hợp trên, theo dõi `Logger.prototype.warn`. E2E sẵn có vẫn xanh (vitest đặt `NODE_ENV=test`).
 
-- [ ] T3. **Nối vào `main.ts` và test khởi động thật** (60–90 phút)
+- [x] T3. **Nối vào `main.ts` và test khởi động thật** (60–90 phút)
       - Mục tiêu: `main.ts` import tĩnh chỉ `NestFactory` và `env-check.js`; gọi `assertProductionEnv(process.env)` trong `try`:
         lỗi → `console.error(message)` (không stack), `process.exit(1)`; không lỗi → `console.warn` từng cảnh báo; sau đó mới
         `await import('./app.module.js')` rồi `NestFactory.create` như cũ.

@@ -181,6 +181,10 @@ Không đổi. Không migration.
   `APP_URL` dùng http chỉ cảnh báo.
 - Danh sách biến nằm ở hai nơi (hàm kiểm tra và từng module).
 - Test (c) chỉ phủ đường thất bại; đường "đủ biến thì khởi động được" cần DB và khóa thật nên không test tự động.
+- Test (c) chạy bằng `node --import tsx` (đã chốt khi làm T3): tsx/esbuild không sinh decorator metadata nên không dựng được
+  `AppModule` kể cả khi cấu hình đúng. Test thêm khẳng định không có dấu vết dựng module (`InjectorLogger`, `decorator metadata`,
+  `UndefinedDependencyException`) để bắt việc `main.ts` lỡ nạp `AppModule` trước khi kiểm tra. Đường "đủ biến" để cho smoke test
+  chạy bản `dist` trong CI (`docs/lo-trinh.md`).
 - e2e và seed không đi qua `main.ts`, nên không được hàm kiểm tra bảo vệ (chỉ có lớp thứ hai).
 
 ## Tiêu chí nghiệm thu

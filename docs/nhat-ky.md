@@ -262,3 +262,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa test: test 26 cũ có `not.toContain(nodeEnv.trim())` sai logic, vì giá trị kiểm tra (`prod`) trùng chữ cố định "production" trong thông báo → báo đỏ oan dù code không in giá trị. Bỏ dòng đó (giữ `toBe` nguyên văn), thêm test 26c với giá trị lính gác `gia-tri-la-xyz-123`; test 6 và 20c cũng đổi sang giá trị lính gác (`…linh-gac…`).
 - Spec: thêm luật `NODE_ENV`, tiêu chí 9b, 26, 26b, 26c; sửa Giới hạn.
 - Đỏ trước: factory 3 đỏ (8, 9, 10) + 9b; env-check 26 đỏ. Kiểm tra: typecheck, lint sạch; backend unit 102/102, e2e 89/89, frontend 197/197.
+
+## 2026-12-14 — R1 T3: main.ts kiểm tra biến môi trường trước khi nạp AppModule
+- `backend/src/main.ts`: import tĩnh chỉ `NestFactory` + `config/env-check.js`; `assertProductionEnv(process.env)` lỗi → `console.error` một dòng, `process.exit(1)`; không lỗi → `console.warn` cảnh báo; sau đó mới `await import('./app.module.js')`, `app.setup.js`.
+- Mới `backend/test/khoi-dong-production.e2e-spec.ts` (subagent tester + bổ sung): tiến trình con `node --import tsx src/main.ts`, env tối thiểu (không kế thừa `process.env`), giá trị lính gác. Test 12–14 + test 15 (người dùng yêu cầu): không có dấu vết dựng AppModule (`InjectorLogger`, `decorator metadata`, `UndefinedDependencyException`).
+- Đã chốt giữ tsx (lựa chọn a): tsx không sinh decorator metadata nên không dựng được AppModule; test chỉ phủ đường thoát sớm. Ghi Giới hạn trong spec; `docs/lo-trinh.md` thêm smoke test CI chạy `dist` + `/health`.
+- Đỏ: 13, 14, 15 đỏ đúng lý do (12 xanh ngay vì Nest chết ở bước tiêm phụ thuộc). Xanh 4/4. Kiểm thêm `nest build` + `node dist/main.js` env trống: một dòng, mã thoát 1 (cả `NODE_ENV=prod`).
+- Kiểm tra: typecheck, lint sạch; backend unit 102/102, e2e 93/93 (11 file), frontend 197/197.
