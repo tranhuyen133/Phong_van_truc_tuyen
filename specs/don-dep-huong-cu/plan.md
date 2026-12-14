@@ -141,7 +141,7 @@ Viết `specs/don-dep-huong-cu/khoi-phuc.md` (lệnh `pg_restore` và cách làm
   - Test (viết trước): unit `vn-time.spec.ts` (36); unit `retention.scheduler.spec.ts` dùng `vi.useFakeTimers` (37, 38, 47);
     e2e: `app.close()` không để timer treo (39).
 
-- [ ] **T10. `GET /health`: bỏ số người dùng, DB lỗi trả 503** (≈ 30 phút)
+- [x] **T10. `GET /health`: bỏ số người dùng, DB lỗi trả 503** (≈ 30 phút)
   - File: `backend/src/health.controller.ts`, `backend/test/auth.e2e-spec.ts` (kiểm body).
   - Tiêu chí: 40, 41.
   - Test (viết trước): unit `health.controller.spec.ts` (mới) với Prisma giả ném lỗi → 503, body không có thông báo gốc;

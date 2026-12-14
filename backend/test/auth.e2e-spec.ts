@@ -132,4 +132,9 @@ describe('Auth (e2e)', () => {
   it('/health vẫn công khai', () => {
     return http().get('/health').expect(200);
   });
+
+  it('40. /health không token: body đúng { status: ok, db: connected }, không có số người dùng', async () => {
+    const res = await http().get('/health').expect(200);
+    expect(res.body).toEqual({ status: 'ok', db: 'connected' });
+  });
 });

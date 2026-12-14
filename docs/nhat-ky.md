@@ -393,3 +393,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Test viết trước: `vn-time.spec.ts` +4 (tiêu chí 36), `retention.scheduler.spec.ts` (mới, 6 test, fake timers: 37, 38, 47, chống chồng, 39). Đỏ: thiếu hàm/lớp. e2e `xoa-du-lieu-qua-han` +1 (39): dựng module với `NODE_ENV=development`, `close()` hủy đúng 2 timer, không gọi `purge`.
 - Lần chạy toàn bộ đầu tiên đỏ 2 test do chính test mới viết sai (lần sửa 1/2): (a) test 32 đếm `ai_usage` cả bảng trong khi file e2e khác chạy song song cũng ghi → đếm theo hai người dùng test, thêm một dòng `ai_usage` mới của người dùng khác để kiểm nó còn; (b) test 39 đếm timer bằng `process.getActiveResourcesInfo()`, nhưng timer đã `unref()` không hiện ở đó → theo dõi `setTimeout`/`clearTimeout`. Điều kiểm không đổi.
 - Kiểm tra: typecheck, lint sạch; backend unit 120/120, frontend 197/197, e2e 133/133 (15 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T10: `GET /health` bỏ số người dùng, DB lỗi trả 503 (PR 4)
+- `backend/src/health.controller.ts`: trả `{ status: 'ok', db: 'connected' }`; `SELECT 1` lỗi → 503 `{ statusCode: 503, message: 'DB không kết nối được' }`, không trả lỗi gốc của Prisma.
+- Test viết trước: `backend/src/health.controller.spec.ts` (mới, 2 test, tiêu chí 40, 41) đỏ 2/2; `backend/test/auth.e2e-spec.ts` thêm test mới kiểm body (tiêu chí 40), đỏ vì còn `users`. Test cũ "/health vẫn công khai" giữ nguyên.
+- **Test chập chờn có sẵn** (không do task này): `frontend/src/features/tien-bo/progress-page.spec.tsx` "tiêu đề, biểu đồ có bảng số liệu…" đỏ khoảng 1/3 lần chạy (`get` chưa được gọi khi tiêu đề đã hiện). Chạy riêng 3 lần: xanh, đỏ, xanh; chạy toàn bộ lại: 197/197. Chưa sửa; để `/fix` (ghi ở `docs/bao-cao-dem.md`).
+- Kiểm tra: typecheck, lint sạch; backend unit 122/122, frontend 197/197 (lần chạy lại), e2e 134/134.
