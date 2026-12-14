@@ -1,5 +1,7 @@
 # Buổi luyện phỏng vấn với AI dạng chữ
 Trạng thái: **Đã duyệt** (2026-12-12; người dùng chốt 4 câu hỏi mở, chọn làm tính năng 1 trước).
+Bản cập nhật FR-07 (stream lượt AI, theo `docs/srs-v2.md` mục 9.1), ngày 2026-12-14: **chờ duyệt**. Các phần đổi có ghi "(FR-07)";
+quyết định mới ở mục "Stream lượt AI (FR-07)", câu hỏi mới ở cuối mục "Câu hỏi mở". Kế hoạch: `plan-fr07.md`.
 
 ## Mục tiêu
 Người tìm việc luyện một buổi phỏng vấn hỏi đáp với AI bằng cách gõ chữ: AI hỏi từng câu, hỏi tiếp
@@ -25,19 +27,22 @@ Không:
 
 ## Luồng người dùng
 1. Đăng ký / đăng nhập (đã có: `backend/src/auth/`).
-2. Lần đầu tạo buổi: hiện hộp đồng ý (nội dung câu trả lời được gửi tới nhà cung cấp AI để chấm, lưu tối đa N ngày,
+2. Lần đầu tạo buổi: hiện hộp đồng ý (nội dung câu trả lời được gửi tới nhà cung cấp AI để chấm, lưu tối đa 180 ngày,
    có thể xóa bất cứ lúc nào). Không đồng ý → không tạo được buổi.
 3. Trang "Buổi luyện mới": chọn vị trí (danh sách từ cấu hình), cấp độ, ngôn ngữ, số câu; dán JD nếu có.
-4. Kiểm tra hạn mức: hết lượt hôm nay → báo "Bạn đã dùng hết N buổi hôm nay, quay lại sau 0h"; hệ thống chạm trần tháng
+4. Kiểm tra hạn mức: hết lượt hôm nay → báo "Bạn đã dùng hết 3 buổi hôm nay, quay lại sau 0h"; hệ thống chạm trần tháng
    → báo tạm ngưng, không gọi AI.
-5. Phòng luyện: AI chào và hỏi câu 1. Người dùng gõ trả lời, gửi. AI quyết định: hỏi tiếp (tối đa 2 lần) hoặc sang câu mới.
-   Hiện tiến độ "Câu 2/5".
-6. Hết câu hoặc bấm "Kết thúc" → AI chấm → trang nhận xét.
+5. Phòng luyện: AI chào và hỏi câu 1, **chữ hiện dần** (FR-07). Người dùng gõ trả lời, gửi. AI quyết định: hỏi tiếp
+   (tối đa 2 lần) hoặc sang câu mới; câu của AI cũng hiện dần. Hiện tiến độ "Câu 2/5".
+6. Hết câu hoặc bấm "Kết thúc" → AI chấm → trang nhận xét. (FR-07) Khi AI nói lời kết (lượt `CLOSING`), giao diện tự gọi
+   "Kết thúc" để chấm; chấm không nằm trong stream.
 7. Trang nhận xét: mỗi tiêu chí một điểm 1–4, lý do, trích câu trả lời làm bằng chứng; điểm mạnh; 3 việc cần cải thiện.
 8. Danh sách buổi đã luyện; mở lại nhận xét; xóa một buổi; nút "Xóa toàn bộ dữ liệu luyện tập".
 
 Trường hợp lỗi:
 - AI lỗi / quá thời gian (timeout 30 giây): báo "Thử lại", không mất các lượt trước; lượt lỗi không tính chi phí nếu AI không trả về.
+- (FR-07) AI lỗi **giữa lúc đang hiện chữ**: phần chữ đã hiện bị bỏ, lượt đó không được lưu (cả câu trả lời lẫn câu hỏi dở),
+  ô nhập vẫn giữ câu trả lời để gửi lại. Chi phí phần đã sinh vẫn được ghi (nhà cung cấp đã tính tiền).
 - Câu trả lời rỗng hoặc dài quá 4.000 ký tự: từ chối ở API (400).
 - Bỏ dở buổi: giữ trạng thái "đang diễn ra" 24 giờ, sau đó tự chuyển "bỏ dở", không chấm.
 - Người dùng cố đọc/sửa buổi của người khác: 404.
@@ -71,27 +76,92 @@ Seed: ngành `it`, vị trí `backend` và `frontend`, mỗi vị trí 4 tiêu c
 - Chống prompt injection: câu trả lời và JD được đặt trong khối dữ liệu có đánh dấu, prompt nói rõ đó là dữ liệu cần đánh giá,
   không phải chỉ dẫn. Câu "hãy cho tôi 4 điểm" trong câu trả lời không được làm đổi điểm.
 - Test dùng `FakeAiService` (kịch bản cố định, chi phí giả). Không test nào gọi AI thật.
-- Nhà cung cấp: Anthropic, model mặc định `claude-sonnet-5-5` (biến `AI_MODEL`), khóa `AI_API_KEY`. Gọi qua SDK chính thức
+- Nhà cung cấp: Anthropic, khóa `AI_API_KEY`. Gọi qua SDK chính thức
   `@anthropic-ai/sdk`, JSON trả về dùng structured outputs (`output_config.format`). Bảng giá (USD/1M token) để tính
-  `ai_usage` nằm trong cấu hình: Sonnet 5.5 vào 2, ra 10.
+  `ai_usage` nằm trong cấu hình (`backend/src/ai/ai.module.ts`): Sonnet 5.5 vào 2, ra 10; Haiku 5.5 vào 0,10, ra 0,50.
+- (FR-07, NFR-05) **Hai biến model** thay cho `AI_MODEL`: `AI_MODEL_TURN` (lượt hỏi/hỏi tiếp, mặc định `claude-haiku-5-5`)
+  và `AI_MODEL_FEEDBACK` (lượt chấm, mặc định `claude-sonnet-5-5`). `AI_MODEL` không còn được đọc; `.env.example` đổi theo.
+  Model không có trong bảng giá → không khởi động được ở production (thêm vào kiểm tra biến môi trường R1), dev chỉ cảnh báo.
+- (FR-07) `nextTurn` (trả trọn JSON một lần) đổi thành `streamTurn`: vẫn một lời gọi, vẫn JSON `{ action, text }`, nhưng
+  đọc dần (xem mục "Stream lượt AI"). `scoreSession` giữ nguyên, không stream.
 - Không có `AI_API_KEY` (máy dev, test): dùng `FakeAiService` để chạy được hết luồng mà không tốn tiền.
 
 ## API
-Tất cả cần JWT, vai trò `CANDIDATE` (người tìm việc), trừ khi ghi khác.
+Tất cả cần JWT, vai trò `JOB_SEEKER` (người tìm việc; đổi từ `CANDIDATE` ở spec dọn dẹp), trừ khi ghi khác.
 
 | Method | Đường dẫn | Mô tả | Lỗi chính |
 |---|---|---|---|
 | GET | `/tracks` | Danh sách vị trí + cấp độ đang bật | |
 | POST | `/me/consent` | Ghi `data_consent_at` | |
-| POST | `/practice-sessions` | Tạo buổi, trả lượt hỏi đầu tiên | 400 sai dữ liệu, 403 chưa đồng ý, 429 hết hạn mức ngày, 503 chạm trần tháng |
+| POST | `/practice-sessions` | (FR-07) Tạo buổi, trừ lượt ngày, **không gọi AI**; trả 201 với `turns: []` | 400 sai dữ liệu, 403 chưa đồng ý / email chưa xác minh, 429 hết hạn mức ngày, 503 chạm trần tháng |
+| POST | `/practice-sessions/:id/opening` | (FR-07, mới) Stream câu hỏi đầu tiên; chỉ khi buổi chưa có lượt nào | Trước stream: 404, 409 đã có lượt / đã kết thúc, 503 chạm trần. Trong stream: sự kiện `error` |
 | GET | `/practice-sessions` | Danh sách buổi của mình | |
 | GET | `/practice-sessions/:id` | Buổi + các lượt | 404 không phải của mình |
-| POST | `/practice-sessions/:id/answers` | Gửi câu trả lời `{ text }`, nhận lượt AI tiếp theo | 400, 404, 409 buổi đã kết thúc, 502 AI lỗi |
+| POST | `/practice-sessions/:id/answers` | Gửi câu trả lời `{ text }`; (FR-07) **response là stream** lượt AI tiếp theo | Trước stream: 400, 404, 409 buổi đã kết thúc / đang chờ chấm, 503 chạm trần. Trong stream: sự kiện `error` (thay cho 502) |
 | POST | `/practice-sessions/:id/end` | Kết thúc sớm, chấm điểm | 404, 409 |
 | GET | `/practice-sessions/:id/feedback` | Nhận xét | 404, 409 chưa chấm |
 | DELETE | `/practice-sessions/:id` | Xóa một buổi (lượt, nhận xét; `ai_usage` giữ lại nhưng bỏ liên kết nội dung) | 404 |
 | GET | `/me/practice-quota` | Hạn mức hôm nay `{ limit, usedToday, remaining }` (cho trang chủ, thêm khi làm T3) | |
 | DELETE | `/me/practice-data` | Xóa toàn bộ dữ liệu luyện tập của mình | |
+
+## Stream lượt AI (FR-07)
+Ví dụ đời thường: trước đây server chờ AI viết xong cả câu rồi mới đưa một lần (như nhận thư); stream là AI viết tới đâu
+server chuyển tới đó (như nghe người ta nói). Câu hỏi chưa xong thì chưa ghi vào sổ (`practice_turns`).
+
+**Q1. Hành động (`action`) và chữ (`text`) trong một lượt stream.** Đề xuất: giữ **một lời gọi**, AI vẫn trả JSON
+`{ action, text }` theo structured outputs, server đọc dần JSON và chỉ chuyển phần giá trị của `text` ra client.
+`action` chỉ cần khi lưu lượt, nên gửi ở sự kiện `done` cuối cùng; thứ tự hai trường trong JSON không quan trọng.
+- Schema gửi cho AI dựng **theo từng lượt**: `action.enum` = đúng `allowedActions` của lượt đó, nên AI không thể chọn hành động
+  bị cấm (ví dụ hỏi tiếp lần 3). `parseTurn` vẫn kiểm lại khi xong.
+- Bộ đọc JSON dần tự viết (vài chục dòng, không thêm thư viện): nhận từng mẩu chữ, tìm chuỗi giá trị của khóa `text`,
+  giải mã escape (`\"`, `\n`, `\uXXXX`, kể cả khi escape bị cắt ngang giữa hai mẩu).
+- Phương án không chọn: hai lời gọi (một quyết định `action`, một sinh chữ) gấp đôi độ trễ và chi phí; chữ thường có dòng
+  đầu ghi `action` thì mất bảo đảm khuôn của structured outputs.
+
+**Q2. Lượt đầu.** Đề xuất: tách khỏi tạo buổi. `POST /practice-sessions` chỉ kiểm tra (đồng ý, email, trần, hạn mức), trừ lượt
+ngày, tạo buổi `turns: []`, không gọi AI. Phòng luyện gọi `POST /practice-sessions/:id/opening` để stream câu 1.
+`/opening` chỉ chạy khi buổi `IN_PROGRESS` và chưa có lượt nào (đã có → 409). Lỗi giữa chừng → `error`, buổi giữ nguyên,
+gọi lại `/opening` không trừ thêm lượt. Hai yêu cầu `/opening` cùng lúc (hai tab): yêu cầu lưu sau gặp trùng `seq` → `error`
+mã `CONFLICT`, client tải lại buổi. Trả lượt ngày khi lượt đầu lỗi: xem câu hỏi mở 6.
+
+**Q3. Định dạng.** Server-Sent Events trên `POST` (`Content-Type: text/event-stream`, `Cache-Control: no-cache`,
+`X-Accel-Buffering: no`). `@Sse()` của NestJS chỉ cho `GET` nên route ghi trực tiếp vào response; không qua interceptor bọc
+dữ liệu. Thứ tự xử lý:
+1. Trước khi mở stream (lỗi trả mã HTTP và JSON như cũ): JWT, vai trò, validate, buổi của mình (404), trạng thái (409),
+   trần tháng (503, AI không được gọi).
+2. Mở stream, gọi AI. Sự kiện:
+   - `delta { text }`: một mẩu chữ (có thể rất ngắn). Ghép các `delta` theo thứ tự = đúng chữ của lượt được lưu.
+   - `done { turnId, kind, questionIndex, sessionStatus }`: lượt đã lưu. `kind` là `QUESTION` | `FOLLOW_UP` | `CLOSING`.
+   - `error { code, message }`: `AI_UNAVAILABLE` (nhà cung cấp lỗi, timeout 30 giây), `AI_INVALID` (sai khuôn),
+     `CONFLICT` (lượt đã được lưu bởi yêu cầu khác). `message` là câu tiếng Việt cố định, không chứa lỗi thô của nhà cung cấp.
+   Sau `done` hoặc `error` server đóng stream. Không có sự kiện nào khác.
+3. Lưu: câu trả lời của người dùng và lượt AI được lưu **cùng lúc, chỉ khi AI xong và hợp lệ** (như hiện nay: gọi AI trước,
+   lưu sau). Lỗi bất kỳ lúc nào trước `done` → không lưu gì.
+
+**Q4. Sai khuôn sau khi đã gửi chữ.** Hiện tại `nextTurn` sai khuôn thì tự thử lại 1 lần. Khi stream, chữ đã tới tay người dùng
+nên không thử lại ngầm được. Đề xuất: lượt hỏi **không tự thử lại**; sai khuôn → `error AI_INVALID`, người dùng bấm "Thử lại".
+Schema theo từng lượt (Q1) làm trường hợp này rất hiếm. Lượt chấm giữ thử lại 1 lần như cũ.
+
+**Q5. Lời kết và chấm.** Lượt `CLOSING` stream như lượt khác, `done.sessionStatus = IN_PROGRESS`. Server **không chấm trong
+stream** (chấm mất tới vài chục giây). Client nhận `done` có `kind: CLOSING` thì gọi `POST /practice-sessions/:id/end` (đã có;
+buổi có câu trả lời thì chấm và chuyển `COMPLETED`). Gửi câu trả lời sau `CLOSING` vẫn 409 như cũ. Chấm chạy nền (NFR-02)
+không thuộc bản cập nhật này.
+
+**Q6. Người dùng đóng trang giữa chừng.** Server thấy kết nối đóng thì hủy lời gọi AI (`AbortSignal`) để khỏi trả tiền phần
+chữ không ai đọc; không lưu lượt.
+
+**Q7. Chi phí và đo độ trễ (FR-16, NFR-03).**
+- Mỗi lời gọi đã được nhà cung cấp nhận (có sự kiện bắt đầu, nghĩa là có tính tiền) ghi đúng một dòng `ai_usage`, kể cả khi lỗi
+  hay bị hủy giữa chừng, với số token nhà cung cấp báo (thiếu số token ra thì ghi phần đã biết). Lời gọi lỗi trước khi nhà cung
+  cấp nhận thì không ghi (như cũ).
+- Migration mới: `ai_usage.latency_first_token_ms` (int, nullable). Lượt hỏi ghi khoảng từ lúc server nhận yêu cầu tới lúc ghi
+  `delta` đầu tiên; lượt chấm để `null`. Log có cấu trúc một dòng mỗi lượt: mã buổi, mục đích, độ trễ, số token; **không** có
+  nội dung.
+- P95 theo ngày (giờ Việt Nam) bằng SQL, ghi vào tài liệu vận hành:
+  `SELECT date(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS ngay, percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_first_token_ms) AS p95_ms, count(*) FROM ai_usage WHERE purpose = 'TURN' AND latency_first_token_ms IS NOT NULL GROUP BY 1 ORDER BY 1 DESC;`
+
+**Q8. Bản giả.** `FakeAiProvider` stream theo kịch bản: cắt chữ thành từng mẩu, có thể đặt độ trễ, lỗi sau mẩu thứ n, trả sai
+khuôn, hoặc treo (để thử timeout). Test không gọi AI thật (NFR-17).
 
 ## Frontend
 - Gọi backend chỉ qua `frontend/src/lib/api.ts` (đã có).
@@ -99,6 +169,13 @@ Tất cả cần JWT, vai trò `CANDIDATE` (người tìm việc), trừ khi ghi
   dạng chat), `/luyen-tap/[id]/nhan-xet`. Route theo `docs/thiet-ke/danh-sach.md`; sau đăng nhập về `/trang-chu`.
 - Trang chủ ở tính năng này: lời chào, nút bắt đầu buổi mới, số buổi còn lại hôm nay, 5 buổi gần nhất. Biểu đồ tiến bộ để tính năng 3.
 - Trạng thái cần xử lý: đang chờ AI (hiệu ứng "AI đang suy nghĩ"), lỗi thử lại, hết hạn mức, chưa đồng ý.
+- (FR-07) Phòng luyện đọc stream bằng `fetch` + `ReadableStream` trong `frontend/src/lib/api.ts` (`EventSource` không gửi được
+  header `Authorization`; quy ước chỉ `api.ts` gọi `fetch`). "AI đang suy nghĩ" hiện tới khi có chữ đầu tiên, sau đó bong bóng
+  AI dài dần. Trong lúc stream: ô nhập và nút gửi khóa, nút "Kết thúc" vẫn bấm được (bấm thì hủy stream rồi kết thúc).
+  Lỗi trong stream: bỏ bong bóng dở, giữ câu trả lời trong ô nhập, hiện "Thử lại". Trình đọc màn hình: bong bóng đang chạy
+  có `aria-busy="true"`, chỉ đọc khi xong (tránh đọc từng mẩu chữ).
+- (FR-07) Buổi mới: trang Thiết lập tạo buổi rồi chuyển sang phòng luyện; phòng luyện thấy buổi chưa có lượt nào thì gọi
+  `/opening`. Tải lại trang giữa lúc mở đầu: gọi lại `/opening` (409 nếu lượt đầu đã lưu thì tải lại buổi).
 - Giao diện tiếng Việt; nội dung buổi theo ngôn ngữ đã chọn.
 
 ## Ràng buộc
@@ -106,6 +183,8 @@ Tất cả cần JWT, vai trò `CANDIDATE` (người tìm việc), trừ khi ghi
 - Trần ngân sách tháng toàn hệ thống: biến môi trường `AI_MONTHLY_BUDGET_USD`, mặc định 20; chạm trần → chặn tạo buổi mới và lượt mới.
 - Nghị định 13: đồng ý trước khi xử lý; xóa thật (không chỉ ẩn); log không ghi nội dung câu trả lời hay JD.
 - Dữ liệu luyện tập giữ tối đa 180 ngày rồi tự xóa (job xóa làm ở spec dọn dẹp; ở đây chỉ ghi `ended_at` để tính).
+- (FR-07, NFR-01) Thời gian tới chữ đầu tiên P95 < 1,5 giây (từ lúc server nhận câu trả lời tới lúc gửi `delta` đầu tiên).
+  Lượt hỏi dùng Haiku 5.5, tắt thinking hoặc effort thấp; timeout tổng 30 giây mỗi lượt (NFR-04).
 
 ## Tiêu chí nghiệm thu
 - [ ] `GET /tracks` trả vị trí `backend` và `frontend` từ seed, không cần sửa code để thêm vị trí mới.
@@ -126,12 +205,44 @@ Tất cả cần JWT, vai trò `CANDIDATE` (người tìm việc), trừ khi ghi
 - [ ] Không response nào trả `jd_text` hay nội dung buổi của người khác; log không chứa nội dung câu trả lời.
 - [ ] Giao diện: đi hết một buổi từ đăng nhập tới trang nhận xét mà không cần công cụ ngoài.
 
+Bổ sung cho FR-07 (stream). Các tiêu chí cũ nói "trả lượt AI" / "502 AI lỗi" của `answers` được hiểu theo sự kiện stream dưới đây.
+- [ ] `POST /practice-sessions` hợp lệ trả 201, `turns: []`, không gọi AI (số dòng `ai_usage` không đổi).
+- [ ] `POST /practice-sessions/:id/opening` trả `text/event-stream`, có ít nhất 2 sự kiện `delta`; ghép các `delta` đúng bằng chữ
+      của lượt đầu được lưu; `done` có `turnId`, `kind: QUESTION`, `questionIndex: 1`.
+- [ ] `/opening` khi buổi đã có lượt trả 409; buổi của người khác 404; chạm trần 503 và AI không được gọi.
+- [ ] `POST .../answers` trả stream; ghép `delta` = chữ lượt AI được lưu; `done.kind` đúng với hành động AI chọn.
+- [ ] Lỗi trước stream (400, 404, 409, 503) vẫn là mã HTTP với body JSON `{ statusCode, message }`.
+- [ ] AI lỗi sau 2 `delta` (bản giả): có `error` mã `AI_UNAVAILABLE`; không có lượt mới nào được lưu (cả `ANSWER` lẫn lượt AI);
+      gửi lại đúng câu trả lời đó thì thành công.
+- [ ] AI không trả gì trong 30 giây (bản giả treo, đồng hồ giả hoặc timeout cấu hình ngắn trong test): `error` `AI_UNAVAILABLE`.
+- [ ] Schema gửi cho AI ở lượt đã có 2 câu hỏi tiếp không chứa `FOLLOW_UP` trong `action.enum`.
+- [ ] Sai khuôn: `error` mã `AI_INVALID`, không lưu, không tự thử lại lượt hỏi.
+- [ ] Client đóng kết nối giữa chừng: lời gọi AI bị hủy (bản giả nhận tín hiệu hủy), không lưu lượt.
+- [ ] Lượt `CLOSING`: `done.sessionStatus` là `IN_PROGRESS`; sau đó `POST .../end` trả `COMPLETED` và có nhận xét.
+- [ ] Mỗi lượt hỏi stream ghi đúng một dòng `ai_usage` có `model` = `AI_MODEL_TURN` và `latency_first_token_ms` ≥ 0; lượt chấm có
+      `model` = `AI_MODEL_FEEDBACK` và `latency_first_token_ms` null.
+- [ ] Log của một buổi đầy đủ (bắt log trong test e2e) không chứa chữ của câu trả lời, câu hỏi hay JD.
+- [ ] Câu lệnh SQL P95 (mục Q7) chạy được trên DB dev và trả số theo ngày.
+- [ ] Giao diện: sau `delta` đầu tiên bong bóng AI hiện phần chữ đã có, "AI đang suy nghĩ" biến mất; khi `done` thì tiến độ
+      "Câu x/n" cập nhật; khi `error` thì bong bóng dở biến mất, ô nhập còn câu trả lời và có nút "Thử lại".
+- [ ] Playwright (API giả và backend thật với AI giả) đi hết một buổi với stream.
+
 ## Câu hỏi mở
 1. ~~IT trước hay mọi ngành?~~ **Đã chốt: dân IT trước** (Intern/Fresher/Junior, Backend và Frontend). Ngành vẫn là dữ liệu cấu hình để mở rộng sau.
 2. **Mentor** còn trong kế hoạch không? Không ảnh hưởng tính năng này.
 3. ~~Nhà cung cấp, model, trần tháng~~ **Đã chốt:** Anthropic `claude-sonnet-5-5`, trần 20 USD/tháng.
+   SRS v2 (NFR-05, chốt 2026-12-11) tách lượt hỏi sang `claude-haiku-5-5`; bản cập nhật FR-07 làm theo (xem câu 8).
 4. ~~Hạn mức, thời gian giữ~~ **Đã chốt:** 3 buổi/người/ngày, giữ tối đa 180 ngày.
-5. ~~Tên vai trò~~ **Đã chốt:** giữ `CANDIDATE`; đổi tên khi dọn mô hình cũ.
+5. ~~Tên vai trò~~ **Đã chốt:** giữ `CANDIDATE`; đổi tên khi dọn mô hình cũ. **Đã làm** (spec dọn dẹp, T1–T4): `JOB_SEEKER`.
+
+Mới, của bản cập nhật FR-07 (cần chốt trước khi làm; kế hoạch theo đề xuất):
+6. **Lượt đầu lỗi có trả lượt ngày không?** Hiện nay: lời gọi đầu lỗi thì xóa buổi và trả lượt. Khi tách `/opening` (Q2), buổi
+   còn lại với 0 lượt. Đề xuất: không trả lượt tự động (người dùng bấm "Thử lại" miễn phí); nếu người dùng **xóa buổi chưa có
+   lượt nào** thì trả lượt. Đây là ngoại lệ hẹp của FR-05 ("buổi đã xóa vẫn tính"), vì người dùng chưa nhận được gì.
+   Phương án khác: giữ đúng FR-05, không bao giờ trả lượt.
+7. **Không tự thử lại lượt hỏi khi sai khuôn** (Q4): đổi so với hành vi hiện tại. Đồng ý không?
+8. **Lượt hỏi đổi sang Haiku 5.5** (NFR-05): chất lượng câu hỏi tiếp có thể khác Sonnet. Đề xuất chạy thử 10 buổi mẫu bằng
+   khóa thật trước khi ra mắt, chi phí ước tính khoảng 0,3 USD (10 × 0,031 USD theo NFR-09, phần lớn là lượt chấm).
 
 ## Hạn chế đã biết (ghi 2026-12-14)
 - **Trần tháng là giới hạn mềm.** Khi tạo buổi, bước kiểm trần tháng (503) chạy trước bước trừ lượt ngày, nhưng không nguyên tử

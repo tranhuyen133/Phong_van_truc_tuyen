@@ -434,3 +434,16 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Cột "Đã dựng": màn 15 "✓" → "Có (`tien-bo`)" cho cùng kiểu; màn 47 "Một phần" (404 + trang lỗi chung, `trang-loi`); màn 51 "Có" (dùng chung trang nhận xét màn 14 ở 390px).
 - `docs/lo-trinh.md`: đánh dấu xong việc đổi tên giao diện.
 - Chỉ sửa tài liệu; không chạy lại test.
+
+## 2026-12-14 — FR-07 stream: cập nhật spec và kế hoạch, DỪNG (nhánh `spec/fr07-stream`)
+- `specs/buoi-luyen-chu/spec.md`: bản cập nhật FR-07 theo `docs/srs-v2.md` mục 9.1, trạng thái **chờ duyệt**. Thêm mục
+  "Stream lượt AI (FR-07)" (Q1–Q8): một lời gọi, JSON `{action,text}` đọc dần, `action.enum` theo từng lượt; lượt đầu tách
+  sang `POST /practice-sessions/:id/opening`; SSE trên POST với `delta`/`done`/`error`; lưu khi xong; không thử lại lượt hỏi
+  sai khuôn; `CLOSING` rồi client gọi `/end`; hủy khi client ngắt; `ai_usage.latency_first_token_ms` và SQL P95; hai biến
+  `AI_MODEL_TURN`/`AI_MODEL_FEEDBACK`. Đổi vai trò ghi trong spec sang `JOB_SEEKER`, điền số đã chốt (3 buổi, 180 ngày).
+  Thêm 16 tiêu chí nghiệm thu và câu hỏi mở 6–8.
+- `specs/buoi-luyen-chu/plan-fr07.md`: T1–T8, chưa làm task nào.
+- **Lý do dừng:** đúng điểm dừng "xong mục 9" của lượt chạy đêm. Ngoài ra CLAUDE.md quy định không code khi spec chưa được
+  duyệt; bản cập nhật có 3 câu hỏi cần chốt (6: trả lượt ngày khi lượt đầu lỗi, ngoại lệ của FR-05; 7: bỏ tự thử lại lượt hỏi
+  sai khuôn; 8: chạy thử Haiku bằng khóa thật).
+- Chỉ sửa tài liệu; không chạy lại test.
