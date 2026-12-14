@@ -46,6 +46,8 @@ Hook sau mỗi lần sửa file .ts tự chạy typecheck + test liên quan (`.c
 - Không commit `.env`, khóa API.
 
 # Giao diện
+- Giao diện tham khảo nằm ở `docs/thiet-ke/`, danh sách màn ở `docs/thiet-ke/danh-sach.md`.
+  Khi xuất lại từ Stitch thì chỉ cập nhật `docs/thiet-ke/`.
 - Thiết kế gốc: Stitch project "InterviewHub Vietnam Web Platform"; ảnh tham chiếu ở `docs/thiet-ke/`;
   hệ thống thiết kế (token, component, quy tắc đã chốt) ở `docs/he-thong-thiet-ke.md`.
   Màn hình Stitch khác quy tắc đã chốt hoặc khác SRS v2 thì theo quy tắc/SRS.
