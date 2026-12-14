@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { RetentionModule } from '../src/retention/retention.module.js';
+import { RETENTION_ENV } from '../src/retention/retention.scheduler.js';
 import { RetentionService } from '../src/retention/retention.service.js';
 
 // Spec don-dep-huong-cu T8 (tiêu chí 25–35): xóa dữ liệu quá hạn trên Postgres thật.
@@ -179,8 +180,10 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
       Promise.all([
         prisma.practiceSession.count({ where: { userId: khac } }),
         prisma.practiceTurn.count({ where: { session: { userId: khac } } }),
-        prisma.aiUsage.count(),
+        // Chỉ đếm ai_usage của hai người dùng test: file e2e khác chạy song song cũng ghi bảng này.
+        prisma.aiUsage.count({ where: { userId: { in: [u, khac] } } }),
       ]);
+    await newUsage(khac, moiCuaKhac, truoc(5));
     const truocKhi = await dem();
 
     await retention.purge(NOW);
@@ -211,6 +214,30 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
     expect(a.aiUsage + b.aiUsage).toBe(1);
 
     expect(await retention.purge(NOW)).toEqual({ sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0 });
+  });
+
+  it('39. NODE_ENV=development: dựng module rồi close() không để lại timer nào, không chạy purge', async () => {
+    // Timer đã unref() không hiện trong process.getActiveResourcesInfo(), nên theo dõi setTimeout/clearTimeout:
+    // mọi timer bộ hẹn giờ tạo lúc init (lần sau khởi động 60 giây + lần 03:00) phải bị hủy khi close().
+    const mod = await Test.createTestingModule({ imports: [PrismaModule, RetentionModule] })
+      .overrideProvider(RETENTION_ENV)
+      .useValue({ NODE_ENV: 'development' })
+      .compile();
+    const app = mod.createNestApplication();
+    const spy = vi.spyOn(app.get(RetentionService), 'purge');
+    const tao: unknown[] = [];
+    const setGoc = globalThis.setTimeout;
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => {
+      const h = setGoc(fn, ms);
+      if ((ms ?? 0) >= 60_000) tao.push(h);
+      return h;
+    }) as typeof setTimeout);
+    const huy = vi.spyOn(globalThis, 'clearTimeout');
+    await app.init();
+    expect(tao).toHaveLength(2);
+    await app.close();
+    for (const h of tao) expect(huy).toHaveBeenCalledWith(h);
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('35. mỗi lần chạy đúng một dòng log "Xóa dữ liệu quá hạn:" có số đếm, không có email, id hay nội dung', async () => {

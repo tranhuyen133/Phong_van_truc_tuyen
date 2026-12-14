@@ -1,4 +1,20 @@
-import { monthKeyVn, monthRangeVn, nextMonthKey, vnClock, vnDay } from './vn-time.js';
+import { monthKeyVn, monthRangeVn, msUntilNextVnTime, nextMonthKey, vnClock, vnDay } from './vn-time.js';
+
+describe('msUntilNextVnTime (tiêu chí 36)', () => {
+  const GIO = 60 * 60 * 1000;
+  it('02:59 giờ VN → còn 60 giây tới 03:00', () => {
+    expect(msUntilNextVnTime(new Date('2026-12-14T19:59:00Z'), 3)).toBe(60_000);
+  });
+  it('đúng 03:00 giờ VN → hẹn 03:00 hôm sau (24 giờ)', () => {
+    expect(msUntilNextVnTime(new Date('2026-12-14T20:00:00Z'), 3)).toBe(24 * GIO);
+  });
+  it('03:00:01 giờ VN → 24 giờ − 1 giây', () => {
+    expect(msUntilNextVnTime(new Date('2026-12-14T20:00:01Z'), 3)).toBe(24 * GIO - 1000);
+  });
+  it('qua nửa đêm UTC nhưng vẫn cùng ngày VN: 23:30 UTC = 06:30 VN → còn 20 giờ 30 phút', () => {
+    expect(msUntilNextVnTime(new Date('2026-12-14T23:30:00Z'), 3)).toBe(20.5 * GIO);
+  });
+});
 
 describe('giờ Việt Nam (vn-time)', () => {
   it('vnDay: ngày theo giờ VN ở ranh giới nửa đêm', () => {

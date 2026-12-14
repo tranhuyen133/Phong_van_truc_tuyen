@@ -131,7 +131,7 @@ Viết `specs/don-dep-huong-cu/khoi-phuc.md` (lệnh `pg_restore` và cách làm
     - chạy hai lần và chạy đồng thời;
     - log không chứa giá trị lính gác.
 
-- [ ] **T9. Hẹn giờ: 03:00 giờ VN và một lần sau khởi động 60 giây** (≈ 60 phút)
+- [x] **T9. Hẹn giờ: 03:00 giờ VN và một lần sau khởi động 60 giây** (≈ 60 phút)
   - File:
     - `backend/src/common/vn-time.ts`: thêm `msUntilNextVnTime`.
     - `backend/src/retention/retention.scheduler.ts` (mới): `OnApplicationBootstrap` chỉ hẹn giờ rồi trả về ngay, `OnModuleDestroy` hủy,

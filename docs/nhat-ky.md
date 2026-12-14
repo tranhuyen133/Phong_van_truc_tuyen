@@ -385,3 +385,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `backend/src/retention/retention.module.ts` (mới); chưa đăng ký trong `AppModule` (T9 cùng bộ hẹn giờ).
 - Test viết trước: `backend/test/xoa-du-lieu-qua-han.e2e-spec.ts` (mới, 9 test, `now` = 2001-06-01, dữ liệu năm 2000, người dùng `xoahan-e2e-`). Đỏ: trước hết thiếu module; dựng bản rỗng trả 0 thì đỏ 8/9 (test 32 "dữ liệu khác không đổi" xanh sẵn vì không xóa gì). Code thật: 9/9.
 - Kiểm tra: typecheck, lint sạch; backend unit 110/110, frontend 197/197, e2e 132/132 (15 file).
+
+## 2026-12-14 — Dọn dẹp hướng cũ T9: hẹn giờ 03:00 giờ VN và 60 giây sau khởi động (PR 4)
+- `backend/src/common/vn-time.ts`: `msUntilNextVnTime(now, hour)` (đúng giờ thì hẹn hôm sau).
+- `backend/src/retention/retention.scheduler.ts` (mới): `onApplicationBootstrap` chỉ hẹn giờ rồi trả về ngay (60 giây sau khởi động + 03:00 VN hằng ngày), `unref()`, `onModuleDestroy` hủy cả hai, cờ `running` chống chạy chồng, `NODE_ENV=test` không hẹn gì; lỗi chỉ ghi `err.name` + `err.code`. Env qua token `RETENTION_ENV` (mặc định `process.env`) để test truyền env riêng.
+- `RetentionModule` đăng ký scheduler; `AppModule` import `RetentionModule`. (e2e dựng `AppModule` với `NODE_ENV=test` nên không tự xóa.)
+- Test viết trước: `vn-time.spec.ts` +4 (tiêu chí 36), `retention.scheduler.spec.ts` (mới, 6 test, fake timers: 37, 38, 47, chống chồng, 39). Đỏ: thiếu hàm/lớp. e2e `xoa-du-lieu-qua-han` +1 (39): dựng module với `NODE_ENV=development`, `close()` hủy đúng 2 timer, không gọi `purge`.
+- Lần chạy toàn bộ đầu tiên đỏ 2 test do chính test mới viết sai (lần sửa 1/2): (a) test 32 đếm `ai_usage` cả bảng trong khi file e2e khác chạy song song cũng ghi → đếm theo hai người dùng test, thêm một dòng `ai_usage` mới của người dùng khác để kiểm nó còn; (b) test 39 đếm timer bằng `process.getActiveResourcesInfo()`, nhưng timer đã `unref()` không hiện ở đó → theo dõi `setTimeout`/`clearTimeout`. Điều kiểm không đổi.
+- Kiểm tra: typecheck, lint sạch; backend unit 120/120, frontend 197/197, e2e 133/133 (15 file).
