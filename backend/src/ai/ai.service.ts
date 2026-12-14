@@ -1,6 +1,7 @@
 import { BadGatewayException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiProvider, type AiRequest } from './ai.provider.js';
+import { BudgetAlertService } from './budget-alert.service.js';
 import type { ScoreContext, ScoreResult, TurnContext, TurnResult, UsageOwner } from './ai.types.js';
 import { buildScorePrompt, buildTurnPrompt, SCORE_SCHEMA, TURN_SCHEMA } from './prompts.js';
 import { parseScore, parseTurn } from './validate.js';
@@ -34,6 +35,7 @@ export class AiService {
     private readonly provider: AiProvider,
     private readonly prisma: PrismaService,
     @Inject(AI_CONFIG) private readonly config: AiConfig,
+    private readonly alerts: BudgetAlertService,
   ) {}
 
   nextTurn(ctx: TurnContext, owner: UsageOwner): Promise<TurnResult> {
@@ -78,6 +80,8 @@ export class AiService {
         throw new BadGatewayException('AI đang bận hoặc phản hồi quá lâu. Bạn thử lại nhé.');
       }
       await this.record(req.purpose, owner, res.model, res.inputTokens, res.outputTokens);
+      // FR-23: kiểm tra 80% trần, không chờ: lượt AI không chậm hơn. checkAfterUsage tự bắt lỗi; .catch là lớp chặn cuối.
+      void this.alerts.checkAfterUsage().catch(() => undefined);
       const parsed = parse(res.json);
       if (parsed !== null) return parsed;
       this.log.warn(`AI trả sai khuôn (${req.purpose}), lần ${attempt}`);

@@ -236,3 +236,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `checkAfterUsage`: gửi bọc `withTimeout` (`Promise.race`, luôn `clearTimeout`) + `try/catch`; lỗi/quá giờ → log error (tháng + lý do, không nội dung thư), `sent_at` null, không ném ra ngoài.
 - Test: unit `budget-alert-config.spec.ts` (1 đỏ đúng lý do, 2 xanh ngay); e2e `canh-bao-chi-phi-loi.e2e-spec.ts` (subagent tester, năm 2097; 4 đỏ đúng lý do, 2 xanh ngay do T1/T3 đã đúng). File test T3 thêm `sendTimeoutMs` vào cấu hình dựng tay.
 - Kiểm tra: typecheck, lint sạch; backend unit 61/61, e2e 87/87, frontend 197/197.
+
+## 2026-12-14 — FR-23 T5: nối cảnh báo vào AiService
+- `AiService.call()`: sau mỗi `record()` gọi `void this.alerts.checkAfterUsage().catch(() => undefined)` (không chờ). `checkAfterUsage` bọc toàn bộ `check()` bằng `try/catch` (bổ sung của người dùng: lỗi DB ở bước cộng chi phí/claim/đếm buổi cũng chỉ ghi log).
+- Test `ai.service.spec.ts`: gọi đúng 1 lần mỗi lời gọi AI (thử lại = 2), promise treo/bị từ chối không ảnh hưởng lượt AI, DB hỏng ở truy vấn chi phí/claim → không unhandled rejection (lắng nghe `process` 'unhandledRejection'); 5 đỏ đúng lý do rồi xanh. Bảy chỗ dựng `AiService` thêm `fakeAlerts()`.
+- `.env.example`: thêm `ADMIN_ALERT_EMAIL=` (chỉ stage dòng này). Spec: đánh dấu 13 tiêu chí.
+- Kiểm tra: typecheck, lint sạch; backend unit 66/66, e2e 87/87, frontend 197/197. Review toàn bộ FR-23: 2 lỗi vừa + 6 nhẹ, sửa ở lượt /fix tiếp theo.

@@ -54,7 +54,7 @@ Dùng lại: `startOfMonthVn()` (`src/ai/ai.service.ts`), `MailService.compose`/
         transport không bao giờ trả về + giới hạn 50 ms → coi là lỗi, `checkAfterUsage` kết thúc; thiếu người nhận ở dev → không thư,
         không dòng. Unit test factory: `NODE_ENV=production` thiếu `ADMIN_ALERT_EMAIL` → ném lỗi.
 
-- [ ] T5. **Nối vào AiService, tài liệu** (30–45 phút)
+- [x] T5. **Nối vào AiService, tài liệu** (30–45 phút)
       - Mục tiêu: sau `record()` gọi `void this.alerts.checkAfterUsage()` (không chờ, đã tự bắt lỗi). Lượt AI không chậm hơn, không hỏng.
       - File: `backend/src/ai/ai.service.ts`, `backend/src/ai/ai.service.spec.ts` (thêm tham số `alerts` giả vào chỗ tạo `AiService`:
         đây là đổi cách dựng đối tượng trong test, không đổi điều test kiểm tra), `.env.example` (thêm `ADMIN_ALERT_EMAIL=`; chỉ stage
@@ -63,6 +63,10 @@ Dùng lại: `startOfMonthVn()` (`src/ai/ai.service.ts`), `MailService.compose`/
       - Unit test `ai.service.spec.ts`: ghi chi phí xong thì `checkAfterUsage` được gọi đúng 1 lần mỗi lời gọi; `checkAfterUsage` trả
         promise không bao giờ xong → `nextTurn` vẫn trả kết quả; `checkAfterUsage` bị từ chối → `nextTurn` vẫn trả kết quả.
         E2E sẵn có (luyện tập) vẫn xanh.
+      - Bổ sung (người dùng, 2026-12-14, sau T4): `try/catch` của T4 chỉ bọc phần gửi email; cộng chi phí, `claim()`, đếm buổi ném lỗi
+        (ví dụ DB mất kết nối) vẫn lan ra, mà `void checkAfterUsage()` thì thành unhandled rejection. Bọc toàn bộ `checkAfterUsage`, chỉ
+        ghi log. Test: `claim()` hoặc truy vấn chi phí ném lỗi → lời gọi AI vẫn thành công, không có unhandled rejection (lắng nghe
+        `process` 'unhandledRejection' trong test).
 
 Ước lượng tổng: 4–6 giờ (dài hơn 2–3 giờ ước lượng ban đầu vì thêm giành lại sau 5 phút, thời gian chờ 30 giây và các test tương ứng).
 

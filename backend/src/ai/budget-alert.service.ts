@@ -79,8 +79,18 @@ export class BudgetAlertService {
 
   /**
    * Gọi sau mỗi lần ghi ai_usage: tháng (giờ VN) của `now` đã dùng từ 80% trần và chưa gửi xong thì giành quyền rồi gửi email.
+   * Không bao giờ ném lỗi (AiService gọi mà không chờ): mọi lỗi, kể cả DB, chỉ ghi log.
    */
   async checkAfterUsage(now: Date = new Date()): Promise<void> {
+    try {
+      await this.check(now);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Kiểm tra cảnh báo chi phí AI thất bại: ${reason}`);
+    }
+  }
+
+  private async check(now: Date): Promise<void> {
     const month = monthKeyVn(now);
     if (this.sentMonth === month) return;
     const { adminEmail } = this.config;

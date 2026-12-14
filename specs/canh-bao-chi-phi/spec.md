@@ -107,20 +107,20 @@ API công khai, `isOverBudget()`, luồng 503 khi chạm trần.
   30 giây giới hạn thời gian lần gửi bị bỏ rơi còn chạy.
 
 ## Tiêu chí nghiệm thu
-- [ ] Tổng chi phí tháng dưới 80% trần → không gửi email, không có dòng `budget_alerts`.
-- [ ] Vượt 80% → đúng 1 email tới `ADMIN_ALERT_EMAIL`; dòng tháng có `sent_at`.
-- [ ] Gọi tiếp trong cùng tháng → không gửi thêm.
-- [ ] Tháng trước đã gửi, tháng này vượt 80% → gửi cho tháng này.
-- [ ] 5 lần kiểm tra chạy cùng lúc đều thấy vượt 80% → chỉ 1 email.
-- [ ] Gửi lỗi → `sent_at` null, dòng vẫn còn; lần kiểm tra ngay sau đó (chưa quá 5 phút) → không gửi trùng.
-- [ ] Đã giành nhưng chưa gửi xong, `claimed_at` quá 5 phút (giả lập backend tắt giữa chừng) → lần kiểm tra sau giành lại và gửi; `sent_at` có giá trị.
-- [ ] Đã giành, chưa gửi xong, `claimed_at` chưa quá 5 phút → không gửi.
-- [ ] Email có tháng, số đã dùng, trần, phần trăm, số buổi; không chứa email, tên hay nội dung của người dùng.
-- [ ] Gửi email lỗi không làm lời gọi AI lỗi: lượt hỏi vẫn trả về bình thường.
-- [ ] Thiếu `ADMIN_ALERT_EMAIL` ở production → khởi động báo lỗi; ở dev → không gửi, không tạo dòng.
-- [ ] Gửi treo quá 30 giây → coi là lỗi: `sent_at` null, ghi log; kiểm tra không bị treo theo. Transport SMTP có `connectionTimeout`
+- [x] Tổng chi phí tháng dưới 80% trần → không gửi email, không có dòng `budget_alerts`.
+- [x] Vượt 80% → đúng 1 email tới `ADMIN_ALERT_EMAIL`; dòng tháng có `sent_at`.
+- [x] Gọi tiếp trong cùng tháng → không gửi thêm.
+- [x] Tháng trước đã gửi, tháng này vượt 80% → gửi cho tháng này.
+- [x] 5 lần kiểm tra chạy cùng lúc đều thấy vượt 80% → chỉ 1 email.
+- [x] Gửi lỗi → `sent_at` null, dòng vẫn còn; lần kiểm tra ngay sau đó (chưa quá 5 phút) → không gửi trùng.
+- [x] Đã giành nhưng chưa gửi xong, `claimed_at` quá 5 phút (giả lập backend tắt giữa chừng) → lần kiểm tra sau giành lại và gửi; `sent_at` có giá trị.
+- [x] Đã giành, chưa gửi xong, `claimed_at` chưa quá 5 phút → không gửi.
+- [x] Email có tháng, số đã dùng, trần, phần trăm, số buổi; không chứa email, tên hay nội dung của người dùng.
+- [x] Gửi email lỗi không làm lời gọi AI lỗi: lượt hỏi vẫn trả về bình thường.
+- [x] Thiếu `ADMIN_ALERT_EMAIL` ở production → khởi động báo lỗi; ở dev → không gửi, không tạo dòng.
+- [x] Gửi treo quá 30 giây → coi là lỗi: `sent_at` null, ghi log; kiểm tra không bị treo theo. Transport SMTP có `connectionTimeout`
   10 giây, `greetingTimeout` 10 giây, `socketTimeout` 30 giây.
-- [ ] Ranh giới tháng theo giờ Việt Nam: chi phí lúc 23:30 ngày 30/11 (giờ VN) không tính vào tháng 12.
+- [x] Ranh giới tháng theo giờ Việt Nam: chi phí lúc 23:30 ngày 30/11 (giờ VN) không tính vào tháng 12.
 
 Cách test: test tích hợp với Postgres thật cho `BudgetAlertService` (transport email giả ghi lại thư đã gửi; tháng kiểm thử ở xa,
 ví dụ 2099, để không đụng dữ liệu thật và các file test khác; giả lập "quá 5 phút" bằng cách lùi `claimed_at` trong DB); test đơn vị
