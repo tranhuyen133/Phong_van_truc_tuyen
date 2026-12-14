@@ -36,29 +36,26 @@ describe('Cảnh báo chi phí: lỗi khi gửi và thiếu người nhận (e2e
   const transport = new ControllableTransport();
 
   const ADMIN = 'admin-loi@test.vn';
-  const USER_PREFIX = 'canhbao-loi-e2e-';
   // Trần 1 USD = 1 000 000 micro; 810 000 là 81%.
   const config: BudgetAlertConfig = { monthlyBudgetUsd: 1, adminEmail: ADMIN, sendTimeoutMs: 50 };
 
-  // Khoảng đủ rộng bao trọn năm 2097 theo cả giờ UTC lẫn giờ VN.
-  const yearFrom = new Date('2096-12-31T00:00:00.000Z');
-  const yearTo = new Date('2098-01-01T00:00:00.000Z');
+  // Dấu riêng của file này trong ai_usage: dọn theo dấu, không theo khoảng ngày (tránh xóa nhầm dữ liệu file khác).
+  const MODEL = 'test-fr23-loi';
 
   let errorSpy: MockInstance<Logger['error']>;
 
   async function cleanup(): Promise<void> {
-    await prisma.aiUsage.deleteMany({ where: { createdAt: { gte: yearFrom, lt: yearTo } } });
+    await prisma.aiUsage.deleteMany({ where: { model: MODEL } });
     await prisma.budgetAlert.deleteMany({
       where: { month: { gte: new Date('2097-01-01T00:00:00.000Z'), lt: new Date('2098-01-01T00:00:00.000Z') } },
     });
-    await prisma.user.deleteMany({ where: { email: { startsWith: USER_PREFIX } } });
   }
 
   const addCost = (costUsdMicros: number, createdAtIso: string) =>
     prisma.aiUsage.create({
       data: {
         purpose: 'TURN',
-        model: 'test',
+        model: MODEL,
         inputTokens: 0,
         outputTokens: 0,
         costUsdMicros: BigInt(costUsdMicros),
@@ -95,9 +92,6 @@ describe('Cảnh báo chi phí: lỗi khi gửi và thiếu người nhận (e2e
     prisma = mod.get(PrismaService);
     mail = mod.get(MailService);
     await cleanup();
-    await prisma.user.create({
-      data: { email: `${USER_PREFIX}${Date.now()}@test.vn`, name: 'Cảnh báo lỗi e2e', passwordHash: null },
-    });
   });
 
   beforeEach(() => {
@@ -133,6 +127,9 @@ describe('Cảnh báo chi phí: lỗi khi gửi và thiếu người nhận (e2e
     const logs = loggedErrors();
     expect(logs).not.toContain('Chi phí AI tháng');
     expect(logs).not.toContain(ADMIN);
+    // Chỉ tên/mã lỗi, không err.message (lỗi SMTP thật có thể chứa địa chỉ người nhận).
+    expect(logs).not.toContain('kết nối bị từ chối');
+    expect(logs).toContain('Error');
   });
 
   it('Sau khi gửi lỗi, gọi lại ngay (transport đã bình thường) → không gửi vì quyền gửi còn giữ trong 5 phút', async () => {
@@ -177,7 +174,7 @@ describe('Cảnh báo chi phí: lỗi khi gửi và thiếu người nhận (e2e
     await addCost(810_000, '2097-05-10T05:00:00.000Z');
     const svc = newService();
     // Mô phỏng một tiến trình khác đã giành quyền và đang gửi.
-    expect(await svc.claim('2097-05-01', 810_000n, 1_000_000n)).toBe(true);
+    expect(await svc.claim('2097-05-01', 810_000n, 1_000_000n)).toBe('claimed');
     await backdateClaim('2097-05-01', 2);
 
     await expect(svc.checkAfterUsage(new Date('2097-05-15T05:00:00.000Z'))).resolves.toBeUndefined();

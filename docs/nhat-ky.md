@@ -236,3 +236,16 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `checkAfterUsage`: gửi bọc `withTimeout` (`Promise.race`, luôn `clearTimeout`) + `try/catch`; lỗi/quá giờ → log error (tháng + lý do, không nội dung thư), `sent_at` null, không ném ra ngoài.
 - Test: unit `budget-alert-config.spec.ts` (1 đỏ đúng lý do, 2 xanh ngay); e2e `canh-bao-chi-phi-loi.e2e-spec.ts` (subagent tester, năm 2097; 4 đỏ đúng lý do, 2 xanh ngay do T1/T3 đã đúng). File test T3 thêm `sendTimeoutMs` vào cấu hình dựng tay.
 - Kiểm tra: typecheck, lint sạch; backend unit 61/61, e2e 87/87, frontend 197/197.
+
+## 2026-12-14 — FR-23 T5: nối cảnh báo vào AiService
+- `AiService.call()`: sau mỗi `record()` gọi `void this.alerts.checkAfterUsage().catch(() => undefined)` (không chờ). `checkAfterUsage` bọc toàn bộ `check()` bằng `try/catch` (bổ sung của người dùng: lỗi DB ở bước cộng chi phí/claim/đếm buổi cũng chỉ ghi log).
+- Test `ai.service.spec.ts`: gọi đúng 1 lần mỗi lời gọi AI (thử lại = 2), promise treo/bị từ chối không ảnh hưởng lượt AI, DB hỏng ở truy vấn chi phí/claim → không unhandled rejection (lắng nghe `process` 'unhandledRejection'); 5 đỏ đúng lý do rồi xanh. Bảy chỗ dựng `AiService` thêm `fakeAlerts()`.
+- `.env.example`: thêm `ADMIN_ALERT_EMAIL=` (chỉ stage dòng này). Spec: đánh dấu 13 tiêu chí.
+- Kiểm tra: typecheck, lint sạch; backend unit 66/66, e2e 87/87, frontend 197/197. Review toàn bộ FR-23: 2 lỗi vừa + 6 nhẹ, sửa ở lượt /fix tiếp theo.
+
+## 2026-12-14 — FR-23: sửa sau review toàn bộ (T1–T5)
+- (1) `claim()` trả `'claimed' | 'sent' | 'busy'`; `'sent'` → ghi nhớ `sentMonth`, nên sau khởi động lại không còn 3 truy vấn mỗi lời gọi AI tới hết tháng (test: service mới, lần 2 không gọi `aggregate`/`$queryRaw`).
+- (2)(5) Mới `backend/src/common/vn-time.ts` (`VN_OFFSET_MS`, `vnClock`, `vnDay`, `monthKeyVn`, `nextMonthKey`, `monthRangeVn`); bỏ `startOfMonthVn` và 4 bản `VN_OFFSET_MS` ở ai/budget-alert/mail/practice/progress. `isOverBudget(now)` lọc `[gte, lt)` (trước thiếu cận trên).
+- (3) `vitest.config.e2e.ts`: `ADMIN_ALERT_EMAIL: ''` (+ test `adminEmail` null). (4) Test 5 lần `checkAfterUsage` song song → 1 email; test email lỗi đi qua `AiService` với `BudgetAlertService` thật. (6) Log chỉ `err.name`/`err.code`. (7) e2e FR-23 dọn `ai_usage` theo `model` riêng mỗi file. (8) Spec: cột `TIMESTAMPTZ`, mục kết quả giành quyền; plan; bỏ user thừa trong test lỗi.
+- Test T1 đổi khẳng định `true/false` sang trạng thái theo yêu cầu đổi kiểu trả về (chặt hơn). Đỏ đúng lý do trước khi sửa; 3 test mới xanh ngay (hành vi đã đúng, giữ lại làm chốt).
+- Kiểm tra: typecheck, lint sạch; backend unit 73/73, e2e 89/89, frontend 197/197.

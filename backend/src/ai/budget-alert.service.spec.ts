@@ -1,4 +1,4 @@
-import { monthKeyVn } from './budget-alert.service.js';
+import { monthKeyVn } from '../common/vn-time.js';
 
 describe('monthKeyVn', () => {
   it('trả ngày 1 của tháng theo giờ Việt Nam, dạng YYYY-MM-01, đúng ở ranh giới nửa đêm', () => {

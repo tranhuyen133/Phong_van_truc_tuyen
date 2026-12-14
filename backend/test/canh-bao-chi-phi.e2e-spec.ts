@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BudgetAlertService } from '../src/ai/budget-alert.service.js';
+import { BUDGET_ALERT_CONFIG, BudgetAlertService, type BudgetAlertConfig } from '../src/ai/budget-alert.service.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -13,6 +13,7 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let alerts: BudgetAlertService;
+  let alertConfig: BudgetAlertConfig;
 
   const spent = 16_200_000n; // 16,20 USD
   const budget = 20_000_000n; // 20,00 USD
@@ -40,6 +41,7 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
     await app.init();
     prisma = mod.get(PrismaService);
     alerts = mod.get(BudgetAlertService);
+    alertConfig = mod.get<BudgetAlertConfig>(BUDGET_ALERT_CONFIG);
     await cleanup();
   });
 
@@ -48,10 +50,10 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
     await app.close();
   });
 
-  it('giành lần đầu: trả true, có đúng 1 dòng của tháng, sent_at null, claimed_at có giá trị, lưu đúng số đã dùng và trần', async () => {
+  it('giành lần đầu: trả claimed, có đúng 1 dòng của tháng, sent_at null, claimed_at có giá trị, lưu đúng số đã dùng và trần', async () => {
     const month = '2099-01-01';
 
-    expect(await alerts.claim(month, spent, budget)).toBe(true);
+    expect(await alerts.claim(month, spent, budget)).toBe('claimed');
 
     const rows = await rowsOf(month);
     expect(rows).toHaveLength(1);
@@ -62,36 +64,36 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
     expect(await claimedRecently(month)).toBe(true);
   });
 
-  it('giành lần hai ngay sau đó (chưa gửi xong, chưa quá 5 phút): trả false', async () => {
+  it('giành lần hai ngay sau đó (chưa gửi xong, chưa quá 5 phút): trả busy', async () => {
     const month = '2099-02-01';
 
-    expect(await alerts.claim(month, spent, budget)).toBe(true);
-    expect(await alerts.claim(month, spent, budget)).toBe(false);
+    expect(await alerts.claim(month, spent, budget)).toBe('claimed');
+    expect(await alerts.claim(month, spent, budget)).toBe('busy');
     expect(await rowsOf(month)).toHaveLength(1);
   });
 
-  it('đã gửi xong (markSent): sent_at có giá trị; giành lại trả false, kể cả khi claimed_at đã quá 6 phút', async () => {
+  it('đã gửi xong (markSent): sent_at có giá trị; giành lại trả sent, kể cả khi claimed_at đã quá 6 phút', async () => {
     const month = '2099-03-01';
 
-    expect(await alerts.claim(month, spent, budget)).toBe(true);
+    expect(await alerts.claim(month, spent, budget)).toBe('claimed');
     await alerts.markSent(month);
 
     const [row] = await rowsOf(month);
     expect(row.sentAt).toBeInstanceOf(Date);
 
-    expect(await alerts.claim(month, spent, budget)).toBe(false);
+    expect(await alerts.claim(month, spent, budget)).toBe('sent');
     await ageClaim(month, 6);
-    expect(await alerts.claim(month, spent, budget)).toBe(false);
+    expect(await alerts.claim(month, spent, budget)).toBe('sent');
   });
 
   it('đã giành nhưng chưa gửi xong, claimed_at quá 5 phút (lùi 6 phút): giành lại được và claimed_at được cập nhật mới', async () => {
     const month = '2099-04-01';
 
-    expect(await alerts.claim(month, spent, budget)).toBe(true);
+    expect(await alerts.claim(month, spent, budget)).toBe('claimed');
     await ageClaim(month, 6);
     expect(await claimedRecently(month)).toBe(false);
 
-    expect(await alerts.claim(month, spent, budget)).toBe(true);
+    expect(await alerts.claim(month, spent, budget)).toBe('claimed');
 
     expect(await claimedRecently(month)).toBe(true);
     const rows = await rowsOf(month);
@@ -99,21 +101,22 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
     expect(rows[0].sentAt).toBeNull();
   });
 
-  it('đã giành, chưa gửi xong, claimed_at chưa quá 5 phút (lùi 4 phút): trả false', async () => {
+  it('đã giành, chưa gửi xong, claimed_at chưa quá 5 phút (lùi 4 phút): trả busy', async () => {
     const month = '2099-05-01';
 
-    expect(await alerts.claim(month, spent, budget)).toBe(true);
+    expect(await alerts.claim(month, spent, budget)).toBe('claimed');
     await ageClaim(month, 4);
 
-    expect(await alerts.claim(month, spent, budget)).toBe(false);
+    expect(await alerts.claim(month, spent, budget)).toBe('busy');
   });
 
-  it('5 lần giành chạy đồng thời cho cùng một tháng chưa có dòng: đúng 1 lần trả true', async () => {
+  it('5 lần giành chạy đồng thời cho cùng một tháng chưa có dòng: đúng 1 lần claimed, 4 lần busy', async () => {
     const month = '2099-06-01';
 
     const results = await Promise.all(Array.from({ length: 5 }, () => alerts.claim(month, spent, budget)));
 
-    expect(results.filter((r) => r)).toHaveLength(1);
+    expect(results.filter((r) => r === 'claimed')).toHaveLength(1);
+    expect(results.filter((r) => r === 'busy')).toHaveLength(4);
     expect(await rowsOf(month)).toHaveLength(1);
   });
 
@@ -121,8 +124,8 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
     const monthA = '2099-07-01';
     const monthB = '2099-08-01';
 
-    expect(await alerts.claim(monthA, spent, budget)).toBe(true);
-    expect(await alerts.claim(monthB, spent, budget)).toBe(true);
+    expect(await alerts.claim(monthA, spent, budget)).toBe('claimed');
+    expect(await alerts.claim(monthB, spent, budget)).toBe('claimed');
 
     expect(await rowsOf(monthA)).toHaveLength(1);
     expect(await rowsOf(monthB)).toHaveLength(1);
@@ -141,7 +144,7 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
     it('markSent trả false khi tháng chưa có dòng, true khi đánh dấu được', async () => {
       expect(await alerts.markSent('2099-10-01')).toBe(false);
       expect(await rowsOf('2099-10-01')).toHaveLength(0);
-      expect(await alerts.claim('2099-10-01', spent, budget)).toBe(true);
+      expect(await alerts.claim('2099-10-01', spent, budget)).toBe('claimed');
       expect(await alerts.markSent('2099-10-01')).toBe(true);
     });
 
@@ -155,5 +158,8 @@ describe('Cảnh báo chi phí: giành quyền gửi theo tháng (e2e)', () => {
       ]);
     });
   });
-});
 
+  it('e2e không gửi cảnh báo thật: ADMIN_ALERT_EMAIL bị để trống trong cấu hình test (vitest.config.e2e.ts)', () => {
+    expect(alertConfig.adminEmail).toBeNull();
+  });
+});

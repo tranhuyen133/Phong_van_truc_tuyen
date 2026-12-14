@@ -1,6 +1,8 @@
 import { BadGatewayException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { monthRangeVn } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiProvider, type AiRequest } from './ai.provider.js';
+import { BudgetAlertService } from './budget-alert.service.js';
 import type { ScoreContext, ScoreResult, TurnContext, TurnResult, UsageOwner } from './ai.types.js';
 import { buildScorePrompt, buildTurnPrompt, SCORE_SCHEMA, TURN_SCHEMA } from './prompts.js';
 import { parseScore, parseTurn } from './validate.js';
@@ -14,14 +16,6 @@ export interface AiConfig {
 
 export const AI_CONFIG = Symbol('AI_CONFIG');
 
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-/** Đầu tháng hiện tại theo giờ Việt Nam, đổi về UTC. */
-export function startOfMonthVn(now = new Date()): Date {
-  const vn = new Date(now.getTime() + VN_OFFSET_MS);
-  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), 1) - VN_OFFSET_MS);
-}
-
 /**
  * Cửa duy nhất để gọi AI: chặn khi chạm trần tháng, ghi chi phí từng lời gọi,
  * kiểm tra khuôn JSON (sai thì thử lại 1 lần, vẫn sai thì 502).
@@ -34,6 +28,7 @@ export class AiService {
     private readonly provider: AiProvider,
     private readonly prisma: PrismaService,
     @Inject(AI_CONFIG) private readonly config: AiConfig,
+    private readonly alerts: BudgetAlertService,
   ) {}
 
   nextTurn(ctx: TurnContext, owner: UsageOwner): Promise<TurnResult> {
@@ -54,11 +49,12 @@ export class AiService {
     );
   }
 
-  /** Tổng chi phí tháng này (micro-USD) đã chạm trần chưa. */
-  async isOverBudget(): Promise<boolean> {
+  /** Tổng chi phí tháng này (giờ VN, micro-USD) đã chạm trần chưa. Có cận trên: dòng mang ngày tương lai không tính vào tháng này. */
+  async isOverBudget(now: Date = new Date()): Promise<boolean> {
+    const { gte, lt } = monthRangeVn(now);
     const agg = await this.prisma.aiUsage.aggregate({
       _sum: { costUsdMicros: true },
-      where: { createdAt: { gte: startOfMonthVn() } },
+      where: { createdAt: { gte, lt } },
     });
     const spent = agg._sum.costUsdMicros ?? 0n;
     return spent >= BigInt(Math.round(this.config.monthlyBudgetUsd * 1_000_000));
@@ -78,6 +74,8 @@ export class AiService {
         throw new BadGatewayException('AI đang bận hoặc phản hồi quá lâu. Bạn thử lại nhé.');
       }
       await this.record(req.purpose, owner, res.model, res.inputTokens, res.outputTokens);
+      // FR-23: kiểm tra 80% trần, không chờ: lượt AI không chậm hơn. checkAfterUsage tự bắt lỗi; .catch là lớp chặn cuối.
+      void this.alerts.checkAfterUsage().catch(() => undefined);
       const parsed = parse(res.json);
       if (parsed !== null) return parsed;
       this.log.warn(`AI trả sai khuôn (${req.purpose}), lần ${attempt}`);

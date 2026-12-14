@@ -1,11 +1,12 @@
 /** Hàm thuần cho trang Tiến bộ (không đụng DB) — dễ test riêng. */
 
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+import { vnDay } from '../common/vn-time.js';
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Ngày theo giờ Việt Nam, dạng "YYYY-MM-DD". */
 export function vnDate(d: Date): string {
-  return new Date(d.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
+  return vnDay(d);
 }
 
 /** n ngày gần nhất (cũ → mới), kết thúc ở hôm nay theo giờ VN. */
