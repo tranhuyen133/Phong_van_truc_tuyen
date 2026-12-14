@@ -55,15 +55,25 @@ model Organization {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique @db.VarChar(255)
-  name         String   @db.VarChar(120)
-  passwordHash String?  @map("password_hash")
-  totpSecret   String?  @map("totp_secret")
-  createdAt    DateTime @default(now()) @map("created_at")
+  id                String    @id @default(uuid()) @db.Uuid
+  email             String    @unique @db.VarChar(255)
+  name              String    @db.VarChar(120)
+  passwordHash      String?   @map("password_hash")
+  totpSecret        String?   @map("totp_secret")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  dataConsentAt     DateTime? @map("data_consent_at")
+  /// FR-01a: lúc xác nhận đủ 16 tuổi khi đăng ký.
+  ageConfirmedAt    DateTime? @map("age_confirmed_at")
+  /// FR-01b: chưa xác minh thì không tạo được buổi luyện.
+  emailVerifiedAt   DateTime? @map("email_verified_at")
+  /// JWT phát trước mốc này bị từ chối (đặt lại mật khẩu = đăng xuất mọi nơi).
+  passwordChangedAt DateTime? @map("password_changed_at")
 
-  memberships    Membership[]
-  participations InterviewParticipant[]
+  memberships        Membership[]
+  emailTokens        EmailToken[]
+  participations     InterviewParticipant[]
+  practiceSessions   PracticeSession[]
+  practiceDailyUsage PracticeDailyUsage[]
 
   @@map("users")
 }
@@ -186,4 +196,165 @@ model InterviewQuestion {
 
   @@id([interviewId, questionId])
   @@map("interview_questions")
+}
+
+// ===== Luyện phỏng vấn với AI (người tìm việc) =====
+enum PracticeStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum PracticeLanguage {
+  vi
+  en
+}
+
+enum TurnSpeaker {
+  AI
+  USER
+}
+
+enum TurnKind {
+  QUESTION
+  FOLLOW_UP
+  ANSWER
+  CLOSING
+}
+
+enum AiPurpose {
+  TURN
+  FEEDBACK
+}
+
+/// Cấu hình vị trí luyện tập; thêm ngành/vị trí bằng dữ liệu, không sửa code.
+model InterviewTrack {
+  id       String   @id @default(uuid()) @db.Uuid
+  industry String   @db.VarChar(40)
+  slug     String   @db.VarChar(60)
+  nameVi   String   @map("name_vi") @db.VarChar(120)
+  nameEn   String   @map("name_en") @db.VarChar(120)
+  levels   String[]
+  active   Boolean  @default(true)
+
+  criteria RubricCriterion[]
+  sessions PracticeSession[]
+
+  @@unique([industry, slug])
+  @@map("interview_tracks")
+}
+
+model RubricCriterion {
+  id          String @id @default(uuid()) @db.Uuid
+  trackId     String @map("track_id") @db.Uuid
+  key         String @db.VarChar(60)
+  nameVi      String @map("name_vi") @db.VarChar(120)
+  nameEn      String @map("name_en") @db.VarChar(120)
+  description String
+  sortOrder   Int    @map("sort_order")
+
+  track InterviewTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@unique([trackId, key])
+  @@map("rubric_criteria")
+}
+
+model PracticeSession {
+  id                String           @id @default(uuid()) @db.Uuid
+  userId            String           @map("user_id") @db.Uuid
+  trackId           String           @map("track_id") @db.Uuid
+  level             String           @db.VarChar(20)
+  language          PracticeLanguage
+  mainQuestionCount Int              @map("main_question_count")
+  jdText            String?          @map("jd_text")
+  status            PracticeStatus   @default(IN_PROGRESS)
+  startedAt         DateTime         @default(now()) @map("started_at")
+  endedAt           DateTime?        @map("ended_at")
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track    InterviewTrack    @relation(fields: [trackId], references: [id])
+  turns    PracticeTurn[]
+  feedback PracticeFeedback?
+
+  @@index([userId, startedAt])
+  @@map("practice_sessions")
+}
+
+/// FR-05: số buổi đã tạo theo (người dùng, ngày giờ Việt Nam). Không gắn với buổi nên xóa buổi không trả lại lượt.
+model PracticeDailyUsage {
+  userId String   @map("user_id") @db.Uuid
+  /// Ngày theo giờ Việt Nam (Asia/Ho_Chi_Minh).
+  day    DateTime @db.Date
+  count  Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("practice_daily_usage")
+}
+
+model PracticeTurn {
+  id            String      @id @default(uuid()) @db.Uuid
+  sessionId     String      @map("session_id") @db.Uuid
+  seq           Int
+  speaker       TurnSpeaker
+  kind          TurnKind
+  questionIndex Int         @map("question_index")
+  text          String
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, seq])
+  @@map("practice_turns")
+}
+
+model PracticeFeedback {
+  sessionId    String   @id @map("session_id") @db.Uuid
+  ratings      Json
+  strengths    String[]
+  improvements String[]
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("practice_feedback")
+}
+
+/// Ghi chi phí từng lời gọi AI. Không khóa ngoại tới buổi/người: xóa dữ liệu luyện tập vẫn giữ số liệu chi phí.
+model AiUsage {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String?   @map("user_id") @db.Uuid
+  sessionId     String?   @map("session_id") @db.Uuid
+  purpose       AiPurpose
+  model         String    @db.VarChar(80)
+  inputTokens   Int       @map("input_tokens")
+  outputTokens  Int       @map("output_tokens")
+  costUsdMicros BigInt    @map("cost_usd_micros")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("ai_usage")
+}
+
+enum EmailTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// Token trong link email (xác minh, đặt lại mật khẩu). Chỉ lưu bản băm SHA-256; dùng một lần; có hạn.
+model EmailToken {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String            @map("user_id") @db.Uuid
+  purpose   EmailTokenPurpose
+  tokenHash String            @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime          @map("expires_at")
+  usedAt    DateTime?         @map("used_at")
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@map("email_tokens")
 }

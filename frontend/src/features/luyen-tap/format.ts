@@ -1,0 +1,50 @@
+import type { BadgeTone } from '@/components/ui/badge';
+import { ApiError, type PracticeStatus } from '@/lib/api';
+
+const LEVELS: Record<string, string> = { intern: 'Intern', fresher: 'Fresher', junior: 'Junior' };
+
+const LEVEL_HINTS: Record<string, string> = {
+  intern: 'Chưa đi làm',
+  fresher: 'Dưới 1 năm kinh nghiệm',
+  junior: '1–2 năm kinh nghiệm',
+};
+
+export function levelHint(level: string): string | undefined {
+  return LEVEL_HINTS[level];
+}
+
+export function levelLabel(level: string): string {
+  return LEVELS[level] ?? level.charAt(0).toUpperCase() + level.slice(1);
+}
+
+export const STATUS: Record<PracticeStatus, { label: string; tone: BadgeTone }> = {
+  IN_PROGRESS: { label: 'Đang diễn ra', tone: 'accent' },
+  COMPLETED: { label: 'Đã chấm', tone: 'success' },
+  ABANDONED: { label: 'Bỏ dở', tone: 'neutral' },
+};
+
+/** 2.5 → "2,5" (dấu phẩy thập phân kiểu Việt Nam). */
+export function formatScore(n: number): string {
+  return n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  });
+}
+
+export function messageOf(err: unknown): string {
+  return err instanceof ApiError ? err.message : 'Không kết nối được máy chủ. Vui lòng thử lại.';
+}
+
+/** "Trần Thị Lan" → "Lan" (người Việt gọi bằng tên cuối). */
+export function givenName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/);
+  return parts[parts.length - 1] ?? fullName;
+}

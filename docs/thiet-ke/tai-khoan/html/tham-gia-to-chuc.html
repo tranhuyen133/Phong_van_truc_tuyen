@@ -1,0 +1,321 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tham gia tổ chức — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full px-gutter-lg py-gutter-xl flex flex-col items-center justify-center gap-gutter-xl bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thương hiệu InterviewHub ở đầu trang -->
+    <header class="w-full max-w-6xl flex items-center justify-between gap-gutter-md">
+      <a href="../landing/TrangGioiThieu.html" class="flex items-center gap-3">
+        <div class="w-9 h-9 bg-primary border border-outline-strong rounded-sm flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 7L4 12L8 17"></path>
+            <path d="M16 7L20 12L16 17"></path>
+            <path d="M13 5L11 19"></path>
+          </svg>
+        </div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">InterviewHub</span>
+      </a>
+      <a href="../login-concept-editorial/DangNhapTapChi.html" class="font-label text-label-sm text-primary-text hover:underline whitespace-nowrap">
+        <span data-design-text-token="label-sm">Đăng nhập tài khoản khác</span>
+      </a>
+    </header>
+
+    <!-- 3 trạng thái lời mời tham gia tổ chức đặt cạnh nhau -->
+    <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+
+      <!-- Thẻ 1: Chưa có tài khoản -->
+      <section aria-label="Lời mời dành cho người chưa có tài khoản" class="h-full bg-surface-container border border-outline rounded-lg shadow-sm p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-3">
+            <div>
+              <span class="inline-flex px-2.5 py-1 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm whitespace-nowrap">
+                <span data-design-text-token="label-sm">Chưa có tài khoản</span>
+              </span>
+            </div>
+            <!-- Logo và tên công ty -->
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 bg-primary-container border border-primary/30 rounded flex items-center justify-center shrink-0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="4" width="8" height="16" rx="2" fill="#2563EB"></rect>
+                  <rect x="13" y="9" width="8" height="11" rx="2" fill="#F59E0B"></rect>
+                </svg>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Công ty Demo</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Tổ chức trên InterviewHub</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 bg-surface-container-low border border-outline rounded flex items-start gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPm9C_6zMyOeztnaSXWsnugmshw-xX6kFPDm6biHh07vbC79xFfvcZbgnvC9biiZzwpzPcaphSLBOUCoZVAjwbtbpS3Utj5U21oxnjok2CyLjx7B-JtxEhaq9sREfD0mP9l4HXlKrMHqKXFH9t2Ik1mIfPRz111ij3O-hUrqmmSxL9BO0sQocbu5Yt-UgfjbIpBm9KsA7wN434kdJYXfSYAvT4WdtWNJPzRoP-KY0D0-bBNw" alt="Trần Minh" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+              <span class="font-label text-on-surface">Trần Minh</span> mời bạn tham gia với vai trò <span class="font-label text-primary-text">Phỏng vấn viên</span>
+            </p>
+          </div>
+
+          <form action="#" method="post" class="flex flex-col gap-gutter-md" onsubmit="return false;">
+            <div class="flex flex-col gap-1.5">
+              <label for="invite-fullname" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Họ tên</label>
+              <input id="invite-fullname" type="text" placeholder="Nguyễn Lan" class="w-full px-3.5 py-2.5 bg-surface border border-outline rounded font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="invite-password" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Mật khẩu</label>
+              <div class="relative flex items-center">
+                <input id="invite-password" type="password" placeholder="Tạo mật khẩu tối thiểu 8 ký tự" class="w-full pl-3.5 pr-11 py-2.5 bg-surface border border-outline rounded font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+                <button type="button" id="toggle-invite-password" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute right-2.5 p-1 text-on-surface-variant hover:text-on-surface rounded-sm">
+                  <span class="material-symbols-outlined text-headline-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- COMPONENT: button-primary -->
+            <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full py-2.5 px-gutter-lg bg-primary text-on-primary border border-outline-strong rounded hover:opacity-95 transition-opacity duration-state-change ease-state-change font-label text-label-lg">
+              <span data-design-text-token="label-lg">Tham gia</span>
+            </button>
+          </form>
+        </div>
+
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+          Email nhận lời mời: <span class="font-label text-on-surface">lan.nguyen@gmail.com</span>
+        </p>
+      </section>
+
+      <!-- Thẻ 2: Đã có tài khoản -->
+      <section aria-label="Lời mời dành cho người đã có tài khoản" class="h-full bg-surface-container border border-outline-strong rounded-lg shadow-sm p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-3">
+            <div>
+              <span class="inline-flex px-2.5 py-1 bg-success-container text-on-success-container rounded-sm font-label text-label-sm whitespace-nowrap">
+                <span data-design-text-token="label-sm">Đã có tài khoản</span>
+              </span>
+            </div>
+            <!-- Logo và tên công ty -->
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 bg-primary-container border border-primary/30 rounded flex items-center justify-center shrink-0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="4" width="8" height="16" rx="2" fill="#2563EB"></rect>
+                  <rect x="13" y="9" width="8" height="11" rx="2" fill="#F59E0B"></rect>
+                </svg>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Công ty Demo</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Tổ chức trên InterviewHub</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 bg-surface-container-low border border-outline rounded flex items-start gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPm9C_6zMyOeztnaSXWsnugmshw-xX6kFPDm6biHh07vbC79xFfvcZbgnvC9biiZzwpzPcaphSLBOUCoZVAjwbtbpS3Utj5U21oxnjok2CyLjx7B-JtxEhaq9sREfD0mP9l4HXlKrMHqKXFH9t2Ik1mIfPRz111ij3O-hUrqmmSxL9BO0sQocbu5Yt-UgfjbIpBm9KsA7wN434kdJYXfSYAvT4WdtWNJPzRoP-KY0D0-bBNw" alt="Trần Minh" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+              <span class="font-label text-on-surface">Trần Minh</span> mời bạn tham gia với vai trò <span class="font-label text-primary-text">Phỏng vấn viên</span>
+            </p>
+          </div>
+
+          <!-- Thông tin tài khoản đang đăng nhập -->
+          <div class="p-3.5 bg-surface border border-outline rounded flex items-center gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBcr9-G2DMD3Cc4M6CzNmi8Vk1SXZn_GhD_uFmLVkzYkLfkLia5QztLx5bHt-JeX8tR7veV3YeuwPIs2BmqZs3s29_kqdmwF45WrCsvt7KjhezWjTRAHNu-9qy4kUpXvQUMXE6KwDhXcYTCNE3LSKLOhx2MGFmST1y4s99mvtdP6pDc7Zaf2N7KDXrl9MzGCdbG98a73rqQTEjMKBVgxfsX_X3cGEdNpnWw2URR2A4PqO9l2w" alt="Nguyễn Lan" class="w-10 h-10 rounded-full object-cover border border-outline shrink-0">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Nguyễn Lan</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">lan.nguyen@gmail.com</span>
+            </div>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+            Khi chấp nhận, bạn có thể xem lịch phỏng vấn, chấm scorecard và truy cập ngân hàng câu hỏi của Công ty Demo.
+          </p>
+        </div>
+
+        <div class="w-full flex flex-col gap-gutter-sm">
+          <!-- Nút chính "Chấp nhận lời mời" -->
+          <a href="../interviewer-dashboard/BangDieuKhienPhongVanVien.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm py-2.5 px-gutter-lg bg-primary text-on-primary border border-outline-strong rounded hover:opacity-95 transition-opacity duration-state-change ease-state-change font-label text-label-lg">
+            <span data-design-text-token="label-lg">Chấp nhận lời mời</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+
+          <!-- Nút phụ "Từ chối" -->
+          <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm py-2.5 px-gutter-lg bg-surface-container text-on-surface border border-outline hover:bg-surface-container-low rounded transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span data-design-text-token="label-lg">Từ chối</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Thẻ 3: Trạng thái lời mời hết hạn -->
+      <section aria-label="Trạng thái lời mời hết hạn" class="h-full bg-surface-container border border-outline rounded-lg shadow-sm p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col items-center text-center gap-gutter-md">
+          <div class="w-full flex flex-col gap-3 text-left">
+            <div>
+              <span class="inline-flex px-2.5 py-1 bg-error-container text-on-error-container rounded-sm font-label text-label-sm whitespace-nowrap">
+                <span data-design-text-token="label-sm">Hết hạn</span>
+              </span>
+            </div>
+            <!-- Logo và tên công ty -->
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 bg-surface-container-low border border-outline rounded flex items-center justify-center shrink-0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="4" width="8" height="16" rx="2" fill="#475569"></rect>
+                  <rect x="13" y="9" width="8" height="11" rx="2" fill="#94A3B8"></rect>
+                </svg>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Công ty Demo</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Tổ chức trên InterviewHub</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="w-20 h-20 mt-2 bg-error-container border border-error rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-display-lg text-on-error-container" aria-hidden="true">schedule</span>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface text-balance">
+              Lời mời đã hết hạn, hãy nhờ quản trị viên gửi lại
+            </h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+              Liên kết mời tham gia tổ chức chỉ có hiệu lực trong 7 ngày. Bạn hãy liên hệ Trần Minh hoặc quản trị viên Công ty Demo để nhận lời mời mới.
+            </p>
+          </div>
+        </div>
+
+        <div class="w-full flex flex-col gap-gutter-sm">
+          <a href="../landing/TrangGioiThieu.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm py-2.5 px-gutter-lg bg-surface-container text-on-surface border border-outline-strong rounded hover:bg-surface-container-low transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Về trang chủ</span>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const pwd = document.getElementById('invite-password');
+      const toggle = document.getElementById('toggle-invite-password');
+      if (pwd && toggle) {
+        toggle.addEventListener('click', function () {
+          const isHidden = pwd.type === 'password';
+          pwd.type = isHidden ? 'text' : 'password';
+          const icon = toggle.querySelector('.material-symbols-outlined');
+          if (icon) {
+            icon.textContent = isHidden ? 'visibility_off' : 'visibility';
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

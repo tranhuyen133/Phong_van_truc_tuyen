@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bảng thông báo — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-transparent text-on-surface font-body antialiased m-0 p-0">
+
+  <section aria-label="Bảng thông báo" class="w-full bg-surface-container border border-outline rounded-lg shadow-sm overflow-hidden flex flex-col">
+    <!-- Đầu bảng thông báo -->
+    <header class="px-gutter-md pt-gutter-md pb-3 border-b border-outline flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Thông báo</h2>
+          <span id="unread-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-accent text-on-accent border border-outline-strong rounded-full font-mono text-mono-sm tabular-nums">
+            <span data-design-text-token="mono-sm" id="unread-badge-text">3</span>
+          </span>
+        </div>
+
+        <button id="mark-all-read-btn" type="button" class="inline-flex items-center gap-1 text-primary-text hover:underline font-label text-label-sm transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">done_all</span>
+          <span data-design-text-token="label-sm">Đánh dấu đã đọc tất cả</span>
+        </button>
+      </div>
+
+      <!-- Các tab Tất cả / Chưa đọc -->
+      <div role="tablist" aria-label="Lọc thông báo" class="flex items-center gap-2">
+        <button type="button" role="tab" aria-selected="true" data-tab="all" class="notif-tab px-3 py-1.5 bg-primary-container text-primary-text border border-primary rounded font-label text-label-sm transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-sm">Tất cả</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="unread" class="notif-tab px-3 py-1.5 bg-surface text-on-surface-variant border border-outline rounded hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-sm" id="unread-tab-label">Chưa đọc (3)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Danh sách thông báo -->
+    <ul id="notif-list" class="divide-y divide-outline">
+
+      <!-- 1: Nguyễn Lan đang chờ trong phòng chờ (chưa đọc) -->
+      <li data-unread="true" class="notif-item px-gutter-md py-3.5 bg-primary-container hover:bg-surface-container-low transition-colors duration-state-change ease-state-change flex items-start gap-3 cursor-pointer">
+        <div class="w-9 h-9 rounded bg-accent-container text-on-accent-container border border-accent flex items-center justify-center shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">meeting_room</span>
+        </div>
+        <div class="flex-1 min-w-0 flex flex-col gap-1">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface leading-snug">
+            Nguyễn Lan đang chờ trong phòng chờ
+          </p>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">
+            Vừa xong
+          </span>
+        </div>
+        <span class="unread-dot w-2 h-2 rounded-full bg-primary shrink-0 mt-2" aria-label="Chưa đọc"></span>
+      </li>
+
+      <!-- 2: Bạn cần nộp scorecard buổi #128 (chưa đọc) -->
+      <li data-unread="true" class="notif-item px-gutter-md py-3.5 bg-primary-container hover:bg-surface-container-low transition-colors duration-state-change ease-state-change flex items-start gap-3 cursor-pointer">
+        <div class="w-9 h-9 rounded bg-error-container text-on-error-container border border-outline flex items-center justify-center shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_note</span>
+        </div>
+        <div class="flex-1 min-w-0 flex flex-col gap-1">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface leading-snug">
+            Bạn cần nộp scorecard buổi <span class="font-mono text-mono-sm tabular-nums">#128</span>
+          </p>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">
+            12 phút trước
+          </span>
+        </div>
+        <span class="unread-dot w-2 h-2 rounded-full bg-primary shrink-0 mt-2" aria-label="Chưa đọc"></span>
+      </li>
+
+      <!-- 3: Buổi phỏng vấn lúc 14:00 bắt đầu sau 15 phút (chưa đọc) -->
+      <li data-unread="true" class="notif-item px-gutter-md py-3.5 bg-primary-container hover:bg-surface-container-low transition-colors duration-state-change ease-state-change flex items-start gap-3 cursor-pointer">
+        <div class="w-9 h-9 rounded bg-surface-container text-primary-text border border-outline flex items-center justify-center shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+        </div>
+        <div class="flex-1 min-w-0 flex flex-col gap-1">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface leading-snug">
+            Buổi phỏng vấn lúc <span class="font-mono text-mono-sm tabular-nums">14:00</span> bắt đầu sau <span class="tabular-nums">15</span> phút
+          </p>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">
+            28 phút trước
+          </span>
+        </div>
+        <span class="unread-dot w-2 h-2 rounded-full bg-primary shrink-0 mt-2" aria-label="Chưa đọc"></span>
+      </li>
+
+      <!-- 4: Trần Minh đã nộp đánh giá (đã đọc) -->
+      <li data-unread="false" class="notif-item px-gutter-md py-3.5 bg-surface-container hover:bg-surface transition-colors duration-state-change ease-state-change flex items-start gap-3 cursor-pointer">
+        <div class="w-9 h-9 rounded bg-success-container text-on-success-container border border-outline flex items-center justify-center shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">task_alt</span>
+        </div>
+        <div class="flex-1 min-w-0 flex flex-col gap-1">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant leading-snug">
+            Trần Minh đã nộp đánh giá
+          </p>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">
+            2 giờ trước
+          </span>
+        </div>
+      </li>
+
+    </ul>
+
+    <!-- Trạng thái trống khi lọc Chưa đọc sau khi đánh dấu tất cả -->
+    <div id="empty-unread" class="hidden px-gutter-md py-8 text-center flex flex-col items-center gap-2">
+      <span class="material-symbols-outlined text-headline-md text-success" aria-hidden="true">check_circle</span>
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Bạn đã đọc hết mọi thông báo.</p>
+    </div>
+
+    <!-- Chân bảng: Cài đặt thông báo -->
+    <footer class="px-gutter-md py-3 bg-surface-container-low border-t border-outline flex items-center justify-between">
+      <a href="../screens/account-settings/TaiKhoanCuaToi.html" class="inline-flex items-center gap-1.5 text-primary-text hover:underline font-label text-label-sm">
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm">Cài đặt thông báo</span>
+      </a>
+    </footer>
+  </section>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.notif-tab');
+      const items = document.querySelectorAll('.notif-item');
+      const markAllBtn = document.getElementById('mark-all-read-btn');
+      const unreadBadge = document.getElementById('unread-badge');
+      const unreadBadgeText = document.getElementById('unread-badge-text');
+      const unreadTabLabel = document.getElementById('unread-tab-label');
+      const emptyUnread = document.getElementById('empty-unread');
+      let activeTab = 'all';
+
+      function updateCountsAndVisibility() {
+        let unreadCount = 0;
+        let visibleCount = 0;
+
+        items.forEach((item) => {
+          const isUnread = item.getAttribute('data-unread') === 'true';
+          if (isUnread) unreadCount++;
+
+          const shouldShow = activeTab === 'all' || isUnread;
+          item.classList.toggle('hidden', !shouldShow);
+          if (shouldShow) visibleCount++;
+        });
+
+        unreadBadgeText.textContent = String(unreadCount);
+        unreadBadge.classList.toggle('hidden', unreadCount === 0);
+        unreadTabLabel.textContent = unreadCount > 0 ? 'Chưa đọc (' + unreadCount + ')' : 'Chưa đọc';
+        emptyUnread.classList.toggle('hidden', !(activeTab === 'unread' && visibleCount === 0));
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeTab = tab.getAttribute('data-tab');
+          tabs.forEach((t) => {
+            const isSelected = t === tab;
+            t.setAttribute('aria-selected', String(isSelected));
+            t.className = isSelected
+              ? 'notif-tab px-3 py-1.5 bg-primary-container text-primary-text border border-primary rounded font-label text-label-sm transition-colors duration-state-change ease-state-change'
+              : 'notif-tab px-3 py-1.5 bg-surface text-on-surface-variant border border-outline rounded hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change ease-state-change';
+          });
+          updateCountsAndVisibility();
+        });
+      });
+
+      markAllBtn.addEventListener('click', () => {
+        items.forEach((item) => {
+          item.setAttribute('data-unread', 'false');
+          item.classList.remove('bg-primary-container');
+          item.classList.add('bg-surface-container');
+          const dot = item.querySelector('.unread-dot');
+          if (dot) dot.remove();
+          const text = item.querySelector('p');
+          if (text) {
+            text.classList.remove('text-on-surface');
+            text.classList.add('text-on-surface-variant');
+          }
+        });
+        updateCountsAndVisibility();
+      });
+    })();
+  </script>
+
+
+
+</body></html>

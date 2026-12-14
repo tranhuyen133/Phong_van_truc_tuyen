@@ -1,26 +1,129 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Design tokens, chép đúng cấu hình Tailwind của Stitch (docs/he-thong-thiet-ke.md).
+ * Xóa bảng màu và cỡ chữ mặc định của Tailwind, nên chỉ dùng được token đã khai báo:
+ * viết lớp màu hay cỡ chữ gốc của Tailwind (kiểu blue-600, sm) sẽ không có tác dụng.
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-primary: #2563eb;
+  --color-on-primary: #ffffff;
+  --color-primary-text: #1d4ed8;
+  --color-primary-container: #eff6ff;
+  --color-on-primary-container: #1e3a8a;
+  --color-accent: #f59e0b;
+  --color-on-accent: #0f172a;
+  --color-accent-container: #fef3c7;
+  --color-on-accent-container: #78350f;
+  --color-error: #dc2626;
+  --color-on-error: #ffffff;
+  --color-error-container: #fee2e2;
+  --color-on-error-container: #991b1b;
+  --color-success: #10b981;
+  --color-on-success: #054232;
+  --color-success-container: #d1fae5;
+  --color-on-success-container: #065f46;
+  --color-surface: #f8fafc;
+  --color-on-surface: #0f172a;
+  --color-surface-container: #ffffff;
+  --color-surface-container-low: #f1f5f9;
+  --color-on-surface-variant: #475569;
+  --color-outline: #e2e8f0;
+  --color-outline-strong: #0f172a;
+  --color-code-surface: #0f172a;
+  --color-on-code-surface: #f8fafc;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 40px;
+  --spacing-page-margin: 32px;
+
+  --font-*: initial;
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-headline: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-title: var(--font-be-vietnam), "Be Vietnam Pro", sans-serif;
+  --font-body: var(--font-be-vietnam), "Be Vietnam Pro", sans-serif;
+  --font-label: var(--font-be-vietnam), "Be Vietnam Pro", sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", monospace;
+
+  --text-*: initial;
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--letter-spacing: -0.6px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 36px;
+  --text-display-lg-mobile--letter-spacing: -0.4px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-headline-lg: 26px;
+  --text-headline-lg--line-height: 34px;
+  --text-headline-lg--letter-spacing: -0.3px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--letter-spacing: -0.2px;
+  --text-headline-md--font-weight: 600;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 26px;
+  --text-body-lg--font-weight: 400;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 24px;
+  --text-body-md--font-weight: 400;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.2px;
+  --text-label-sm--font-weight: 600;
+  --text-mono-md: 14px;
+  --text-mono-md--line-height: 20px;
+  --text-mono-md--font-weight: 500;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--font-weight: 500;
+
+  --duration-state-change: 120ms;
+  --duration-surface-enter: 200ms;
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  body {
+    background: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  .material-symbols-outlined {
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+    line-height: 1;
+  }
+
+  .material-symbols-outlined.icon-filled {
+    font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Glyph icon lấy cỡ từ span bọc ngoài (components/ui/icon.tsx). Ngoài layer, đủ độ ưu tiên để thắng CSS 24px của Google Fonts. */
+span.material-symbols-outlined {
+  font-size: inherit;
 }

@@ -1,0 +1,480 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gói dịch vụ — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] summary .faq-chevron {
+      transform: rotate(180deg);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh điều hướng bên trái (người tìm việc - vàng làm chủ đạo) -->
+    <aside class="w-64 shrink-0 min-h-[1024px] bg-surface-container border-r border-outline flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Thương hiệu -->
+        <div class="h-16 px-gutter-lg border-b border-outline flex items-center gap-3">
+          <div class="w-8 h-8 bg-accent border border-outline-strong rounded-sm flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 7L4 12L8 17"></path>
+              <path d="M16 7L20 12L16 17"></path>
+              <path d="M13 5L11 19"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface leading-tight">InterviewHub</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Góc luyện tập</span>
+          </div>
+        </div>
+
+        <!-- 5 mục điều hướng của người tìm việc -->
+        <nav aria-label="Điều hướng người tìm việc" class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../candidate-home/TrangChuNguoiTimViec.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-accent-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Trang chủ</span>
+          </a>
+          <a href="../ai-practice-setup/ThietLapBuoiLuyenAI.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-accent-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">mic</span>
+            <span data-design-text-token="label-lg">Luyện phỏng vấn</span>
+          </a>
+          <a href="../my-cvs/CVCuaToi.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-accent-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">description</span>
+            <span data-design-text-token="label-lg">CV của tôi</span>
+          </a>
+          <a href="../candidate-progress/TienBo.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-accent-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">trending_up</span>
+            <span data-design-text-token="label-lg">Tiến bộ</span>
+          </a>
+          <a href="../candidate-pricing/GoiDichVu.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 bg-accent text-on-accent border border-outline-strong rounded font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">workspace_premium</span>
+            <span data-design-text-token="label-lg">Gói dịch vụ</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Nhắc nhẹ thân thiện cuối thanh bên -->
+      <div class="p-gutter-md m-gutter-md bg-accent-container rounded border border-accent">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-accent-container mb-1">Mục tiêu tuần này</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-accent-container tabular-nums">3/4 buổi luyện đã xong</p>
+        <div class="mt-2 h-1.5 w-full bg-surface-container rounded-full overflow-hidden">
+          <div class="h-full w-3/4 bg-primary"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Cột phải: Thanh trên cùng + Nội dung chính -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Thanh trên cùng -->
+      <header class="h-16 px-gutter-xl bg-surface border-b border-outline flex items-center justify-between gap-gutter-lg">
+        <!-- Tìm kiếm -->
+        <div class="flex-1 max-w-md relative">
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" aria-label="Tìm CV hoặc mô tả công việc" placeholder="Tìm CV, mô tả công việc..." class="w-full pl-10 pr-4 py-2 bg-surface-container border border-outline rounded text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+        </div>
+
+        <!-- Thông báo & Ảnh đại diện Thu Huyền -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="relative">
+            <!-- COMPONENT: button-icon -->
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="1 thông báo mới" class="inline-flex items-center justify-center w-10 h-10 bg-surface-container text-on-surface border border-outline rounded hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+            </button>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1 bg-accent text-on-accent border border-outline-strong rounded-full font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">1</span>
+            </span>
+          </div>
+
+          <div class="h-6 w-px bg-outline"></div>
+
+          <button type="button" class="flex items-center gap-2.5 text-left hover:opacity-90">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCOuJCMew3ZQF8TqLdX82JM7fDf-pyhhlCb-Vkn9q1D9kc5Vw4rXP5dTJbpzwWtRaiLjLwuQxl_5T36ple8pYzkOOize3aJid543KWzmvPq7tCJOGBznBVZ8ahBinn2mVoaLP5WMy0rUH5uyqTwZrEU-hXcA4FzLC7Nb_a-arrofTYU-4pdWi0pI3liYcb8geLIlm6EtVEENzABNxLiBpikVwlwVLXOc4okI6SPseoZMya8vtmH" alt="Ảnh đại diện Thu Huyền" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">Thu Huyền</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant leading-tight">Backend Developer</span>
+            </div>
+          </button>
+        </div>
+      </header>
+
+      <!-- Vùng nội dung chính -->
+      <main class="flex-1 p-gutter-xl flex flex-col gap-section">
+
+        <!-- Tiêu đề trang -->
+        <section class="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1.5 max-w-prose">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+              Gói dịch vụ cho người tìm việc
+            </h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+              Bắt đầu miễn phí với 3 buổi luyện mỗi tháng hoặc nâng cấp Pro để mở khóa toàn bộ trợ lý phỏng vấn, chấm CV và tạo thư xin việc không giới hạn.
+            </p>
+          </div>
+
+          <div class="px-3.5 py-2 bg-accent-container border border-accent rounded flex items-center gap-2">
+            <span class="material-symbols-outlined text-title-md text-on-accent-container" aria-hidden="true">mic</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-accent-container tabular-nums">Bạn còn 2/3 buổi miễn phí tháng này</span>
+          </div>
+        </section>
+
+        <!-- Hai cột gói dịch vụ: Miễn phí & Pro -->
+        <section aria-label="Các gói dịch vụ" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+
+          <!-- Gói Miễn phí -->
+          <article class="bg-surface-container border border-outline rounded-lg p-gutter-xl flex flex-col justify-between gap-gutter-lg h-full">
+            <div class="flex flex-col gap-gutter-lg">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Miễn phí</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Phù hợp để làm quen với phỏng vấn AI và kiểm tra nhanh CV.</p>
+                </div>
+              </header>
+
+              <div class="flex items-baseline gap-1.5 pb-gutter-md border-b border-outline">
+                <span data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface tabular-nums">0đ</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">/tháng</span>
+              </div>
+
+              <ul class="flex flex-col gap-3">
+                <li class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-title-md text-success shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">3 buổi luyện/tháng, tối đa 20 phút mỗi buổi</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-title-md text-success shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">1 lần chấm CV/tháng</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-title-md text-success shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">1 mẫu CV tiêu chuẩn</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="pt-gutter-sm">
+              <button type="button" disabled class="w-full inline-flex items-center justify-center px-gutter-lg py-3 bg-surface-container-low text-on-surface-variant border border-outline rounded font-label text-label-lg cursor-default">
+                <span data-design-text-token="label-lg">Đang dùng</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Gói Pro (Nổi bật) -->
+          <article class="bg-surface-container border-2 border-primary rounded-lg p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-lg h-full">
+            <div class="flex flex-col gap-gutter-lg">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Pro</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Dành cho ứng viên đang tích cực chuẩn bị ứng tuyển và muốn luyện sâu mỗi ngày.</p>
+                </div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-accent text-on-accent border border-outline-strong rounded-sm shrink-0">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Phổ biến</span>
+                </span>
+              </header>
+
+              <div class="flex items-baseline gap-1.5 pb-gutter-md border-b border-outline">
+                <span data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface tabular-nums">199.000đ</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">/tháng</span>
+              </div>
+
+              <ul class="flex flex-col gap-3">
+                <li class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Không giới hạn buổi luyện phỏng vấn AI và thời lượng</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Không giới hạn chấm điểm CV và so khớp với JD</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Mở khóa mọi mẫu CV và xuất PDF / DOCX</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Tạo và viết lại thư xin việc theo từng JD</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Xem lại bản ghi hội thoại và phân tích giọng nói</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="pt-gutter-sm">
+              <a href="../candidate-checkout/ThanhToan.html" class="w-full inline-flex items-center justify-center gap-2 px-gutter-lg py-3 bg-primary text-on-primary rounded hover:opacity-95 transition-opacity duration-state-change ease-state-change font-label text-label-lg">
+                <span data-design-text-token="label-lg">Nâng cấp Pro</span>
+              </a>
+            </div>
+          </article>
+
+        </section>
+
+        <!-- Bảng so sánh chi tiết -->
+        <section aria-labelledby="compare-heading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h2 id="compare-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Bảng so sánh chi tiết</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Đối chiếu đầy đủ quyền lợi giữa hai gói trước khi nâng cấp.</p>
+          </div>
+
+          <div class="w-full overflow-x-auto bg-surface-container border border-outline rounded-lg">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-container-low border-b border-outline">
+                <tr>
+                  <th scope="col" class="px-gutter-lg py-3.5 font-label text-label-sm text-on-surface w-1/2">
+                    <span data-design-text-token="label-sm">Tính năng</span>
+                  </th>
+                  <th scope="col" class="px-gutter-lg py-3.5 font-label text-label-sm text-on-surface w-1/4">
+                    <span data-design-text-token="label-sm">Miễn phí</span>
+                  </th>
+                  <th scope="col" class="px-gutter-lg py-3.5 font-label text-label-sm text-primary-text w-1/4">
+                    <span data-design-text-token="label-sm">Pro</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline">
+                <tr class="hover:bg-surface transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Số buổi luyện phỏng vấn AI mỗi tháng</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-md">3 buổi/tháng</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-label text-label-lg text-on-surface">
+                    <span data-design-text-token="label-lg">Không giới hạn</span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-surface transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Thời lượng tối đa mỗi buổi</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-md">20 phút</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-label text-label-lg text-on-surface tabular-nums">
+                    <span data-design-text-token="label-lg">Lên đến 60 phút</span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-surface transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Chấm điểm CV &amp; so khớp với JD</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-md">1 lần/tháng</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-label text-label-lg text-on-surface">
+                    <span data-design-text-token="label-lg">Không giới hạn</span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-surface transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Bộ mẫu CV &amp; xuất PDF / DOCX</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-md">1 mẫu cơ bản</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-label text-label-lg text-on-surface">
+                    <span data-design-text-token="label-lg">Tất cả mẫu CV</span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-surface transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Tạo thư xin việc theo JD với AI</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5">
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-label="Không bao gồm">close</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5">
+                    <span class="material-symbols-outlined text-title-md text-success" aria-label="Bao gồm">check</span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-surface transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface">
+                    <span data-design-text-token="body-md">Xem lại bản ghi &amp; phân tích giọng nói</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5">
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-label="Không bao gồm">close</span>
+                  </td>
+                  <td class="px-gutter-lg py-3.5">
+                    <span class="material-symbols-outlined text-title-md text-success" aria-label="Bao gồm">check</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Câu hỏi thường gặp -->
+        <section aria-labelledby="faq-heading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h2 id="faq-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Câu hỏi thường gặp</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Giải đáp nhanh về thanh toán, gia hạn và dữ liệu CV của bạn.</p>
+          </div>
+
+          <div class="bg-surface-container border border-outline rounded-lg divide-y divide-outline">
+            <details open class="group">
+              <summary class="px-gutter-lg py-4 flex items-center justify-between gap-gutter-md cursor-pointer list-none hover:bg-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Mình có thể hủy gói Pro bất cứ lúc nào không?</span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant faq-chevron transition-transform duration-state-change ease-state-change shrink-0" aria-hidden="true">expand_more</span>
+              </summary>
+              <div class="px-gutter-lg pb-4">
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-prose">
+                  Có. Bạn có thể hủy gia hạn bất cứ lúc nào trong phần Tài khoản. Quyền lợi Pro vẫn được giữ nguyên đến hết chu kỳ đã thanh toán.
+                </p>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary class="px-gutter-lg py-4 flex items-center justify-between gap-gutter-md cursor-pointer list-none hover:bg-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Nếu quay về gói Miễn phí, CV và lịch sử luyện tập có bị mất không?</span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant faq-chevron transition-transform duration-state-change ease-state-change shrink-0" aria-hidden="true">expand_more</span>
+              </summary>
+              <div class="px-gutter-lg pb-4">
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-prose">
+                  Không. Toàn bộ CV, thư xin việc và điểm đánh giá các buổi trước vẫn được lưu an toàn; bạn chỉ bị giới hạn số lượt tạo mới theo gói Miễn phí.
+                </p>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary class="px-gutter-lg py-4 flex items-center justify-between gap-gutter-md cursor-pointer list-none hover:bg-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">InterviewHub hỗ trợ những phương thức thanh toán nào?</span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant faq-chevron transition-transform duration-state-change ease-state-change shrink-0" aria-hidden="true">expand_more</span>
+              </summary>
+              <div class="px-gutter-lg pb-4">
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-prose">
+                  Bạn có thể thanh toán bằng thẻ Visa/Mastercard/JCB, ví điện tử (MoMo, ZaloPay, VNPay) hoặc chuyển khoản ngân hàng qua mã QR.
+                </p>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary class="px-gutter-lg py-4 flex items-center justify-between gap-gutter-md cursor-pointer list-none hover:bg-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Số buổi luyện miễn phí còn lại có cộng dồn sang tháng sau không?</span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant faq-chevron transition-transform duration-state-change ease-state-change shrink-0" aria-hidden="true">expand_more</span>
+              </summary>
+              <div class="px-gutter-lg pb-4">
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-prose">
+                  Mỗi đầu tháng tài khoản Miễn phí được làm mới 3 buổi luyện 20 phút và 1 lượt chấm CV, không cộng dồn lượt chưa dùng của tháng trước.
+                </p>
+              </div>
+            </details>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lịch hôm nay — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Phần trên + Nội dung chính -->
+    <div class="flex-1 flex flex-col">
+
+      <!-- Đầu trang -->
+      <header class="px-gutter-md py-3.5 bg-surface-container border-b border-outline flex items-center justify-between gap-2">
+        <div class="flex flex-col">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Lịch hôm nay</h1>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Thứ 6, 11/12/2026</span>
+        </div>
+
+        <span class="px-2.5 py-1 bg-accent-container text-on-accent-container border border-accent rounded-sm font-mono text-mono-sm tabular-nums">
+          <span data-design-text-token="mono-sm">3 buổi</span>
+        </span>
+      </header>
+
+      <!-- Danh sách buổi phỏng vấn hôm nay -->
+      <main class="flex-1 p-gutter-md flex flex-col gap-3">
+
+        <!-- Buổi 1: Đang diễn ra -->
+        <article class="bg-surface-container border-2 border-primary rounded-lg p-gutter-md flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">10:00 – 10:45</span>
+            <span class="px-2 py-0.5 bg-accent text-on-accent border border-outline-strong rounded-sm font-label text-label-sm">
+              <span data-design-text-token="label-sm">Đang diễn ra</span>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBcr9-G2DMD3Cc4M6CzNmi8Vk1SXZn_GhD_uFmLVkzYkLfkLia5QztLx5bHt-JeX8tR7veV3YeuwPIs2BmqZs3s29_kqdmwF45WrCsvt7KjhezWjTRAHNu-9qy4kUpXvQUMXE6KwDhXcYTCNE3LSKLOhx2MGFmST1y4s99mvtdP6pDc7Zaf2N7KDXrl9MzGCdbG98a73rqQTEjMKBVgxfsX_X3cGEdNpnWw2URR2A4PqO9l2w" alt="Ảnh đại diện Nguyễn Lan" class="w-10 h-10 rounded-full object-cover border border-outline shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Nguyễn Lan</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Backend Developer · Viết code</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-outline flex items-center justify-between gap-2">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-primary-text">Ứng viên đang ở phòng chờ</span>
+            <a href="../interviewer-waiting-room/PhongChoPhongVanVien.html" class="inline-flex items-center justify-center px-3.5 py-1.5 bg-primary text-on-primary rounded font-label text-label-sm">
+              <span data-design-text-token="label-sm">Vào phòng</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- Buổi 2: Sắp tới -->
+        <article class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">14:00 – 15:00</span>
+            <span class="px-2 py-0.5 bg-primary-container text-primary-text border border-outline rounded-sm font-label text-label-sm">
+              <span data-design-text-token="label-sm">Sắp tới</span>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPm9C_6zMyOeztnaSXWsnugmshw-xX6kFPDm6biHh07vbC79xFfvcZbgnvC9biiZzwpzPcaphSLBOUCoZVAjwbtbpS3Utj5U21oxnjok2CyLjx7B-JtxEhaq9sREfD0mP9l4HXlKrMHqKXFH9t2Ik1mIfPRz111ij3O-hUrqmmSxL9BO0sQocbu5Yt-UgfjbIpBm9KsA7wN434kdJYXfSYAvT4WdtWNJPzRoP-KY0D0-bBNw" alt="Ảnh đại diện Trần Minh" class="w-10 h-10 rounded-full object-cover border border-outline shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Trần Minh</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Frontend Engineer · Thiết kế hệ thống</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-outline flex items-center justify-between gap-2">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Vòng 2 · 3 câu hỏi đã gắn</span>
+            <a href="../interview-detail/ChiTietBuoiPhongVan.html" class="inline-flex items-center justify-center px-3.5 py-1.5 bg-surface-container text-on-surface border border-outline rounded hover:bg-surface-container-low font-label text-label-sm">
+              <span data-design-text-token="label-sm">Chi tiết</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- Buổi 3: Chiều nay -->
+        <article class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">16:30 – 17:15</span>
+            <span class="px-2 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline rounded-sm font-label text-label-sm">
+              <span data-design-text-token="label-sm">Chiều nay</span>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCPsqz0yXDgC9O9i14rdbdMIFxGI1k9yewJ-In2S1EZh0G-QR6xnOECuf_s2UxjJOoPgYBNyJd_UY2bnFPq9YlPjKt2V-f3JsTbz9jezeqmYHLeBWLeLf_89oDZNyc930JlSMN2MBg9nKOvXEam81g3yeHsTNAtGI9RZqCCbPvO7aSVPlc8lYfz4KRtQYKULfXjEmxupzjwuOPyMGwJY7DLyMGS7tXmQFCyFf-b5Qmk_JlkkQ" alt="Ảnh đại diện Phạm Quốc Huy" class="w-10 h-10 rounded-full object-cover border border-outline shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Phạm Quốc Huy</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Fullstack Developer · Phỏng vấn hành vi</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-outline flex items-center justify-between gap-2">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Vòng văn hóa · Cùng HR</span>
+            <a href="../interview-detail/ChiTietBuoiPhongVan.html" class="inline-flex items-center justify-center px-3.5 py-1.5 bg-surface-container text-on-surface border border-outline rounded hover:bg-surface-container-low font-label text-label-sm">
+              <span data-design-text-token="label-sm">Chi tiết</span>
+            </a>
+          </div>
+        </article>
+
+      </main>
+    </div>
+
+    <!-- Thanh điều hướng dưới cùng -->
+    <nav aria-label="Điều hướng di động" class="sticky bottom-0 z-20 bg-surface-container border-t border-outline grid grid-cols-4">
+      <a href="../interviewer-dashboard/BangDieuKhienPhongVanVien.html" class="py-2.5 flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Trang chủ</span>
+      </a>
+      <a href="../mobile-interviewer-schedule/LichHomNayMobile.html" aria-current="page" class="py-2.5 flex flex-col items-center justify-center gap-1 text-primary-text bg-primary-container">
+        <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">calendar_today</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Lịch</span>
+      </a>
+      <a href="../mobile-notifications/ThongBaoMobile.html" class="py-2.5 flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Thông báo</span>
+      </a>
+      <a href="../account-settings/TaiKhoanCuaToi.html" class="py-2.5 flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Tài khoản</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+
+</body></html>

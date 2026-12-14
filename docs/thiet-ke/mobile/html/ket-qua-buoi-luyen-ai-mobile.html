@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kết quả buổi luyện AI — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Phần trên + Nội dung cuộn dọc -->
+    <div class="flex-1 flex flex-col">
+
+      <!-- Đầu trang -->
+      <header class="px-gutter-md py-3.5 bg-surface-container border-b border-outline flex items-center justify-between gap-2">
+        <div class="flex flex-col">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Kết quả buổi luyện AI</h1>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Backend · Viết code · 30 phút</span>
+        </div>
+        <span class="px-2 py-0.5 bg-success-container text-on-success-container border border-outline rounded-sm font-label text-label-sm">
+          <span data-design-text-token="label-sm">Hoàn thành</span>
+        </span>
+      </header>
+
+      <!-- Nội dung cuộn dọc -->
+      <main class="flex-1 p-gutter-md flex flex-col gap-gutter-md">
+
+        <!-- Điểm tổng & 4 tiêu chí -->
+        <section class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-3 pb-3 border-b border-outline">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Điểm tổng</span>
+              <span data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface tabular-nums">3.1/4</span>
+            </div>
+            <span class="px-2.5 py-1 bg-primary-container text-primary-text border border-outline rounded font-label text-label-sm">
+              <span data-design-text-token="label-sm">Khá tốt</span>
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Tư duy thuật toán</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">3.4/4</span>
+              </div>
+              <div class="h-2 w-full bg-surface-container-low rounded-full overflow-hidden">
+                <div class="h-full w-5/6 bg-primary"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Chất lượng code</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">3.2/4</span>
+              </div>
+              <div class="h-2 w-full bg-surface-container-low rounded-full overflow-hidden">
+                <div class="h-full w-4/5 bg-primary"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Giải thích &amp; giao tiếp</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">3.0/4</span>
+              </div>
+              <div class="h-2 w-full bg-surface-container-low rounded-full overflow-hidden">
+                <div class="h-full w-3/4 bg-accent"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Xử lý trường hợp biên</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">2.8/4</span>
+              </div>
+              <div class="h-2 w-full bg-surface-container-low rounded-full overflow-hidden">
+                <div class="h-full w-2/3 bg-accent"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3 việc cần cải thiện -->
+        <section class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-3">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">3 việc cần cải thiện</h2>
+          <ol class="flex flex-col gap-2.5">
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-accent-container text-on-accent-container font-mono text-mono-sm flex items-center justify-center shrink-0 mt-0.5 tabular-nums">1</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Kiểm tra mảng rỗng và phần tử trùng trước khi chạy vòng lặp chính.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-accent-container text-on-accent-container font-mono text-mono-sm flex items-center justify-center shrink-0 mt-0.5 tabular-nums">2</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Nói rõ độ phức tạp thời gian và bộ nhớ ngay sau khi chốt hướng giải.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-accent-container text-on-accent-container font-mono text-mono-sm flex items-center justify-center shrink-0 mt-0.5 tabular-nums">3</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Giảm từ đệm khi chuyển ý giữa các bước phân tích.</span>
+            </li>
+          </ol>
+        </section>
+
+        <!-- Phân tích giọng nói -->
+        <section class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-3">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Phân tích giọng nói</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="p-2.5 bg-surface border border-outline rounded flex flex-col gap-0.5">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">142</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">từ/phút</span>
+            </div>
+            <div class="p-2.5 bg-surface border border-outline rounded flex flex-col gap-0.5">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">18</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">từ đệm</span>
+            </div>
+            <div class="p-2.5 bg-surface border border-outline rounded flex flex-col gap-0.5">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">4</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">lặng dài</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Code của bạn -->
+        <section class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-2.5">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Code của bạn</h2>
+          <div class="bg-code-surface text-on-code-surface rounded p-3 overflow-x-auto">
+            <pre class="font-mono text-mono-sm leading-relaxed">def two_sum(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        if target - x in seen:
+            return [seen[target - x], i]
+        seen[x] = i</pre>
+          </div>
+        </section>
+
+        <!-- Hành động -->
+        <div class="flex flex-col gap-2.5 pb-2">
+          <a href="../ai-practice-setup/ThietLapBuoiLuyenAI.html" class="w-full inline-flex items-center justify-center gap-2 px-gutter-lg py-3 bg-primary text-on-primary rounded font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">replay</span>
+            <span data-design-text-token="label-lg">Luyện lại câu này</span>
+          </a>
+          <a href="../candidate-home/TrangChuNguoiTimViec.html" class="w-full inline-flex items-center justify-center px-gutter-md py-2.5 bg-surface-container text-on-surface border border-outline rounded font-label text-label-lg">
+            <span data-design-text-token="label-lg">Buổi luyện tiếp theo</span>
+          </a>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Thanh điều hướng dưới cùng -->
+    <nav aria-label="Điều hướng di động" class="sticky bottom-0 z-20 bg-surface-container border-t border-outline grid grid-cols-4">
+      <a href="../candidate-home/TrangChuNguoiTimViec.html" aria-current="page" class="py-2.5 flex flex-col items-center justify-center gap-1 text-primary-text bg-primary-container">
+        <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Trang chủ</span>
+      </a>
+      <a href="../mobile-interviewer-schedule/LichHomNayMobile.html" class="py-2.5 flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_today</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Lịch</span>
+      </a>
+      <a href="../mobile-notifications/ThongBaoMobile.html" class="py-2.5 flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Thông báo</span>
+      </a>
+      <a href="../account-settings/TaiKhoanCuaToi.html" class="py-2.5 flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Tài khoản</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+
+</body></html>

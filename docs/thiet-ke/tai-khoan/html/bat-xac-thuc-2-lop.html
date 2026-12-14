@@ -1,0 +1,349 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bật xác thực 2 lớp (2FA) — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full px-gutter-lg py-gutter-xl flex flex-col items-center justify-center gap-gutter-xl bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Đầu trang -->
+    <header class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-gutter-md">
+      <a href="../landing/TrangGioiThieu.html" class="flex items-center gap-3">
+        <div class="w-9 h-9 bg-primary border border-outline-strong rounded-sm flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 7L4 12L8 17"></path>
+            <path d="M16 7L20 12L16 17"></path>
+            <path d="M13 5L11 19"></path>
+          </svg>
+        </div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">InterviewHub</span>
+      </a>
+      <a href="../recruiter-dashboard/BangDieuKhienNhaTuyenDung.html" class="inline-flex items-center gap-1.5 font-label text-label-sm text-primary-text hover:underline whitespace-nowrap">
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-sm">Quay lại cài đặt bảo mật</span>
+      </a>
+    </header>
+
+    <!-- Nội dung chính: 3 bước bật 2FA -->
+    <main class="w-full max-w-6xl flex flex-col gap-gutter-lg">
+
+      <div class="flex flex-col gap-1.5">
+        <span class="inline-flex self-start items-center gap-1.5 px-2.5 py-1 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">shield_lock</span>
+          <span data-design-text-token="label-sm">Bảo mật tài khoản</span>
+        </span>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+          Bật xác thực 2 lớp (2FA) trong 3 bước
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+          Bảo vệ tài khoản phỏng vấn và dữ liệu ứng viên bằng mã xác thực từ ứng dụng Google Authenticator.
+        </p>
+      </div>
+
+      <!-- 3 bước đặt cạnh nhau -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+
+        <!-- Bước 1: Quét mã QR bằng Google Authenticator -->
+        <section aria-label="Bước 1: Quét mã QR" class="h-full bg-surface-container border border-outline rounded-lg shadow-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 bg-primary-container text-on-primary-container rounded-sm font-label text-label-sm">
+                <span data-design-text-token="label-sm">Bước 1</span>
+              </span>
+              <span class="material-symbols-outlined text-title-md text-primary-text" aria-hidden="true">qr_code_2</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                Quét mã QR
+              </h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                Mở ứng dụng Google Authenticator trên điện thoại và quét mã bên dưới.
+              </p>
+            </div>
+
+            <!-- Mã QR SVG sắc nét -->
+            <div class="p-gutter-md bg-surface border border-outline rounded flex flex-col items-center justify-center gap-3">
+              <div class="p-3 bg-surface-container border border-outline-strong rounded-sm">
+                <svg width="144" height="144" viewBox="0 0 144 144" fill="none" aria-label="Mã QR thiết lập 2FA">
+                  <rect width="144" height="144" fill="#FFFFFF"></rect>
+                  <!-- Góc định vị trên trái -->
+                  <rect x="8" y="8" width="36" height="36" stroke="#0F172A" stroke-width="6"></rect>
+                  <rect x="18" y="18" width="16" height="16" fill="#0F172A"></rect>
+                  <!-- Góc định vị trên phải -->
+                  <rect x="100" y="8" width="36" height="36" stroke="#0F172A" stroke-width="6"></rect>
+                  <rect x="110" y="18" width="16" height="16" fill="#0F172A"></rect>
+                  <!-- Góc định vị dưới trái -->
+                  <rect x="8" y="100" width="36" height="36" stroke="#0F172A" stroke-width="6"></rect>
+                  <rect x="18" y="110" width="16" height="16" fill="#0F172A"></rect>
+                  <!-- Điểm dữ liệu QR -->
+                  <rect x="56" y="12" width="8" height="8" fill="#0F172A"></rect>
+                  <rect x="72" y="12" width="8" height="8" fill="#0F172A"></rect>
+                  <rect x="64" y="24" width="12" height="8" fill="#0F172A"></rect>
+                  <rect x="56" y="36" width="8" height="12" fill="#0F172A"></rect>
+                  <rect x="80" y="36" width="8" height="8" fill="#0F172A"></rect>
+                  <rect x="12" y="56" width="12" height="8" fill="#0F172A"></rect>
+                  <rect x="32" y="56" width="8" height="12" fill="#0F172A"></rect>
+                  <rect x="52" y="56" width="16" height="16" fill="#2563EB" rx="2"></rect>
+                  <rect x="76" y="56" width="12" height="8" fill="#0F172A"></rect>
+                  <rect x="100" y="56" width="8" height="16" fill="#0F172A"></rect>
+                  <rect x="120" y="56" width="12" height="8" fill="#0F172A"></rect>
+                  <rect x="12" y="76" width="8" height="12" fill="#0F172A"></rect>
+                  <rect x="28" y="80" width="12" height="8" fill="#0F172A"></rect>
+                  <rect x="56" y="80" width="8" height="8" fill="#0F172A"></rect>
+                  <rect x="72" y="76" width="16" height="12" fill="#0F172A"></rect>
+                  <rect x="104" y="80" width="16" height="8" fill="#0F172A"></rect>
+                  <rect x="128" y="76" width="8" height="12" fill="#0F172A"></rect>
+                  <rect x="56" y="100" width="12" height="8" fill="#0F172A"></rect>
+                  <rect x="76" y="100" width="8" height="16" fill="#0F172A"></rect>
+                  <rect x="96" y="100" width="12" height="12" fill="#F59E0B" rx="2"></rect>
+                  <rect x="120" y="100" width="12" height="8" fill="#0F172A"></rect>
+                  <rect x="56" y="120" width="8" height="12" fill="#0F172A"></rect>
+                  <rect x="72" y="124" width="16" height="8" fill="#0F172A"></rect>
+                  <rect x="100" y="120" width="8" height="12" fill="#0F172A"></rect>
+                  <rect x="116" y="120" width="16" height="12" fill="#0F172A"></rect>
+                </svg>
+              </div>
+              <div class="text-center">
+                <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">Hoặc nhập mã thủ công:</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tracking-wider">JBSW Y3DP EHPK 3PXP</span>
+              </div>
+            </div>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant pt-gutter-sm border-t border-outline">
+            Hỗ trợ Google Authenticator, Authy và 1Password.
+          </p>
+        </section>
+
+        <!-- Bước 2: Nhập mã 6 số để xác nhận -->
+        <section aria-label="Bước 2: Nhập mã 6 số" class="h-full bg-surface-container border border-outline rounded-lg shadow-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 bg-accent-container text-on-accent-container border border-accent rounded-sm font-label text-label-sm">
+                <span data-design-text-token="label-sm">Bước 2</span>
+              </span>
+              <span class="material-symbols-outlined text-title-md text-on-accent-container" aria-hidden="true">pin</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                Nhập mã 6 số
+              </h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                Nhập 6 chữ số đang hiển thị trong Google Authenticator để xác nhận đã liên kết đúng thiết bị.
+              </p>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md pt-gutter-sm">
+              <div class="flex flex-col gap-1.5">
+                <label for="setup-otp-1" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Mã xác thực 6 số</label>
+                <div class="grid grid-cols-6 gap-2">
+                  <input id="setup-otp-1" type="text" inputmode="numeric" maxlength="1" value="4" class="setup-otp-box w-full h-12 text-center bg-surface border border-outline rounded font-mono text-headline-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
+                  <input type="text" inputmode="numeric" maxlength="1" value="8" class="setup-otp-box w-full h-12 text-center bg-surface border border-outline rounded font-mono text-headline-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
+                  <input type="text" inputmode="numeric" maxlength="1" value="2" class="setup-otp-box w-full h-12 text-center bg-surface border border-outline rounded font-mono text-headline-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
+                  <input type="text" inputmode="numeric" maxlength="1" value="9" class="setup-otp-box w-full h-12 text-center bg-surface border border-outline rounded font-mono text-headline-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
+                  <input type="text" inputmode="numeric" maxlength="1" value="1" class="setup-otp-box w-full h-12 text-center bg-surface border border-outline rounded font-mono text-headline-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
+                  <input type="text" inputmode="numeric" maxlength="1" value="6" class="setup-otp-box w-full h-12 text-center bg-surface border border-outline rounded font-mono text-headline-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
+                </div>
+              </div>
+
+              <!-- COMPONENT: button-primary -->
+              <button type="button" id="verify-setup-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full py-2.5 px-gutter-lg bg-primary text-on-primary border border-outline-strong rounded hover:opacity-95 transition-opacity duration-state-change ease-state-change font-label text-label-lg">
+                <span data-design-text-token="label-lg">Xác nhận mã</span>
+              </button>
+
+              <div id="setup-verified-pill" class="px-3 py-2 bg-success-container text-on-success-container rounded-sm flex items-center gap-2">
+                <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Mã hợp lệ — thiết bị đã liên kết</span>
+              </div>
+            </div>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant pt-gutter-sm border-t border-outline">
+            Mã tự động làm mới mỗi 30 giây trên ứng dụng.
+          </p>
+        </section>
+
+        <!-- Bước 3: Lưu 10 mã dự phòng -->
+        <section aria-label="Bước 3: Lưu 10 mã dự phòng" class="h-full bg-surface-container border border-outline-strong rounded-lg shadow-sm p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 bg-success-container text-on-success-container rounded-sm font-label text-label-sm">
+                <span data-design-text-token="label-sm">Bước 3</span>
+              </span>
+              <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">vpn_key</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                Lưu 10 mã dự phòng
+              </h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                Dùng mỗi mã một lần khi bạn không mang theo điện thoại. Hãy cất giữ ở nơi an toàn.
+              </p>
+            </div>
+
+            <!-- Danh sách 10 mã dự phòng -->
+            <div class="p-gutter-md bg-surface border border-outline rounded grid grid-cols-2 gap-x-gutter-md gap-y-2 font-mono text-mono-sm text-on-surface tabular-nums">
+              <span>IH-4920-XK</span>
+              <span>IH-8134-MN</span>
+              <span>IH-2058-PL</span>
+              <span>IH-7741-QR</span>
+              <span>IH-6392-VT</span>
+              <span>IH-1509-BW</span>
+              <span>IH-9482-CZ</span>
+              <span>IH-3675-DF</span>
+              <span>IH-5218-GH</span>
+              <span>IH-0843-JY</span>
+            </div>
+          </div>
+
+          <!-- Hai nút: "Tải xuống" và "Sao chép" -->
+          <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-outline">
+            <button type="button" id="download-codes-btn" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 bg-surface-container text-on-surface border border-outline-strong rounded hover:bg-surface-container-low transition-colors duration-state-change ease-state-change font-label text-label-sm whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+              <span data-design-text-token="label-sm">Tải xuống</span>
+            </button>
+            <button type="button" id="copy-codes-btn" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 bg-accent-container text-on-accent-container border border-accent rounded hover:bg-accent transition-colors duration-state-change ease-state-change font-label text-label-sm whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">content_copy</span>
+              <span id="copy-codes-label" data-design-text-token="label-sm">Sao chép</span>
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const boxes = document.querySelectorAll('.setup-otp-box');
+      boxes.forEach((box, idx) => {
+        box.addEventListener('input', () => {
+          box.value = box.value.replace(/[^0-9]/g, '').slice(0, 1);
+          if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+        });
+      });
+
+      const copyBtn = document.getElementById('copy-codes-btn');
+      const copyLbl = document.getElementById('copy-codes-label');
+      if (copyBtn && copyLbl) {
+        copyBtn.addEventListener('click', () => {
+          copyLbl.textContent = 'Đã sao chép';
+          setTimeout(() => { copyLbl.textContent = 'Sao chép'; }, 1800);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

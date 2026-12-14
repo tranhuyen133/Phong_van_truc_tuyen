@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mở link mời phỏng vấn — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto flex flex-col bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Thanh đầu trang thương hiệu -->
+    <header class="h-14 px-gutter-md bg-surface-container border-b border-outline flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 bg-accent border border-outline-strong rounded-sm flex items-center justify-center shrink-0">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 7L4 12L8 17"></path>
+            <path d="M16 7L20 12L16 17"></path>
+            <path d="M13 5L11 19"></path>
+          </svg>
+        </div>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">InterviewHub</span>
+      </div>
+
+      <span class="px-2 py-0.5 bg-primary-container text-on-primary-container border border-outline rounded-sm font-label text-label-sm">
+        <span data-design-text-token="label-sm">Lời mời</span>
+      </span>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 p-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Cảnh báo thiết bị di động -->
+      <div role="note" class="p-3.5 bg-accent-container border border-accent rounded flex items-start gap-2.5">
+        <span class="material-symbols-outlined text-title-md text-on-accent-container shrink-0 mt-0.5" aria-hidden="true">laptop_mac</span>
+        <div class="flex flex-col gap-0.5">
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-accent-container">
+            Nên dùng máy tính để làm bài code
+          </p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-accent-container">
+            Màn hình lớn và bàn phím rời giúp bạn gõ code, xem đề bài và chia sẻ màn hình thuận tiện hơn.
+          </p>
+        </div>
+      </div>
+
+      <!-- Thẻ thông tin buổi phỏng vấn -->
+      <section class="bg-surface-container border border-outline rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary-text">Phỏng vấn kỹ thuật · Vòng 2</span>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface text-balance">
+            Backend Developer (Python / Go)
+          </h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+            Công ty Công nghệ FinTech Việt Nam
+          </p>
+        </div>
+
+        <div class="border-t border-outline pt-3 flex flex-col gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">person</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Ứng viên: <strong>Nguyễn Lan</strong></span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface tabular-nums">Thứ 6, 11/12/2026 · 14:00 – 14:45</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">groups</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Người phỏng vấn: Lê Hoàng Phúc</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant shrink-0" aria-hidden="true">code</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Nội dung: Viết code trực tiếp &amp; hỏi đáp</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hành động -->
+      <div class="flex flex-col gap-2.5 pt-1">
+        <a href="../waiting-room/PhongChoUngVien.html" class="w-full inline-flex items-center justify-center gap-2 px-gutter-lg py-3 bg-primary text-on-primary rounded hover:opacity-95 transition-opacity duration-state-change ease-state-change font-label text-label-lg">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">meeting_room</span>
+          <span data-design-text-token="label-lg">Vào phòng chờ trên điện thoại</span>
+        </a>
+
+        <button id="copy-link-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 bg-surface-container text-on-surface border border-outline rounded hover:bg-surface-container-low transition-colors duration-state-change ease-state-change font-label text-label-lg">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+          <span id="copy-link-label" data-design-text-token="label-lg">Sao chép link để mở trên máy tính</span>
+        </button>
+      </div>
+
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-center px-2">
+        Bạn có thể vào phòng trước 10 phút để kiểm tra âm thanh và đường truyền.
+      </p>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('copy-link-btn');
+      const label = document.getElementById('copy-link-label');
+      btn.addEventListener('click', () => {
+        label.textContent = 'Đã sao chép link phòng phỏng vấn';
+        setTimeout(() => {
+          label.textContent = 'Sao chép link để mở trên máy tính';
+        }, 2500);
+      });
+    })();
+  </script>
+
+
+
+</body></html>

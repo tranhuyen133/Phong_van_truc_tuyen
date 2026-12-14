@@ -1,0 +1,605 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ứng viên — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh điều hướng bên trái (đồng bộ app shell) -->
+    <aside class="w-64 shrink-0 min-h-[1024px] bg-surface-container border-r border-outline flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Thương hiệu -->
+        <div class="h-16 px-gutter-lg border-b border-outline flex items-center gap-3">
+          <div class="w-8 h-8 bg-accent-container border border-outline rounded-sm flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 7L4 12L8 17"></path>
+              <path d="M16 7L20 12L16 17"></path>
+              <path d="M13 5L11 19"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface leading-tight">InterviewHub</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary-text">Phỏng vấn viên</span>
+          </div>
+        </div>
+
+        <!-- Danh sách menu chính -->
+        <nav aria-label="Điều hướng chính" class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../interviewer-dashboard/BangDieuKhienPhongVanVien.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">space_dashboard</span>
+            <span data-design-text-token="label-lg">Bảng điều khiển</span>
+          </a>
+          <a href="../weekly-schedule/LichTuan.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Lịch phỏng vấn</span>
+          </a>
+          <a href="UngVien.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 bg-primary text-on-primary rounded font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg">Ứng viên</span>
+          </a>
+          <a href="../question-bank/NganHangCauHoi.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">code_blocks</span>
+            <span data-design-text-token="label-lg">Ngân hàng câu hỏi</span>
+          </a>
+          <a href="../replay/XemLaiBuoiPhongVan.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">analytics</span>
+            <span data-design-text-token="label-lg">Báo cáo</span>
+          </a>
+          <a href="../account-settings/TaiKhoanCuaToi.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Cài đặt</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Ghi chú nhẹ cuối thanh bên -->
+      <div class="p-gutter-md m-gutter-md bg-surface-container-low rounded border border-outline">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface mb-1">Nhịp phỏng vấn tuần này</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">4/6 buổi đã hoàn tất</p>
+        <div class="mt-2 h-1.5 w-full bg-surface-container rounded-full overflow-hidden">
+          <div class="h-full w-2/3 bg-primary"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Cột phải: Thanh trên cùng + Nội dung chính -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Thanh trên cùng -->
+      <header class="h-16 px-gutter-xl bg-surface border-b border-outline flex items-center justify-between gap-gutter-lg">
+        <!-- Tìm kiếm -->
+        <div class="flex-1 max-w-md relative">
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" aria-label="Tìm kiếm ứng viên, vị trí hoặc phòng phỏng vấn" placeholder="Tìm ứng viên, vị trí, mã phòng..." class="w-full pl-10 pr-4 py-2 bg-surface-container border border-outline rounded text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+        </div>
+
+        <!-- Thông báo & Ảnh đại diện -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="relative">
+            <!-- COMPONENT: button-icon -->
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="2 thông báo mới" class="inline-flex items-center justify-center w-10 h-10 bg-surface-container text-on-surface border border-outline rounded hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+            </button>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1 bg-accent text-on-accent border border-outline rounded-full font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">2</span>
+            </span>
+          </div>
+
+          <div class="h-6 w-px bg-outline"></div>
+
+          <button type="button" class="flex items-center gap-2.5 text-left hover:opacity-90">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA8JFmdroPl6Ucx3hmrfWooLzyfk3Wk5zgflF3l1NKdpOQBSY69AQxUJDEppvu22gKMQvxzRHO-jXBLvT-9yAKaVh0QszNYw7rnkOlIImMtsQ29H_zYydSrToBL_jnYEI7lwvzCJWHzuuedW_KiDKdxZjKi0ZoW7kcqty4NUiZMhR3XsRxeM-VBoljZO_mWQ6JKq46mnRF5H-hcfSRQdcn_EkzHhDcUWEi7h27OxozkctIuLw" alt="Ảnh đại diện Trần Minh" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface leading-tight">Trần Minh</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant leading-tight">Phỏng vấn viên Kỹ thuật</span>
+            </div>
+          </button>
+        </div>
+      </header>
+
+      <!-- Vùng nội dung chính -->
+      <main class="flex-1 p-gutter-xl flex flex-col gap-gutter-lg">
+
+        <!-- Tiêu đề trang + Nút thêm ứng viên -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Ứng viên</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+              Theo dõi hồ sơ, điểm trung bình và kết luận đánh giá qua các vòng phỏng vấn.
+            </p>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="add-candidate-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-1.5 px-gutter-md py-2.5 bg-primary text-on-primary border border-outline-strong rounded hover:opacity-95 transition-opacity duration-state-change ease-state-change font-label text-label-lg whitespace-nowrap">
+            <span data-design-text-token="label-lg">+ Thêm ứng viên</span>
+          </button>
+        </div>
+
+        <!-- Thanh lọc -->
+        <section aria-label="Bộ lọc danh sách ứng viên" class="bg-surface-container border border-outline rounded-lg p-gutter-md">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
+
+            <!-- Tìm theo tên/email -->
+            <div class="md:col-span-3 flex flex-col gap-1">
+              <label for="filter-query" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Tìm theo tên hoặc email</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">person_search</span>
+                <input id="filter-query" type="search" placeholder="Nhập tên hoặc email..." class="w-full pl-9 pr-3 py-2 bg-surface border border-outline rounded text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+              </div>
+            </div>
+
+            <!-- Vị trí -->
+            <div class="md:col-span-3 flex flex-col gap-1">
+              <label for="filter-role" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Vị trí</label>
+              <select id="filter-role" class="w-full px-3 py-2 bg-surface border border-outline rounded text-body-sm text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+                <option value>Tất cả vị trí</option>
+                <option value="Backend Developer">Backend Developer</option>
+                <option value="Frontend Engineer">Frontend Engineer</option>
+                <option value="Product Designer">Product Designer</option>
+                <option value="Fullstack Developer">Fullstack Developer</option>
+              </select>
+            </div>
+
+            <!-- Kết luận -->
+            <div class="md:col-span-2 flex flex-col gap-1">
+              <label for="filter-decision" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Kết luận</label>
+              <select id="filter-decision" class="w-full px-3 py-2 bg-surface border border-outline rounded text-body-sm text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+                <option value>Tất cả kết luận</option>
+                <option value="Strong Hire">Strong Hire</option>
+                <option value="Hire">Hire</option>
+                <option value="No Hire">No Hire</option>
+                <option value="Strong No Hire">Strong No Hire</option>
+                <option value="Chưa đánh giá">Chưa đánh giá</option>
+              </select>
+            </div>
+
+            <!-- Khoảng ngày -->
+            <div class="md:col-span-4 flex flex-col gap-1">
+              <label for="filter-date-from" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Khoảng ngày</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <input id="filter-date-from" type="date" aria-label="Từ ngày" value="2026-12-01" class="w-full px-2.5 py-2 bg-surface border border-outline rounded font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:ring-0 focus:outline-none">
+                <input id="filter-date-to" type="date" aria-label="Đến ngày" value="2026-12-11" class="w-full px-2.5 py-2 bg-surface border border-outline rounded font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:ring-0 focus:outline-none">
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Bảng danh sách ứng viên -->
+        <section aria-label="Danh sách ứng viên" class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span id="candidate-count" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">
+              Hiển thị 5 ứng viên
+            </span>
+          </div>
+
+          <div class="w-full overflow-x-auto">
+            <!-- COMPONENT: table-standard -->
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full bg-surface-container border border-outline rounded shadow-sm overflow-hidden">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container-low border-b border-outline">
+                  <tr>
+                    <th scope="col" class="px-3.5 py-3 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Ứng viên</span>
+                    </th>
+                    <th scope="col" class="px-3.5 py-3 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Email</span>
+                    </th>
+                    <th scope="col" class="px-3.5 py-3 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Vị trí</span>
+                    </th>
+                    <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface text-center whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Số buổi</span>
+                    </th>
+                    <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Điểm trung bình</span>
+                    </th>
+                    <th scope="col" class="px-3.5 py-3 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Kết luận</span>
+                    </th>
+                    <th scope="col" class="px-3.5 py-3 font-label text-label-sm text-on-surface text-right whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Buổi gần nhất</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="candidates-tbody" class="divide-y divide-outline">
+
+                  <!-- Hàng 1: Nguyễn Lan -->
+                  <tr class="candidate-row hover:bg-surface transition-colors duration-state-change ease-state-change" data-name="Nguyễn Lan" data-email="lan.nguyen@gmail.com" data-role="Backend Developer" data-decision="Strong Hire" data-date="2026-12-11">
+                    <td class="px-3.5 py-3.5">
+                      <a href="../interview-detail/ChiTietBuoiPhongVan.html" class="flex items-center gap-2.5 group">
+                        <img src="https://lh3.googleusercontent.com/aida/ALJJyrARrAe0oe8bdnsotftf95xiKjyDEHU0CVmTYfCvLkunZVh-tWBHw3ojf3koXE6CByI4JSIA1HsaM59RsH6fgNM30PyAbU4vOSCeXvvULz6octreQcAHFhlBP5C61C4MCN9XR55tFdC92j-YOH3ZgEpW5ecPItY22uEo2AWv2JjimwvJkJ6BnSF9rn9Pk0oCPokPn-W5cQWXMP0GdWV7C9-PUAJhIqvqGgk1K_V9H45uxQ-XZA" alt="Nguyễn Lan" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface group-hover:text-primary-text whitespace-nowrap">Nguyễn Lan</span>
+                      </a>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant">
+                      <span data-design-text-token="mono-sm">lan.nguyen@gmail.com</span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-body text-body-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="body-sm">Backend Developer</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums text-center">
+                      <span data-design-text-token="mono-md">3</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums">
+                      <span data-design-text-token="mono-md">4.7/5</span>
+                    </td>
+                    <td class="px-3.5 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-1 bg-success text-on-success rounded-sm font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">Strong Hire</span>
+                      </span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">
+                      <span data-design-text-token="mono-sm">11/12/2026</span>
+                    </td>
+                  </tr>
+
+                  <!-- Hàng 2: Phạm Quốc Huy -->
+                  <tr class="candidate-row hover:bg-surface transition-colors duration-state-change ease-state-change" data-name="Phạm Quốc Huy" data-email="huy.pham@gmail.com" data-role="Frontend Engineer" data-decision="Hire" data-date="2026-12-09">
+                    <td class="px-3.5 py-3.5">
+                      <a href="../interview-detail/ChiTietBuoiPhongVan.html" class="flex items-center gap-2.5 group">
+                        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPoxJGpXiT0hUsCrpOW86nCLILkyhtuopgCf7bEl6I5SjdhhpKf81MdU5gmj-9Ex0Xz7or8G8k8SO0omudcD2xuC_-dUdcu9zL1SSrBK2C-z15OlQ1IdQNUnoaxHCDwjXpsATziM4bZxoFCq3yDq18QDVfGz2S0kJ41zKiiJbNAozqrEp6y8_gpPdqJUx_D_MOllT8OnNSvSf8iX4GbvMdtDzFrgr0oZMarz-_TGKUEhhVCg" alt="Phạm Quốc Huy" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface group-hover:text-primary-text whitespace-nowrap">Phạm Quốc Huy</span>
+                      </a>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant">
+                      <span data-design-text-token="mono-sm">huy.pham@gmail.com</span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-body text-body-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="body-sm">Frontend Engineer</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums text-center">
+                      <span data-design-text-token="mono-md">2</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums">
+                      <span data-design-text-token="mono-md">4.2/5</span>
+                    </td>
+                    <td class="px-3.5 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-1 bg-success-container text-on-success-container rounded-sm font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">Hire</span>
+                      </span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">
+                      <span data-design-text-token="mono-sm">09/12/2026</span>
+                    </td>
+                  </tr>
+
+                  <!-- Hàng 3: Lê Thu Trang -->
+                  <tr class="candidate-row hover:bg-surface transition-colors duration-state-change ease-state-change" data-name="Lê Thu Trang" data-email="trang.le@gmail.com" data-role="Product Designer" data-decision="Chưa đánh giá" data-date="2026-12-10">
+                    <td class="px-3.5 py-3.5">
+                      <a href="../scorecard/ChamDiemUngVien.html" class="flex items-center gap-2.5 group">
+                        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZxUZ4oJVCsIfXDfveM1SK_KMDKOvwn2QpFJZnxpmMnDOUaYh2LrP6MFJD40wXtwsaPbOprPVSTADMINrs11jErbyUv5mZDvXea1lbIYnQFFei4dkeQgacbH79Ha4yB7N20WkOc36CnpVa2SpN8QF7ZONsEDrBI-Ro64MiNczOlQrSmOOET_8adzFcoD0NcqEHySWTpB681hzQSgpDll0MGW9Cl34NPNIw9ayE5ZVkbVQFfOYn" alt="Lê Thu Trang" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface group-hover:text-primary-text whitespace-nowrap">Lê Thu Trang</span>
+                      </a>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant">
+                      <span data-design-text-token="mono-sm">trang.le@gmail.com</span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-body text-body-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="body-sm">Product Designer</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums text-center">
+                      <span data-design-text-token="mono-md">1</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface-variant tabular-nums">
+                      <span data-design-text-token="mono-md">—</span>
+                    </td>
+                    <td class="px-3.5 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-1 bg-accent-container text-on-accent-container rounded-sm font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">Chưa đánh giá</span>
+                      </span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">
+                      <span data-design-text-token="mono-sm">10/12/2026</span>
+                    </td>
+                  </tr>
+
+                  <!-- Hàng 4: Hoàng Minh Tuấn -->
+                  <tr class="candidate-row hover:bg-surface transition-colors duration-state-change ease-state-change" data-name="Hoàng Minh Tuấn" data-email="tuan.hoang@gmail.com" data-role="Fullstack Developer" data-decision="No Hire" data-date="2026-12-06">
+                    <td class="px-3.5 py-3.5">
+                      <a href="../replay/XemLaiBuoiPhongVan.html" class="flex items-center gap-2.5 group">
+                        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCjNCSkODELkU7bd-sDxyQdvyaq0TMLdmbXT8QyBhFxGyFPULB40g-ZbDe6uuQ7WejQiP96bYTolQg9Q4KU9ci9J8GKM7wz_yMQKbANrzUZe1bEkBwbxfrAT9fiEjC_8znAPZwGMOVg3M-XOtGGRHPIQuqXWyx4BfUrMWSblUAqQee4dvHhkJSDwp68S5HSA94j98FVXo86KgdacbIDtb8JAh4dV7D_rhN_6Jzp2cHdymwU" alt="Hoàng Minh Tuấn" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface group-hover:text-primary-text whitespace-nowrap">Hoàng Minh Tuấn</span>
+                      </a>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant">
+                      <span data-design-text-token="mono-sm">tuan.hoang@gmail.com</span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-body text-body-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="body-sm">Fullstack Developer</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums text-center">
+                      <span data-design-text-token="mono-md">2</span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-md text-on-surface tabular-nums">
+                      <span data-design-text-token="mono-md">2.8/5</span>
+                    </td>
+                    <td class="px-3.5 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-1 bg-error-container text-on-error-container rounded-sm font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">No Hire</span>
+                      </span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">
+                      <span data-design-text-token="mono-sm">06/12/2026</span>
+                    </td>
+                  </tr>
+
+                  <!-- Hàng 5: Đỗ Thùy Anh -->
+                  <tr class="candidate-row hover:bg-surface transition-colors duration-state-change ease-state-change" data-name="Đỗ Thùy Anh" data-email="anh.do@gmail.com" data-role="Backend Developer" data-decision="Strong No Hire" data-date="2026-12-03">
+                    <td class="px-3.5 py-3.5">
+                      <a href="../replay/XemLaiBuoiPhongVan.html" class="flex items-center gap-2.5 group">
+                        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBqoKrRAyfuXk8dJ5c4GhYOwBi6ieYI515Xj7ebeWNTNlNk9HR9QBLuXFFK6AFI7TilQbjVh20r4a3O_sXzZtQ0C9XKUNyt8wGRqtwnHQgj8I5oMYy6l0YAHPD1D4ORDomKWQk8mp9SVX97TchSqShPl5f_EgTWi6bOt0PbnAz903djQUZrhf2yPo67FhnJ8OvwOUS3mDLtJUgviryRxaZuF3uOw6THmVftjVZYtvf-T4aRtET3ZKz8tIc" alt="Đỗ Thùy Anh" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+                        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface group-hover:text-primary-text whitespace-nowrap">Đỗ Thùy Anh</span>
+                      </a>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant">
+                      <span data-design-text-token="mono-sm">anh.do@gmail.com</span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-body text-body-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="body-sm">Backend Developer</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums text-center">
+                      <span data-design-text-token="mono-md">1</span>
+                    </td>
+                    <td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums">
+                      <span data-design-text-token="mono-md">1.9/5</span>
+                    </td>
+                    <td class="px-3.5 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-1 bg-error text-on-error rounded-sm font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">Strong No Hire</span>
+                      </span>
+                    </td>
+                    <td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">
+                      <span data-design-text-token="mono-sm">03/12/2026</span>
+                    </td>
+                  </tr>
+
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <!-- Hộp thoại thêm ứng viên -->
+  <div id="add-candidate-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="w-full max-w-md bg-surface-container border border-outline rounded-lg shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between pb-gutter-sm border-b border-outline">
+        <h2 id="modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Thêm ứng viên mới</h2>
+        <button id="close-modal-btn" type="button" aria-label="Đóng hộp thoại" class="w-8 h-8 inline-flex items-center justify-center rounded hover:bg-surface-container-low text-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form id="add-candidate-form" class="flex flex-col gap-gutter-sm">
+        <div class="flex flex-col gap-1">
+          <label for="new-name" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Họ tên</label>
+          <input id="new-name" type="text" required placeholder="Ví dụ: Vũ Hoàng Nam" class="px-3 py-2 bg-surface border border-outline rounded text-body-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="new-email" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Email</label>
+          <input id="new-email" type="email" required placeholder="nam.vu@gmail.com" class="px-3 py-2 bg-surface border border-outline rounded text-body-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="new-role" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Vị trí ứng tuyển</label>
+          <select id="new-role" class="px-3 py-2 bg-surface border border-outline rounded text-body-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+            <option value="Backend Developer">Backend Developer</option>
+            <option value="Frontend Engineer">Frontend Engineer</option>
+            <option value="Product Designer">Product Designer</option>
+            <option value="Fullstack Developer">Fullstack Developer</option>
+          </select>
+        </div>
+
+        <div class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+          <button id="cancel-modal-btn" type="button" class="px-gutter-md py-2 bg-surface-container text-on-surface border border-outline rounded hover:bg-surface-container-low font-label text-label-sm">Hủy</button>
+          <button type="submit" class="px-gutter-md py-2 bg-primary text-on-primary border border-outline-strong rounded hover:opacity-95 font-label text-label-lg">Lưu ứng viên</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="864643f5863e6957===../../images/avatar_anh.jpg">
+    (function () {
+      const queryInput = document.getElementById('filter-query');
+      const roleSelect = document.getElementById('filter-role');
+      const decisionSelect = document.getElementById('filter-decision');
+      const dateFromInput = document.getElementById('filter-date-from');
+      const dateToInput = document.getElementById('filter-date-to');
+      const countEl = document.getElementById('candidate-count');
+      const tbody = document.getElementById('candidates-tbody');
+
+      function applyFilters() {
+        const q = (queryInput.value || '').trim().toLowerCase();
+        const role = roleSelect.value;
+        const decision = decisionSelect.value;
+        const fromDate = dateFromInput.value;
+        const toDate = dateToInput.value;
+
+        const rows = tbody.querySelectorAll('.candidate-row');
+        let visibleCount = 0;
+
+        rows.forEach((row) => {
+          const name = (row.dataset.name || '').toLowerCase();
+          const email = (row.dataset.email || '').toLowerCase();
+          const rRole = row.dataset.role || '';
+          const rDecision = row.dataset.decision || '';
+          const rDate = row.dataset.date || '';
+
+          const matchesQuery = !q || name.includes(q) || email.includes(q);
+          const matchesRole = !role || rRole === role;
+          const matchesDecision = !decision || rDecision === decision;
+          const matchesFrom = !fromDate || !rDate || rDate >= fromDate;
+          const matchesTo = !toDate || !rDate || rDate <= toDate;
+
+          const show = matchesQuery && matchesRole && matchesDecision && matchesFrom && matchesTo;
+          row.classList.toggle('hidden', !show);
+          if (show) visibleCount += 1;
+        });
+
+        countEl.textContent = 'Hiển thị ' + visibleCount + ' ứng viên';
+      }
+
+      [queryInput, roleSelect, decisionSelect, dateFromInput, dateToInput].forEach((el) => {
+        if (el) el.addEventListener('input', applyFilters);
+        if (el) el.addEventListener('change', applyFilters);
+      });
+
+      const modal = document.getElementById('add-candidate-modal');
+      const openBtn = document.getElementById('add-candidate-btn');
+      const closeBtn = document.getElementById('close-modal-btn');
+      const cancelBtn = document.getElementById('cancel-modal-btn');
+      const form = document.getElementById('add-candidate-form');
+
+      function openModal() { modal.classList.remove('hidden'); }
+      function closeModal() { modal.classList.add('hidden'); }
+
+      if (openBtn) openBtn.addEventListener('click', openModal);
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('new-name').value.trim();
+          const email = document.getElementById('new-email').value.trim();
+          const role = document.getElementById('new-role').value;
+          if (!name || !email) return;
+
+          const tr = document.createElement('tr');
+          tr.className = 'candidate-row hover:bg-surface transition-colors duration-state-change ease-state-change';
+          tr.dataset.name = name;
+          tr.dataset.email = email;
+          tr.dataset.role = role;
+          tr.dataset.decision = 'Chưa đánh giá';
+          tr.dataset.date = '2026-12-11';
+          tr.innerHTML =
+            '<td class="px-3.5 py-3.5"><a href="../scorecard/ChamDiemUngVien.html" class="flex items-center gap-2.5 group"><img src="https://lh3.googleusercontent.com/aida/ALJJyrCjNCSkODELkU7bd-sDxyQdvyaq0TMLdmbXT8QyBhFxGyFPULB40g-ZbDe6uuQ7WejQiP96bYTolQg9Q4KU9ci9J8GKM7wz_yMQKbANrzUZe1bEkBwbxfrAT9fiEjC_8znAPZwGMOVg3M-XOtGGRHPIQuqXWyx4BfUrMWSblUAqQee4dvHhkJSDwp68S5HSA94j98FVXo86KgdacbIDtb8JAh4dV7D_rhN_6Jzp2cHdymwU" alt="' + name + '" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface group-hover:text-primary-text whitespace-nowrap">' + name + '</span></a></td>' +
+            '<td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant"><span data-design-text-token="mono-sm">' + email + '</span></td>' +
+            '<td class="px-3.5 py-3.5 font-body text-body-sm text-on-surface whitespace-nowrap"><span data-design-text-token="body-sm">' + role + '</span></td>' +
+            '<td class="px-3 py-3.5 font-mono text-mono-md text-on-surface tabular-nums text-center"><span data-design-text-token="mono-md">0</span></td>' +
+            '<td class="px-3 py-3.5 font-mono text-mono-md text-on-surface-variant tabular-nums"><span data-design-text-token="mono-md">—</span></td>' +
+            '<td class="px-3.5 py-3.5"><span class="inline-flex items-center px-2.5 py-1 bg-accent-container text-on-accent-container rounded-sm font-label text-label-sm whitespace-nowrap"><span data-design-text-token="label-sm">Chưa đánh giá</span></span></td>' +
+            '<td class="px-3.5 py-3.5 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap"><span data-design-text-token="mono-sm">11/12/2026</span></td>';
+          tbody.prepend(tr);
+          form.reset();
+          closeModal();
+          applyFilters();
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

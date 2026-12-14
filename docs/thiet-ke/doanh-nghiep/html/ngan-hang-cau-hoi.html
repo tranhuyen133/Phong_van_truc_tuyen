@@ -1,0 +1,682 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ngân hàng câu hỏi — InterviewHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-text': '#1D4ED8',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'accent': '#F59E0B',
+        'on-accent': '#0F172A',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'success': '#10B981',
+        'on-success': '#054232',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F1F5F9',
+        'on-surface-variant': '#475569',
+        'outline': '#E2E8F0',
+        'outline-strong': '#0F172A',
+        'code-surface': '#0F172A',
+        'on-code-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    /* Cú pháp pastel dịu mắt trên nền tối hiện đại */
+    .tok-kw { color: #C792EA; }
+    .tok-fn { color: #82AAFF; }
+    .tok-str { color: #C3E88D; }
+    .tok-num { color: #F78C6C; }
+    .tok-com { color: #99AAB5; font-style: italic; }
+    .tok-type { color: #FFCB6B; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full max-w-[1440px] mx-auto flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh điều hướng bên trái (đồng bộ app shell) -->
+    <aside class="w-64 shrink-0 min-h-[1024px] bg-surface-container border-r border-outline flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <!-- Thương hiệu -->
+        <div class="h-16 px-gutter-lg border-b border-outline flex items-center gap-3">
+          <div class="w-8 h-8 bg-accent-container border border-outline rounded-sm flex items-center justify-center shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 7L4 12L8 17"></path>
+              <path d="M16 7L20 12L16 17"></path>
+              <path d="M13 5L11 19"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-on-surface leading-tight">InterviewHub</span>
+            <span class="font-label text-label-sm text-primary-text">Phỏng vấn viên</span>
+          </div>
+        </div>
+
+        <!-- Danh sách menu chính -->
+        <nav aria-label="Điều hướng chính" class="p-gutter-md flex flex-col gap-gutter-xs">
+          <a href="../interviewer-dashboard/BangDieuKhienPhongVanVien.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">space_dashboard</span>
+            <span>Bảng điều khiển</span>
+          </a>
+          <a href="../weekly-schedule/LichTuan.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">calendar_month</span>
+            <span>Lịch phỏng vấn</span>
+          </a>
+          <a href="../candidates/UngVien.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">group</span>
+            <span>Ứng viên</span>
+          </a>
+          <a href="NganHangCauHoi.html" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 bg-primary text-on-primary rounded font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">code_blocks</span>
+            <span>Ngân hàng câu hỏi</span>
+          </a>
+          <a href="../replay/XemLaiBuoiPhongVan.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">analytics</span>
+            <span>Báo cáo</span>
+          </a>
+          <a href="../account-settings/TaiKhoanCuaToi.html" class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded hover:bg-primary-container transition-colors duration-state-change ease-state-change font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">settings</span>
+            <span>Cài đặt</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Ghi chú nhẹ cuối thanh bên -->
+      <div class="p-gutter-md m-gutter-md bg-surface-container-low rounded border border-outline">
+        <p class="font-label text-label-sm text-on-surface mb-1">Nhịp phỏng vấn tuần này</p>
+        <p class="font-body text-body-sm text-on-surface-variant tabular-nums">4/6 buổi đã hoàn tất</p>
+        <div class="mt-2 h-1.5 w-full bg-surface-container rounded-full overflow-hidden">
+          <div class="h-full w-2/3 bg-primary"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Cột phải: Thanh trên cùng + Nội dung chính -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Thanh trên cùng -->
+      <header class="h-16 px-gutter-xl bg-surface border-b border-outline flex items-center justify-between gap-gutter-lg">
+        <!-- Tìm kiếm -->
+        <div class="flex-1 max-w-md relative">
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" aria-label="Tìm kiếm ứng viên, vị trí hoặc phòng phỏng vấn" placeholder="Tìm ứng viên, vị trí, mã phòng..." class="w-full pl-10 pr-4 py-2 bg-surface-container border border-outline rounded text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+        </div>
+
+        <!-- Thông báo & Ảnh đại diện -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="relative">
+            <!-- COMPONENT: button-icon -->
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="2 thông báo mới" class="inline-flex items-center justify-center w-10 h-10 bg-surface-container text-on-surface border border-outline rounded hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+            </button>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1 bg-accent text-on-accent border border-outline rounded-full font-mono text-mono-sm tabular-nums">
+              <span data-design-text-token="mono-sm">2</span>
+            </span>
+          </div>
+
+          <div class="h-6 w-px bg-outline"></div>
+
+          <button type="button" class="flex items-center gap-2.5 text-left hover:opacity-90">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPm9C_6zMyOeztnaSXWsnugmshw-xX6kFPDm6biHh07vbC79xFfvcZbgnvC9biiZzwpzPcaphSLBOUCoZVAjwbtbpS3Utj5U21oxnjok2CyLjx7B-JtxEhaq9sREfD0mP9l4HXlKrMHqKXFH9t2Ik1mIfPRz111ij3O-hUrqmmSxL9BO0sQocbu5Yt-UgfjbIpBm9KsA7wN434kdJYXfSYAvT4WdtWNJPzRoP-KY0D0-bBNw" alt="Ảnh đại diện Trần Minh" class="w-9 h-9 rounded-full object-cover border border-outline shrink-0">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-on-surface leading-tight">Trần Minh</span>
+              <span class="font-body text-body-sm text-on-surface-variant leading-tight">Phỏng vấn viên Kỹ thuật</span>
+            </div>
+          </button>
+        </div>
+      </header>
+
+      <!-- Vùng nội dung chính + Ngăn kéo mở bên phải -->
+      <main id="question-workspace" class="flex-1 relative flex min-w-0">
+
+        <!-- Cột danh sách câu hỏi bên trái -->
+        <div id="question-list-pane" class="flex-1 min-w-0 p-gutter-lg flex flex-col gap-gutter-md">
+
+          <!-- Đầu trang: Tiêu đề + Nút "+ Thêm câu hỏi" -->
+          <section class="flex flex-wrap items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface text-balance">
+                Ngân hàng
+                <span class="relative inline-block pb-1">
+                  <span class="relative z-10">câu hỏi</span>
+                  <svg class="absolute left-0 -bottom-0.5 w-full h-2.5 z-0 pointer-events-none" viewBox="0 0 140 12" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M3 8.5C40 4.5 96 3.5 137 7.5" stroke="#F59E0B" stroke-width="5.5" stroke-linecap="round" fill="none"></path>
+                  </svg>
+                </span>
+              </h1>
+              <p class="font-body text-body-md text-on-surface-variant">
+                48 đề bài kỹ thuật · Thuật toán, Debug, SQL &amp; Thiết kế hệ thống
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button id="import-file-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 bg-surface-container text-on-surface border border-outline-strong rounded hover:bg-surface-container-low transition-colors duration-state-change ease-state-change font-label text-label-lg whitespace-nowrap">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+                <span data-design-text-token="label-lg">Nhập từ file</span>
+              </button>
+
+              <!-- COMPONENT: button-with-icon -->
+              <button id="add-question-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 bg-primary text-on-primary border border-outline-strong rounded transition-opacity duration-state-change ease-state-change hover:opacity-95 whitespace-nowrap">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">+ Thêm câu hỏi</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Thanh lọc: ô tìm kiếm, Loại, Độ khó, Thẻ -->
+          <section aria-label="Bộ lọc ngân hàng câu hỏi" class="bg-surface-container border border-outline rounded p-3 flex flex-wrap gap-2.5 items-center">
+            <div class="flex-1 min-w-[180px] relative">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="filter-search" type="search" aria-label="Tìm câu hỏi theo tiêu đề hoặc thẻ" placeholder="Tìm tiêu đề, thẻ..." class="w-full pl-9 pr-3 py-1.5 bg-surface border border-outline rounded text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+            </div>
+
+            <select id="filter-type" aria-label="Lọc theo loại câu hỏi" class="py-1.5 pl-3 pr-8 bg-surface border border-outline rounded text-body-sm text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+              <option value>Loại: Tất cả</option>
+              <option value="Thuật toán">Thuật toán</option>
+              <option value="Debug">Debug</option>
+              <option value="SQL">SQL</option>
+              <option value="Thiết kế hệ thống">Thiết kế hệ thống</option>
+            </select>
+
+            <select id="filter-difficulty" aria-label="Lọc theo độ khó" class="py-1.5 pl-3 pr-8 bg-surface border border-outline rounded text-body-sm text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+              <option value>Độ khó</option>
+              <option value="Dễ">Dễ</option>
+              <option value="Trung bình">Trung bình</option>
+              <option value="Khó">Khó</option>
+            </select>
+
+            <select id="filter-tag" aria-label="Lọc theo thẻ" class="py-1.5 pl-3 pr-8 bg-surface border border-outline rounded text-body-sm text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+              <option value>Thẻ</option>
+              <option value="Mảng &amp; Băm">Mảng &amp; Băm</option>
+              <option value="Con trỏ">Con trỏ</option>
+              <option value="Cache">Cache</option>
+              <option value="Redis">Redis</option>
+              <option value="PostgreSQL">PostgreSQL</option>
+            </select>
+          </section>
+
+          <!-- Bảng câu hỏi -->
+          <section aria-label="Danh sách câu hỏi" class="w-full overflow-x-auto">
+            <!-- COMPONENT: table-standard -->
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full bg-surface-container border border-outline rounded overflow-hidden">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container-low border-b border-outline">
+                  <tr>
+                    <th scope="col" class="px-3 py-2.5 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Tiêu đề</span>
+                    </th>
+                    <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Loại</span>
+                    </th>
+                    <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Độ khó</span>
+                    </th>
+                    <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-on-surface whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Thẻ</span>
+                    </th>
+                    <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-on-surface text-right whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Số lần dùng</span>
+                    </th>
+                    <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-on-surface text-right whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Tỷ lệ làm đúng</span>
+                    </th>
+                    <th scope="col" class="px-2.5 py-2.5 font-label text-label-sm text-on-surface text-right whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Cập nhật</span>
+                    </th>
+                    <th scope="col" class="px-3 py-2.5 font-label text-label-sm text-on-surface text-right whitespace-nowrap">
+                      <span class="sr-only">Thao tác</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="questions-tbody" class="divide-y divide-outline">
+                  <tr data-question-id="two-sum" data-title="Tổng hai số" data-type="Thuật toán" data-difficulty="Dễ" data-tag="Mảng &amp; Băm" class="question-row cursor-pointer hover:bg-surface transition-colors duration-state-change ease-state-change">
+                    <td class="px-3 py-3">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Tổng hai số</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Thuật toán</td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-flex items-center px-2 py-0.5 bg-success-container text-on-success-container border border-success rounded-sm font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Dễ</span>
+                    </td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-block px-2 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline rounded-sm font-label text-label-sm whitespace-nowrap">Mảng &amp; Băm</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">34</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">78%</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">09/12/2026</td>
+                    <td class="px-3 py-3 text-right">
+                      <button type="button" aria-label="Tùy chọn câu hỏi Tổng hai số" class="px-2 py-1 bg-surface-container text-on-surface border border-outline rounded-sm hover:bg-surface-container-low font-mono text-mono-sm">...</button>
+                    </td>
+                  </tr>
+
+                  <tr data-question-id="reverse-list" data-title="Đảo ngược danh sách liên kết" data-type="Thuật toán" data-difficulty="Trung bình" data-tag="Con trỏ" class="question-row cursor-pointer hover:bg-surface transition-colors duration-state-change ease-state-change">
+                    <td class="px-3 py-3">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Đảo ngược danh sách liên kết</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Thuật toán</td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-flex items-center px-2 py-0.5 bg-accent-container text-on-accent-container border border-accent rounded-sm font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Trung bình</span>
+                    </td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-block px-2 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline rounded-sm font-label text-label-sm whitespace-nowrap">Con trỏ</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">21</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">62%</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">08/12/2026</td>
+                    <td class="px-3 py-3 text-right">
+                      <button type="button" aria-label="Tùy chọn câu hỏi Đảo ngược danh sách liên kết" class="px-2 py-1 bg-surface-container text-on-surface border border-outline rounded-sm hover:bg-surface-container-low font-mono text-mono-sm">...</button>
+                    </td>
+                  </tr>
+
+                  <tr data-question-id="url-shortener" data-title="Thiết kế hệ thống rút gọn link" data-type="Thiết kế hệ thống" data-difficulty="Khó" data-tag="Cache" class="question-row cursor-pointer hover:bg-surface transition-colors duration-state-change ease-state-change">
+                    <td class="px-3 py-3">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Thiết kế hệ thống rút gọn link</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Thiết kế hệ thống</td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-flex items-center px-2 py-0.5 bg-error-container text-on-error-container border border-error rounded-sm font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Khó</span>
+                    </td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-block px-2 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline rounded-sm font-label text-label-sm whitespace-nowrap">Cache</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">14</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">41%</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">05/12/2026</td>
+                    <td class="px-3 py-3 text-right">
+                      <button type="button" aria-label="Tùy chọn câu hỏi Thiết kế hệ thống rút gọn link" class="px-2 py-1 bg-surface-container text-on-surface border border-outline rounded-sm hover:bg-surface-container-low font-mono text-mono-sm">...</button>
+                    </td>
+                  </tr>
+
+                  <tr data-question-id="redis-deadlock" data-title="Sửa lỗi race condition trên Redis" data-type="Debug" data-difficulty="Trung bình" data-tag="Redis" class="question-row cursor-pointer hover:bg-surface transition-colors duration-state-change ease-state-change">
+                    <td class="px-3 py-3">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Sửa lỗi race condition trên Redis</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Debug</td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-flex items-center px-2 py-0.5 bg-accent-container text-on-accent-container border border-accent rounded-sm font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Trung bình</span>
+                    </td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-block px-2 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline rounded-sm font-label text-label-sm whitespace-nowrap">Redis</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">19</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">54%</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">03/12/2026</td>
+                    <td class="px-3 py-3 text-right">
+                      <button type="button" aria-label="Tùy chọn câu hỏi Sửa lỗi race condition trên Redis" class="px-2 py-1 bg-surface-container text-on-surface border border-outline rounded-sm hover:bg-surface-container-low font-mono text-mono-sm">...</button>
+                    </td>
+                  </tr>
+
+                  <tr data-question-id="top-products-sql" data-title="Top 3 sản phẩm bán chạy theo tháng" data-type="SQL" data-difficulty="Dễ" data-tag="PostgreSQL" class="question-row cursor-pointer hover:bg-surface transition-colors duration-state-change ease-state-change">
+                    <td class="px-3 py-3">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Top 3 sản phẩm bán chạy theo tháng</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">SQL</td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-flex items-center px-2 py-0.5 bg-success-container text-on-success-container border border-success rounded-sm font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Dễ</span>
+                    </td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-block px-2 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline rounded-sm font-label text-label-sm whitespace-nowrap">PostgreSQL</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">28</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">81%</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">01/12/2026</td>
+                    <td class="px-3 py-3 text-right">
+                      <button type="button" aria-label="Tùy chọn câu hỏi Top 3 sản phẩm bán chạy theo tháng" class="px-2 py-1 bg-surface-container text-on-surface border border-outline rounded-sm hover:bg-surface-container-low font-mono text-mono-sm">...</button>
+                    </td>
+                  </tr>
+
+                  <tr data-question-id="rate-limiter" data-title="Giới hạn tốc độ API (Sliding Window)" data-type="Thuật toán" data-difficulty="Khó" data-tag="Redis" class="question-row cursor-pointer hover:bg-surface transition-colors duration-state-change ease-state-change">
+                    <td class="px-3 py-3">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Giới hạn tốc độ API (Sliding Window)</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Thuật toán</td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-flex items-center px-2 py-0.5 bg-error-container text-on-error-container border border-error rounded-sm font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Khó</span>
+                    </td>
+                    <td class="px-2.5 py-3">
+                      <span class="inline-block px-2 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline rounded-sm font-label text-label-sm whitespace-nowrap">Redis</span>
+                    </td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">16</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface tabular-nums text-right">36%</td>
+                    <td class="px-2.5 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums text-right whitespace-nowrap">28/11/2026</td>
+                    <td class="px-3 py-3 text-right">
+                      <button type="button" aria-label="Tùy chọn câu hỏi Giới hạn tốc độ API" class="px-2 py-1 bg-surface-container text-on-surface border border-outline rounded-sm hover:bg-surface-container-low font-mono text-mono-sm">...</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Ngăn kéo mở bên phải để sửa câu hỏi (ẩn mặc định, mở khi bấm hàng hoặc + Thêm câu hỏi) -->
+        <aside id="edit-drawer" aria-label="Ngăn kéo chỉnh sửa câu hỏi" class="hidden w-[416px] shrink-0 bg-surface-container border-l border-outline flex flex-col justify-between">
+          <div>
+            <!-- Đầu ngăn kéo -->
+            <div class="px-gutter-lg py-gutter-md border-b border-outline flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-title-md text-primary-text" aria-hidden="true">edit_note</span>
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                  Sửa câu hỏi
+                </h2>
+              </div>
+              <button id="close-drawer-btn" type="button" aria-label="Đóng ngăn kéo chỉnh sửa" class="w-8 h-8 rounded border border-outline bg-surface text-on-surface-variant hover:bg-surface-container-low inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+
+            <!-- Thân ngăn kéo -->
+            <div class="p-gutter-lg flex flex-col gap-gutter-md">
+
+              <!-- Tiêu đề câu hỏi -->
+              <div class="flex flex-col gap-1.5">
+                <label for="drawer-title-input" class="font-label text-label-sm text-on-surface">Tiêu đề đề bài</label>
+                <input id="drawer-title-input" type="text" value="Tổng hai số" class="w-full px-3 py-2 bg-surface border border-outline rounded font-body text-body-md text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
+              </div>
+
+              <!-- Mô tả đề dạng Markdown -->
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="drawer-markdown" class="font-label text-label-sm text-on-surface">Mô tả đề (Markdown)</label>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">Markdown</span>
+                </div>
+                <textarea id="drawer-markdown" rows="5" class="w-full px-3 py-2.5 bg-surface border border-outline rounded font-mono text-mono-sm text-on-surface leading-relaxed focus:border-primary focus:ring-0 focus:outline-none">### Đề bài
+Cho mảng số nguyên `nums` và số nguyên `target`. Trả về chỉ số của hai phần tử có tổng bằng `target`.
+
+**Ràng buộc:** `2 &lt;= nums.length &lt;= 10^4`, mỗi input có duy nhất một đáp án.</textarea>
+              </div>
+
+              <!-- Các tab code mẫu Python, JavaScript, Java -->
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-label text-label-sm text-on-surface">Code mẫu khởi tạo</span>
+                  <div class="inline-flex rounded border border-outline overflow-hidden" role="tablist" aria-label="Ngôn ngữ code mẫu">
+                    <button type="button" role="tab" aria-selected="true" data-lang="python" class="lang-tab px-2.5 py-1 bg-primary text-on-primary font-label text-label-sm">Python</button>
+                    <button type="button" role="tab" aria-selected="false" data-lang="javascript" class="lang-tab px-2.5 py-1 bg-surface text-on-surface border-l border-outline font-label text-label-sm hover:bg-surface-container-low">JavaScript</button>
+                    <button type="button" role="tab" aria-selected="false" data-lang="java" class="lang-tab px-2.5 py-1 bg-surface text-on-surface border-l border-outline font-label text-label-sm hover:bg-surface-container-low">Java</button>
+                  </div>
+                </div>
+
+                <pre id="starter-code-pre" class="p-3 bg-code-surface border border-outline rounded font-mono text-mono-sm text-on-code-surface overflow-x-auto leading-relaxed"><code><span class="tok-kw">def</span> <span class="tok-fn">two_sum</span>(nums: <span class="tok-type">list</span>[<span class="tok-type">int</span>], target: <span class="tok-type">int</span>) -&gt; <span class="tok-type">list</span>[<span class="tok-type">int</span>]:
+    <span class="tok-com"># Viết lời giải của bạn tại đây</span>
+    <span class="tok-kw">pass</span></code></pre>
+              </div>
+
+              <!-- Bảng test case gồm cột Input, Output mong đợi, Ẩn (công tắc bật/tắt) -->
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface">Bộ test case</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">3 test case (1 ẩn)</span>
+                </div>
+
+                <div class="border border-outline rounded overflow-hidden bg-surface">
+                  <table class="w-full text-left border-collapse">
+                    <thead class="bg-surface-container-low border-b border-outline">
+                      <tr>
+                        <th scope="col" class="px-3 py-2 font-label text-label-sm text-on-surface">Input</th>
+                        <th scope="col" class="px-3 py-2 font-label text-label-sm text-on-surface">Output mong đợi</th>
+                        <th scope="col" class="px-3 py-2 font-label text-label-sm text-on-surface text-right">Ẩn</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline">
+                      <tr>
+                        <td class="px-3 py-2 font-mono text-mono-sm text-on-surface">[2,7,11,15], 9</td>
+                        <td class="px-3 py-2 font-mono text-mono-sm text-on-surface">[0, 1]</td>
+                        <td class="px-3 py-2 text-right">
+                          <button type="button" role="switch" aria-checked="false" aria-label="Ẩn test case 1" class="tc-toggle inline-flex items-center w-9 h-5 rounded-full bg-surface-container-low border border-outline p-0.5 transition-colors">
+                            <span class="w-3.5 h-3.5 rounded-full bg-on-surface-variant translate-x-0 transition-transform"></span>
+                          </button>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td class="px-3 py-2 font-mono text-mono-sm text-on-surface">[3,2,4], 6</td>
+                        <td class="px-3 py-2 font-mono text-mono-sm text-on-surface">[1, 2]</td>
+                        <td class="px-3 py-2 text-right">
+                          <button type="button" role="switch" aria-checked="false" aria-label="Ẩn test case 2" class="tc-toggle inline-flex items-center w-9 h-5 rounded-full bg-surface-container-low border border-outline p-0.5 transition-colors">
+                            <span class="w-3.5 h-3.5 rounded-full bg-on-surface-variant translate-x-0 transition-transform"></span>
+                          </button>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td class="px-3 py-2 font-mono text-mono-sm text-on-surface">[-3,4,3,90], 0</td>
+                        <td class="px-3 py-2 font-mono text-mono-sm text-on-surface">[0, 2]</td>
+                        <td class="px-3 py-2 text-right">
+                          <button type="button" role="switch" aria-checked="true" aria-label="Ẩn test case 3" class="tc-toggle inline-flex items-center w-9 h-5 rounded-full bg-primary border border-primary p-0.5 transition-colors">
+                            <span class="w-3.5 h-3.5 rounded-full bg-on-primary translate-x-4 transition-transform"></span>
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Mục "Đáp án tham khảo" thu gọn, có biểu tượng ổ khóa -->
+              <details class="bg-accent-container border border-accent rounded p-3">
+                <summary class="cursor-pointer list-none flex items-center justify-between gap-2 font-label text-label-sm text-on-accent-container">
+                  <span class="inline-flex items-center gap-2">
+                    <span class="material-symbols-outlined text-title-md text-on-accent-container" aria-hidden="true">lock</span>
+                    <span>Đáp án tham khảo</span>
+                  </span>
+                  <span class="material-symbols-outlined text-title-md text-on-accent-container" aria-hidden="true">expand_more</span>
+                </summary>
+                <div class="mt-2.5 pt-2.5 border-t border-accent font-body text-body-sm text-on-accent-container">
+                  Dùng Hash Map lưu giá trị đã duyệt cùng chỉ số (<span class="font-mono text-mono-sm">O(n)</span> thời gian, <span class="font-mono text-mono-sm">O(n)</span> bộ nhớ). Kiểm tra <span class="font-mono text-mono-sm">target - x</span> trước khi chèn.
+                </div>
+              </details>
+
+            </div>
+          </div>
+
+          <!-- Chân ngăn kéo: Nút Hủy + Lưu câu hỏi -->
+          <div class="px-gutter-lg py-gutter-md border-t border-outline bg-surface flex items-center justify-end gap-3">
+            <button type="button" id="cancel-drawer-btn" class="px-gutter-md py-2 bg-surface-container text-on-surface border border-outline rounded font-label text-label-lg hover:bg-surface-container-low">
+              Hủy
+            </button>
+            <button type="button" class="px-gutter-lg py-2 bg-primary text-on-primary rounded font-label text-label-lg hover:opacity-95">
+              Lưu câu hỏi
+            </button>
+          </div>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Chuyển tab ngôn ngữ code mẫu
+      const starterSnippets = {
+        python: '<code><span class="tok-kw">def</span> <span class="tok-fn">two_sum</span>(nums: <span class="tok-type">list</span>[<span class="tok-type">int</span>], target: <span class="tok-type">int</span>) -> <span class="tok-type">list</span>[<span class="tok-type">int</span>]:\n    <span class="tok-com"># Viết lời giải của bạn tại đây</span>\n    <span class="tok-kw">pass</span></code>',
+        javascript: '<code><span class="tok-kw">function</span> <span class="tok-fn">twoSum</span>(nums, target) {\n  <span class="tok-com">// Viết lời giải của bạn tại đây</span>\n  <span class="tok-kw">return</span> [];\n}</code>',
+        java: '<code><span class="tok-kw">class</span> <span class="tok-type">Solution</span> {\n  <span class="tok-kw">public int</span>[] <span class="tok-fn">twoSum</span>(<span class="tok-kw">int</span>[] nums, <span class="tok-kw">int</span> target) {\n    <span class="tok-kw">return new int</span>[]{}; \n  }\n}</code>'
+      };
+
+      const langTabs = document.querySelectorAll('.lang-tab');
+      const codePre = document.getElementById('starter-code-pre');
+      langTabs.forEach(function (tab, idx) {
+        tab.addEventListener('click', function () {
+          langTabs.forEach(function (t, i) {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'lang-tab px-2.5 py-1 bg-surface text-on-surface ' + (i > 0 ? 'border-l border-outline ' : '') + 'font-label text-label-sm hover:bg-surface-container-low';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'lang-tab px-2.5 py-1 bg-primary text-on-primary ' + (idx > 0 ? 'border-l border-outline ' : '') + 'font-label text-label-sm';
+          const lang = tab.getAttribute('data-lang');
+          if (codePre && starterSnippets[lang]) {
+            codePre.innerHTML = starterSnippets[lang];
+          }
+        });
+      });
+
+      // Công tắc bật/tắt ẩn test case
+      document.querySelectorAll('.tc-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const isOn = btn.getAttribute('aria-checked') === 'true';
+          const next = !isOn;
+          btn.setAttribute('aria-checked', String(next));
+          const dot = btn.querySelector('span');
+          if (next) {
+            btn.className = 'tc-toggle inline-flex items-center w-9 h-5 rounded-full bg-primary border border-primary p-0.5 transition-colors';
+            if (dot) dot.className = 'w-3.5 h-3.5 rounded-full bg-on-primary translate-x-4 transition-transform';
+          } else {
+            btn.className = 'tc-toggle inline-flex items-center w-9 h-5 rounded-full bg-surface-container-low border border-outline p-0.5 transition-colors';
+            if (dot) dot.className = 'w-3.5 h-3.5 rounded-full bg-on-surface-variant translate-x-0 transition-transform';
+          }
+        });
+      });
+
+      // Mở / đóng ngăn kéo
+      const drawer = document.getElementById('edit-drawer');
+      const closeBtn = document.getElementById('close-drawer-btn');
+      const cancelBtn = document.getElementById('cancel-drawer-btn');
+      const addBtn = document.getElementById('add-question-btn');
+      const titleInput = document.getElementById('drawer-title-input');
+
+      function closeDrawer() {
+        if (drawer) drawer.classList.add('hidden');
+      }
+      function openDrawer(titleText) {
+        if (drawer) drawer.classList.remove('hidden');
+        if (titleInput && titleText !== undefined) titleInput.value = titleText;
+      }
+
+      if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+      if (cancelBtn) cancelBtn.addEventListener('click', closeDrawer);
+      if (addBtn) addBtn.addEventListener('click', function () { openDrawer(''); });
+
+      document.querySelectorAll('.question-row').forEach(function (row) {
+        row.addEventListener('click', function (e) {
+          if (e.target && e.target.closest('button')) return;
+          document.querySelectorAll('.question-row').forEach(function (r) {
+            r.classList.remove('bg-primary-container');
+          });
+          row.classList.add('bg-primary-container');
+          const titleEl = row.querySelector('td span');
+          openDrawer(titleEl ? titleEl.textContent.trim() : '');
+        });
+      });
+
+      // Lọc câu hỏi
+      const fSearch = document.getElementById('filter-search');
+      const fType = document.getElementById('filter-type');
+      const fDiff = document.getElementById('filter-difficulty');
+      const fTag = document.getElementById('filter-tag');
+
+      function applyQuestionFilters() {
+        const q = (fSearch && fSearch.value ? fSearch.value : '').trim().toLowerCase();
+        const t = fType ? fType.value : '';
+        const d = fDiff ? fDiff.value : '';
+        const g = fTag ? fTag.value : '';
+
+        document.querySelectorAll('.question-row').forEach(function (row) {
+          const title = (row.getAttribute('data-title') || '').toLowerCase();
+          const type = row.getAttribute('data-type') || '';
+          const diff = row.getAttribute('data-difficulty') || '';
+          const tag = row.getAttribute('data-tag') || '';
+
+          const ok =
+            (!q || title.includes(q) || tag.toLowerCase().includes(q)) &&
+            (!t || type === t) &&
+            (!d || diff === d) &&
+            (!g || tag === g);
+          row.classList.toggle('hidden', !ok);
+        });
+      }
+
+      [fSearch, fType, fDiff, fTag].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener('input', applyQuestionFilters);
+        el.addEventListener('change', applyQuestionFilters);
+      });
+    })();
+  </script>
+
+
+
+</body></html>

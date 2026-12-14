@@ -1,0 +1,208 @@
+# Nhật ký công việc
+
+Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
+
+## 2026-12-11
+- Thêm SRS: `docs/srs.docx`, `docs/srs.md`, `docs/images/`; nhận xét ở `docs/srs-review.md`.
+- Viết lại `CLAUDE.md` theo hướng mới: luyện phỏng vấn với AI cho người tìm việc.
+- Test: không chạy (chỉ sửa tài liệu).
+- Gỡ `backend/tsconfig.build.tsbuildinfo` khỏi git, thêm `*.tsbuildinfo` vào `.gitignore` (file build tự sinh).
+- Dựng harness: `.claude/settings.json` (quyền, chặn đọc .env, hook), `.claude/hooks/check-after-edit.sh`,
+  3 subagent (`spec-writer`, `reviewer`, `tester`), 7 lệnh tắt, cập nhật CI.
+  Thêm script `typecheck` cho backend và frontend (trước đó `pnpm typecheck` bị lỗi vì thiếu script).
+  Test: lint qua, typecheck qua, 10/10 test qua. Hook đã thử bằng dữ liệu giả: bắt được lỗi kiểu và test đỏ.
+- Push nhánh `feat/t06-auth` lên GitHub.
+- Viết `docs/lo-trinh.md` (7 tính năng theo thứ tự) và spec nháp `specs/buoi-luyen-chu/spec.md`. Chờ duyệt, chưa code.
+- Chốt: bản đầu cho dân IT. Ghi vào CLAUDE.md và câu hỏi mở số 1 của spec.
+- Viết `docs/srs-v2.md` (subagent `spec-writer`, Nháp): 25 FR bản đầu + 7 FR giai đoạn sau, 26 NFR.
+  Đã chốt: lượt AI stream, P95 tới chữ đầu tiên < 1,5 giây; Claude Haiku 5.5 hỏi, Sonnet 5.5 chấm (≈ 0,031 USD/buổi);
+  trần 20 USD/tháng; 3 buổi/ngày; giữ 180 ngày; `JOB_SEEKER`; từ 16 tuổi; xác minh email; xóa tài khoản.
+  Còn mở: pháp lý Nghị định 13, vị trí máy chủ, nhà cung cấp SMTP.
+- Rút hệ thống thiết kế từ Stitch (51 màn hình) vào `docs/he-thong-thiet-ke.md`; chốt 10 quy tắc thống nhất (L1–L10);
+  ghi 5 chỗ nội dung thiết kế lệch SRS (thang /100, hạn mức theo tháng…). Ảnh tự chụp từ HTML Stitch,
+  giữ 14 ảnh bản đầu trong `docs/thiet-ke/`.
+- `CLAUDE.md`: thêm mục "Giao diện"; đổi lệnh `/ship` → `/dong-goi` (trùng lệnh có sẵn của Claude Code sẽ push).
+  `.claude/settings.json`: chặn đọc từng file `.env.*` cụ thể để đọc được `.env.example`.
+  Test: typecheck qua, lint qua, 10/10 test qua (chỉ sửa tài liệu và cấu hình).
+- So sánh nhà cung cấp giọng nói (STT/TTS streaming) và chốt chiến lược chi phí trong `docs/srs-v2.md`:
+  bản đầu chỉ trả tiền Claude, giữ Sonnet 5.5 chấm, Anthropic nạp trước và tắt tự nạp (NFR-09a);
+  giai đoạn giọng nói thử phương án B (ElevenLabs STT + Google Chirp 3 HD TTS, ≈ 0,16 USD/buổi 20 phút),
+  dự phòng A (Google cả hai, ≈ 0,28 USD). Test: typecheck qua, lint qua, 10/10 test qua (chỉ sửa tài liệu).
+- Đối chiếu lại Stitch qua MCP (`list_screens`, `download_file`): vẫn 51 màn, không mới/đổi/xóa; token không đổi.
+  34 màn lớn so từng byte: giống hệt; 16 màn nhỏ không so byte được (MCP trả thẳng vào hội thoại), màn 22 vượt giới hạn 16 MB.
+  14 ảnh bản đầu chụp lại trùng khít từng điểm ảnh, không thay ảnh. Ghi chú vào `docs/he-thong-thiet-ke.md`.
+
+## 2026-12-12
+- Giao diện tài khoản (`specs/giao-dien-tai-khoan/`, plan T2–T4): tiếp nối phần nền T1 và các test đỏ có sẵn.
+  Thêm component `Logo`, `Card`, `Badge`, `StatusIcon`, `PasswordStrength`, `Dialog`, `Skeleton`; khung `AuthSplitLayout`,
+  `AuthStatusLayout`, `AppShell`; 6 màn `/dang-nhap`, `/dang-ky`, `/xac-thuc-email`, `/quen-mat-khau`, `/dat-lai-mat-khau`, `/tai-khoan`;
+  `/` chuyển về `/dang-nhap`. `TRANG_SAU_DANG_NHAP` tạm là `/tai-khoan`.
+  Sửa: icon Material Symbols trước đây luôn 24px (CSS của Google thắng lớp Tailwind) nên icon giờ bọc 2 lớp để lấy cỡ token;
+  bỏ cỡ chữ tùy ý `text-[18px]`, `text-[20px]` trong `ui/`.
+  Test: frontend 70/70, backend 10/10, typecheck qua, lint qua, `next build` qua.
+  Kiểm tra trong trình duyệt (API giả): đăng nhập sai/đúng, vào `/tai-khoan`, hộp xóa tài khoản (Esc đóng, focus trả về nút),
+  1366px và 390px không cuộn ngang, console không lỗi.
+  Khác Stitch (cố ý, theo D1–D31): bỏ nút Google/GitHub, bỏ bước chọn vai trò, thêm ô 16 tuổi, ô logo vàng, nút chính không viền,
+  thẻ không bóng, panel trái đổi câu chữ sang luyện phỏng vấn AI (nháp, chờ duyệt Q1), thanh bên chỉ có menu người tìm việc
+  (3 mục chưa có trang thì khóa), tài khoản bỏ 2FA/phiên/liên kết/ảnh đại diện. Test có sẵn yêu cầu đưa email lên URL
+  `/xac-thuc-email?email=` và chuyển `/dang-nhap` không kèm `?next`, khác spec; giữ theo test, ghi lại để bàn.
+  Chưa làm: T5 (test quét token, Playwright chụp so ảnh), T6 (tài liệu); backend còn thiếu API xác thực email, quên/đặt lại
+  mật khẩu, xóa tài khoản/dữ liệu (các nút này hiện báo "Tính năng này đang được hoàn thiện").
+- T5 giao diện tài khoản: cài `@playwright/test` (đã được đồng ý) + Chromium; script `pnpm --filter frontend test:e2e`.
+  - `src/test/quy-uoc.spec.ts`: quét mã nguồn, không mã màu, không `text-[`/`bg-[`/`border-[`, không màu/cỡ chữ gốc Tailwind,
+    chỉ `lib/api.ts` gọi `fetch`; kiểm tra đủ token trong `globals.css`.
+  - `e2e/tai-khoan.e2e.ts`: 8 kịch bản × 2 cỡ (1366px, 390px), API giả bằng `page.route`; kiểm tra không cuộn ngang, console sạch,
+    390px ẩn panel giới thiệu và nút Đăng nhập nằm trong 884px đầu, `/tai-khoan` 390px không có thanh bên, thanh trên 56px.
+    Chụp 13 trạng thái mỗi cỡ vào `frontend/e2e/anh/` (không commit); `node e2e/so-sanh.mjs` ghép cạnh ảnh Stitch.
+  - **Playwright bắt được lỗi thật**: `/xac-thuc-email?token=…` xóa token khỏi URL rồi đọc lại URL nên quay về thẻ "Kiểm tra hộp thư",
+    không bao giờ hiện kết quả. Sửa: đọc token một lần vào state. Thêm unit test hồi quy (đỏ trước khi sửa, xanh sau).
+  - Thêm nhãn trạng thái trên thẻ (Chờ xác thực, Thành công, Hết hạn, Đã tiếp nhận yêu cầu) cho giống Stitch.
+  - Khác biệt còn lại so với Stitch (1366px): (1) mỗi route một thẻ thay vì 2–3 thẻ cạnh nhau (D7); (2) icon đầu thẻ chờ email là
+    vòng tròn, Stitch là ô vuông bo góc; (3) "Quay lại đăng nhập" chỉ ở thanh trên, Stitch có thêm ở chân thẻ form;
+    (4) Vùng nguy hiểm nền trắng viền đỏ, Stitch nền đỏ nhạt; (5) không có menu phụ Hồ sơ/Bảo mật/Thông báo/Ngôn ngữ (D28);
+    (6) thanh bên khóa 3 mục chưa có trang; (7) các khác biệt D1–D31 đã ghi ở mục trên.
+    390px: Stitch không có bản mobile; đã theo L10/D30/D31. Ảnh chụp toàn trang làm thanh bên (sticky) trông ngắn hơn trang, trên trình duyệt thật không bị.
+  - Chưa chụp được trạng thái thành công của xác thực email, quên/đặt lại mật khẩu, xóa dữ liệu: các hàm này chưa gọi mạng (backend chưa có API).
+  - Test: frontend 114 unit + 16 e2e, backend 10/10; typecheck, lint qua.
+- T6 giao diện tài khoản (tài liệu):
+  - `docs/he-thong-thiet-ke.md`: đầu tài liệu trỏ tới bộ ảnh/HTML theo nhóm `docs/thiet-ke/<nhom>/` (51 màn, từ bản xuất Stitch);
+    thêm mục 10 "Đã dựng trong frontend" (Icon, thẻ trạng thái, khung ứng dụng) và Phụ lục A (số Stitch 01–51 → file).
+  - `docs/thiet-ke/danh-sach.md`: cột "Đã dựng" cho 6 màn tài khoản; ghi chú hình minh họa trỏ link ngoài.
+  - Phát hiện: HTML xuất của Stitch trỏ hình minh họa tới `lh3.googleusercontent.com`, nên 6 ảnh bản đầu trong bộ mới mất hình
+    (trang chủ, nhận xét, giới thiệu, tài khoản, thiết lập buổi, tiến bộ). Giữ bản chụp cũ (đủ hình) cho 6 màn đó;
+    8 ảnh còn lại trùng từng byte hoặc chỉ khác cách vẽ chữ. Xóa 14 ảnh cũ `docs/thiet-ke/NN-*.png` (đã được đồng ý trong plan).
+
+## 2026-12-12 — Tính năng 1: buổi luyện AI dạng chữ
+- Người dùng chọn: làm tính năng 1 trước (backend + frontend), AI Anthropic `claude-sonnet-5-5`, trần 20 USD/tháng,
+  3 buổi/ngày, giữ 180 ngày, giữ vai trò `CANDIDATE`. Spec chuyển "Đã duyệt", thêm `plan.md` (T1–T6).
+- T1: migration `buoi_luyen_chu` (interview_tracks, rubric_criteria, practice_sessions, practice_turns, practice_feedback,
+  ai_usage, users.data_consent_at); seed IT backend/frontend × 4 tiêu chí; `GET /tracks`, `POST /me/consent`.
+  e2e `test/practice.e2e-spec.ts` (đỏ 404 trước, xanh sau). `ai_usage` không có khóa ngoại để xóa dữ liệu vẫn giữ chi phí.
+- T2: `backend/src/ai/` — `AiProvider` (chỉ gọi nhà cung cấp) + `AiService` (cửa duy nhất: chặn trần tháng 503,
+  ghi `ai_usage` mỗi lời gọi, kiểm khuôn JSON + hành động được phép, sai thì thử lại 1 lần rồi 502; câu trả lời/JD nằm
+  trong khối `<du_lieu>` đã thoát ký tự `<>`). `FakeAiProvider` có kịch bản, dùng khi chưa có nhà cung cấp thật.
+  Adapter Anthropic chưa làm: cần cài `@anthropic-ai/sdk` (chờ duyệt).
+- T3: `backend/src/practice/` — tạo buổi (403 chưa đồng ý, 400, 429 quá 3 buổi/ngày giờ VN, 503 chạm trần), trả lời
+  (gọi AI trước, lưu sau; tối đa 2 câu hỏi tiếp/câu; câu cuối → CLOSE → chấm), kết thúc sớm (chưa trả lời câu nào thì
+  "bỏ dở", không chấm), nhận xét, danh sách (điểm trung bình), xóa một buổi / toàn bộ (giữ chi phí, bỏ liên kết),
+  `GET /me/practice-quota`. Buổi quá 24 giờ tự thành "bỏ dở". e2e 24 ca.
+  - Lỗi test chập chờn: `auth.e2e-spec` xóa mọi email `e2e-*` khi chạy song song → đổi tiền tố sang `luyentap-e2e-`.
+  - Biến môi trường mới (có mặc định): `AI_MODEL`, `AI_MONTHLY_BUDGET_USD`, `PRACTICE_DAILY_LIMIT`. Chưa thêm vào
+    `.env.example` vì file này đang có thay đổi chưa commit của người khác (khóa spike giọng nói).
+- T4–T5 frontend (5 màn): `/trang-chu`, `/luyen-tap`, `/luyen-tap/thiet-lap`, `/luyen-tap/[id]`, `/luyen-tap/[id]/nhan-xet`.
+  - Thành phần mới: `ProtectedPage` (kiểm đăng nhập, 401 → /dang-nhap, bọc AppShell), `ChoiceGroup` (thẻ radio),
+    `TextArea` (đếm ký tự), `ScoreBadge` (1–4 kèm chữ Chưa đạt/Cần cải thiện/Đạt/Tốt).
+  - `practiceApi` trong `lib/api.ts`; `authApi.deletePracticeData` chạy thật.
+  - Đổi yêu cầu theo spec: sau đăng nhập về `/trang-chu` (sửa 2 test login/verify trước, thấy đỏ, rồi sửa code);
+    menu mở Trang chủ + Luyện phỏng vấn, mục sáng theo tiền tố đường dẫn.
+  - Route động bọc `Suspense` (cacheComponents yêu cầu khi dùng `useParams`).
+  - Đi thử thật trong trình duyệt (AI giả): đăng nhập → trang chủ → thiết lập → hộp đồng ý → chat, hỏi tiếp →
+    kết thúc → nhận xét; 390px không tràn ngang. Phát hiện và sửa:
+    - Backend: tiêu chí trong nhận xét bị xếp theo ABC thay vì thứ tự cấu hình (`validate.ts` sắp xếp chính mảng
+      dùng làm thứ tự). Thêm test đỏ trước, rồi sửa.
+    - Ô nhập dính đáy che tin nhắn cuối: chuyển mốc cuộn xuống dưới ô nhập. Câu chữ lặp "nhận nhận xét".
+  - Kiểm tra: frontend 155/155, backend unit 21/21, e2e 27/27, lint + typecheck sạch, `next build` qua.
+  - Còn lại: T6 (Playwright chụp 1366/390 so ảnh Stitch), adapter Anthropic (chờ duyệt cài `@anthropic-ai/sdk`).
+- T2 (phần còn lại) adapter Claude thật — người dùng duyệt cài `@anthropic-ai/sdk` (^1.20.0, backend).
+  - `backend/src/ai/anthropic-ai.provider.ts`: gọi `client.beta.messages.create` với `output_config.format` (JSON Schema),
+    effort `low` cho lượt hỏi, `medium` cho chấm điểm; bật `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`)
+    để khi model từ chối vì chính sách, API tự chạy lại trên model dự phòng. Bị từ chối cả chuỗi → lỗi → AiService trả 502.
+    Hết `max_tokens` hoặc JSON hỏng → `json: null` → AiService thử lại một lần (token vẫn được ghi chi phí).
+  - `ai.module.ts`: có `AI_API_KEY` thì dùng Claude (`AI_MODEL`, mặc định `claude-sonnet-5-5`, timeout 60 giây,
+    thử lại 2 lần), không có thì AI giả. Thêm giá `claude-sonnet-5` (model dự phòng).
+  - Test 8 ca với SDK giả (đỏ "không có module" trước). Chưa gọi API thật: chưa có khóa trong `.env`
+    (mình không đọc `.env`). Backend unit 29/29, e2e 27/27, frontend 155/155, lint/typecheck/build sạch.
+- T6 kiểm thử giao diện — tính năng 1 xong.
+  - `frontend/e2e/luyen-tap.e2e.ts`: backend giả có trạng thái, đi hết một buổi (trang chủ → thiết lập → hộp đồng ý →
+    chat, hỏi tiếp → kết thúc → nhận xét → danh sách → trang chủ còn 2/3) ở 1366px và 390px; kiểm không cuộn ngang,
+    console sạch, tiêu chí theo thứ tự cấu hình, tin nhắn cuối không bị ô nhập che. Chạy 3 lần liền: 20/20.
+  - Test bắt được lỗi thật: trên mobile thanh menu dưới đẩy ô nhập dính đáy lên đè 31px tin nhắn cuối → mốc cuộn
+    thêm `scroll-mb-20` (bỏ ở md).
+  - Lỗi của test (không phải app): Next giữ trang trước ẩn trong DOM nên `getByText`/`locator('form')` khớp 2 chỗ →
+    khớp chính xác / lọc theo ô nhập. Nút công cụ dev của Next đè mục "Trang chủ" trên mobile (chỉ khi `pnpm dev`) →
+    test kiểm `href` rồi mở trang thay vì bấm.
+  - So ảnh Stitch (`node e2e/so-sanh.mjs`, thêm 3 cặp luyen-ai). Sửa: "Tiếng Việt" bị xuống dòng (thẻ tối thiểu 120px);
+    thẻ cấp độ thêm số năm kinh nghiệm như Stitch, dòng phụ thành mô tả `aria-describedby` (test đỏ trước).
+    Khác có chủ đích ghi ở `he-thong-thiet-ke.md` mục 10.
+  - Cập nhật `danh-sach.md` (màn 11–14), `he-thong-thiet-ke.md`, `lo-trinh.md` (tính năng 1–2: Xong), plan T6.
+  - Kiểm tra: frontend 156/156, backend 29/29, e2e backend 27/27, Playwright 20/20, lint/typecheck/build sạch.
+
+## 2026-12-12 — Tính năng 3: Lịch sử và tiến bộ
+- Spec `specs/tien-bo/spec.md` duyệt (người dùng chọn: biểu đồ SVG tự vẽ, có lịch nhiệt + chuỗi, mặc định 8 buổi có nút xem 30,
+  điểm mạnh/yếu không dùng AI; thời lượng quá 90 phút ghi "> 90 phút"). `plan.md` T1–T3.
+- T1 backend `backend/src/progress/`: `GET /progress?trackId=&limit=` (điểm từng tiêu chí qua các buổi COMPLETED, cũ → mới,
+  vị trí mặc định = buổi chấm gần nhất, tóm tắt tăng/giảm, mạnh/yếu theo 3 buổi gần nhất) và `GET /progress/activity`
+  (140 ngày giờ VN, chuỗi hiện tại/dài nhất). Hàm thuần `progress.calc.ts` (unit 11). e2e 9 ca, test đỏ 404 trước.
+  Không bảng mới, không gọi AI; xóa buổi là mất khỏi số liệu. Backend unit 40/40, e2e 36/36 (2 lần), lint/typecheck sạch.
+- T2 frontend (test đỏ trước: thiếu `progressApi`, thiếu component): `progressApi` trong `lib/api.ts`; `LineChart`, `Heatmap`,
+  `SegmentedControl` ở `components/ui/`; trang `features/tien-bo/progress-page.tsx` + route `/tien-bo` (trống, 1 buổi, đổi vị trí,
+  Xem 30/8 buổi, lịch nhiệt + chuỗi, mạnh/yếu, lịch sử có "> 90 phút" và nút Xem → nhận xét); thẻ Tiến bộ ở trang chủ (ẩn khi
+  chưa có buổi chấm, lỗi thì ẩn thẻ); mở khóa menu Tiến bộ. Spec trang chủ thêm mock `progressApi.get` (yêu cầu mới, không phải
+  sửa cho pass). Frontend 176/176.
+- T3 Playwright `e2e/tien-bo.e2e.ts` (1366 + 390): bắt 3 lỗi thật trên mobile — bảng `sr-only` làm trang cuộn ngang 602px
+  (`<table>` không bị cắt → bọc div `sr-only`); chú thích điểm cuối lòi ra ngoài khung; nhãn ngày trục ngang đè nhau
+  → neo chú thích theo vị trí, thưa nhãn theo bề ngang (thêm kiểm tra vào test trước, thấy đỏ, rồi sửa). Playwright 26/26 (2 lần).
+  So ảnh Stitch thêm cặp `luyen-ai/tien-bo`. Cập nhật `danh-sach.md` (màn 15), `he-thong-thiet-ke.md`, `lo-trinh.md`
+  (tính năng 3: Xong). Lint/typecheck/build sạch.
+
+## 2026-12-13 — Tính năng 4: Giọng nói (spec nháp)
+- Bài đo `spikes/voice` chưa chạy được: chưa có khóa (ElevenLabs, Google Cloud, Claude) trong `.env` và chưa có ghi âm.
+  README bộ đo ghi sai lệnh chạy: script tên `run` trùng lệnh của pnpm → phải gõ `pnpm run run --ids=…`.
+- Theo yêu cầu "cứ chạy tiếp": viết `specs/giong-noi/spec.md` dạng **Nháp**, phần phụ thuộc bài đo ghi [chờ đo]; chưa duyệt được.
+  Hướng đề xuất: trình duyệt → WebSocket → backend → STT/TTS (không dùng Web Speech API, không LiveKit); lượt AI phải stream trước.
+  7 câu hỏi mở (tiêu chí Cách nói, hạn mức/ngân sách, cách mở micro, nói lại, nhà cung cấp, thuật ngữ, giọng ba miền).
+- Chốt câu hỏi 1–4 của spec giọng nói theo đề xuất ("Theo đề xuất"): tiêu chí Cách nói trong cấu hình; 1 buổi giọng nói/ngày, trần riêng 10 USD/tháng; micro tự bật; cho "Nói lại" 3 giây. Còn 5–7 chờ bài đo.
+
+## 2026-12-13 — Trang giới thiệu (spec)
+- `specs/trang-gioi-thieu/spec.md`: trang `/` công khai thay cho chuyển thẳng sang đăng nhập, nội dung viết lại cho người tìm việc (bỏ toàn bộ phần doanh nghiệp của Stitch), thêm `/chinh-sach-du-lieu` (Nghị định 13). Chốt theo đề xuất: hình dựng từ component, \"sắp có\" chỉ trong hỏi đáp, đã đăng nhập thấy nút \"Vào trang chủ\". Chờ duyệt; còn hỏi email liên hệ.
+- Spec duyệt ("Duyệt, làm đi"). T1 (test đỏ trước): `features/gioi-thieu/` — trang `/` tĩnh (thanh trên, hero + khung phòng luyện
+  dựng từ component, 3 thẻ, 3 bước, dữ liệu của bạn, hỏi đáp `<details>`, kêu gọi, chân trang), nút thanh trên đổi "Vào trang chủ"
+  khi có token (đọc ở trình duyệt sau khi tải); `/chinh-sach-du-lieu` (Nghị định 13: thu gì, mục đích, Anthropic, 180 ngày / 12 tháng,
+  quyền xóa, 16 tuổi, liên hệ) — **người dùng cần tự đọc lại**; link chính sách ở đăng ký và hộp đồng ý dữ liệu; ảnh xem trước
+  `opengraph-image` (màu đọc từ token). Email liên hệ: `NEXT_PUBLIC_LIEN_HE_EMAIL` (chưa có → "đang cập nhật").
+  Ghi chú test: chọn câu hỏi bằng `selector: 'summary'` (câu trả lời cũng chứa "giọng nói"); năm bản quyền viết cố định 2026
+  vì `cacheComponents` không cho `new Date()` khi dựng tĩnh (build báo lỗi) → test kiểm "© 2026".
+- T2 Playwright `e2e/gioi-thieu.e2e.ts` (1366 + 390): không gọi API, không cuộn ngang, đã đăng nhập, ảnh xem trước trả PNG.
+  Bắt lỗi thật trên mobile: "Đăng nhập" không ẩn (lớp `hidden` thua `inline-flex`) và "Bắt đầu miễn phí" bị ép nhiều dòng → bọc span,
+  `whitespace-nowrap` (thêm kiểm tra vào test trước, thấy đỏ). Playwright 32/32 (2 lần), frontend 190/190, lint/typecheck/build sạch.
+  So ảnh Stitch thêm cặp `luyen-ai/trang-gioi-thieu`; cập nhật `danh-sach.md`, `he-thong-thiet-ke.md`.
+
+## 2026-12-13 — Backend tài khoản (spec)
+- Rà SRS v2: còn thiếu bắt buộc FR-01a/01b, FR-22, NFR-15 (tài khoản), FR-07 (stream), FR-15 + FR-23 (job, email cảnh báo), đổi vai trò. Người dùng chọn làm tài khoản trước.
+- `specs/tai-khoan/spec.md`: 16 tuổi, xác minh email (403 `EMAIL_NOT_VERIFIED` khi tạo buổi), quên/đặt lại mật khẩu, xóa tài khoản, giới hạn tần suất. Chốt: nodemailer + SMTP, @nestjs/throttler (đồng ý thêm 2 thư viện), tài khoản cũ coi như đã xác minh, đổi mật khẩu đăng xuất mọi nơi. Chờ duyệt.
+
+## 2026-12-13 — Tài khoản T1 (backend)
+- Thêm thư viện (người dùng đồng ý): `nodemailer`, `@types/nodemailer`, `@nestjs/throttler`.
+- Migration `tai_khoan`: `age_confirmed_at`, `email_verified_at`, `password_changed_at`, bảng `email_tokens` (chỉ bản băm SHA-256); tài khoản có sẵn coi như đã xác minh. Seed đánh dấu đã xác minh.
+- `MailModule`: SMTP khi có `SMTP_HOST`, không có thì in email ra log (production thiếu `SMTP_HOST` → không khởi động). Link dùng `APP_URL`.
+- Route mới: verify-email, resend-verification, forgot-password, reset-password, `DELETE /me`. Đăng ký bắt buộc `ageConfirmed: true`. `/auth/me` có `emailVerified`. Tạo buổi chưa xác minh → 403 `EMAIL_NOT_VERIFIED`.
+- Guard: tài khoản đã xóa hoặc JWT phát trước lần đặt lại mật khẩu → 401.
+- Giới hạn: 10 lần đăng nhập sai/15 phút theo email+IP (bộ đếm riêng); throttler `AUTH_RATE_LIMIT` (mặc định 20) request/15 phút mỗi IP cho từng route tài khoản; email 1/60 giây, 5/giờ.
+- Test bắt lỗi thật: hash mật khẩu hỏng làm `argon2.verify` ném lỗi → 500; sửa thành 401.
+- Biến môi trường mới (chưa thêm vào `.env.example` vì file đó đang có thay đổi của người khác): `APP_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `AUTH_RATE_LIMIT`.
+- Kiểm tra: unit 46/46, e2e 57/57, typecheck, lint sạch.
+
+## 2026-12-13 — Tài khoản T2 (frontend)
+- `api.ts`: verifyEmail, resendVerification, forgotPassword, resetPassword, deleteAccount gọi API thật; `ApiError.code` (mã lỗi riêng); `PublicUser.emailVerified`; đăng ký gửi `ageConfirmed: true`. Còn `notReady`: đổi mật khẩu, sửa hồ sơ (ngoài phạm vi spec).
+- Thành phần mới `features/tai-khoan/resend-verification.tsx`. Trang chủ: dải "Xác minh email" khi chưa xác minh. Thiết lập buổi: 403 `EMAIL_NOT_VERIFIED` hiện thông báo + nút gửi lại (khác hộp đồng ý, cũng là 403).
+- `/xac-thuc-email`: chờ gửi lại 60 giây (khớp backend); không có `?email` thì lấy email tài khoản đang đăng nhập; chưa đăng nhập thì nút "Đăng nhập để gửi lại" (trước đây có thể gửi email rỗng → 400).
+- Xóa tài khoản xong về trang giới thiệu `/` (spec), không về `/dang-nhap`.
+- Playwright: API giả khớp hợp đồng mới; thêm luồng đăng ký → xác minh → trang chủ, đặt lại mật khẩu thành công, xóa tài khoản sai/đúng mật khẩu, email chưa xác minh ở trang chủ và trang thiết lập. Ảnh mới 14, 15, 16, 28, 29.
+- Sự cố khi chạy Playwright: máy tải nặng (load 7). Máy chủ dev preview cũ chạy 2 giờ trả lỗi console "instant navigation" ở `/` và chậm; tắt rồi chạy trên bản build production. Với 4 luồng vẫn có 1–3 test quá 30 giây ở bước chờ font (`load`, `document.fonts.ready`), mỗi lần một test khác; với `--workers=2` qua 40/40 hai lần liền. Chưa sửa cấu hình số luồng.
+- Chỗ còn chưa đẹp: câu "Đã gửi lại email xác minh" ở trang thiết lập nằm trong khung lỗi màu đỏ.
+- Kiểm tra: frontend unit 197/197, typecheck, lint, build sạch; Playwright 40/40 (2 lần, 2 luồng); backend không đổi từ T1 (unit 46/46, e2e 57/57).
+
+## 2026-12-14 — T06 đăng ký, đăng nhập (đóng lại)
+- Đối chiếu FR-01, FR-01a, FR-01b, FR-22, NFR-15 với code: đã có đủ từ tính năng tài khoản. Giữ quyết định cũ: JWT 12 giờ, không refresh token, không sửa `api.ts`. Bảng hướng cũ và đổi `CANDIDATE` → `JOB_SEEKER` để spec dọn dẹp.
+- Test mới (`backend/test/auth.e2e-spec.ts`): họ tên trống → 400 "Tên không được để trống", họ tên > 120 ký tự → 400, mật khẩu > 128 ký tự → 400. Đã cố tình bỏ ràng buộc trong DTO để thấy đỏ (bỏ giới hạn 120 thì ra 500 vì cột DB), rồi trả lại.
+- `specs/tai-khoan/spec.md`: sửa quên mật khẩu "200" → "204" cho khớp code; thêm "Hạn chế đã biết" (đăng xuất chỉ phía trình duyệt) và bảng nối yêu cầu SRS với test.
+- `specs/tai-khoan/thu-bang-curl.md`: bộ lệnh curl tự thử, đã chạy thử trên backend thật (cổng phụ).
+- File mẫu spec chuyển `docs/specs/_template.md` → `specs/_template.md`, bỏ thư mục `docs/specs/`; CLAUDE.md cập nhật đường dẫn.
+- Kiểm tra: backend unit 46/46, e2e 60/60, frontend 197/197, typecheck, lint sạch.
+
+## 2026-12-14 — Sửa FR-05 hạn mức ngày (/fix)
+- Lỗi: hạn mức đếm từ `practice_sessions` nên (1) xóa buổi thì lấy lại lượt, (2) "kiểm rồi mới tạo" không khóa: 6 yêu cầu cùng lúc tạo được cả 6 buổi. Test tái hiện đỏ trước khi sửa.
+- Sửa: bảng mới `practice_daily_usage` (`user_id`, `day` giờ VN, `count`), migration `20261214064051_han_muc_ngay` có bước chép số buổi đã có. Trừ lượt bằng một câu upsert có điều kiện `count < limit` (`$queryRaw` tagged template); trả lượt cho đúng ngày đã trừ khi lời gọi AI đầu tiên (hoặc tạo buổi) lỗi; kiểm trần tháng trước khi trừ lượt.
+- Test: 2 test lỗi gốc trong `practice.e2e-spec.ts`; file mới `han-muc.e2e-spec.ts` (AI lỗi không mất lượt; qua nửa đêm trả đúng ngày cũ, đã kiểm bằng cách cố tình làm sai; hết trần 503 không trừ lượt). Test cũ "sang ngày mới" chỉ đổi bước giả lập sang lùi `day` (người dùng duyệt).
+- Spec `buoi-luyen-chu`: thêm "Hạn chế đã biết" (trần tháng là giới hạn mềm; xóa tài khoản xóa dòng hạn mức).
+- Kiểm tra: typecheck, lint sạch; backend unit 46/46, e2e 65/65, frontend 197/197.
