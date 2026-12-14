@@ -1,10 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { Global, Logger, Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
+import { createAiProvider } from './ai-provider.factory.js';
 import { AiProvider } from './ai.provider.js';
 import { AI_CONFIG, AiService, type AiConfig } from './ai.service.js';
-import { AnthropicAiProvider } from './anthropic-ai.provider.js';
 import { BUDGET_ALERT_CONFIG, budgetAlertConfig, BudgetAlertService, type BudgetAlertConfig } from './budget-alert.service.js';
-import { FakeAiProvider } from './fake-ai.provider.js';
 
 /** Bảng giá USD/1M token. Đổi giá hoặc thêm model: sửa ở đây. */
 const PRICES: AiConfig['prices'] = {
@@ -30,16 +28,7 @@ const PRICES: AiConfig['prices'] = {
     {
       provide: AiProvider,
       inject: [AI_CONFIG],
-      useFactory: (config: AiConfig): AiProvider => {
-        const apiKey = process.env.AI_API_KEY;
-        if (!apiKey) {
-          new Logger('AiModule').warn('Chưa có AI_API_KEY: đang dùng AI giả (FakeAiProvider).');
-          return new FakeAiProvider();
-        }
-        // Lượt hỏi có người đang chờ: hết 60 giây thì báo lỗi để người dùng bấm "Thử lại".
-        const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 2 });
-        return new AnthropicAiProvider(client.beta.messages, config.model);
-      },
+      useFactory: (config: AiConfig): AiProvider => createAiProvider(process.env, config),
     },
     AiService,
     {

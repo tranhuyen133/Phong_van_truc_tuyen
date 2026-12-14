@@ -79,6 +79,7 @@ chưa liên kết Observe, xem mục Observe). Ngoài phạm vi: `REDIS_URL`, `L
 Chỉ kiểm biến **đã có** giá trị (biến thiếu đã báo ở danh sách thiếu). Thông báo chỉ ghi **tên biến và lý do**, không in giá trị.
 | Biến | Điều kiện sai → **lỗi** (chặn khởi động) | Lý do in ra |
 |---|---|---|
+| `NODE_ENV` | đã đặt nhưng không phải `development`/`test`/`production` (sau trim; ví dụ `Production`, `prod`, `staging`). Khi đó không kiểm biến nào khác | `giá trị không hợp lệ, phải là development/test/production` |
 | `JWT_SECRET` | bằng chuỗi mẫu trong `.env.example` (`doi-chuoi-nay`) | `đang dùng chuỗi mẫu` |
 | `JWT_SECRET` | ngắn hơn 32 ký tự (sau trim) | `ngắn hơn 32 ký tự` |
 | `APP_URL` | `new URL(APP_URL)` không phân tích được | `không phải URL hợp lệ` |
@@ -173,7 +174,8 @@ Không đổi. Không migration.
 
 ## Giới hạn
 - `NODE_ENV` không được đặt thì không kiểm gì và vẫn có thể dùng AI giả (đã chốt: chấp nhận). Bù lại in WARN
-  "NODE_ENV chưa đặt: không kiểm tra biến môi trường production" lúc khởi động. Gõ sai (ví dụ `prod`) thì không có WARN này.
+  "NODE_ENV chưa đặt: không kiểm tra biến môi trường production" lúc khởi động. `NODE_ENV` chỉ có khoảng trắng tính là chưa đặt.
+  Gõ sai (ví dụ `prod`, `Production`) thì **chặn khởi động** (bổ sung khi làm T2), không còn âm thầm bỏ qua kiểm tra.
   Môi trường deploy phải đặt đúng `NODE_ENV=production`; ghi vào hướng dẫn deploy khi có.
 - Kiểm tra giá trị chỉ là các kiểm tra rẻ: không kiểm tên miền có thật, `MAIL_FROM` có đúng định dạng, `JWT_SECRET` có đủ ngẫu nhiên.
   `APP_URL` dùng http chỉ cảnh báo.
@@ -237,6 +239,16 @@ Kiểm tra giá trị và cảnh báo (unit, `env-check.spec.ts`; bổ sung khi 
 - [ ] 24. Không có `NODE_ENV` (hoặc rỗng) → không lỗi, `warnings` có đúng "NODE_ENV chưa đặt: không kiểm tra biến môi trường
       production"; `NODE_ENV=development`/`test` → `warnings` rỗng.
 - [ ] 25. `app.module.ts` không còn `'YOUR_APP_KEY'`/`'YOUR_APP_SECRET'`; không đặt khóa Observe thì mặc định `''`.
+
+Bổ sung khi làm T2 (`NODE_ENV` không hợp lệ):
+- [ ] 26. `NODE_ENV` là `Production`, `prod`, `staging`, `PRODUCTION ` → một lỗi đúng nguyên văn
+      "Cấu hình production chưa đúng. Sai: NODE_ENV (giá trị không hợp lệ, phải là development/test/production). Sửa rồi khởi động lại
+      (xem .env.example)."; không báo biến thiếu nào khác.
+- [ ] 26b. `NODE_ENV` rỗng hoặc chỉ có khoảng trắng = chưa đặt → chỉ cảnh báo; `' production '` vẫn là production.
+- [ ] 26c. `NODE_ENV='gia-tri-la-xyz-123'` → thông báo không chứa giá trị đó (kiểm "không in giá trị" bằng giá trị lính gác, không
+      bằng chuỗi có thể trùng chữ cố định trong thông báo; áp dụng cho cả tiêu chí 6, 20c).
+- [ ] 9b. Factory AI: `NODE_ENV=' production '` không khóa → ném lỗi (cùng cách hiểu `NODE_ENV` với hàm kiểm tra).
+
 ## Đã chốt (2026-12-14)
 1. `OBSERVE_APP_KEY`/`OBSERVE_APP_SECRET`: lựa chọn (b), mặc định `''` = chưa liên kết, không bắt buộc.
 2. Giữ các chỗ tự kiểm riêng lẻ (`mail.module`, `auth.module`, `budgetAlertConfig`, thêm `createAiProvider`) làm lớp thứ hai.

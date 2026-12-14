@@ -68,11 +68,25 @@ describe('thiếu biến (tiêu chí 1–7)', () => {
     }
   });
 
-  it('6. thông báo không chứa giá trị của biến nào', () => {
-    const env: NodeJS.ProcessEnv = { ...valid(), JWT_SECRET: 'gia-tri-bi-mat-xyz' };
-    delete env.SMTP_HOST;
+  it('6. thông báo không in giá trị của biến nào (giá trị lính gác, không trùng chữ cố định trong thông báo)', () => {
+    // Lính gác: chuỗi không thể xuất hiện trong thông báo cố định; thấy nó trong thông báo = đã in giá trị.
+    const sentinels = {
+      DATABASE_URL: 'postgresql://app:mat-khau-linh-gac-db@db:5432/app',
+      JWT_SECRET: 'bi-mat-linh-gac-0123456789-abcdef-xyz', // ≥ 32 ký tự: hợp lệ
+      AI_API_KEY: 'khoa-linh-gac-ai-123',
+      MAIL_FROM: 'Nguoi gui <linh-gac-mail@luyen.vn>',
+      APP_URL: 'https://linh-gac-url.luyen.vn',
+      ADMIN_ALERT_EMAIL: 'linh-gac-admin@luyen.vn',
+    };
+    const env: NodeJS.ProcessEnv = { NODE_ENV: 'production', ...sentinels }; // thiếu SMTP_HOST → có lỗi
     const msg = errorOf(env);
-    for (const value of Object.values(env)) if (value && value !== 'production') expect(msg).not.toContain(value);
+    expect(msg).toContain('Thiếu: SMTP_HOST.');
+    for (const value of Object.values(sentinels)) expect(msg).not.toContain(value);
+    expect(msg).not.toContain('linh-gac');
+
+    const sai = errorOf({ ...valid(), JWT_SECRET: 'bi-mat-linh-gac-ngan' }); // sai vì ngắn: vẫn không in giá trị
+    expect(sai).toContain('Sai: JWT_SECRET (ngắn hơn 32 ký tự).');
+    expect(sai).not.toContain('linh-gac');
   });
 
   describe('7. không đọc process.env', () => {
@@ -141,7 +155,9 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
     const r = checkProductionEnv({ ...valid(), APP_URL: 'abc' });
     expect(r.invalid).toEqual(['APP_URL (không phải URL hợp lệ)']);
     expect(r.warnings).toEqual([]);
-    expect(errorOf({ ...valid(), APP_URL: 'abc' })).not.toContain('abc');
+    const msg = errorOf({ ...valid(), APP_URL: 'khong-phai-url-linh-gac-456' });
+    expect(msg).toContain('Sai: APP_URL (không phải URL hợp lệ).');
+    expect(msg).not.toContain('linh-gac');
   });
 
   it('22b. MAIL_FROM: chỉ xét domain của địa chỉ (bỏ tên hiển thị); domain localhost mới bị chặn', () => {
@@ -173,6 +189,39 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
     expect(assertProductionEnv({})).toEqual([NODE_ENV_WARNING]);
     expect(checkProductionEnv({ NODE_ENV: 'development' }).warnings).toEqual([]);
     expect(checkProductionEnv({ NODE_ENV: 'test' }).warnings).toEqual([]);
+  });
+
+  it('26. NODE_ENV khác development/test/production (Production, prod, staging) → lỗi đúng chuỗi cố định, không kiểm biến khác', () => {
+    for (const nodeEnv of ['Production', 'prod', 'staging', 'PRODUCTION ']) {
+      const r = checkProductionEnv({ NODE_ENV: nodeEnv });
+      expect(r).toEqual({
+        missing: [],
+        invalid: ['NODE_ENV (giá trị không hợp lệ, phải là development/test/production)'],
+        warnings: [],
+      });
+      const msg = errorOf({ NODE_ENV: nodeEnv });
+      expect(msg).toBe(
+        'Cấu hình production chưa đúng. Sai: NODE_ENV (giá trị không hợp lệ, phải là development/test/production). Sửa rồi khởi động lại (xem .env.example).',
+      );
+    }
+  });
+
+  it('26c. không in giá trị NODE_ENV không hợp lệ', () => {
+    // Test 26 cũ dùng not.toContain('prod') và sai logic: thông báo cố định vốn có chữ "production". Dùng giá trị lính gác.
+    const msg = errorOf({ NODE_ENV: 'gia-tri-la-xyz-123' });
+    expect(msg).toBe(
+      'Cấu hình production chưa đúng. Sai: NODE_ENV (giá trị không hợp lệ, phải là development/test/production). Sửa rồi khởi động lại (xem .env.example).',
+    );
+    expect(msg).not.toContain('gia-tri-la-xyz-123');
+  });
+
+  it('26b. NODE_ENV chỉ có khoảng trắng = chưa đặt → chỉ cảnh báo, không lỗi; production có khoảng trắng hai đầu vẫn là production', () => {
+    for (const nodeEnv of ['', '   ', '\t']) {
+      expect(() => assertProductionEnv({ NODE_ENV: nodeEnv })).not.toThrow();
+      expect(assertProductionEnv({ NODE_ENV: nodeEnv })).toEqual([NODE_ENV_WARNING]);
+    }
+    expect(checkProductionEnv({ ...valid(), NODE_ENV: ' production ' })).toEqual({ missing: [], invalid: [], warnings: [] });
+    expect(checkProductionEnv({ NODE_ENV: ' production ' }).missing).toEqual(ALL);
   });
 
   it('sai giá trị ở dev không bị kiểm (chỉ production)', () => {

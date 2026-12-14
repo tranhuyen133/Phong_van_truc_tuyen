@@ -25,7 +25,7 @@ Dùng lại:
         http thường → cảnh báo, https → không; `MAIL_FROM` `@localhost`; thiếu + sai cùng lúc → một lỗi có cả hai phần;
         `NODE_ENV` chưa đặt/rỗng → đúng một cảnh báo.
 
-- [ ] T2. **Factory AI không dùng AI giả ở production** (30–45 phút)
+- [x] T2. **Factory AI không dùng AI giả ở production** (30–45 phút)
       - Mục tiêu: tách `createAiProvider(env, config)` (file `backend/src/ai/ai-provider.factory.ts`); khóa được trim; production thiếu
         khóa → ném lỗi có `AI_API_KEY`, không WARN, không `FakeAiProvider`; dev/test thiếu khóa → WARN + `FakeAiProvider` như cũ; có
         khóa → `AnthropicAiProvider` (không gọi mạng). `ai.module.ts` chỉ gọi `createAiProvider(process.env, config)`.

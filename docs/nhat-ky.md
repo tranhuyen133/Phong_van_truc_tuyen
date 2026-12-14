@@ -255,3 +255,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Kiểm tra giá trị: `JWT_SECRET` chuỗi mẫu / < 32 ký tự; `APP_URL` xét hostname bằng `new URL` (localhost, *.localhost, 127.0.0.1, ::1, 0.0.0.0; không phân tích được → "không phải URL hợp lệ"; http chỉ cảnh báo); `MAIL_FROM` xét domain của địa chỉ (bỏ tên hiển thị). `NODE_ENV` chưa đặt → cảnh báo.
 - Người dùng yêu cầu thêm khi làm (xét hostname/domain thay vì regex cả chuỗi): 3 test đỏ trước (`[::1]` lọt, `notlocalhost.vn` bị chặn nhầm, `abc` không báo, `@localhost.luyen.vn` bị chặn nhầm) rồi sửa; spec thêm tiêu chí 20b, 20c, 22b.
 - Test `env-check.spec.ts` 21 test: 13 đỏ đúng lý do với bản khung, 5 xanh ngay (các trường hợp "không được lỗi"). Kiểm tra: typecheck, lint sạch; backend unit 94/94, frontend 197/197.
+
+## 2026-12-14 — R1 T2: factory AI không dùng AI giả ở production; NODE_ENV chỉ nhận 3 giá trị
+- Mới `backend/src/ai/ai-provider.factory.ts`: `createAiProvider(env, config)` (chuyển nguyên từ `ai.module.ts` làm bản khung rồi mới đổi hành vi). Khóa trim; production (NODE_ENV trim) thiếu khóa → ném lỗi, không WARN "AI giả"; dev/test → `FakeAiProvider` như cũ. `ai.module.ts` chỉ gọi factory.
+- Người dùng yêu cầu thêm: `checkProductionEnv` báo lỗi khi `NODE_ENV` đã đặt nhưng khác development/test/production (`Production`, `prod`, `staging`…), không in giá trị, không kiểm biến khác; chỉ khoảng trắng = chưa đặt (cảnh báo).
+- Sửa test: test 26 cũ có `not.toContain(nodeEnv.trim())` sai logic, vì giá trị kiểm tra (`prod`) trùng chữ cố định "production" trong thông báo → báo đỏ oan dù code không in giá trị. Bỏ dòng đó (giữ `toBe` nguyên văn), thêm test 26c với giá trị lính gác `gia-tri-la-xyz-123`; test 6 và 20c cũng đổi sang giá trị lính gác (`…linh-gac…`).
+- Spec: thêm luật `NODE_ENV`, tiêu chí 9b, 26, 26b, 26c; sửa Giới hạn.
+- Đỏ trước: factory 3 đỏ (8, 9, 10) + 9b; env-check 26 đỏ. Kiểm tra: typecheck, lint sạch; backend unit 102/102, e2e 89/89, frontend 197/197.

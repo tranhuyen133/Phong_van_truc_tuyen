@@ -1,0 +1,25 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { Logger } from '@nestjs/common';
+import { AiProvider } from './ai.provider.js';
+import type { AiConfig } from './ai.service.js';
+import { AnthropicAiProvider } from './anthropic-ai.provider.js';
+import { FakeAiProvider } from './fake-ai.provider.js';
+
+/**
+ * Chọn nhà cung cấp AI theo biến môi trường. Khóa chỉ có khoảng trắng tính là thiếu.
+ * Thiếu khóa: production ném lỗi (không bao giờ dùng AI giả cho người dùng thật); dev/test dùng FakeAiProvider và cảnh báo.
+ * Lớp phòng thủ thứ hai cho đường không qua main.ts (e2e, seed); đường chính đã chặn ở config/env-check.ts.
+ */
+export function createAiProvider(env: NodeJS.ProcessEnv, config: AiConfig): AiProvider {
+  const apiKey = env.AI_API_KEY?.trim();
+  if (!apiKey) {
+    if (env.NODE_ENV?.trim() === 'production') {
+      throw new Error('Thiếu biến môi trường AI_API_KEY: không dùng AI giả ở production.');
+    }
+    new Logger('AiModule').warn('Chưa có AI_API_KEY: đang dùng AI giả (FakeAiProvider).');
+    return new FakeAiProvider();
+  }
+  // Lượt hỏi có người đang chờ: hết 60 giây thì báo lỗi để người dùng bấm "Thử lại".
+  const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 2 });
+  return new AnthropicAiProvider(client.beta.messages, config.model);
+}

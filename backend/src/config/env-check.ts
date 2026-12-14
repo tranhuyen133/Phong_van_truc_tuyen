@@ -9,6 +9,9 @@
  * (e2e, seed). Thêm biến bắt buộc mới: cập nhật cả REQUIRED_IN_PRODUCTION.
  */
 
+/** Giá trị NODE_ENV hợp lệ. Giá trị khác (Production, prod, staging…) là lỗi: gõ sai một chữ không được bỏ qua toàn bộ kiểm tra. */
+const NODE_ENVS = new Set(['development', 'test', 'production']);
+
 /** Thứ tự cố định: thông báo lỗi liệt kê theo thứ tự này. */
 export const REQUIRED_IN_PRODUCTION: readonly string[] = [
   'DATABASE_URL',
@@ -62,6 +65,14 @@ export function checkProductionEnv(env: NodeJS.ProcessEnv): EnvCheckResult {
   const nodeEnv = valueOf(env, 'NODE_ENV');
   if (!nodeEnv) {
     return { missing: [], invalid: [], warnings: ['NODE_ENV chưa đặt: không kiểm tra biến môi trường production'] };
+  }
+  if (!NODE_ENVS.has(nodeEnv)) {
+    // Không in giá trị; không kiểm biến khác vì không biết đây là môi trường nào.
+    return {
+      missing: [],
+      invalid: ['NODE_ENV (giá trị không hợp lệ, phải là development/test/production)'],
+      warnings: [],
+    };
   }
   if (nodeEnv !== 'production') return { missing: [], invalid: [], warnings: [] };
 
