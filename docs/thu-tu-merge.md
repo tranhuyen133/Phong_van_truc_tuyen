@@ -14,6 +14,11 @@ nếu không thì sửa tay ở nút "Edit" cạnh tiêu đề PR). Không rebas
 | 6 | `feat/man-47-trang-loi` | `feat/e2e-backend-that` | Màn 47: trang 404 và trang lỗi chung | `feat/e2e-backend-that` |
 | 7 | `feat/doi-ten-giao-dien` | `feat/man-47-trang-loi` | Đổi tên giao diện sang "Luyện phỏng vấn với AI" | `feat/man-47-trang-loi` |
 | 8 | `docs/sua-danh-sach-man` | `feat/doi-ten-giao-dien` | Sửa danh-sach.md (ô thừa, màn 15, 47, 51), lộ trình | `feat/doi-ten-giao-dien` |
+| 9 | `fix/sau-review` | `docs/sua-danh-sach-man` | Sửa sau review gộp: test tiến bộ đỏ ngẫu nhiên, seed chỉ tạo demo ở development/test, mock e2e, tiêu chí 12 | `docs/sua-danh-sach-man` (sau khi PR gộp merge: `main`) |
+| 10 | `spec/fr07-stream` | `docs/sua-danh-sach-man` | Spec FR-07 stream + kế hoạch, câu hỏi mở 6–8 đã chốt; chưa có code | `main`, sau khi PR 9 merge (cập nhật nhánh bằng merge từ `main`, không rebase) |
+
+**Cập nhật 2026-12-15:** người dùng chọn merge PR 1–8 bằng **một PR gộp** `main...docs/sua-danh-sach-man`. Hai nhánh 9 và 10
+cùng tách từ `docs/sua-danh-sach-man` (song song, không chồng lên nhau).
 | 9 | `spec/fr07-stream` | `docs/sua-danh-sach-man` | Spec cập nhật FR-07 (stream) và kế hoạch, **chờ duyệt**, chưa có code | `docs/sua-danh-sach-man` |
 
 Lưu ý khi merge PR có migration (PR 2): DB dev đã áp M2/M3 (xem `docs/nhat-ky.md`). DB khác (CI, máy mới) tự áp bằng

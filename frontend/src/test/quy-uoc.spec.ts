@@ -68,6 +68,21 @@ describe('quy ước giao diện', () => {
   });
 });
 
+// Playwright không typecheck dữ liệu giả trong e2e/: quét để vai trò hướng cũ không lọt lại (spec don-dep-huong-cu, tiêu chí 12).
+describe('dữ liệu giả trong e2e/', () => {
+  const E2E = join(process.cwd(), 'e2e');
+  const e2eFiles = readdirSync(E2E)
+    .filter((n) => n.endsWith('.ts'))
+    .map((n) => ({ path: `e2e/${n}`, text: readFileSync(join(E2E, n), 'utf8') }));
+
+  it('chỉ dùng vai trò mới JOB_SEEKER | ADMIN, không còn CANDIDATE / INTERVIEWER', () => {
+    const bad = e2eFiles.flatMap(({ path, text }) =>
+      text.split('\n').flatMap((line, i) => (/\b(CANDIDATE|INTERVIEWER)\b/.test(line) ? [`${path}:${i + 1}`] : [])),
+    );
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('design token trong globals.css', () => {
   const css = readFileSync(join(SRC, 'app/globals.css'), 'utf8');
   const colors = [

@@ -6,7 +6,7 @@ export type Role = (typeof ROLES)[number];
 
 /**
  * Nội dung JWT: chỉ định danh. Vai trò KHÔNG nằm trong token: RolesGuard đọc users.role ở mỗi request (spec don-dep-huong-cu, cách C).
- * Token cũ còn trường role (CANDIDATE…) vẫn hợp lệ; trường đó bị bỏ qua.
+ * (vai-tro-cu) Token cũ còn trường role (CANDIDATE…) vẫn hợp lệ; trường đó bị bỏ qua.
  */
 export interface JwtPayload {
   sub: string;

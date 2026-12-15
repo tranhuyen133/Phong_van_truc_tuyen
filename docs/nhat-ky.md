@@ -446,6 +446,27 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   (15 file); Playwright API giả 42/42; Playwright backend thật 1/1.
 - Người dùng chốt câu hỏi mở FR-07 6–8 (ghi trong spec, nhánh `spec/fr07-stream`); review gộp PR 2–8 một lần, tạo một PR duy nhất
   `main...docs/sua-danh-sach-man`.
+
+## 2026-12-15 — Sửa sau review gộp (nhánh `fix/sau-review`, tách từ `docs/sua-danh-sach-man`)
+- **Test tiến bộ đỏ ngẫu nhiên** (`/fix`, commit riêng): tiêu đề h1 render cùng lần với `View`, `progressApi.get` chạy trong
+  `useEffect` sau đó; test kiểm `get` ngay khi thấy tiêu đề nên phụ thuộc thứ tự hàng đợi timer của Node. Tái hiện bằng test tạm
+  (lúc tiêu đề vào DOM, `get` đã gọi 0 lần, 5/5), test tạm đã xóa. Sửa: kiểm `get` sau khi bảng hiện; điều kiện giữ nguyên
+  (bảng test cũ/mới trong commit). Chạy riêng file 20 lần liên tiếp đều xanh.
+- **Seed** (người dùng chốt câu 6, theo reviewer): chỉ tạo tài khoản demo khi `NODE_ENV` là `development` hoặc `test`; trống,
+  chỉ dấu cách, `Production`, `staging` đều bỏ qua (thông báo khác cho production và cho trống/không hợp lệ). Test e2e 25 (4 ca,
+  truyền `NODE_ENV: ''` vì `prisma.config.ts` nạp `backend/.env` bằng dotenv, không ghi đè biến đã có), 26 (`test` → có demo).
+  Đỏ trước (4 ca), xanh sau. CI: bước "Seed dữ liệu" thêm `env: NODE_ENV: test` (trước đây CI không đặt `NODE_ENV`, nên sau thay
+  đổi này sẽ mất tài khoản demo mà e2e cần). Máy dev: `db:seed` cần `NODE_ENV=development` trong `.env` (`.env.example` đã có).
+  Spec dọn dẹp: mục 4.2 và tiêu chí 23a.
+- **Mock e2e** (câu 5): `role: 'CANDIDATE'` → `'JOB_SEEKER'` ở `luyen-tap.e2e.ts`, `tai-khoan.e2e.ts` (2 chỗ), `tien-bo.e2e.ts`
+  (review thấy thêm 2 file ngoài file đã biết). Test quét mới trong `quy-uoc.spec.ts` (đỏ 4 dòng trước khi sửa) giữ cho `e2e/` không
+  còn `CANDIDATE`/`INTERVIEWER`.
+- **Tiêu chí 12** viết lại thành lệnh grep có loại trừ: chú thích đánh dấu `(vai-tro-cu)` (3 chú thích + 1 dòng kiểm "đã không còn"
+  trong `seed.e2e-spec.ts` được đánh dấu), test tương thích token cũ, test kiểm "đã không còn". Lệnh ra 0 dòng.
+- Trả quyền 644 cho 8 file bị đổi thành 600 do cách "ghi file tạm rồi `mv`" (`mktemp` tạo file 600). Git không lưu quyền đọc nên
+  repo không đổi; lần sau dùng `cat file-tạm > file-gốc` hoặc `chmod` sau `mv`.
+- Kiểm tra: typecheck, lint sạch; unit backend 122/122, frontend 207/207; e2e backend 139/139 (15 file); Playwright API giả 42/42;
+  Playwright backend thật 1/1.
 ## 2026-12-14 — FR-07 stream: cập nhật spec và kế hoạch, DỪNG (nhánh `spec/fr07-stream`)
 - `specs/buoi-luyen-chu/spec.md`: bản cập nhật FR-07 theo `docs/srs-v2.md` mục 9.1, trạng thái **chờ duyệt**. Thêm mục
   "Stream lượt AI (FR-07)" (Q1–Q8): một lời gọi, JSON `{action,text}` đọc dần, `action.enum` theo từng lượt; lượt đầu tách
