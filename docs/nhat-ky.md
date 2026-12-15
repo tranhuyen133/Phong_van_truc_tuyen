@@ -614,3 +614,15 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   24d (trần `abc`, `0`, `-5`). Đỏ 3/3 khi tạm bỏ bản sửa, test cũ 37/37 xanh; test 24 (`{}` → đúng một cảnh báo) không đổi.
 - CI của `7b0e0bb` xanh, gồm Playwright với backend thật (`test:e2e:that`).
 - Kiểm tra: typecheck, lint sạch; unit backend 245/245, frontend 207/207; e2e backend 169/169.
+
+## 2026-12-15 — Sửa e2e chập chờn: test trần ngân sách làm file khác nhận 503
+- CI của `a2055b7` đỏ: `fr07-stream.e2e-spec.ts` (ca "cả lượt quá giới hạn tổng") nhận 503 khi tạo buổi. Nguyên nhân: hai test
+  trần (`practice.e2e-spec.ts`, `fr07-stream.e2e-spec.ts`) thêm tạm một dòng `ai_usage` 10.000 USD vào tháng hiện tại; trần tính
+  trên tổng cả DB, các file e2e chạy song song trên cùng DB nên file khác thấy "chạm trần". "Để cuối" chỉ có tác dụng trong
+  một file. Tái hiện: chạy lặp test trần của `practice.e2e` ở nền trong lúc chạy `fr07-stream` → 2 test đỏ, có 503.
+- Sửa: mỗi test trần dựng một app riêng (cùng DB) có `AI_CONFIG` với `monthlyBudgetUsd: 0` (dựng trực tiếp, vì
+  `parseMonthlyBudgetUsd` không nhận 0), không thêm chi phí giả. Điều kiểm giữ nguyên (xem bảng trong commit).
+- Grep thư mục test: các chỗ khác thêm `ai_usage` chỉ 0 hoặc 1 micro-USD (`fr07-schema`, `tai-khoan`, `xoa-du-lieu-qua-han`)
+  hoặc ngày năm 2098 (`canh-bao-chi-phi*`), không ảnh hưởng trần.
+- Sau sửa: cùng kịch bản tranh chấp, cả hai chiều, 7/7 lượt xanh. Typecheck, lint sạch; unit backend 245/245, frontend
+  207/207; e2e backend 169/169.

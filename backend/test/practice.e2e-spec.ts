@@ -2,6 +2,8 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import { aiConfigFromEnv } from '../src/ai/ai-config.js';
+import { AI_CONFIG } from '../src/ai/ai.service.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -266,19 +268,24 @@ describe('Luyện tập (e2e)', () => {
     });
   });
 
-  // Để cuối: thay đổi chi phí toàn hệ thống tạm thời.
+  // Chạm trần nằm trong cấu hình của một app riêng (trần 0: spent >= 0 luôn đúng), không thêm chi phí giả vào DB:
+  // file e2e khác chạy song song trên cùng DB, một dòng chi phí lớn làm chúng nhận 503 (CI 2026-12-15).
   describe('trần ngân sách tháng', () => {
     it('chạm trần: tạo buổi trả 503 và không gọi AI', async () => {
       const u = await consentedUser('budget');
-      const big = await prisma.aiUsage.create({
-        data: { userId: u.id, purpose: 'TURN', model: 'test', inputTokens: 0, outputTokens: 0, costUsdMicros: 10_000_000_000n },
-      });
+      const mod = await Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(AI_CONFIG)
+        .useValue({ ...aiConfigFromEnv(process.env), monthlyBudgetUsd: 0 })
+        .compile();
+      const capped = mod.createNestApplication<INestApplication<App>>();
+      configureApp(capped);
+      await capped.init();
       try {
-        await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(503);
+        await request(capped.getHttpServer()).post('/practice-sessions').set(auth(u.token)).send(body()).expect(503);
         expect(await prisma.practiceSession.count({ where: { userId: u.id } })).toBe(0);
-        expect(await prisma.aiUsage.count({ where: { userId: u.id } })).toBe(1);
+        expect(await prisma.aiUsage.count({ where: { userId: u.id } })).toBe(0);
       } finally {
-        await prisma.aiUsage.delete({ where: { id: big.id } });
+        await capped.close();
       }
     });
   });
