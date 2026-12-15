@@ -24,7 +24,7 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       Test e2e: cột tồn tại, nullable, dòng cũ giữ nguyên.
 
 ## PR B: backend stream (nhánh tách từ `main` sau khi PR A merge)
-- [ ] T3. Bộ tách dòng `ACTION` + nhà cung cấp stream.
+- [x] T3. Bộ tách dòng `ACTION` + nhà cung cấp stream.
       Test (unit): bộ tách nhận chữ cắt ở mọi vị trí (kể cả giữa `ACTION:`), `\r\n`, khoảng trắng quanh `:`; chữ trước dòng
       `ACTION`, dòng đầu quá 40 ký tự, hành động lạ hoặc không trong danh sách của lượt, không có chữ sau dòng đầu → sai khuôn;
       dòng `ACTION` không lọt ra phần chữ. `FakeAiProvider.streamTurn`: kịch bản theo giao thức (b), cắt mẩu, độ trễ, lỗi sau mẩu n,

@@ -20,7 +20,13 @@ export function createAiProvider(env: NodeJS.ProcessEnv, config: AiConfig): AiPr
     new Logger('AiModule').warn('Chưa có AI_API_KEY: đang dùng AI giả (FakeAiProvider).');
     return new FakeAiProvider();
   }
-  // Lượt hỏi có người đang chờ: hết 60 giây thì báo lỗi để người dùng bấm "Thử lại".
+  // Lượt chấm: 60 giây, SDK tự thử lại 2 lần. Lượt hỏi stream ghi đè từng lời gọi (30 giây, không thử lại; spec Q4a).
   const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 2 });
-  return new AnthropicAiProvider(client.beta.messages, config.models);
+  return new AnthropicAiProvider(
+    {
+      create: (params) => client.beta.messages.create(params),
+      createStream: (params, options) => client.beta.messages.create(params, options),
+    },
+    config.models,
+  );
 }

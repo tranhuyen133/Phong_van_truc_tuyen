@@ -534,3 +534,15 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   hủy, đo khác chỉ số này. Chú thích `///` không đổi DB (`migrate diff --exit-code` rỗng).
 - Nhẹ 5 chấp nhận (kiểm tay, có trong nhật ký); Nhẹ 6 sửa trong PR B; Nhẹ 7 làm trong T4. Lộ trình: thêm `AI_ENABLED` (chưa làm).
 - Kiểm tra: typecheck sạch; unit backend 141/141, frontend 207/207.
+
+## 2026-12-15 — T3 FR-07: bộ tách dòng ACTION và nhà cung cấp stream (nhánh `feat/fr07-b-stream`)
+- Giao thức (b) đã chốt: dòng đầu `ACTION: <ASK|FOLLOW_UP|NEXT|CLOSE>`, sau `\n` đầu tiên là chữ thuần.
+- `turn-protocol.ts` (mới): `ActionLineParser` gom tới `\n` đầu (tối đa 40 ký tự, quá thì lỗi ngay), kiểm hành động theo danh
+  sách của lượt, bỏ khoảng trắng đầu, dòng ACTION không lọt ra; sai khuôn → `AiInvalidOutputError` (không chứa chữ AI viết).
+- `ai.provider.ts`: `AiStreamRequest`, `TurnStreamEvent` (`start`/`text`/`usage`), `streamTurn(req, signal)` bắt buộc.
+- `FakeAiProvider.streamTurn`: kịch bản `chunkSize`, `delayMs`, `failAfterChunks`, `firstLine`, `hang` (`before-first`/`mid`), hủy được.
+- `AnthropicAiProvider.streamTurn`: SDK `stream: true`, model lượt hỏi, effort thấp, không ép JSON, không `fallbacks` (chạy lại giữa
+  chừng sẽ nối thêm dòng ACTION); `signal`, `maxRetries: 0`, timeout 30 giây; refusal → lỗi, `max_tokens` → sai khuôn, cả hai phát
+  `usage` trước. Factory nối `create`/`createStream`. `prompts.ts`: `buildStreamTurnPrompt` (prompt JSON cũ giữ tới T5).
+- Test cũ chỉ đổi dữ liệu mẫu theo kiểu mới (`createStream: vi.fn()`; hai lớp giả trong `ai.service.spec.ts` thêm `streamTurn` rỗng).
+- Kiểm tra: typecheck, lint sạch; unit backend 175/175 (thêm 34), frontend 207/207; e2e backend 142/142.
