@@ -653,3 +653,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Đỏ trước: `SMOKE_BO_BIEN=AI_API_KEY` → tiến trình thoát với "Thiếu: AI_API_KEY", script exit 1. Đủ biến → xanh (máy, DB dev).
 - CI: job `e2e-backend` thêm bước "Smoke test khởi động bản build" (`pnpm build && bash scripts/smoke-khoi-dong.sh`), sau e2e.
 - Chưa kiểm trên CI (chưa push).
+
+## 2026-12-15 — T3 (R2) e2e backend chạy trên DB riêng `<tên>_test` (nhánh `feat/chuan-bi-ra-mat`)
+- Test viết trước: `backend/test/db-e2e.spec.ts` (9 unit: đổi tên `interview` → `interview_test`, `ci` → `ci_test`, giữ nguyên
+  tên đã có `_test`, URL sai/không phải Postgres → lỗi, lỗi không lộ mật khẩu; hàm chặn: DB dev, `interview_testing`,
+  `test_interview`, thiếu URL đều bị chặn). Đỏ: chưa có module. Sửa câu thông báo (tên DB đứng trước) để khớp test.
+- Code: `test/db-e2e.ts` (hàm thuần), `test/setup-db-e2e.ts` làm `globalSetup` trong `vitest.config.e2e.ts`: lấy
+  `DATABASE_URL` (env, hoặc chỉ riêng biến này trong `.env`, không nạp khóa AI/SMTP), tạo DB test nếu chưa có, `migrate deploy`,
+  `db seed` với `NODE_ENV=test`, rồi trỏ worker vào DB test. Chỉ in tên DB.
+- Đối chiếu: đếm dòng 14 bảng DB dev `interview` trước/sau e2e: không đổi. Lần 1 tự tạo `interview_test`; lần 2 dùng lại, không xóa.
+- `CLAUDE.md` (mục Lệnh) và chú thích CI cập nhật. Test seed vẫn tự tạo/xóa DB tạm, nay từ DB test.
+- Kiểm tra: lint, typecheck sạch; unit backend 254/254 (thêm 9), frontend 216/216; e2e backend 180/180 (hai lần).

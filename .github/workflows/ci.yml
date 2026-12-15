@@ -89,6 +89,7 @@ jobs:
         env:
           NODE_ENV: test
 
+      # E2e tự dựng DB ci_test (tạo, migrate, seed) rồi chạy trên đó (R2); DB ci ở trên dùng cho Playwright và smoke test.
       - name: Test e2e backend
         run: pnpm --filter backend test:e2e
 

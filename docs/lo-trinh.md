@@ -26,7 +26,7 @@ Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của d
 - [x] Bật lại `typescript/no-explicit-any` trong `backend/.oxlintrc.json` (đang `"off"`, trái quy ước "không dùng `any`" của
       CLAUDE.md) rồi sửa các chỗ dùng `any` mà lint báo. Ghi 2026-12-14 (review R1); chưa làm. Lưu ý: grep `: any`/`as any`
       trong `backend/src` và `backend/test` hôm nay ra 0, nhưng phải chạy lint để thấy cả `any` ngầm định.
-- [ ] Tách DB riêng cho e2e (ghi 2026-12-15, làm sau FR-07, chưa làm): e2e chạy trên DB `interview_test`, không chạy trên DB dev
+- [x] Tách DB riêng cho e2e (ghi 2026-12-15, làm sau FR-07, chưa làm): e2e chạy trên DB `interview_test`, không chạy trên DB dev
       `interview` nữa (hiện e2e ghi/xóa dữ liệu trên DB dev, làm số dòng khi đối chiếu migration thay đổi). Script `test:e2e` tự
       tạo DB test nếu chưa có, `prisma migrate deploy`, seed (`NODE_ENV=test`), rồi mới chạy test.
 - [ ] Công tắc tắt AI `AI_ENABLED=false` (ghi 2026-12-15, review PR A FR-07; chưa làm). Không dùng `AI_MONTHLY_BUDGET_USD=0` làm
