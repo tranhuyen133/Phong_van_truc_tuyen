@@ -1,4 +1,5 @@
 import type { ScoreContext, TranscriptLine, TurnContext } from './ai.types.js';
+import type { StreamAction } from './turn-protocol.js';
 
 /** Vô hiệu thẻ trong nội dung người dùng để không thể "đóng" khối dữ liệu và chèn lệnh. */
 function escape(text: string): string {
@@ -19,6 +20,7 @@ function lang(l: 'vi' | 'en'): string {
   return l === 'vi' ? 'tiếng Việt' : 'tiếng Anh';
 }
 
+// TAM-FR07: xóa ở PR C — prompt lượt hỏi JSON cũ (cùng TURN_SCHEMA bên dưới).
 export function buildTurnPrompt(ctx: TurnContext): { system: string; user: string } {
   const system = [
     `Bạn là người phỏng vấn tuyển dụng vị trí ${ctx.trackName}, cấp độ ${ctx.level}. Nói bằng ${lang(ctx.language)}.`,
@@ -31,6 +33,40 @@ export function buildTurnPrompt(ctx: TurnContext): { system: string; user: strin
     `Buổi có ${ctx.mainQuestionCount} câu hỏi chính. Đang ở câu chính số ${ctx.questionIndex}, đã hỏi tiếp ${ctx.followUpsOnCurrent} lần.`,
     `Hành động được phép: ${ctx.allowedActions.join(', ')}.`,
     'FOLLOW_UP = hỏi tiếp về câu hiện tại; NEXT_QUESTION = sang câu chính mới (text là câu hỏi mới); CLOSE = cảm ơn và kết thúc.',
+    '<du_lieu>',
+    ctx.jdText ? `Mô tả công việc:\n${escape(ctx.jdText)}\n` : '',
+    'Hội thoại đến giờ:',
+    ctx.transcript.length ? transcriptBlock(ctx.transcript) : '(chưa có — hãy chào ngắn và hỏi câu chính đầu tiên)',
+    '</du_lieu>',
+  ].join('\n');
+  return { system, user };
+}
+
+const STREAM_ACTION_MEANING: Record<StreamAction, string> = {
+  ASK: 'ASK = chào ngắn và hỏi câu chính đầu tiên',
+  FOLLOW_UP: 'FOLLOW_UP = hỏi tiếp hoặc hỏi vặn về câu hiện tại',
+  NEXT: 'NEXT = sang câu chính mới (chữ là câu hỏi mới)',
+  CLOSE: 'CLOSE = cảm ơn và kết thúc buổi',
+};
+
+/**
+ * FR-07, spec Q1 giao thức (b): lượt hỏi stream. AI viết dòng đầu `ACTION: <HÀNH_ĐỘNG>` rồi chữ thuần; server kiểm
+ * dòng đầu với `allowed` (ActionLineParser). Lượt chấm vẫn dùng JSON (buildScorePrompt).
+ */
+export function buildStreamTurnPrompt(ctx: TurnContext, allowed: readonly StreamAction[]): { system: string; user: string } {
+  const system = [
+    `Bạn là người phỏng vấn tuyển dụng vị trí ${ctx.trackName}, cấp độ ${ctx.level}. Nói bằng ${lang(ctx.language)}.`,
+    'Hỏi từng câu một, ngắn gọn, như người phỏng vấn thật. Khi câu trả lời mơ hồ hoặc thiếu ví dụ, hỏi tiếp hoặc hỏi vặn.',
+    'Không chấm điểm, không nhận xét dài trong lúc hỏi.',
+    DATA_RULE,
+    'Định dạng trả lời bắt buộc:',
+    '- Dòng đầu tiên đúng dạng ACTION: <HÀNH_ĐỘNG>, với HÀNH_ĐỘNG là một trong các hành động được phép. Không viết gì trước dòng này.',
+    '- Từ dòng thứ hai: đúng câu bạn nói với ứng viên, chữ thuần. Không dùng JSON, không dùng markdown, không nhắc lại chữ ACTION.',
+  ].join('\n');
+  const user = [
+    `Buổi có ${ctx.mainQuestionCount} câu hỏi chính. Đang ở câu chính số ${ctx.questionIndex}, đã hỏi tiếp ${ctx.followUpsOnCurrent} lần.`,
+    `Hành động được phép: ${allowed.join(', ')}.`,
+    ...allowed.map((a) => STREAM_ACTION_MEANING[a]),
     '<du_lieu>',
     ctx.jdText ? `Mô tả công việc:\n${escape(ctx.jdText)}\n` : '',
     'Hội thoại đến giờ:',
@@ -59,6 +95,7 @@ export function buildScorePrompt(ctx: ScoreContext): { system: string; user: str
   return { system, user };
 }
 
+// TAM-FR07: xóa ở PR C.
 export const TURN_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {

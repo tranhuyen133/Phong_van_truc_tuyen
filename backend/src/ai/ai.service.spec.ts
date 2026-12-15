@@ -1,6 +1,6 @@
 import { BadGatewayException, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { AiService, type AiConfig } from './ai.service.js';
-import { AiProvider, type AiRequest, type AiResponse } from './ai.provider.js';
+import { AiProvider, type AiRequest, type AiResponse, type TurnStreamEvent } from './ai.provider.js';
 import type { ScoreContext, TurnContext } from './ai.types.js';
 import { buildTurnPrompt } from './prompts.js';
 import { BudgetAlertService, type BudgetAlertConfig } from './budget-alert.service.js';
@@ -20,10 +20,18 @@ function fakePrisma(spentMicros = 0n) {
   };
 }
 
+/** Các test ở đây chỉ dùng complete(); streamTurn (FR-07) có test riêng. */
+function noStream(): AsyncIterable<TurnStreamEvent> {
+  throw new Error('streamTurn không dùng trong test này');
+}
+
 class ScriptedProvider extends AiProvider {
   readonly calls: AiRequest[] = [];
   constructor(private readonly outputs: unknown[]) {
     super();
+  }
+  streamTurn(): AsyncIterable<TurnStreamEvent> {
+    return noStream();
   }
   complete(req: AiRequest): Promise<AiResponse> {
     this.calls.push(req);
@@ -132,6 +140,9 @@ describe('AiService: model trả về không có trong bảng giá', () => {
   class ModelProvider extends AiProvider {
     constructor(private readonly model: string) {
       super();
+    }
+    streamTurn(): AsyncIterable<TurnStreamEvent> {
+      return noStream();
     }
     complete(): Promise<AiResponse> {
       return Promise.resolve({

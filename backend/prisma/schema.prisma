@@ -241,7 +241,8 @@ model AiUsage {
   inputTokens         Int       @map("input_tokens")
   outputTokens        Int       @map("output_tokens")
   costUsdMicros       BigInt    @map("cost_usd_micros")
-  /// FR-07: mili giây từ lúc gửi lời gọi tới chữ đầu tiên (lượt hỏi stream); null với lượt chấm và dòng cũ.
+  /// FR-07 (spec Q7): mili giây từ lúc server nhận yêu cầu tới lúc gửi delta đầu tiên cho client (lượt hỏi stream).
+  /// null: lượt chấm, dòng cũ, hoặc lượt không gửi được delta nào.
   latencyFirstTokenMs Int?      @map("latency_first_token_ms")
   createdAt           DateTime  @default(now()) @map("created_at")
 

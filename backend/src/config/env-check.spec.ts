@@ -214,6 +214,50 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
     expect(checkProductionEnv({ NODE_ENV: 'test' }).warnings).toEqual([]);
   });
 
+  // Review PR A, Nhẹ 6: máy chạy không đặt NODE_ENV vẫn phải thấy cảnh báo về model / AI_MODEL cũ / trần chi phí.
+  it('24b. NODE_ENV chưa đặt: cảnh báo NODE_ENV cùng các cảnh báo cấu hình AI (model không có giá, AI_MODEL cũ, trần sai)', () => {
+    const r = checkProductionEnv({
+      AI_MODEL_TURN: 'model-khong-co-gia',
+      AI_MODEL: 'claude-sonnet-5-5',
+      AI_MONTHLY_BUDGET_USD: 'abc',
+    });
+    expect(r.missing).toEqual([]);
+    expect(r.invalid).toEqual([]);
+    expect(r.warnings[0]).toBe(NODE_ENV_WARNING);
+    expect(r.warnings).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/AI_MODEL_TURN/),
+        expect.stringMatching(/AI_MONTHLY_BUDGET_USD/),
+        expect.stringMatching(/^AI_MODEL không còn được đọc/),
+      ]),
+    );
+    expect(r.warnings).toHaveLength(4);
+    // Không in giá trị bí mật hay giá trị biến.
+    expect(r.warnings.join('\n')).not.toMatch(/model-khong-co-gia|abc/);
+    expect(assertProductionEnv({ AI_MODEL: 'x' })).toEqual([NODE_ENV_WARNING, expect.stringMatching(/^AI_MODEL không còn được đọc/)]);
+  });
+
+  it('24c. NODE_ENV chưa đặt, chỉ model lượt hỏi không có giá → cảnh báo NODE_ENV và cảnh báo model, không gì khác', () => {
+    expect(checkProductionEnv({ AI_MODEL_TURN: 'model-khong-co-gia' })).toEqual({
+      missing: [],
+      invalid: [],
+      warnings: [NODE_ENV_WARNING, 'AI_MODEL_TURN (model không có trong bảng giá)'],
+    });
+    expect(checkProductionEnv({ AI_MODEL_FEEDBACK: 'model-khong-co-gia' }).warnings).toEqual([
+      NODE_ENV_WARNING,
+      'AI_MODEL_FEEDBACK (model không có trong bảng giá)',
+    ]);
+  });
+
+  it('24d. NODE_ENV chưa đặt, trần tháng không hợp lệ hoặc bằng 0 → cảnh báo NODE_ENV và cảnh báo trần', () => {
+    for (const budget of ['abc', '0', '-5']) {
+      expect(checkProductionEnv({ AI_MONTHLY_BUDGET_USD: budget }).warnings).toEqual([
+        NODE_ENV_WARNING,
+        'AI_MONTHLY_BUDGET_USD (không phải số dương)',
+      ]);
+    }
+  });
+
   it('26. NODE_ENV khác development/test/production (Production, prod, staging) → lỗi đúng chuỗi cố định, không kiểm biến khác', () => {
     for (const nodeEnv of ['Production', 'prod', 'staging', 'PRODUCTION ']) {
       const r = checkProductionEnv({ NODE_ENV: nodeEnv });

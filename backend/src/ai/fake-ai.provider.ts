@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { AiProvider, type AiRequest, type AiResponse } from './ai.provider.js';
-import type { ScoreContext, TurnContext, TurnResult } from './ai.types.js';
+import { Injectable, Optional } from '@nestjs/common';
+import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
+import type { ScoreContext, TurnAction, TurnContext, TurnResult } from './ai.types.js';
+import type { StreamAction } from './turn-protocol.js';
 
 const QUESTIONS = {
   vi: [
@@ -25,12 +26,85 @@ const QUESTIONS = {
   ],
 };
 
+/** Kịch bản stream của bản giả (FR-07, spec Q8). Mặc định: mẩu 8 ký tự, không trễ, không lỗi. */
+export interface FakeStreamOptions {
+  /** Số ký tự mỗi mẩu (cắt cả giữa dòng ACTION). */
+  chunkSize?: number;
+  /** Chờ trước mỗi mẩu (ms). */
+  delayMs?: number;
+  /** Ném lỗi sau khi đã phát đúng n mẩu chữ. */
+  failAfterChunks?: number;
+  /** Thay dòng đầu (để thử sai khuôn), ví dụ "Chào bạn!". */
+  firstLine?: string;
+  /** Treo tới khi bị hủy: trước mẩu chữ đầu, hoặc sau vài mẩu. */
+  hang?: 'before-first' | 'mid';
+}
+
+function abortError(): Error {
+  const e = new Error('Lời gọi AI đã bị hủy.');
+  e.name = 'AbortError';
+  return e;
+}
+
+/** Chờ `ms` (hoặc mãi mãi nếu null), nhưng dừng ngay khi bị hủy. */
+function wait(ms: number | null, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise((resolve, reject) => {
+    const timer = ms === null ? undefined : setTimeout(done, ms);
+    function done() {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }
+    function onAbort() {
+      clearTimeout(timer);
+      reject(abortError());
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 /**
  * AI giả có kịch bản cố định: dùng cho test và máy dev chưa có AI_API_KEY.
  * Không tốn tiền, nhưng vẫn báo số token giả để luồng ghi chi phí chạy như thật.
  */
 @Injectable()
 export class FakeAiProvider extends AiProvider {
+  constructor(@Optional() private readonly streamOptions: FakeStreamOptions = {}) {
+    super();
+  }
+
+  async *streamTurn(req: AiStreamRequest, signal: AbortSignal): AsyncGenerator<TurnStreamEvent> {
+    const { chunkSize = 8, delayMs = 0, failAfterChunks, firstLine, hang } = this.streamOptions;
+    if (signal.aborted) throw abortError();
+    const { action, text } = this.streamScript(req);
+    const raw = `${firstLine ?? `ACTION: ${action}`}\n${text}`;
+    yield { type: 'start', model: 'fake', inputTokens: 500 };
+    if (hang === 'before-first') await wait(null, signal);
+    let sent = 0;
+    for (let i = 0; i < raw.length; i += chunkSize) {
+      if (failAfterChunks !== undefined && sent >= failAfterChunks) throw new Error('AI giả: lỗi theo kịch bản');
+      if (hang === 'mid' && sent >= 2) await wait(null, signal);
+      if (delayMs > 0) await wait(delayMs, signal);
+      if (signal.aborted) throw abortError();
+      yield { type: 'text', text: raw.slice(i, i + chunkSize) };
+      sent++;
+    }
+    yield { type: 'usage', outputTokens: 100 };
+  }
+
+  /** Cùng logic với lượt kiểu cũ, đổi sang hành động của giao thức (b). */
+  private streamScript(req: AiStreamRequest): { action: StreamAction; text: string } {
+    const a = req.allowed;
+    const allowedActions: TurnAction[] = [
+      ...(a.includes('FOLLOW_UP') ? (['FOLLOW_UP'] as const) : []),
+      ...(a.includes('ASK') || a.includes('NEXT') ? (['NEXT_QUESTION'] as const) : []),
+      ...(a.includes('CLOSE') ? (['CLOSE'] as const) : []),
+    ];
+    const old = this.turn({ ...req.context, allowedActions });
+    const action: StreamAction = old.action === 'NEXT_QUESTION' ? (a.includes('ASK') ? 'ASK' : 'NEXT') : old.action;
+    return { action, text: old.text };
+  }
+
   complete(req: AiRequest): Promise<AiResponse> {
     const json = 'criteria' in req.context ? this.score(req.context) : this.turn(req.context);
     return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });

@@ -525,6 +525,96 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Test viết trước, đỏ 5 đúng lý do (`expected +0 to be 20`, `expected 0n to be 8000n`, env-check chưa báo); sau sửa: typecheck,
   lint sạch; unit backend 141/141, frontend 207/207; e2e backend 142/142.
 
+## 2026-12-15 — PR A đã merge; mở PR B (nhánh `feat/fr07-b-stream`), sửa tài liệu Nhẹ 3, 4
+- PR #11 (PR A) đã merge vào `main` (`c15dc5d`). Nhánh `feat/fr07-b-stream` tách từ `main` mới.
+- Nhẹ 3: `specs/buoi-luyen-chu/spec.md` (bảng giá ở `ai-config.ts`), `specs/kiem-tra-bien-moi-truong/spec.md` (hai biến model
+  thay `AI_MODEL`).
+- Nhẹ 4: thống nhất định nghĩa `latency_first_token_ms` = từ lúc server nhận yêu cầu tới lúc gửi `delta` đầu tiên cho client
+  (spec Q7, NFR-01, chú thích `schema.prisma`); không có `delta` → `null`. Ghi rõ giới hạn 10 giây chờ chữ đầu (Q4a) là giới hạn
+  hủy, đo khác chỉ số này. Chú thích `///` không đổi DB (`migrate diff --exit-code` rỗng).
+- Nhẹ 5 chấp nhận (kiểm tay, có trong nhật ký); Nhẹ 6 sửa trong PR B; Nhẹ 7 làm trong T4. Lộ trình: thêm `AI_ENABLED` (chưa làm).
+- Kiểm tra: typecheck sạch; unit backend 141/141, frontend 207/207.
+
+## 2026-12-15 — T3 FR-07: bộ tách dòng ACTION và nhà cung cấp stream (nhánh `feat/fr07-b-stream`)
+- Giao thức (b) đã chốt: dòng đầu `ACTION: <ASK|FOLLOW_UP|NEXT|CLOSE>`, sau `\n` đầu tiên là chữ thuần.
+- `turn-protocol.ts` (mới): `ActionLineParser` gom tới `\n` đầu (tối đa 40 ký tự, quá thì lỗi ngay), kiểm hành động theo danh
+  sách của lượt, bỏ khoảng trắng đầu, dòng ACTION không lọt ra; sai khuôn → `AiInvalidOutputError` (không chứa chữ AI viết).
+- `ai.provider.ts`: `AiStreamRequest`, `TurnStreamEvent` (`start`/`text`/`usage`), `streamTurn(req, signal)` bắt buộc.
+- `FakeAiProvider.streamTurn`: kịch bản `chunkSize`, `delayMs`, `failAfterChunks`, `firstLine`, `hang` (`before-first`/`mid`), hủy được.
+- `AnthropicAiProvider.streamTurn`: SDK `stream: true`, model lượt hỏi, effort thấp, không ép JSON, không `fallbacks` (chạy lại giữa
+  chừng sẽ nối thêm dòng ACTION); `signal`, `maxRetries: 0`, timeout 30 giây; refusal → lỗi, `max_tokens` → sai khuôn, cả hai phát
+  `usage` trước. Factory nối `create`/`createStream`. `prompts.ts`: `buildStreamTurnPrompt` (prompt JSON cũ giữ tới T5).
+- Test cũ chỉ đổi dữ liệu mẫu theo kiểu mới (`createStream: vi.fn()`; hai lớp giả trong `ai.service.spec.ts` thêm `streamTurn` rỗng).
+- Kiểm tra: typecheck, lint sạch; unit backend 175/175 (thêm 34), frontend 207/207; e2e backend 142/142.
+
+## 2026-12-15 — T4 FR-07: AiService.streamTurn (nhánh `feat/fr07-b-stream`)
+- `ai.service.ts`: `streamTurn(ctx, allowed, owner, { signal?, receivedAt? })` kiểm trần trước (503, chưa gọi AI), trả async
+  generator chỉ phát phần chữ (dòng ACTION đi qua `ActionLineParser`), hết lượt trả `{ action, text }`. Hẹn giờ 10 giây chờ mẩu
+  đầu và 30 giây cả lượt; mỗi lần chờ mẩu kế đều đua với tín hiệu hủy (không tin nhà cung cấp tự dừng). Lỗi là `AiTurnError`
+  mã `AI_UNAVAILABLE` / `AI_INVALID` / `CANCELLED`, câu tiếng Việt cố định. `finally` hủy lời gọi và ghi đúng một dòng
+  `ai_usage` (nếu nhà cung cấp đã nhận) kèm `latency_first_token_ms` = từ lúc server nhận yêu cầu tới delta đầu cho client
+  (null nếu chưa có). Log một dòng JSON không có nội dung. `record()` nhận thêm độ trễ; lượt chấm để null.
+- `ai.service.stream.spec.ts` (mới, 21 test, đồng hồ giả): 503 trước khi gọi, prompt (b), chỉ phát chữ, token cuối, latency
+  600 ms / mặc định / null, sai khuôn không thử lại vẫn ghi chi phí, lỗi trước/giữa chừng, 10 giây, 30 giây, dọn hẹn giờ, hủy
+  giữa chừng / từ trước / `return()`, log không lộ nội dung, DB lỗi không che kết quả; Nhẹ 7: hai model hai giá.
+- `/review` T3 + T4: không Nặng; Vừa 1 (token ra ghi thiếu khi lượt dừng giữa chừng, đúng chữ spec Q7 nhưng đếm thiếu) chờ
+  quyết định; 10 mục Nhẹ để lại.
+- Kiểm tra: typecheck, lint sạch; unit backend 196/196, frontend 207/207; e2e backend 142/142.
+
+## 2026-12-15 — Review T3+T4 Vừa 1: ước lượng token ra khi lượt dừng giữa chừng; plan cách A (nhánh `feat/fr07-b-stream`)
+- Spec Q7 (chốt): lượt dừng khi chưa có usage cuối → `output_tokens = max(số đã báo, ceil(ký tự đã nhận / 2))`, tính cả dòng
+  ACTION; có usage cuối thì dùng đúng số đã báo. `AiService.runTurn` đếm ký tự thô và áp quy tắc trong `finally`.
+- Test mới (đỏ trước: 3 ca ghi 0): hủy giữa chừng 21 ký tự → 11; quá 30 giây; sai khuôn trước usage → 12; có usage cuối nhỏ hơn
+  ước lượng → giữ 4; chưa có ký tự (10 giây) → 0. Đổi 1 test (lỗi giữa chừng: 0 → 8 token, 1000n → 1040n).
+- Plan: cách A giữ main không hỏng giữa PR B và PR C (`Accept: text/event-stream`, `/opening`, `?opening=later`, chú thích
+  `TAM-FR07: xóa ở PR C`); bỏ `nextTurn` dời sang T7a của PR C với tiêu chí grep `TAM-FR07` ra 0; Nhẹ 1, 2, 4, 5 vào commit đầu
+  T5; Nhẹ 10 vào T5 kèm test e2e đóng kết nối giữa chừng vẫn ghi `ai_usage`.
+- Để sau (Nhẹ từ review T3+T4): (3) sửa ghi chú timeout SDK — với stream chỉ chặn tới lúc có header, giới hạn cả lượt do
+  AiService đếm; (6) lỗi lượt hỏi đang ra hai dòng log (warn + JSON), nên gộp `errorName` vào dòng JSON; (8) dòng ACTION đúng
+  40 ký tự kèm `\r` mà `\n` rơi sang mẩu sau bị báo sai khuôn; (9) kiểu trả về khiến `return()` phải truyền kết quả giả.
+- Kiểm tra: typecheck, lint sạch; unit backend 201/201, frontend 207/207.
+
+## 2026-12-15 — T5 FR-07 (phần 1): Nhẹ 1, 2, 4, 5 từ review T3+T4 (nhánh `feat/fr07-b-stream`)
+- Nhẹ 1: `AiService.runTurn` gọi `return()` cho iterator nhà cung cấp khi dừng (không await), để `finally` của nhà cung cấp chạy.
+- Nhẹ 2: `AnthropicAiProvider.streamTurn`: `stop_reason` khác `end_turn` / `stop_sequence` / null (và khác `refusal`) → báo usage
+  rồi `AiInvalidOutputError("dừng giữa chừng (<lý do>)")`, không lưu nửa câu.
+- Nhẹ 4: test AiService: `max_tokens` → AI_INVALID, refusal → AI_UNAVAILABLE, hủy khi bên gọi dừng ở `yield` → CANCELLED, mới có
+  mẩu thô thì chỉ còn giới hạn 30 giây (bốn ca này xanh ngay: chốt hành vi đã có).
+- Nhẹ 5: signal đã hủy từ trước → `AiTurnError('CANCELLED')`, không gọi nhà cung cấp, không ghi `ai_usage`.
+- Test: đỏ trước 7 ca (4 Nhẹ 2, 2 Nhẹ 1, 1 Nhẹ 5). Lớp giả `ScriptProvider` thêm cờ `cleaned` (chỉ thêm quan sát).
+- Kiểm tra: typecheck, lint sạch; unit backend 215/215, frontend 207/207; e2e backend 142/142.
+
+## 2026-12-15 — T5 FR-07: API stream + gọi lại an toàn, kèm sửa review T5 (nhánh `feat/fr07-b-stream`)
+- Cách A (giữ main không hỏng tới PR C): `POST /practice-sessions?opening=later` không gọi AI; `POST /:id/opening` (mới) stream
+  câu đầu; `answers` có `Accept: text/event-stream` thì stream, không có thì JSON cũ. Code tạm gắn `TAM-FR07` (10 chỗ, 5 file).
+- `practice/sse.ts` (mới): `writeTurnStream` ghi SSE `delta`/`done`/`error`, luôn đọc generator tới hết (khóa được nhả,
+  `ai_usage` được ghi kể cả khi client ngắt hoặc ghi header lỗi); `abortOnClose`. `practice/session-locks.ts` (mới): khóa
+  theo buổi trong bộ nhớ. `practice/practice.errors.ts` (mới): `TurnDone`, `TurnConflictError` (CONFLICT).
+- `practice.service.ts`: `openingStream` (gọi lại → trả lượt đã có, không gọi AI; lỗi AI → trả lượt ngày, xóa buổi 0 lượt,
+  `ai_usage` bỏ liên kết; hủy → giữ buổi), `answerStream` (danh sách hành động theo lượt; lưu câu trả lời + lượt AI cùng lúc;
+  CLOSE → CLOSING, không chấm), `end` gọi lại an toàn (đã kết thúc → 200 kết quả có sẵn).
+- `AiConfig.turnTimeouts` (không bắt buộc, chỉ e2e đặt 300/800 ms). Gắn `TAM-FR07` cho `nextTurn`, `buildTurnPrompt`,
+  `TURN_SCHEMA`, `parseTurn`.
+- Review T5 (người dùng): lỗi 1 đọc buổi → lấy khóa → đọc lại (`/end` hai lần chỉ chấm một lần; `/end` chen lúc câu trả lời đầu
+  vừa lưu thì chấm, không bỏ dở; `answers`/`/opening` thấy buổi đổi → 409, không gọi AI); lỗi 2 nhánh JSON cũ lấy cùng khóa;
+  lỗi 3 ghi header nằm trong `try`, generator luôn được đọc hết; lỗi 5 thông báo 409 "Câu hỏi đầu đang được tạo" và thông báo
+  chung khi `/end` gặp khóa. Lỗi 4 chấp nhận: trả lượt ngày theo `vnDay(startedAt)`, buổi tạo sát 0h có thể lệch một ngày
+  (ghi trong plan T5). Plan T7: xử lý 409 trước câu đầu và `/end` 409 ngay sau khi hủy stream.
+- Test: e2e `fr07-stream.e2e-spec.ts` 27 test (tester viết; trên HEAD sạch 27/27 đỏ đúng lý do); unit `practice.service.spec.ts`
+  10 (Prisma giả có cổng, đỏ 9/9 trước khi sửa), `sse.spec.ts` 13, `session-locks.spec.ts` 3, `turnTimeouts` 1.
+  Đổi 1 test e2e cũ theo spec Q5 (`/end` trên COMPLETED: 409 → 200).
+- Chưa chạy Playwright backend thật (`test:e2e:that`); giao diện chưa đổi, luồng cũ giữ nguyên.
+- Kiểm tra: typecheck, lint sạch; unit backend 242/242, frontend 207/207; e2e backend 169/169 (17 file).
+
+## 2026-12-15 — Nhẹ 6 (review PR A): cảnh báo cấu hình AI khi chưa đặt NODE_ENV
+- `config/env-check.ts`: nhánh `NODE_ENV` chưa đặt trước đây trả sớm, chỉ có một cảnh báo NODE_ENV, nên máy chạy không đặt
+  NODE_ENV không thấy cảnh báo model không có giá / trần tháng sai / `AI_MODEL` cũ. Nay thêm các cảnh báo đó (giống
+  development/test), vẫn không kiểm biến production, không in giá trị biến.
+- Test (`env-check.spec.ts`): 24b (gộp model + `AI_MODEL` cũ + trần sai, không lộ giá trị), 24c (chỉ model không có giá),
+  24d (trần `abc`, `0`, `-5`). Đỏ 3/3 khi tạm bỏ bản sửa, test cũ 37/37 xanh; test 24 (`{}` → đúng một cảnh báo) không đổi.
+- CI của `7b0e0bb` xanh, gồm Playwright với backend thật (`test:e2e:that`).
+- Kiểm tra: typecheck, lint sạch; unit backend 245/245, frontend 207/207; e2e backend 169/169.
+
 ## 2026-12-15 — Spec + T1 hồ sơ, đổi mật khẩu (nhánh `feat/doi-mat-khau-ho-so`, worktree `../interview-app-ho-so`)
 - Spec `specs/ho-so-mat-khau/spec.md` duyệt: đổi mật khẩu đăng xuất mọi nơi khác; không gửi email báo đổi; sai mật khẩu hiện
   tại trả 401 như `DELETE /me`. Làm ở worktree riêng vì thư mục chính đang ở nhánh FR-07 của phiên khác.

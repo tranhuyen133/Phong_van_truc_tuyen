@@ -198,7 +198,9 @@ describe('Luyện tập (e2e)', () => {
       expect(fb.body.improvements).toHaveLength(3);
 
       await http().post(`/practice-sessions/${id}/answers`).set(auth(u.token)).send({ text: 'Thêm' }).expect(409);
-      await http().post(`/practice-sessions/${id}/end`).set(auth(u.token)).expect(409);
+      // FR-07 spec Q5: /end gọi lại an toàn — buổi đã COMPLETED trả 200 với kết quả có sẵn (trước đây 409).
+      const again = await http().post(`/practice-sessions/${id}/end`).set(auth(u.token)).expect(200);
+      expect(again.body.status).toBe('COMPLETED');
     });
 
     it('câu trả lời rỗng hoặc dài quá 4.000 ký tự: 400', async () => {
