@@ -479,3 +479,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   duyệt; bản cập nhật có 3 câu hỏi cần chốt (6: trả lượt ngày khi lượt đầu lỗi, ngoại lệ của FR-05; 7: bỏ tự thử lại lượt hỏi
   sai khuôn; 8: chạy thử Haiku bằng khóa thật).
 - Chỉ sửa tài liệu; không chạy lại test.
+
+## 2026-12-15 — Duyệt spec FR-07, xóa nhánh đã merge
+- `main` (`235c6e1`) có đủ PR #7, #8, #9, #10. Kiểm tra trên `main`: typecheck, lint sạch; unit backend 122/122, frontend 207/207;
+  e2e backend 139/139; Playwright API giả 42/42 (lần đầu 9 test quá 30 giây do Next dev biên dịch lại sau khi đổi nhánh, chạy lại
+  xanh); backend thật 1/1.
+- Xóa 15 nhánh mà `git branch --merged main` / `git branch -r --merged main` xác nhận đã merge, cả local và GitHub (người dùng
+  duyệt danh sách). Còn lại `main`.
+- Spec FR-07 **Đã duyệt** với chỉnh sửa: Q1 so sánh (a) JSON + bộ đọc dần và (b) giao thức chữ `ACTION: <...>`, chọn (b) (ít code,
+  không rủi ro escape; bù bằng kiểm chặt dòng đầu); `/opening` gọi lại an toàn (có câu đầu thì trả lại, đang dở thì 409, khóa theo
+  buổi trong bộ nhớ); `/end` gọi lại an toàn, mở lại trang có `CLOSING` chưa chấm thì tự gọi `/end`; lượt hỏi 30 giây tổng, 10 giây
+  chữ đầu, SDK không tự thử lại; mentor để sau; câu pháp lý/máy chủ/email để khi deploy. `plan-fr07.md` viết lại theo 3 PR tuần tự.
