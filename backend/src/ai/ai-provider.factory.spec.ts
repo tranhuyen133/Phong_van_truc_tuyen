@@ -5,7 +5,11 @@ import type { AiConfig } from './ai.service.js';
 import { AnthropicAiProvider } from './anthropic-ai.provider.js';
 import { FakeAiProvider } from './fake-ai.provider.js';
 
-const config: AiConfig = { model: 'claude-sonnet-5-5', monthlyBudgetUsd: 20, prices: {} };
+const config: AiConfig = {
+  models: { turn: 'claude-haiku-5-5', feedback: 'claude-sonnet-5-5' },
+  monthlyBudgetUsd: 20,
+  prices: {},
+};
 
 describe('createAiProvider', () => {
   let warn: MockInstance<Logger['warn']>;

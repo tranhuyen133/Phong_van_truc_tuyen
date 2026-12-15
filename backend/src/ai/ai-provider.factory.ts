@@ -22,5 +22,5 @@ export function createAiProvider(env: NodeJS.ProcessEnv, config: AiConfig): AiPr
   }
   // Lượt hỏi có người đang chờ: hết 60 giây thì báo lỗi để người dùng bấm "Thử lại".
   const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 2 });
-  return new AnthropicAiProvider(client.beta.messages, config.model);
+  return new AnthropicAiProvider(client.beta.messages, config.models);
 }

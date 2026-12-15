@@ -1,4 +1,4 @@
-import { BadGatewayException, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { AiService, type AiConfig } from './ai.service.js';
 import { AiProvider, type AiRequest, type AiResponse } from './ai.provider.js';
 import type { ScoreContext, TurnContext } from './ai.types.js';
@@ -6,7 +6,7 @@ import { buildTurnPrompt } from './prompts.js';
 import { BudgetAlertService, type BudgetAlertConfig } from './budget-alert.service.js';
 
 const config: AiConfig = {
-  model: 'claude-sonnet-5-5',
+  models: { turn: 'claude-sonnet-5-5', feedback: 'claude-sonnet-5-5' },
   monthlyBudgetUsd: 20,
   prices: { 'claude-sonnet-5-5': { inputPerMTok: 2, outputPerMTok: 10 } },
 };
@@ -124,6 +124,56 @@ describe('AiService.nextTurn', () => {
     const ai = new AiService(provider, prisma as never, config, fakeAlerts() as never);
     await expect(ai.nextTurn(turnCtx, owner)).rejects.toBeInstanceOf(BadGatewayException);
     expect(prisma.aiUsage.create).not.toHaveBeenCalled();
+  });
+});
+
+// Review PR A, vấn đề Vừa 2: chi phí tính theo model API trả về (có thể là model dự phòng); không có giá thì trước đây ghi 0.
+describe('AiService: model trả về không có trong bảng giá', () => {
+  class ModelProvider extends AiProvider {
+    constructor(private readonly model: string) {
+      super();
+    }
+    complete(): Promise<AiResponse> {
+      return Promise.resolve({
+        json: { action: 'NEXT_QUESTION', text: 'Câu tiếp theo?' },
+        model: this.model,
+        inputTokens: 1000,
+        outputTokens: 200,
+      });
+    }
+  }
+  const twoPrices: AiConfig = {
+    models: { turn: 'model-re', feedback: 'model-dat' },
+    monthlyBudgetUsd: 20,
+    prices: {
+      'model-re': { inputPerMTok: 1, outputPerMTok: 5 },
+      'model-dat': { inputPerMTok: 4, outputPerMTok: 20 },
+    },
+  };
+
+  it('tính theo giá đắt nhất trong bảng (không ghi 0), ghi đúng tên model trả về, cảnh báo chỉ nêu tên model', async () => {
+    const prisma = fakePrisma();
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const svc = new AiService(new ModelProvider('model-du-phong-la'), prisma as never, twoPrices, fakeAlerts() as never);
+    await svc.nextTurn(turnCtx, { userId: 'u1', sessionId: 's1' });
+    const data = prisma.aiUsage.create.mock.calls[0][0].data;
+    expect(data.model).toBe('model-du-phong-la');
+    // 1000 × 4 + 200 × 20 = 8000 micro-USD.
+    expect(data.costUsdMicros).toBe(8000n);
+    const messages = warn.mock.calls.map((c: unknown[]) => String(c[0]));
+    expect(messages.some((m: string) => m.includes('model-du-phong-la') && m.includes('bảng giá'))).toBe(true);
+    expect(messages.join(' ')).not.toContain('Câu tiếp theo?');
+    warn.mockRestore();
+  });
+
+  it('model có giá: tính đúng giá của nó, không cảnh báo', async () => {
+    const prisma = fakePrisma();
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const svc = new AiService(new ModelProvider('model-re'), prisma as never, twoPrices, fakeAlerts() as never);
+    await svc.nextTurn(turnCtx, { userId: 'u1', sessionId: 's1' });
+    expect(prisma.aiUsage.create.mock.calls[0][0].data.costUsdMicros).toBe(2000n);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
 

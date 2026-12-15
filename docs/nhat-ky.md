@@ -479,3 +479,48 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   duyệt; bản cập nhật có 3 câu hỏi cần chốt (6: trả lượt ngày khi lượt đầu lỗi, ngoại lệ của FR-05; 7: bỏ tự thử lại lượt hỏi
   sai khuôn; 8: chạy thử Haiku bằng khóa thật).
 - Chỉ sửa tài liệu; không chạy lại test.
+
+## 2026-12-15 — Duyệt spec FR-07, xóa nhánh đã merge
+- `main` (`235c6e1`) có đủ PR #7, #8, #9, #10. Kiểm tra trên `main`: typecheck, lint sạch; unit backend 122/122, frontend 207/207;
+  e2e backend 139/139; Playwright API giả 42/42 (lần đầu 9 test quá 30 giây do Next dev biên dịch lại sau khi đổi nhánh, chạy lại
+  xanh); backend thật 1/1.
+- Xóa 15 nhánh mà `git branch --merged main` / `git branch -r --merged main` xác nhận đã merge, cả local và GitHub (người dùng
+  duyệt danh sách). Còn lại `main`.
+- Spec FR-07 **Đã duyệt** với chỉnh sửa: Q1 so sánh (a) JSON + bộ đọc dần và (b) giao thức chữ `ACTION: <...>`, chọn (b) (ít code,
+  không rủi ro escape; bù bằng kiểm chặt dòng đầu); `/opening` gọi lại an toàn (có câu đầu thì trả lại, đang dở thì 409, khóa theo
+  buổi trong bộ nhớ); `/end` gọi lại an toàn, mở lại trang có `CLOSING` chưa chấm thì tự gọi `/end`; lượt hỏi 30 giây tổng, 10 giây
+  chữ đầu, SDK không tự thử lại; mentor để sau; câu pháp lý/máy chủ/email để khi deploy. `plan-fr07.md` viết lại theo 3 PR tuần tự.
+
+## 2026-12-15 — T1 FR-07: hai biến model (nhánh `feat/fr07-a-cau-hinh`)
+- `AI_MODEL` thay bằng `AI_MODEL_TURN` (mặc định `claude-haiku-5-5`) và `AI_MODEL_FEEDBACK` (mặc định `claude-sonnet-5-5`);
+  `AI_MODEL` không còn được đọc, còn đặt thì cảnh báo lúc khởi động.
+- `backend/src/ai/ai-config.ts` (mới, hàm thuần): `aiConfigFromEnv`, `aiModelsFromEnv`, bảng giá `AI_PRICES` (chuyển từ
+  `ai.module.ts`), `isPricedModel`. `AiConfig.model` → `models: {turn, feedback}`; `AnthropicAiProvider` chọn model theo `purpose`.
+- `config/env-check.ts`: model không có trong bảng giá (kể cả `fake`) → lỗi khởi động ở production, cảnh báo ở dev/test; chỉ nêu
+  tên biến, không in tên model. `.env.example` cập nhật; người dùng tự sửa `.env` của mình.
+- File: `ai-config.ts`, `ai-config.spec.ts`, `ai.service.ts`, `ai.module.ts`, `anthropic-ai.provider.ts`, `ai-provider.factory.ts`,
+  `env-check.ts` và các `*.spec.ts` tương ứng, `.env.example`, `plan-fr07.md`.
+- Kiểm tra: typecheck, lint sạch; unit backend 134/134 (thêm 12), frontend 207/207; e2e backend 139/139.
+
+## 2026-12-15 — T2 FR-07: migration `ai_usage.latency_first_token_ms` (nhánh `feat/fr07-a-cau-hinh`)
+- Test viết trước (subagent `tester`): `backend/test/fr07-schema.e2e-spec.ts`. Đỏ 3/3 đúng lý do (cột chưa có; Prisma
+  `Unknown argument 'latencyFirstTokenMs'`; chưa có thư mục migration).
+- `schema.prisma`: `AiUsage.latencyFirstTokenMs Int? @map("latency_first_token_ms")` (`prisma format` căn lại khối).
+  Migration `20261215123726_ai_usage_latency_chu_dau` sinh bằng `prisma migrate diff`: một dòng `ALTER TABLE ... ADD COLUMN ...
+  INTEGER`; không có DELETE/DROP/UPDATE/TRUNCATE.
+- Quy trình như M2/M3: `pg_dump` → `~/sao-luu-interview/truoc-T2-20261215-123727.dump` (31.621 B); nạp vào `interview_thu`
+  (`pg_restore --clean`), `migrate deploy`, e2e mới 3/3, `migrate diff --exit-code` rỗng; rồi `migrate deploy` lên `interview`.
+  `ai_usage` trước/sau: 41/41, md5 nội dung (id, model, token, chi phí, thời điểm) không đổi, cột mới null ở mọi dòng;
+  `_prisma_migrations` 9 → 10.
+- Plan: câu chữ T1 khớp code (`models.turn`/`models.feedback`). Lộ trình: thêm việc tách DB e2e riêng (`interview_test`), sau FR-07.
+- Kiểm tra: typecheck, lint sạch; unit backend 134/134, frontend 207/207; e2e backend 142/142 (16 file).
+
+## 2026-12-15 — Review PR A (FR-07 T1 + T2), sửa 2 vấn đề Vừa
+- Subagent `reviewer`: không có Nặng; 2 Vừa (đều có từ trước PR); 5 Nhẹ (để lại, xem báo cáo trong hội thoại).
+- Vừa 1, `AI_MONTHLY_BUDGET_USD`: `Number('')` = 0 làm mọi lượt 503; `'20usd'` → NaN làm `BigInt()` ném lỗi. Sửa:
+  `parseMonthlyBudgetUsd` (rỗng → 20, không phải số dương hữu hạn → null); env-check: production lỗi khởi động
+  `AI_MONTHLY_BUDGET_USD (không phải số dương)`, dev/test cảnh báo và dùng 20. Hàm `aiModelProblems` đổi tên `aiCostConfigProblems`.
+- Vừa 2, chi phí theo model API trả về (có thể là model dự phòng) mà không có giá thì ghi 0: nay tính theo giá đắt nhất trong
+  bảng và `log.warn` chỉ nêu tên model.
+- Test viết trước, đỏ 5 đúng lý do (`expected +0 to be 20`, `expected 0n to be 8000n`, env-check chưa báo); sau sửa: typecheck,
+  lint sạch; unit backend 141/141, frontend 207/207; e2e backend 142/142.

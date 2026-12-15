@@ -44,10 +44,18 @@ function setup(reply: BetaMessage | Error) {
     reply instanceof Error ? Promise.reject(reply) : Promise.resolve(reply),
   );
   const api: MessagesApi = { create };
-  return { create, provider: new AnthropicAiProvider(api, 'claude-sonnet-5-5') };
+  return { create, provider: new AnthropicAiProvider(api, { turn: 'claude-sonnet-5-5', feedback: 'claude-sonnet-5-5' }) };
 }
 
 describe('AnthropicAiProvider', () => {
+  it('FR-07 T1: lượt hỏi gửi model lượt hỏi, lượt chấm gửi model chấm', async () => {
+    const create = vi.fn((_p: MessageCreateParamsNonStreaming) => Promise.resolve(message()));
+    const provider = new AnthropicAiProvider({ create }, { turn: 'claude-haiku-5-5', feedback: 'claude-sonnet-5-5' });
+    await provider.complete(req());
+    await provider.complete(req({ purpose: 'FEEDBACK', maxTokens: 8000 }));
+    expect(create.mock.calls.map((c) => c[0].model)).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5']);
+  });
+
   it('gửi đúng model, system, câu hỏi, khuôn JSON và bật dự phòng khi bị từ chối', async () => {
     const { create, provider } = setup(message());
     await provider.complete(req());
