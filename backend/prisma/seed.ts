@@ -1,4 +1,6 @@
-import { PrismaClient, QuestionType, Difficulty, type UserRole } from '@prisma/client';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { PrismaClient, QuestionType, type Difficulty, type UserRole } from '@prisma/client';
 import argon2 from 'argon2';
 import { nodeEnvOf } from '../src/config/env-check.js';
 
@@ -16,34 +18,57 @@ const DEMO_ACCOUNTS: { email: string; name: string; role: UserRole; consent: boo
   { email: 'timviec@demo.vn', name: 'Người tìm việc Demo', role: 'JOB_SEEKER', consent: true },
 ];
 
-async function seedConfig() {
-  // Câu hỏi mẫu không thuộc tổ chức nào (M2); tìm trùng theo tiêu đề.
-  const exists = await prisma.question.findFirst({ where: { title: 'Tổng hai số' } });
-  if (!exists) {
-    await prisma.question.create({
-      data: {
-        title: 'Tổng hai số',
-        bodyMd: 'Đọc hai số nguyên a, b từ một dòng. In ra a + b.',
-        type: QuestionType.ALGORITHM,
-        difficulty: Difficulty.EASY,
-        tags: ['cơ bản'],
-        solutionMd: 'Đọc dòng, tách bằng khoảng trắng, cộng lại.',
-        templates: {
-          create: [
-            { language: 'python', starterCode: 'a, b = map(int, input().split())\n# in kết quả\n' },
-            { language: 'javascript', starterCode: "const [a, b] = require('fs').readFileSync(0, 'utf8').trim().split(' ').map(Number);\n// in kết quả\n" },
-          ],
-        },
-        testCases: {
-          create: [
-            { input: '1 2', expectedOutput: '3' },
-            { input: '-5 5', expectedOutput: '0' },
-            { input: '1000000 2000000', expectedOutput: '3000000', isHidden: true },
-          ],
-        },
-      },
-    });
+/** Một đề trong `de-mau.json` (sinh bằng `scripts/sinh-de-mau.py`; đáp án lấy từ lời giải mẫu). */
+interface DeMau {
+  slug: string;
+  title: string;
+  levels: string[];
+  difficulty: Difficulty;
+  tags: string[];
+  bodyMd: string;
+  solutionMd: string;
+  templates: Record<'python' | 'javascript', string>;
+  tests: { input: string; expectedOutput: string; isHidden: boolean }[];
+}
+
+function loadDeMau(): DeMau[] {
+  return JSON.parse(readFileSync(path.join(import.meta.dirname, 'de-mau.json'), 'utf8')) as DeMau[];
+}
+
+/** Spec vong-code: 12 đề cho backend và frontend. Tìm trùng theo tiêu đề; chạy lại thì cập nhật, không nhân đôi. */
+async function seedCodeProblems() {
+  for (const d of loadDeMau()) {
+    const data = {
+      title: d.title,
+      bodyMd: d.bodyMd,
+      type: QuestionType.ALGORITHM,
+      difficulty: d.difficulty,
+      tags: d.tags,
+      solutionMd: d.solutionMd,
+      trackSlugs: ['backend', 'frontend'],
+      levels: d.levels,
+      active: true,
+    };
+    const templates = Object.entries(d.templates).map(([language, starterCode]) => ({ language, starterCode }));
+    const testCases = d.tests.map((t, i) => ({ ...t, sortOrder: i }));
+    const exists = await prisma.question.findFirst({ where: { title: d.title }, select: { id: true } });
+    if (!exists) {
+      await prisma.question.create({ data: { ...data, templates: { create: templates }, testCases: { create: testCases } } });
+      continue;
+    }
+    await prisma.$transaction([
+      prisma.questionTemplate.deleteMany({ where: { questionId: exists.id } }),
+      prisma.testCase.deleteMany({ where: { questionId: exists.id } }),
+      prisma.question.update({
+        where: { id: exists.id },
+        data: { ...data, templates: { create: templates }, testCases: { create: testCases } },
+      }),
+    ]);
   }
+}
+
+async function seedConfig() {
+  await seedCodeProblems();
 
   // Cấu hình luyện tập: ngành IT, vị trí backend/frontend, mỗi vị trí 4 tiêu chí (thang 1–4).
   const criteria = [
@@ -68,8 +93,8 @@ async function seedConfig() {
     for (const [i, c] of criteria.entries()) {
       await prisma.rubricCriterion.upsert({
         where: { trackId_key: { trackId: track.id, key: c.key } },
-        update: { ...c, sortOrder: i },
-        create: { trackId: track.id, ...c, sortOrder: i },
+        update: { ...c, sortOrder: i, appliesTo: 'VERBAL' },
+        create: { trackId: track.id, ...c, sortOrder: i, appliesTo: 'VERBAL' },
       });
     }
   }
@@ -107,11 +132,11 @@ async function main() {
         ? 'Bỏ qua tài khoản demo (NODE_ENV=production)'
         : 'Bỏ qua tài khoản demo (NODE_ENV trống hoặc không hợp lệ; đặt NODE_ENV=development để tạo)',
     );
-    console.log('Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu');
+    console.log('Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 12 đề vòng code');
     return;
   }
   await seedDemoAccounts();
-  console.log(`Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
+  console.log(`Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 12 đề vòng code, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
 }
 
 main()

@@ -94,8 +94,23 @@ describe('Seed mới (e2e, DB tạm)', () => {
     expect(sau1).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 2 });
     expect(sau2).toEqual(sau1);
     expect(lan2.stdout).toContain(
-      'Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo (mật khẩu dev Matkhau@123)',
+      'Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 12 đề vòng code, 2 tài khoản demo (mật khẩu dev Matkhau@123)',
     );
+  }, GIOI_HAN_MS);
+
+  it('20b. 12 đề vòng code (spec vong-code): đủ intern/fresher/junior, mỗi đề 2 ngôn ngữ, ≥ 3 test công khai, ≥ 5 test ẩn, tiêu chí cũ là VERBAL', async () => {
+    const de = await dbDev.question.findMany({
+      where: { active: true, trackSlugs: { hasEvery: ['backend', 'frontend'] } },
+      include: { templates: true, testCases: true },
+    });
+    expect(de).toHaveLength(12);
+    for (const level of ['intern', 'fresher', 'junior']) expect(de.filter((q) => q.levels.includes(level)).length).toBeGreaterThanOrEqual(4);
+    for (const q of de) {
+      expect(q.templates.map((t) => t.language).sort()).toEqual(['javascript', 'python']);
+      expect(q.testCases.filter((t) => !t.isHidden).length).toBeGreaterThanOrEqual(3);
+      expect(q.testCases.filter((t) => t.isHidden).length).toBeGreaterThanOrEqual(5);
+    }
+    expect(await dbDev.rubricCriterion.count({ where: { appliesTo: { not: 'VERBAL' } } })).toBe(0);
   }, GIOI_HAN_MS);
 
   it('21. admin@demo.vn là ADMIN, timviec@demo.vn là JOB_SEEKER; cả hai đã xác minh email, xác nhận tuổi; timviec đã đồng ý dữ liệu', async () => {

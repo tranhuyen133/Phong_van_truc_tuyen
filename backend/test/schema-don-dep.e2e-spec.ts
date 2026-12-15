@@ -38,14 +38,14 @@ describe('Schema sau dọn dẹp hướng cũ (e2e)', () => {
       expect(idx[0]?.r ?? null).toBeNull();
     });
 
-    it('câu hỏi mẫu "Tổng hai số" còn, kèm 2 template và 3 test case', async () => {
+    it('câu hỏi mẫu "Tổng hai số" còn, kèm 2 template và ít nhất 3 test case', async () => {
       const q = await prisma.$queryRaw<{ id: string }[]>`SELECT id FROM questions WHERE title = 'Tổng hai số'`;
       expect(q.length).toBeGreaterThanOrEqual(1);
       const id = q[0]!.id;
       const t = await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM question_templates WHERE question_id = ${id}::uuid`;
       const c = await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM test_cases WHERE question_id = ${id}::uuid`;
       expect(Number(t[0]?.n)).toBe(2);
-      expect(Number(c[0]?.n)).toBe(3);
+      expect(Number(c[0]?.n)).toBeGreaterThanOrEqual(3); // spec vong-code: đề mẫu có 8 test
     });
 
     it('migration.sql của M2 không có DELETE', () => {

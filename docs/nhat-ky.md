@@ -703,3 +703,22 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   lỗi) → dùng `USER node`. Đổi cổng mặc định runner sang 4300 (4100 là backend thật của Playwright trong CI).
 - Kiểm: unit 12/12, sandbox thật 9/9 (không còn container `runner-*` sót), chạy thử bản build: đúng khóa → kết quả, sai → 401,
   `RUNNER_SECRET` ngắn → thoát mã 1. Toàn bộ: backend 257/257, frontend 216/216; lint, typecheck sạch.
+
+## 2026-12-15 — Vòng code T2: DB, 12 đề mẫu, API chạy thử/nộp bài (nhánh `feat/vong-code`)
+- Đổi gốc nhánh sang `feat/chuan-bi-ra-mat` (cần e2e chạy DB `_test` riêng để thử migration, không đụng DB dev dùng chung);
+  đổi tên nhánh `docs/spec-vong-code` → `feat/vong-code`. Gỡ xung đột `docs/nhat-ky.md` (giữ cả hai phần).
+- Test trước (đỏ): `output-compare.spec.ts`, `code-runner.spec.ts`, `env-check.spec.ts` (+RUNNER_SECRET), `test/vong-code.e2e-spec.ts`
+  (13 ca: tạo buổi CODE/400/422 không trừ lượt, đề không lộ test ẩn và lời giải, chạy Đạt/Sai/Lỗi, 400, lần 31 → 429, máy chấm bận
+  → 503, nộp chỉ trả trạng thái test ẩn, nộp lại/chạy sau nộp → 409, nộp đồng thời chỉ lưu một, xóa buổi xóa lần chạy),
+  `seed.e2e-spec.ts` (20b: 12 đề, đủ 3 cấp, 2 ngôn ngữ, ≥ 3 công khai, ≥ 5 ẩn; tiêu chí cũ VERBAL).
+- Migration `20261215170000_vong_code` (sinh bằng `prisma migrate diff`, thử trên DB `interview_test`, chưa áp lên DB dev):
+  `practice_sessions.mode/question_id/code_language`, `questions.track_slugs/levels/active`, `test_cases.sort_order`, bảng
+  `code_runs`, `rubric_criteria.applies_to` (tiêu chí cũ → VERBAL). Đã xóa và dựng lại DB `interview_test` một lần (DB test riêng
+  của e2e, setup tự tạo lại) vì sửa migration chưa ra ngoài nhánh.
+- 12 đề: `scripts/sinh-de-mau.py` sinh `prisma/de-mau.json` (đáp án = output lời giải mẫu Python); `test/de-mau.sandbox-spec.ts`
+  chạy lời giải mẫu Python và JavaScript qua cả 96 test trong sandbox thật: 24/24. Thu nhỏ 2 test lớn vượt 64 KB input.
+- Sửa test cũ vì dữ liệu đổi theo spec: `schema-don-dep` "Tổng hai số" có 3 test → ít nhất 3 (giờ 8); `env-check.spec` danh sách
+  7 → 8 biến; `practice.service.spec` thêm tham số hàm dựng.
+- Kiểm: lint, typecheck sạch; unit 272/272; e2e 203/203 (một lần chạy trước đỏ 2 ca: "Tổng hai số" (đã sửa) và một ca vòng code
+  503 khi tạo buổi, cùng nguyên nhân lỗi chập chờn trần ngân sách của `fr07-stream`, sửa ở PR `fix/e2e-tran-ngan-sach`; chạy riêng
+  file 6 lần đều 13/13); sandbox 9/9 + 24/24; smoke xanh.

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, type PracticeTurn, type TurnKind } from '@prisma/client';
 import { AiService, AiTurnError, type StreamTurnResult } from '../ai/ai.service.js';
+import { CodeRoundService } from '../code-round/code-round.service.js';
 import type { Rating, TranscriptLine, TurnAction, TurnContext } from '../ai/ai.types.js';
 import type { StreamAction } from '../ai/turn-protocol.js';
 import { vnDay } from '../common/vn-time.js';
@@ -69,8 +70,13 @@ export interface TurnDto {
   createdAt: Date;
 }
 
+/** Spec vong-code: buổi CODE luôn 3 câu chính (AI hỏi về code sau khi nộp). */
+const CODE_MAIN_QUESTIONS = 3;
+
 export interface SessionDetail {
   id: string;
+  mode: 'VERBAL' | 'CODE';
+  codeLanguage: string | null;
   track: { id: string; slug: string; nameVi: string; nameEn: string };
   level: string;
   language: 'vi' | 'en';
@@ -85,6 +91,7 @@ export interface SessionDetail {
 
 export interface SessionSummary {
   id: string;
+  mode: 'VERBAL' | 'CODE';
   trackName: string;
   level: string;
   language: 'vi' | 'en';
@@ -138,6 +145,7 @@ export class PracticeService {
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly locks: SessionLocks,
+    private readonly codeRound: CodeRoundService,
   ) {}
 
   private get dailyLimit(): number {
@@ -201,6 +209,9 @@ export class PracticeService {
     const track = await this.prisma.interviewTrack.findFirst({ where: { id: dto.trackId, active: true } });
     if (!track) throw new BadRequestException('Vị trí không tồn tại');
     if (!track.levels.includes(dto.level)) throw new BadRequestException('Cấp độ không hợp lệ cho vị trí này');
+    // Spec vong-code: chọn đề trước khi trừ lượt (vị trí chưa có đề → 422, không mất lượt).
+    const isCode = dto.mode === 'CODE';
+    const questionId = isCode ? await this.codeRound.pickQuestion(track.slug, dto.level, dto.codeLanguage ?? '') : null;
 
     // Kiểm trần tháng TRƯỚC khi trừ lượt: hệ thống tạm ngưng thì không ai bị trừ lượt oan.
     // Bước này không nguyên tử với các lời gọi AI đang chạy: vài yêu cầu sát trần vẫn có thể lọt qua.
@@ -222,12 +233,14 @@ export class PracticeService {
           trackId: track.id,
           level: dto.level,
           language: dto.language,
-          mainQuestionCount: dto.mainQuestionCount,
+          mainQuestionCount: isCode ? CODE_MAIN_QUESTIONS : dto.mainQuestionCount,
           jdText: dto.jdText || null,
+          ...(isCode ? { mode: 'CODE' as const, questionId, codeLanguage: dto.codeLanguage } : {}),
         },
       });
       sessionId = session.id;
-      if (opts.deferOpening) return this.detail(userId, session.id);
+      // Vòng code: AI chỉ hỏi sau khi nộp bài (phòng code gọi /opening sau /submit).
+      if (opts.deferOpening || isCode) return this.detail(userId, session.id);
       // TAM-FR07: xóa ở PR C (câu đầu lấy bằng /opening).
       const first = await this.ai.nextTurn(
         {
@@ -266,6 +279,7 @@ export class PracticeService {
     });
     return rows.map((r) => ({
       id: r.id,
+      mode: r.mode,
       trackName: r.language === 'vi' ? r.track.nameVi : r.track.nameEn,
       level: r.level,
       language: r.language,
@@ -612,6 +626,8 @@ export class PracticeService {
     const lastAi = [...s.turns].reverse().find((t) => t.speaker === 'AI');
     return {
       id: s.id,
+      mode: s.mode,
+      codeLanguage: s.codeLanguage,
       track: s.track,
       level: s.level,
       language: s.language,

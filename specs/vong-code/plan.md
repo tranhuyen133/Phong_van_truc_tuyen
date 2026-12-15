@@ -14,8 +14,15 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
 - [x] T1. Runner + sandbox: tham số `docker run` (thuần, unit), hàng đợi 2 lượt + chờ 20 giây (unit), máy chủ HTTP `127.0.0.1`
       có khóa `RUNNER_SECRET` (unit, bộ chạy giả), chạy thật trên Docker (`test:sandbox`: vòng lặp vô hạn, mạng, ghi file,
       `/etc/shadow`, fork bomb, 1 GB RAM, in 10 MB); job CI `sandbox`.
-- [ ] T2. DB (migration mới: `mode`, `question_id`, `code_language`, `questions.track_slugs/levels/active`, `code_runs`,
+- [x] T2. DB (migration mới: `mode`, `question_id`, `code_language`, `questions.track_slugs/levels/active`, `code_runs`,
       `rubric_criteria.applies_to`), 12 đề mẫu, `RunnerClient` + `FakeRunner`, API `runs`/`submit`, so sánh output (e2e).
 - [ ] T3. AI hỏi về code sau khi nộp, chấm theo tiêu chí CODE, nhận xét có khối bài nộp; xóa buổi xóa `code_runs` (e2e).
 - [ ] T4. Frontend: chọn "Vòng code", phòng code (CodeMirror 6, 3 tab trên điện thoại, đồng hồ 45 phút tự nộp), nhận xét;
       unit + Playwright 1366/390, so ảnh màn 35.
+
+Ghi chú khi làm T2 (quyết định nhỏ của mình):
+- Đề của buổi lấy qua route riêng `GET /practice-sessions/:id/problem` thay cho thêm `problem` vào `GET /practice-sessions/:id`:
+  không đụng phần chi tiết buổi mà PR C của FR-07 đang sửa; `GET /practice-sessions/:id` chỉ thêm `mode`, `codeLanguage`.
+- Thêm cột `test_cases.sort_order` (cùng migration): id là uuid nên không giữ được thứ tự test.
+- `RUNNER_SECRET` thành biến bắt buộc ở production (env-check, smoke test), giống `AI_API_KEY`; dev/test thiếu thì runner giả.
+- Chạy và nộp dùng chung khóa buổi với lượt AI: hai lần nộp cùng lúc → một 200, một 409.
