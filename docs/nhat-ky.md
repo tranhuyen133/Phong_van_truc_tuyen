@@ -767,3 +767,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
     `e2e/tien-bo` vì yêu cầu đổi theo spec vòng code.
 - Còn để ý (chưa sửa): kết quả lần chạy thử gần nhất không hiện lại sau khi tải trang (code vẫn còn).
 - Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 256/256; Playwright 52/52. Đã dừng runner, backend, frontend tạm.
+
+## 2026-12-15 — Áp migration vòng code lên DB dev (người dùng: "Áp migration DB dev")
+- Trước khi áp: danh sách migration của DB dev khớp bản sao đã chạy thử; sao lưu DB dev bằng `pg_dump` (file trong scratchpad
+  của phiên, không commit).
+- `prisma migrate deploy` áp `20261215170000_vong_code`; `prisma migrate status`: "Database schema is up to date".
+- Seed: 12 đề vòng code, tiêu chí 8 `VERBAL` + 8 `CODE`; 2 buổi cũ là `VERBAL`; 4 người dùng không đổi.
+- Lưu ý: code ở thư mục chính (nhánh chưa có vòng code) không lọc tiêu chí theo `applies_to`, nên trên DB dev nó sẽ thấy cả 8 tiêu
+  chí vòng code (hiện ở `/tracks`, chấm buổi hỏi đáp mới theo 16 tiêu chí) cho tới khi nhánh đó có code vòng code.
