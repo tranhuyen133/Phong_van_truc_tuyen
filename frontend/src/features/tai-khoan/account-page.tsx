@@ -10,16 +10,19 @@ import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PasswordField, TextField } from '@/components/ui/text-field';
 import { ApiError, authApi, type PublicUser } from '@/lib/api';
-import { clearToken, getToken } from '@/lib/session';
-import { validateNewPassword, validatePasswordRequired } from '@/lib/validation';
+import { clearToken, getToken, replaceToken } from '@/lib/session';
+import { validateName, validateNewPassword, validatePasswordRequired } from '@/lib/validation';
 
 type Notice = { tone: 'success' | 'error'; text: string } | null;
 
+const TOO_MANY = 'Bạn thử quá nhiều lần. Đợi 15 phút rồi thử lại.';
+
 function messageOf(err: unknown): string {
+  if (err instanceof ApiError && err.status === 429) return TOO_MANY;
   return err instanceof ApiError ? err.messages.join(' ') : 'Không kết nối được máy chủ. Vui lòng thử lại.';
 }
 
-/** /tai-khoan: hồ sơ (chỉ đọc), đổi mật khẩu, vùng nguy hiểm (FR-14, FR-22). */
+/** /tai-khoan: hồ sơ (sửa họ tên), đổi mật khẩu, vùng nguy hiểm (FR-14, FR-22; spec ho-so-mat-khau). */
 export function AccountPage() {
   const router = useRouter();
   const [session, setSession] = useState<{ token: string; user: PublicUser } | null>(null);
@@ -70,8 +73,15 @@ export function AccountPage() {
           <LoadingCard />
         ) : (
           <>
-            <ProfileSection user={session.user} />
-            <ChangePassword token={session.token} />
+            <ProfileSection
+              token={session.token}
+              user={session.user}
+              onSaved={(user) => setSession((s) => (s ? { ...s, user } : s))}
+            />
+            <ChangePassword
+              token={session.token}
+              onTokenChanged={(token) => setSession((s) => (s ? { ...s, token } : s))}
+            />
             <DangerZone
               token={session.token}
               onPracticeDeleted={() => setNotice({ tone: 'success', text: 'Đã xóa toàn bộ dữ liệu luyện tập.' })}
@@ -92,13 +102,54 @@ export function AccountPage() {
   );
 }
 
-function ProfileSection({ user }: { user: PublicUser }) {
+function ProfileSection({ token, user, onSaved }: { token: string; user: PublicUser; onSaved: (user: PublicUser) => void }) {
+  const [name, setName] = useState(user.name);
+  const [error, setError] = useState<string>();
+  const [result, setResult] = useState<Notice>(null);
+  const [saving, setSaving] = useState(false);
+  const unchanged = name.trim() === user.name;
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (saving) return;
+    const found = validateName(name);
+    setError(found);
+    setResult(null);
+    if (found) return;
+    setSaving(true);
+    try {
+      const updated = await authApi.updateProfile(token, { name: name.trim() });
+      setName(updated.name);
+      onSaved(updated);
+      setResult({ tone: 'success', text: 'Đã lưu hồ sơ.' });
+    } catch (err) {
+      setResult({ tone: 'error', text: messageOf(err) });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <Section title="Hồ sơ" description="Mình chỉ lưu họ tên và email của bạn.">
-      <div className="grid gap-gutter-md sm:grid-cols-2">
-        <TextField label="Họ tên" value={user.name} readOnly />
-        <TextField label="Email" type="email" value={user.email} readOnly />
-      </div>
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-gutter-md">
+        <div className="grid gap-gutter-md sm:grid-cols-2">
+          <TextField
+            label="Họ tên"
+            autoComplete="name"
+            maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            error={error}
+          />
+          <TextField label="Email" type="email" value={user.email} readOnly />
+        </div>
+        {result && <Alert tone={result.tone}>{result.text}</Alert>}
+        <div>
+          <Button type="submit" loading={saving} disabled={unchanged || saving}>
+            Lưu hồ sơ
+          </Button>
+        </div>
+      </form>
     </Section>
   );
 }
@@ -128,7 +179,7 @@ function LoadingCard() {
   );
 }
 
-function ChangePassword({ token }: { token: string }) {
+function ChangePassword({ token, onTokenChanged }: { token: string; onTokenChanged: (token: string) => void }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -150,13 +201,20 @@ function ChangePassword({ token }: { token: string }) {
 
     setSubmitting(true);
     try {
-      await authApi.changePassword(token, { currentPassword: current, newPassword: next });
+      const { accessToken } = await authApi.changePassword(token, { currentPassword: current, newPassword: next });
+      // Token cũ hết hiệu lực ngay khi đổi: lưu token mới (giữ nơi lưu cũ) và dùng nó cho mọi thao tác sau.
+      replaceToken(accessToken);
+      onTokenChanged(accessToken);
       setCurrent('');
       setNext('');
       setConfirm('');
-      setResult({ tone: 'success', text: 'Đã cập nhật mật khẩu.' });
+      setResult({ tone: 'success', text: 'Đã cập nhật mật khẩu. Các thiết bị khác đã được đăng xuất.' });
     } catch (err) {
-      setResult({ tone: 'error', text: messageOf(err) });
+      if (err instanceof ApiError && err.status === 401) {
+        setErrors({ current: messageOf(err) });
+      } else {
+        setResult({ tone: 'error', text: messageOf(err) });
+      }
     } finally {
       setSubmitting(false);
     }

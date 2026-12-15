@@ -112,13 +112,6 @@ export interface RegisterInput {
   ageConfirmed: true;
 }
 
-export const NOT_READY_MESSAGE = 'Tính năng này đang được hoàn thiện.';
-
-/** API backend chưa có: báo 501 ngay, không gọi mạng (xem specs/giao-dien-tai-khoan/spec.md). */
-function notReady<T>(): Promise<T> {
-  return Promise.reject(new ApiError(501, [NOT_READY_MESSAGE]));
-}
-
 export interface ResetPasswordInput {
   token: string;
   password: string;
@@ -137,7 +130,6 @@ export interface DeleteAccountInput {
   password: string;
 }
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- tham số giữ sẵn cho lúc nối backend */
 export const authApi = {
   login: (input: LoginInput) => request<AuthResult>('/auth/login', { method: 'POST', body: input }),
   register: (input: RegisterInput) => request<AuthResult>('/auth/register', { method: 'POST', body: input }),
@@ -150,16 +142,17 @@ export const authApi = {
   forgotPassword: (email: string) => request<void>('/auth/forgot-password', { method: 'POST', body: { email } }),
   /** Đổi mật khẩu bằng link email; mọi phiên đăng nhập cũ hết hiệu lực. */
   resetPassword: (input: ResetPasswordInput) => request<void>('/auth/reset-password', { method: 'POST', body: input }),
-  /** Chưa có: POST /me/password */
-  changePassword: (_token: string, _input: ChangePasswordInput) => notReady<void>(),
-  /** Chưa có: PATCH /me { name } */
-  updateProfile: (_token: string, _input: UpdateProfileInput) => notReady<PublicUser>(),
+  /** Đổi mật khẩu khi đang đăng nhập; trả token mới, token cũ (thiết bị khác) hết hiệu lực. Sai mật khẩu hiện tại → 401. */
+  changePassword: (token: string, input: ChangePasswordInput) =>
+    request<{ accessToken: string }>('/me/password', { method: 'POST', body: input, token }),
+  /** Sửa họ tên. */
+  updateProfile: (token: string, input: UpdateProfileInput) =>
+    request<PublicUser>('/me', { method: 'PATCH', body: input, token }),
   /** FR-22: xóa thật tài khoản; sai mật khẩu → 401. */
   deleteAccount: (token: string, input: DeleteAccountInput) => request<void>('/me', { method: 'DELETE', body: input, token }),
   /** DELETE /me/practice-data (FR-14) */
   deletePracticeData: (token: string) => request<void>('/me/practice-data', { method: 'DELETE', token }),
 };
-/* eslint-enable @typescript-eslint/no-unused-vars */
 
 /* ---------- Luyện phỏng vấn (khớp backend/src/practice) ---------- */
 

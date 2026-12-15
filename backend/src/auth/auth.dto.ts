@@ -63,3 +63,25 @@ export class PasswordDto {
   @MaxLength(128)
   password: string;
 }
+
+/** spec ho-so-mat-khau: sửa họ tên, cùng luật với `RegisterDto.name`. */
+export class UpdateProfileDto {
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1, { message: 'Tên không được để trống' })
+  @MaxLength(120)
+  name: string;
+}
+
+/** spec ho-so-mat-khau: đổi mật khẩu khi đang đăng nhập. */
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1, { message: 'Nhập mật khẩu hiện tại' })
+  @MaxLength(128)
+  currentPassword: string;
+
+  @IsString()
+  @MinLength(8, { message: 'Mật khẩu tối thiểu 8 ký tự' })
+  @MaxLength(128)
+  newPassword: string;
+}
