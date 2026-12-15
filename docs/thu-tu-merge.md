@@ -40,7 +40,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 4 | `feat/fr07-c-giao-dien` | `feat/goi-tra-phi` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/goi-tra-phi...feat/fr07-c-giao-dien |
 | 5 | `docs/doi-chieu-stitch` | `feat/fr07-c-giao-dien` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr07-c-giao-dien...docs/doi-chieu-stitch |
 | 6 | `feat/ai-enabled` | `docs/doi-chieu-stitch` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/doi-chieu-stitch...feat/ai-enabled |
-| 7 | `spec/fr21-cau-hinh` | `feat/ai-enabled` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/ai-enabled...spec/fr21-cau-hinh |
+| 7 | `spec/fr21-cau-hinh` | `feat/ai-enabled` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/ai-enabled...spec/fr21-cau-hinh |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -55,7 +55,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 5. **docs/doi-chieu-stitch**: Bảng đối chiếu bản xuất Stitch mới: 51/51 màn giống hệt, không có màn mới hay đổi.
 6. **feat/ai-enabled**: Công tắc `AI_ENABLED` (R3 của `chuan-bi-ra-mat`): `false` thì tạo buổi, lượt hỏi, chấm trả 503
    `AI_DISABLED` trước khi gọi AI, không ghi chi phí, không trừ lượt; production chặn giá trị sai; quản trị hiện trạng thái.
-7. **spec/fr21-cau-hinh**: Chỉ spec (nháp, chờ duyệt) FR-21 quản trị ngành/vị trí/tiêu chí (`specs/quan-tri-cau-hinh/spec.md`), không có code; kèm thứ tự merge và báo cáo đêm.
+7. **spec/fr21-cau-hinh**: Chỉ spec FR-21 (đã duyệt, bản ra mắt giữ seed) quản trị ngành/vị trí/tiêu chí (`specs/quan-tri-cau-hinh/spec.md`), không có code; kèm thứ tự merge và báo cáo đêm.
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.
