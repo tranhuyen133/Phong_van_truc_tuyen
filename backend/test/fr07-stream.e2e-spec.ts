@@ -228,7 +228,9 @@ describe('FR-07: API stream + gọi lại an toàn (e2e)', () => {
     await app.close();
   });
 
-  const httpReq = () => request(app.getHttpServer());
+  /** App đang nhận yêu cầu: app chung, hoặc app "chạm trần" trong ca trần ngân sách. */
+  let via: INestApplication<App> | null = null;
+  const httpReq = () => request((via ?? app).getHttpServer());
   const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
   interface U {
@@ -911,23 +913,33 @@ describe('FR-07: API stream + gọi lại an toàn (e2e)', () => {
     });
   });
 
-  // Để cuối: thay đổi chi phí toàn hệ thống tạm thời.
+  // Chạm trần nằm trong cấu hình của một app riêng (trần 0: spent >= 0 luôn đúng), không thêm chi phí giả vào DB:
+  // file e2e khác chạy song song trên cùng DB, một dòng chi phí lớn làm chúng nhận 503 (CI 2026-12-15).
   describe('trần ngân sách tháng', () => {
     it('chạm trần: /opening và answers (stream) trả 503 JSON trước khi mở stream, AI không được gọi', async () => {
       const u = await consentedUser('budget');
       const later = await createLater(u);
       const { id } = await openFirst(u);
-      const big = await prisma.aiUsage.create({
-        data: { userId: u.id, purpose: 'TURN', model: 'test', inputTokens: 0, outputTokens: 0, costUsdMicros: 10_000_000_000n },
-      });
+      const mod = await NestTest.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(AiProvider)
+        .useValue(fake)
+        .overrideProvider(AI_CONFIG)
+        .useValue({ ...aiConfigFromEnv(process.env), monthlyBudgetUsd: 0 })
+        .compile();
+      const capped = mod.createNestApplication<INestApplication<App>>();
+      configureApp(capped);
+      await capped.init();
       try {
         const calls = fake.streamCalls.length;
+        via = capped;
         expectJsonError(await openSse(later, u.token), 503);
         expectJsonError(await answerSse(id, u.token, LONG), 503);
+        via = null;
         expect(fake.streamCalls.length).toBe(calls);
         expect((await getSession(id, u.token)).turns).toHaveLength(1);
       } finally {
-        await prisma.aiUsage.delete({ where: { id: big.id } });
+        via = null;
+        await capped.close();
       }
     });
   });
