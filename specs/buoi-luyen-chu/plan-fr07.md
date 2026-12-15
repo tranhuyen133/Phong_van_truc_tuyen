@@ -15,9 +15,10 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       Test: cấu hình đọc `AI_MODEL_TURN` (mặc định `claude-haiku-5-5`) và `AI_MODEL_FEEDBACK` (mặc định `claude-sonnet-5-5`),
       `AI_MODEL` không còn được đọc; lượt TURN gọi nhà cung cấp với model lượt hỏi, FEEDBACK với model chấm; kiểm tra biến môi
       trường (R1): production có model không nằm trong bảng giá → lỗi khởi động, dev → cảnh báo.
-      Code: `AiConfig.model` → `modelTurn`, `modelFeedback`; adapter nhận model theo `purpose`; `.env.example` đổi `AI_MODEL`
+      Code: `AiConfig.model` → `models.turn`, `models.feedback` (`backend/src/ai/ai-config.ts`, hàm thuần dùng chung với
+      env-check); adapter nhận model theo `purpose`; `.env.example` đổi `AI_MODEL`
       thành hai biến. Người dùng tự đổi trong `.env` của mình (không đọc, không sửa `.env`).
-- [ ] T2. Migration `ai_usage.latency_first_token_ms` (int, nullable).
+- [x] T2. Migration `ai_usage.latency_first_token_ms` (int, nullable).
       Quy trình như M2/M3: `prisma migrate diff` sinh SQL (chỉ `ALTER TABLE ... ADD COLUMN`, không DELETE), `pg_dump` vào
       `~/sao-luu-interview`, chạy thử trên `interview_thu`, đếm dòng trước/sau khớp, rồi `prisma migrate deploy` lên `interview`.
       Test e2e: cột tồn tại, nullable, dòng cũ giữ nguyên.

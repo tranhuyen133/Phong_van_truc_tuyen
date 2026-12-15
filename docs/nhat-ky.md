@@ -501,3 +501,16 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - File: `ai-config.ts`, `ai-config.spec.ts`, `ai.service.ts`, `ai.module.ts`, `anthropic-ai.provider.ts`, `ai-provider.factory.ts`,
   `env-check.ts` và các `*.spec.ts` tương ứng, `.env.example`, `plan-fr07.md`.
 - Kiểm tra: typecheck, lint sạch; unit backend 134/134 (thêm 12), frontend 207/207; e2e backend 139/139.
+
+## 2026-12-15 — T2 FR-07: migration `ai_usage.latency_first_token_ms` (nhánh `feat/fr07-a-cau-hinh`)
+- Test viết trước (subagent `tester`): `backend/test/fr07-schema.e2e-spec.ts`. Đỏ 3/3 đúng lý do (cột chưa có; Prisma
+  `Unknown argument 'latencyFirstTokenMs'`; chưa có thư mục migration).
+- `schema.prisma`: `AiUsage.latencyFirstTokenMs Int? @map("latency_first_token_ms")` (`prisma format` căn lại khối).
+  Migration `20261215123726_ai_usage_latency_chu_dau` sinh bằng `prisma migrate diff`: một dòng `ALTER TABLE ... ADD COLUMN ...
+  INTEGER`; không có DELETE/DROP/UPDATE/TRUNCATE.
+- Quy trình như M2/M3: `pg_dump` → `~/sao-luu-interview/truoc-T2-20261215-123727.dump` (31.621 B); nạp vào `interview_thu`
+  (`pg_restore --clean`), `migrate deploy`, e2e mới 3/3, `migrate diff --exit-code` rỗng; rồi `migrate deploy` lên `interview`.
+  `ai_usage` trước/sau: 41/41, md5 nội dung (id, model, token, chi phí, thời điểm) không đổi, cột mới null ở mọi dòng;
+  `_prisma_migrations` 9 → 10.
+- Plan: câu chữ T1 khớp code (`models.turn`/`models.feedback`). Lộ trình: thêm việc tách DB e2e riêng (`interview_test`), sau FR-07.
+- Kiểm tra: typecheck, lint sạch; unit backend 134/134, frontend 207/207; e2e backend 142/142 (16 file).

@@ -93,7 +93,6 @@ model TestCase {
   @@map("test_cases")
 }
 
-
 // ===== Luyện phỏng vấn với AI (người tìm việc) =====
 enum PracticeStatus {
   IN_PROGRESS
@@ -234,15 +233,17 @@ model PracticeFeedback {
 
 /// Ghi chi phí từng lời gọi AI. Không khóa ngoại tới buổi/người: xóa dữ liệu luyện tập vẫn giữ số liệu chi phí.
 model AiUsage {
-  id            String    @id @default(uuid()) @db.Uuid
-  userId        String?   @map("user_id") @db.Uuid
-  sessionId     String?   @map("session_id") @db.Uuid
-  purpose       AiPurpose
-  model         String    @db.VarChar(80)
-  inputTokens   Int       @map("input_tokens")
-  outputTokens  Int       @map("output_tokens")
-  costUsdMicros BigInt    @map("cost_usd_micros")
-  createdAt     DateTime  @default(now()) @map("created_at")
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String?   @map("user_id") @db.Uuid
+  sessionId           String?   @map("session_id") @db.Uuid
+  purpose             AiPurpose
+  model               String    @db.VarChar(80)
+  inputTokens         Int       @map("input_tokens")
+  outputTokens        Int       @map("output_tokens")
+  costUsdMicros       BigInt    @map("cost_usd_micros")
+  /// FR-07: mili giây từ lúc gửi lời gọi tới chữ đầu tiên (lượt hỏi stream); null với lượt chấm và dòng cũ.
+  latencyFirstTokenMs Int?      @map("latency_first_token_ms")
+  createdAt           DateTime  @default(now()) @map("created_at")
 
   @@index([userId, createdAt])
   @@index([createdAt])
