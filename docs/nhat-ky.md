@@ -645,3 +645,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa: `backend/.oxlintrc.json` `typescript/no-explicit-any` → `"error"`. File tạm bị báo đúng luật, rồi xóa file tạm.
   Lint toàn backend sạch (0 chỗ dùng `any`).
 - Kiểm tra: lint, typecheck sạch; unit backend 245/245, frontend 216/216; e2e backend 180/180.
+
+## 2026-12-15 — T2 (R4) smoke test khởi động bản build (nhánh `feat/chuan-bi-ra-mat`)
+- `backend/scripts/smoke-khoi-dong.sh`: chạy `dist/main.js` với `NODE_ENV=production`, môi trường sạch (`env -i`), 7 biến bắt
+  buộc bằng giá trị giả hợp lệ (JWT_SECRET sinh ngẫu nhiên mỗi lần), chờ `GET /health` 200 tối đa 60 giây; thoát sớm hoặc quá
+  hạn → in 50 dòng log cuối, exit 1. `SMOKE_BO_BIEN` để thử bỏ một biến.
+- Đỏ trước: `SMOKE_BO_BIEN=AI_API_KEY` → tiến trình thoát với "Thiếu: AI_API_KEY", script exit 1. Đủ biến → xanh (máy, DB dev).
+- CI: job `e2e-backend` thêm bước "Smoke test khởi động bản build" (`pnpm build && bash scripts/smoke-khoi-dong.sh`), sau e2e.
+- Chưa kiểm trên CI (chưa push).

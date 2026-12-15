@@ -20,7 +20,7 @@ Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của d
 - [x] Đổi tên giao diện sang "Luyện phỏng vấn với AI" (xong 2026-12-14, nhánh `feat/doi-ten-giao-dien`: hằng `TEN_SAN_PHAM` trong
       `frontend/src/lib/ten-san-pham.ts`, luật quét `quy-uoc.spec.ts`). Email đã đổi (FR-23 T2, `APP_NAME`).
 - [x] Kiểm tra biến môi trường khi chạy production (R1, xong 2026-12-14: `specs/kiem-tra-bien-moi-truong/`).
-- [ ] Smoke test khởi động trong job e2e của CI (ghi 2026-12-14, khi làm R1 T3): `nest build` rồi chạy `dist/main.js` với env đủ
+- [x] Smoke test khởi động trong job e2e của CI (ghi 2026-12-14, khi làm R1 T3): `nest build` rồi chạy `dist/main.js` với env đủ
       (giá trị giả hợp lệ, không secret thật) và Postgres của CI, chờ `GET /health` trả 200 rồi tắt. Phủ phần "đủ biến thì khởi
       động được" mà test tiến trình con bằng tsx không kiểm được (tsx không sinh decorator metadata).
 - [x] Bật lại `typescript/no-explicit-any` trong `backend/.oxlintrc.json` (đang `"off"`, trái quy ước "không dùng `any`" của
