@@ -806,3 +806,8 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   payOS lỗi → 503 + FAILED), `GET /billing/orders/:mã`, `POST …/cancel`. Không thêm thư viện.
 - Kiểm: lint, typecheck sạch; unit backend 285/285; e2e 224/225 lần đầu: `fr07-stream` "cả lượt quá giới hạn tổng" đỏ một lần
   (test đo thời gian của FR-07, không đụng tới), chạy lại riêng 3 lần đều 27/27.
+- T4: test trước (`goi-tra-phi-webhook.e2e-spec.ts`, đỏ 9/9) → `POST /billing/payos/webhook` (công khai, kiểm chữ ký), lệch tiền →
+  `AMOUNT_MISMATCH` + email quản trị, đã trả → `PAID` + cộng 30 ngày + `pro_grants` + email xác nhận (idempotent kể cả 5 webhook
+  cùng lúc), đơn đã hủy vẫn ghi nhận, người mua đã xóa tài khoản: đơn PAID không cộng cho ai; `POST /billing/fake/pay/:mã` chỉ có
+  với nhà cung cấp giả. Sửa lần đầu: `make_interval` cần ép `::int`; `pro_until` không múi giờ nên so với `now() AT TIME ZONE 'UTC'`.
+- Kiểm: lint, typecheck sạch; unit 285/285; e2e 234/234.

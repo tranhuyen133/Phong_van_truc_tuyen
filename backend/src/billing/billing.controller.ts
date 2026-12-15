@@ -36,4 +36,20 @@ export class BillingController {
   cancel(@CurrentUser() user: AuthUser, @Param('orderCode') orderCode: string): Promise<OrderStatusDto> {
     return this.billing.cancel(user.id, orderCode);
   }
+
+  /** payOS gọi khi có giao dịch. Không dùng JWT: xác thực bằng chữ ký checksum key. Trả 2xx để payOS biết đã nhận. */
+  @Public()
+  @Post('payos/webhook')
+  @HttpCode(HttpStatus.OK)
+  async webhook(@Body() body: unknown): Promise<{ success: true }> {
+    await this.billing.handleWebhook(body);
+    return { success: true };
+  }
+
+  /** Chỉ khi dùng nhà cung cấp giả (dev/test): trang thanh toán giả gọi để mô phỏng đã trả tiền. */
+  @Post('fake/pay/:orderCode')
+  @HttpCode(HttpStatus.OK)
+  fakePay(@CurrentUser() user: AuthUser, @Param('orderCode') orderCode: string): Promise<OrderStatusDto> {
+    return this.billing.fakePay(user.id, orderCode);
+  }
 }

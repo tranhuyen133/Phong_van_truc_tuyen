@@ -10,6 +10,8 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { PaymentOrder, PaymentStatus } from '@prisma/client';
+import { requiresProductionConfig } from '../config/env-check.js';
+import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 
@@ -67,6 +69,7 @@ export class BillingService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
+    private readonly mail: MailService,
   ) {}
 
   /** Lượt miễn phí: FR-05, cấu hình bằng biến môi trường. */
@@ -215,5 +218,92 @@ export class BillingService {
     if (changed.count > 0) await this.provider.cancelLink(Number(order.orderCode));
     const now = await this.prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } });
     return this.statusDto(userId, now);
+  }
+
+  /**
+   * Webhook payOS. Chữ ký sai → 400 (payOS sẽ gửi lại; kẻ giả mạo không bật được Pro). Còn lại luôn 200 để payOS không gửi lại
+   * mãi: mã đơn lạ (gồm payload thử khi đăng ký webhook) và giao dịch không thành công chỉ ghi log.
+   */
+  async handleWebhook(body: unknown): Promise<void> {
+    const data = this.provider.verifyWebhook(body);
+    if (!data) throw new BadRequestException('Chữ ký webhook không hợp lệ.');
+    if (data.code !== undefined && data.code !== '00') {
+      this.log.warn(`Webhook payOS báo giao dịch không thành công cho đơn ${data.orderCode} (code ${data.code})`);
+      return;
+    }
+    const code = parseOrderCode(String(data.orderCode));
+    const order = code === null ? null : await this.prisma.paymentOrder.findUnique({ where: { orderCode: code } });
+    if (!order) {
+      this.log.warn(`Webhook payOS cho đơn không có: ${data.orderCode}`);
+      return;
+    }
+    if (data.amount !== order.amountVnd) {
+      await this.markMismatch(order, data.amount);
+      return;
+    }
+    await this.applyPaid(order);
+  }
+
+  private async markMismatch(order: PaymentOrder, paidVnd: number): Promise<void> {
+    const changed = await this.prisma.paymentOrder.updateMany({
+      where: { id: order.id, status: { notIn: ['PAID', 'AMOUNT_MISMATCH'] } },
+      data: { status: 'AMOUNT_MISMATCH' },
+    });
+    if (changed.count === 0) return;
+    this.log.error(`Đơn ${order.orderCode} lệch số tiền: nhận ${paidVnd}, giá ${order.amountVnd}`);
+    const admin = process.env.ADMIN_ALERT_EMAIL?.trim();
+    if (admin) {
+      void this.mail
+        .sendPaymentMismatch(admin, { orderCode: Number(order.orderCode), expectedVnd: order.amountVnd, paidVnd })
+        .catch((e: unknown) => this.log.error(`Không gửi được email lệch tiền: ${String(e)}`));
+    }
+  }
+
+  /**
+   * Đánh dấu PAID và cộng ngày Pro trong một transaction. Câu UPDATE có điều kiện `status <> 'PAID'` khóa dòng đơn: webhook
+   * đến cùng lúc thì transaction sau chờ, rồi thấy đơn đã PAID và không cộng nữa. Đơn đã hủy/hết hạn vẫn được ghi nhận vì tiền
+   * đã vào tài khoản. Người mua đã xóa tài khoản: đơn vẫn PAID, không cộng cho ai.
+   */
+  private async applyPaid(order: PaymentOrder): Promise<void> {
+    const plan = await this.prisma.plan.findUnique({ where: { code: order.planCode }, select: { days: true } });
+    const days = plan?.days ?? 30;
+    const result = await this.prisma.$transaction(async (tx) => {
+      const paid = await tx.paymentOrder.updateMany({
+        where: { id: order.id, status: { not: 'PAID' } },
+        data: { status: 'PAID', paidAt: new Date() },
+      });
+      if (paid.count === 0) return null;
+      const fresh = await tx.paymentOrder.findUniqueOrThrow({ where: { id: order.id }, select: { userId: true } });
+      if (!fresh.userId) return null;
+      // pro_until là timestamp không múi giờ, Prisma ghi theo UTC: so với now() quy về UTC.
+      const rows = await tx.$queryRaw<{ pro_until: Date; email: string; name: string }[]>`
+        UPDATE users
+        SET pro_until = GREATEST(COALESCE(pro_until, now() AT TIME ZONE 'UTC'), now() AT TIME ZONE 'UTC')
+          + make_interval(days => ${days}::int)
+        WHERE id = ${fresh.userId}::uuid
+        RETURNING pro_until, email, name`;
+      const u = rows[0];
+      if (!u) return null;
+      await tx.proGrant.create({
+        data: { userId: fresh.userId, days, source: 'ORDER', orderId: order.id, proUntil: u.pro_until },
+      });
+      return u;
+    });
+    if (!result) return;
+    void this.mail
+      .sendProActivated(result.email, result.name, {
+        orderCode: Number(order.orderCode),
+        amountVnd: order.amountVnd,
+        proUntil: result.pro_until,
+      })
+      .catch((e: unknown) => this.log.error(`Không gửi được email kích hoạt Pro: ${String(e)}`));
+  }
+
+  /** Dev/test (nhà cung cấp giả): chủ đơn "trả tiền" trên trang giả, đi đúng đường cộng ngày như webhook thật. */
+  async fakePay(userId: string, raw: string): Promise<OrderStatusDto> {
+    if (!this.provider.isFake || requiresProductionConfig(process.env)) throw new NotFoundException();
+    const order = await this.ownOrder(userId, raw);
+    await this.applyPaid(order);
+    return this.statusDto(userId, await this.prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } }));
   }
 }

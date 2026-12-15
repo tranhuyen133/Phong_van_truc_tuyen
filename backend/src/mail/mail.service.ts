@@ -31,6 +31,9 @@ function vnDateTime(at: Date): string {
   return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
+/** 99000 → "99.000 đ" (không phụ thuộc ICU của máy). */
+export const vnd = (n: number) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} đ`;
+
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -92,6 +95,40 @@ export class MailService {
       `<p>${escapeHtml(footer)}<br>${escapeHtml(name)}</p>`,
     ].join('\n');
     return this.transport.send({ to, subject, text, html });
+  }
+
+  /** Spec goi-tra-phi: xác nhận đã bật Pro sau khi nhận webhook thanh toán. Không có link đăng nhập (tránh giống email lừa). */
+  sendProActivated(to: string, name: string, d: { orderCode: number; amountVnd: number; proUntil: Date }): Promise<void> {
+    const app = appName();
+    const lines = [
+      `Chào ${name},`,
+      `Bạn đã thanh toán ${vnd(d.amountVnd)} cho gói Pro 30 ngày (mã đơn ${d.orderCode}).`,
+      `Gói Pro có hiệu lực đến ${vnDateTime(d.proUntil)} (giờ Việt Nam).`,
+      'Gói không tự gia hạn; khi gần hết hạn chúng tôi sẽ nhắc bạn.',
+      app,
+    ];
+    return this.transport.send({
+      to,
+      subject: `[${app}] Đã kích hoạt gói Pro`,
+      text: lines.join('\n'),
+      html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('\n'),
+    });
+  }
+
+  /** Spec goi-tra-phi: báo quản trị đơn có số tiền chuyển khác giá đơn (không bật Pro, xử lý tay). Không có dữ liệu cá nhân. */
+  sendPaymentMismatch(to: string, d: { orderCode: number; expectedVnd: number; paidVnd: number }): Promise<void> {
+    const app = appName();
+    const lines = [
+      `Đơn ${d.orderCode}: payOS báo đã nhận ${vnd(d.paidVnd)}, giá đơn là ${vnd(d.expectedVnd)}.`,
+      'Đơn chuyển sang AMOUNT_MISMATCH, chưa bật Pro. Kiểm tra giao dịch trên my.payos.vn, rồi cấp Pro thủ công hoặc hoàn tiền.',
+      app,
+    ];
+    return this.transport.send({
+      to,
+      subject: `[${app}] Đơn ${d.orderCode} lệch số tiền`,
+      text: lines.join('\n'),
+      html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('\n'),
+    });
   }
 
   private link(path: string, token: string): string {

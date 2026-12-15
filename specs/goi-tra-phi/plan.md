@@ -21,7 +21,7 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
       trả ở `GET /billing/me` (T3) để không đổi API đang dùng.
 - [x] T3. `PaymentProvider` (ký/kiểm chữ ký payOS: unit), `GET /billing/plans`, `GET /billing/me`, `POST /billing/orders`
       (giới hạn 5 đơn/giờ), `GET /billing/orders/:orderCode`, `POST …/cancel` (e2e).
-- [ ] T4. `POST /billing/payos/webhook`: chữ ký, số tiền, idempotent (cả đồng thời), đơn hủy/hết hạn vẫn bật Pro, email xác nhận;
+- [x] T4. `POST /billing/payos/webhook`: chữ ký, số tiền, idempotent (cả đồng thời), đơn hủy/hết hạn vẫn bật Pro, email xác nhận;
       đường mô phỏng của nhà cung cấp giả (e2e).
 - [ ] T5. Quản trị: danh sách đơn + doanh thu tháng, cấp Pro thủ công; xóa tài khoản giữ đơn (user_id null); job: đơn PENDING
       > 24 giờ → EXPIRED, email nhắc 3 ngày trước khi hết hạn (e2e).
@@ -37,3 +37,9 @@ Ghi chú khi làm T3 (quyết định nhỏ của mình):
   số tiền luôn lấy từ `plans`.
 - `orderCode` trả về dạng số (< 1e12, an toàn với JS); route nhận mã sai dạng → 404.
 - `returnUrl` = `APP_URL/goi/ket-qua?ma=<mã>`, `cancelUrl` thêm `&huy=1`; mô tả chuyển khoản `PRO` + 6 số cuối mã (≤ 9 ký tự).
+
+Ghi chú khi làm T4:
+- Webhook trả 400 chỉ khi chữ ký sai; mã đơn lạ (payload thử khi đăng ký webhook) và giao dịch `code` khác `"00"` → 200 + log.
+- Cộng ngày bằng một câu `UPDATE users … GREATEST(COALESCE(pro_until, now), now) + days` trong cùng transaction với
+  `UPDATE payment_orders … WHERE status <> 'PAID'`: webhook đồng thời không cộng hai lần (test 5 webhook cùng lúc).
+- Email kích hoạt và email lệch tiền gửi sau khi trả lời (không chặn webhook); email không có link.
