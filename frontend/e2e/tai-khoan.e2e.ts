@@ -47,8 +47,13 @@ async function mockApi(page: Page) {
           ? json(204)
           : json(400, { statusCode: 400, message: 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu link mới.' });
       case '/api/me':
+        if (req.method() === 'PATCH') return json(200, { ...USER, name: String(body().name) });
         if (req.method() !== 'DELETE') break;
         return body().password === 'sai' ? json(401, { statusCode: 401, message: 'Mật khẩu không đúng' }) : json(204);
+      case '/api/me/password':
+        return body().currentPassword === 'SaiMatKhau1'
+          ? json(401, { statusCode: 401, message: 'Mật khẩu hiện tại không đúng' })
+          : json(200, { accessToken: 'tok-doi' });
     }
     return json(404, { statusCode: 404, message: 'Not Found' });
   });
@@ -194,6 +199,40 @@ test('Tài khoản: đã tải, hộp xóa tài khoản', async ({ page }) => {
   await shot(page, '13-tai-khoan-hop-xoa');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+});
+
+test('Hồ sơ: sửa họ tên, tên ở khung ứng dụng đổi ngay (spec ho-so-mat-khau)', async ({ page }) => {
+  await loggedIn(page);
+  await page.goto('/tai-khoan');
+  const name = page.getByLabel('Họ tên');
+  await expect(name).toHaveValue('Nguyễn Văn Minh');
+  await expect(page.getByRole('button', { name: 'Lưu hồ sơ' })).toBeDisabled();
+  await name.fill('Nguyễn Minh');
+  await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
+  await expect(page.getByText('Đã lưu hồ sơ.')).toBeVisible();
+  await expect(page.getByText('Nguyễn Văn Minh')).toHaveCount(0);
+  await shot(page, '14-tai-khoan-da-luu-ho-so');
+});
+
+test('Đổi mật khẩu: sai mật khẩu hiện tại báo dưới ô; đúng thì lưu token mới (spec ho-so-mat-khau)', async ({ page }) => {
+  await loggedIn(page);
+  await page.goto('/tai-khoan');
+  const fill = async (current: string) => {
+    await page.getByLabel('Mật khẩu hiện tại').fill(current);
+    await page.getByLabel('Mật khẩu mới', { exact: true }).fill('MatKhauMoi@2');
+    await page.getByLabel('Nhập lại mật khẩu mới').fill('MatKhauMoi@2');
+    await page.getByRole('button', { name: 'Cập nhật mật khẩu' }).click();
+  };
+  await fill('SaiMatKhau1');
+  await expect(page.getByText('Mật khẩu hiện tại không đúng')).toBeVisible();
+  await shot(page, '15-doi-mat-khau-sai');
+  expect(await page.evaluate(() => localStorage.getItem('interviewhub.token'))).toBe('tok');
+
+  await fill('MatKhauCu@1');
+  await expect(page.getByText(/Các thiết bị khác đã được đăng xuất/)).toBeVisible();
+  await expect(page.getByLabel('Mật khẩu hiện tại')).toHaveValue('');
+  expect(await page.evaluate(() => localStorage.getItem('interviewhub.token'))).toBe('tok-doi');
+  await shot(page, '15-doi-mat-khau-xong');
 });
 
 test('Đăng ký mới → kiểm tra hộp thư → bấm link trong email → đã xác thực → trang chủ hết dải nhắc', async ({ page }) => {

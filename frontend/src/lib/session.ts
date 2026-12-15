@@ -6,6 +6,11 @@ export function saveToken(token: string, remember = true): void {
   (remember ? localStorage : sessionStorage).setItem(KEY, token);
 }
 
+/** Thay token (ví dụ sau khi đổi mật khẩu) nhưng giữ nơi lưu cũ: đang ghi nhớ thì localStorage, không thì sessionStorage. */
+export function replaceToken(token: string): void {
+  saveToken(token, sessionStorage.getItem(KEY) === null);
+}
+
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY);

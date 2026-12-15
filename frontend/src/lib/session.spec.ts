@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { clearToken, getToken, saveToken } from './session';
+import { clearToken, getToken, replaceToken, saveToken } from './session';
 
 afterEach(() => {
   localStorage.clear();
@@ -26,6 +26,20 @@ describe('session', () => {
     expect(sessionStorage.getItem('interviewhub.token')).toBe('abc');
     expect(localStorage.getItem('interviewhub.token')).toBeNull();
     expect(getToken()).toBe('abc');
+  });
+
+  it('replaceToken giữ nơi lưu cũ: đang ghi nhớ thì vẫn localStorage', () => {
+    saveToken('cu', true);
+    replaceToken('moi');
+    expect(localStorage.getItem('interviewhub.token')).toBe('moi');
+    expect(sessionStorage.getItem('interviewhub.token')).toBeNull();
+  });
+
+  it('replaceToken giữ nơi lưu cũ: không ghi nhớ thì vẫn sessionStorage', () => {
+    saveToken('cu', false);
+    replaceToken('moi');
+    expect(sessionStorage.getItem('interviewhub.token')).toBe('moi');
+    expect(localStorage.getItem('interviewhub.token')).toBeNull();
   });
 
   it('xóa token ở cả hai nơi', () => {
