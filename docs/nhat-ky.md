@@ -664,3 +664,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Đối chiếu: đếm dòng 14 bảng DB dev `interview` trước/sau e2e: không đổi. Lần 1 tự tạo `interview_test`; lần 2 dùng lại, không xóa.
 - `CLAUDE.md` (mục Lệnh) và chú thích CI cập nhật. Test seed vẫn tự tạo/xóa DB tạm, nay từ DB test.
 - Kiểm tra: lint, typecheck sạch; unit backend 254/254 (thêm 9), frontend 216/216; e2e backend 180/180 (hai lần).
+
+## 2026-12-15 — FR-20 T1 backend `GET /admin/usage` (nhánh `feat/chuan-bi-ra-mat`)
+- Test viết trước: `backend/test/quan-tri.e2e-spec.ts` (9 test; dữ liệu ở tháng 2026-03 để không lẫn file khác). Đỏ 9/9 (404).
+- Code: module `admin` (`@Roles('ADMIN')`): tổng `ai_usage` theo tháng giờ VN (cùng ranh giới với kiểm trần), chia TURN/FEEDBACK
+  kèm số lời gọi, tính cả dòng ẩn danh; `sessionsByDay` từ `practice_daily_usage` (đủ ngày, ngày trống = 0; tháng hiện tại tới
+  hôm nay). Tháng ngoài 2026-01…hiện tại → 400. Không trả email, tên, id. `AiModule` export thêm `AI_CONFIG` (đọc trần).
+  `aiEnabled` luôn `true` tới khi làm R3.
+- Kiểm tra: lint, typecheck sạch; unit backend 254/254; e2e mới 9/9; smoke khởi động xanh.
+- E2e toàn bộ: 188/189. Ca đỏ là `fr07-stream` "cả lượt quá giới hạn tổng" nhận 503 khi tạo buổi: lỗi chập chờn đã biết (main
+  chưa có bản sửa 19345a5, hai test trần vẫn thêm 10.000 USD vào DB chung). Chạy riêng file đó 3 lần: 27/27 cả 3. Ghép main
+  sau khi PR sửa test merge rồi chạy lại.
