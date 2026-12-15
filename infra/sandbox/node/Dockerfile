@@ -1,4 +1,4 @@
 FROM node:20-alpine
-RUN adduser -D -u 1000 runner
-USER runner
+# Image có sẵn user "node" (uid 1000): dùng luôn, không tạo user mới (adduser trùng uid sẽ lỗi).
+USER node
 WORKDIR /tmp

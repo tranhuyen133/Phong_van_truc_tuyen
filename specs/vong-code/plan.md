@@ -11,7 +11,7 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
 - Code đưa vào container bằng tham số (`python3 -c`, `node -e`), input qua stdin: không cần ghi file, giữ được `--read-only`.
 - So sánh output với kết quả mong đợi làm ở backend (runner chỉ chạy và trả output thô, không biết đáp án).
 
-- [ ] T1. Runner + sandbox: tham số `docker run` (thuần, unit), hàng đợi 2 lượt + chờ 20 giây (unit), máy chủ HTTP `127.0.0.1`
+- [x] T1. Runner + sandbox: tham số `docker run` (thuần, unit), hàng đợi 2 lượt + chờ 20 giây (unit), máy chủ HTTP `127.0.0.1`
       có khóa `RUNNER_SECRET` (unit, bộ chạy giả), chạy thật trên Docker (`test:sandbox`: vòng lặp vô hạn, mạng, ghi file,
       `/etc/shadow`, fork bomb, 1 GB RAM, in 10 MB); job CI `sandbox`.
 - [ ] T2. DB (migration mới: `mode`, `question_id`, `code_language`, `questions.track_slugs/levels/active`, `code_runs`,

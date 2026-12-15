@@ -690,3 +690,16 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Khác màn Stitch "Báo cáo" (hướng doanh nghiệp): chỉ lấy bố cục thẻ số liệu + biểu đồ cột; không có tỷ lệ hire, scorecard,
   người phỏng vấn, xuất CSV (ngoài phạm vi).
 - Kiểm tra: lint, typecheck sạch; unit backend 254/254, frontend 231/231.
+## 2026-12-15 — Vòng code T1: runner + sandbox (nhánh `docs/spec-vong-code`)
+- Spec `specs/vong-code/` duyệt ("Duyệt theo đề xuất"): CodeMirror 6, Python + JavaScript, runner riêng, 12 đề mẫu, tự nộp hết 45 phút.
+- Test trước (đỏ: thiếu module): `sandbox-args.spec.ts` (rào chắn docker run), `run-queue.spec.ts` (2 lượt cùng lúc, chờ quá hạn
+  → bận, lỗi vẫn trả chỗ), `runner-server.spec.ts` (khóa sai → 401, đầu vào sai → 400, bận → 503, lỗi Docker → 500 không lộ chi tiết);
+  `test/runner.sandbox-spec.ts` chạy thật trên Docker (9 ca: stdin/stdout, lỗi chạy, vòng lặp vô hạn, mạng, ghi ngoài /tmp,
+  /etc/shadow, uid 1000, fork bomb, 1 GB RAM, in 10 MB).
+- Code: `backend/src/runner/` (tiến trình riêng `runner-main.ts`, không import vào AppModule; `node:http` nghe 127.0.0.1:4300),
+  `scripts/dung-sandbox.sh`, `vitest.config.sandbox.ts`, script `test:sandbox`/`runner:dev`/`runner:start`, job CI `sandbox`,
+  `.env.example` (`RUNNER_SECRET`, `RUNNER_PORT`).
+- Lỗi bắt được: `infra/sandbox/node/Dockerfile` cũ không dựng được (`node:20-alpine` đã có user `node` uid 1000, `adduser -u 1000`
+  lỗi) → dùng `USER node`. Đổi cổng mặc định runner sang 4300 (4100 là backend thật của Playwright trong CI).
+- Kiểm: unit 12/12, sandbox thật 9/9 (không còn container `runner-*` sót), chạy thử bản build: đúng khóa → kết quả, sai → 401,
+  `RUNNER_SECRET` ngắn → thoát mã 1. Toàn bộ: backend 257/257, frontend 216/216; lint, typecheck sạch.
