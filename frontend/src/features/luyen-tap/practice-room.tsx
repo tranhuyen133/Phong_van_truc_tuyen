@@ -68,16 +68,35 @@ function Room({ session }: { session: AppSession }) {
   /** Đã bắt đầu tự động một việc cho buổi này (gọi /opening, chấm khi CLOSING): không gọi hai lần. */
   const autoStarted = useRef(false);
   const endingRef = useRef(false);
+  /** Còn ở trang này: rời trang thì không chuyển hướng hay gọi tiếp (review PR C lỗi 3). */
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      // Rời trang giữa lượt AI: hủy để server ngắt lời gọi AI (spec Q6), không trả tiền cho chữ không ai đọc.
+      streamRef.current?.abort();
+    };
+  }, []);
+
+  /** Chuyển trang chỉ khi người dùng còn ở phòng luyện. */
+  const go = useCallback(
+    (url: string) => {
+      if (mountedRef.current) router.replace(url);
+    },
+    [router],
+  );
 
   const reload = useCallback(async () => {
     const d = await practiceApi.get(token, id);
     if (d.status === 'COMPLETED') {
-      router.replace(`/luyen-tap/${id}/nhan-xet`);
+      go(`/luyen-tap/${id}/nhan-xet`);
       return d;
     }
     setDetail(d);
     return d;
-  }, [token, id, router]);
+  }, [token, id, go]);
 
   /** Gọi /end; 409 (khóa chưa nhả) thì đợi rồi gọi lại. */
   const finish = useCallback(async () => {
@@ -85,17 +104,17 @@ function Room({ session }: { session: AppSession }) {
     for (let attempt = 0; ; attempt++) {
       try {
         const done = await practiceApi.end(token, id);
-        router.replace(done.status === 'COMPLETED' ? `/luyen-tap/${id}/nhan-xet` : '/luyen-tap');
+        go(done.status === 'COMPLETED' ? `/luyen-tap/${id}/nhan-xet` : '/luyen-tap');
         return;
       } catch (err) {
-        if (err instanceof ApiError && err.status === 409 && attempt < MAX_AUTO_RETRY) {
+        if (err instanceof ApiError && err.status === 409 && attempt < MAX_AUTO_RETRY && mountedRef.current) {
           await wait(RETRY_DELAY_MS);
           continue;
         }
         throw err;
       }
     }
-  }, [token, id, router]);
+  }, [token, id, go]);
 
   /** CLOSING: AI đã chào kết thúc, tự chấm. */
   const grade = useCallback(async () => {
@@ -108,16 +127,28 @@ function Room({ session }: { session: AppSession }) {
     }
   }, [finish]);
 
+  /**
+   * Lượt đã lưu xong trên server: tải lại buổi. Lỗi ở đây KHÔNG được gửi lại câu trả lời hay tạo buổi mới (review PR C
+   * lỗi 1): lượt đã có, chỉ cần tải lại.
+   */
   const afterTurn = useCallback(
-    async (done: TurnDone) => {
+    async (done: TurnDone): Promise<void> => {
+      setError(null);
       if (done.sessionStatus === 'COMPLETED') {
-        router.replace(`/luyen-tap/${id}/nhan-xet`);
+        go(`/luyen-tap/${id}/nhan-xet`);
         return;
       }
-      await reload();
-      if (done.kind === 'CLOSING') void grade();
+      try {
+        await reload();
+      } catch (err) {
+        if (mountedRef.current) {
+          setError({ message: `Không tải lại được buổi. ${messageOf(err)}`, retry: () => void afterTurn(done) });
+        }
+        return;
+      }
+      if (done.kind === 'CLOSING' && mountedRef.current) void grade();
     },
-    [router, id, reload, grade],
+    [go, id, reload, grade],
   );
 
   const recreate = useCallback(
@@ -131,42 +162,82 @@ function Room({ session }: { session: AppSession }) {
         } catch {
           // Không lưu được: lần lỗi sau vẫn tạo lại được từ thông tin buổi.
         }
-        router.replace(`/luyen-tap/${created.id}`);
+        go(`/luyen-tap/${created.id}`);
       } catch (err) {
         setError({ message: messageOf(err), retry: () => void recreate(d) });
       }
     },
-    [token, id, router],
+    [token, id, go],
   );
 
+  /**
+   * "Thử lại" sau khi câu đầu lỗi (review PR C lỗi 2): tải lại buổi trước. Server chỉ xóa buổi khi AI lỗi giữa stream
+   * (404 → tạo buổi mới cùng thiết lập); lỗi mạng, 503 chạm trần, 409 thì buổi còn → gọi lại /opening cùng buổi, không
+   * trừ thêm lượt ngày.
+   */
+  const resume = useCallback(
+    async (d: SessionDetail) => {
+      setError(null);
+      let again: SessionDetail;
+      try {
+        again = await reload();
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return recreate(d);
+        if (mountedRef.current) setError({ message: messageOf(err), retry: () => void resume(d) });
+        return;
+      }
+      if (again.status === 'IN_PROGRESS' && again.turns.length === 0) void openRef.current?.(again);
+    },
+    [reload, recreate],
+  );
+  const openRef = useRef<((d: SessionDetail, attempt?: number) => Promise<void>) | null>(null);
+
   const open = useCallback(
-    async (d: SessionDetail, attempt = 0) => {
+    async (d: SessionDetail, attempt = 0): Promise<void> => {
       setError(null);
       setAiText('');
       const ac = new AbortController();
       streamRef.current = ac;
+      let done: TurnDone;
       try {
-        const done = await practiceApi.opening(token, id, (t) => setAiText((p) => (p ?? '') + t), ac.signal);
-        setAiText(null);
-        await afterTurn(done);
+        done = await practiceApi.opening(token, id, (t) => setAiText((p) => (p ?? '') + t), ac.signal);
       } catch (err) {
         setAiText(null);
-        if (err instanceof ApiError && err.code === ABORTED) return;
+        if (err instanceof ApiError && err.code === ABORTED) {
+          // Bị hủy khi rời trang (StrictMode mount lại): lần mount sau được tự gọi /opening lại.
+          if (!mountedRef.current) autoStarted.current = false;
+          return;
+        }
+        if (!mountedRef.current) return;
         // 409: một yêu cầu khác (tab khác, lần gọi trước) đang tạo câu đầu: đợi rồi tải lại.
         if (err instanceof ApiError && err.status === 409 && attempt < MAX_AUTO_RETRY) {
           await wait(RETRY_DELAY_MS);
-          const again = await reload().catch(() => null);
-          if (again && again.status === 'IN_PROGRESS' && again.turns.length === 0) void open(again, attempt + 1);
+          if (!mountedRef.current) return;
+          try {
+            const again = await reload();
+            if (again.status === 'IN_PROGRESS' && again.turns.length === 0) void open(again, attempt + 1);
+          } catch (reloadErr) {
+            if (mountedRef.current) setError({ message: messageOf(reloadErr), retry: () => void resume(d) });
+          }
           return;
         }
-        // Server đã xóa buổi 0 lượt và trả lượt ngày: "Thử lại" tạo buổi mới cùng thiết lập.
-        setError({ message: `Chưa tạo được câu hỏi đầu. ${messageOf(err)}`, retry: () => void recreate(d) });
+        setError({ message: `Chưa tạo được câu hỏi đầu. ${messageOf(err)}`, retry: () => void resume(d) });
+        return;
       } finally {
         if (streamRef.current === ac) streamRef.current = null;
       }
+      setAiText(null);
+      // Thiết lập (có thể có JD) chỉ cần cho "Thử lại" câu đầu: xong thì xóa (review PR C lỗi 6).
+      try {
+        sessionStorage.removeItem(setupKey(id));
+      } catch {
+        // Không truy cập được sessionStorage: không có gì để xóa.
+      }
+      await afterTurn(done);
     },
-    [token, id, afterTurn, reload, recreate],
+    [token, id, afterTurn, reload, resume],
   );
+  openRef.current = open;
 
   useEffect(() => {
     let cancelled = false;
@@ -175,7 +246,7 @@ function Room({ session }: { session: AppSession }) {
       .then((d) => {
         if (cancelled) return;
         if (d.status === 'COMPLETED') {
-          router.replace(`/luyen-tap/${id}/nhan-xet`);
+          go(`/luyen-tap/${id}/nhan-xet`);
           return;
         }
         setDetail(d);
@@ -194,7 +265,7 @@ function Room({ session }: { session: AppSession }) {
     return () => {
       cancelled = true;
     };
-  }, [token, id, router, open, grade]);
+  }, [token, id, go, open, grade]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ block: 'end' });
@@ -210,15 +281,17 @@ function Room({ session }: { session: AppSession }) {
     setAiText('');
     const ac = new AbortController();
     streamRef.current = ac;
+    let done: TurnDone;
     try {
-      const done = await practiceApi.answerStream(token, id, clean, (t) => setAiText((p) => (p ?? '') + t), ac.signal);
-      setAiText(null);
-      setPending(null);
-      await afterTurn(done);
+      done = await practiceApi.answerStream(token, id, clean, (t) => setAiText((p) => (p ?? '') + t), ac.signal);
     } catch (err) {
       setAiText(null);
       setPending(null);
-      if (err instanceof ApiError && err.code === ABORTED) return;
+      if (err instanceof ApiError && err.code === ABORTED) {
+        // "Kết thúc" giữa lượt: lượt dở không được lưu; giữ câu trong ô phòng khi /end lỗi (review PR C lỗi 7).
+        if (mountedRef.current) setText(clean);
+        return;
+      }
       if (err instanceof ApiError && (err.status === 409 || err.code === 'CONFLICT')) {
         // Câu đầu đang được tạo, hoặc lượt đã lưu ở yêu cầu khác: đợi rồi tải lại buổi (giữ câu trả lời trong ô).
         setText(clean);
@@ -231,9 +304,14 @@ function Room({ session }: { session: AppSession }) {
       setText(clean);
       const message = err instanceof ApiError && err.code === 'AI_INVALID' ? AI_INVALID_MESSAGE : messageOf(err);
       setError({ message, retry: () => void send(clean) });
+      return;
     } finally {
       if (streamRef.current === ac) streamRef.current = null;
     }
+    // Lượt đã lưu trên server: từ đây lỗi chỉ là lỗi tải lại (afterTurn tự báo), không gửi lại câu trả lời.
+    setAiText(null);
+    setPending(null);
+    await afterTurn(done);
   }
 
   async function end() {

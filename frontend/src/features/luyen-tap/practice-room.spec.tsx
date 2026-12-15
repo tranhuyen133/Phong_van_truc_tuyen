@@ -244,6 +244,8 @@ describe('PracticeRoom (/luyen-tap/[id])', () => {
     render(<PracticeRoom />);
     expect(await screen.findByText(/Chưa tạo được câu hỏi đầu/)).toBeInTheDocument();
     expect(screen.getByText(/AI đang bận/)).toBeInTheDocument();
+    // Server đã xóa buổi 0 lượt (spec Q6): tải lại thấy 404 → tạo buổi mới.
+    vi.mocked(practiceApi.get).mockRejectedValue(new ApiError(404, ['Không tìm thấy buổi luyện']));
     await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(create).toHaveBeenCalledWith('tok', input);
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/luyen-tap/s2'));
@@ -254,7 +256,9 @@ describe('PracticeRoom (/luyen-tap/[id])', () => {
     vi.spyOn(practiceApi, 'opening').mockRejectedValue(new ApiError(503, ['AI đang bận'], 'AI_UNAVAILABLE'));
     const create = vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(429, ['Bạn đã dùng hết 3 buổi hôm nay.']));
     render(<PracticeRoom />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
+    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    vi.mocked(practiceApi.get).mockRejectedValue(new ApiError(404, ['Không tìm thấy buổi luyện']));
+    await userEvent.click(retry);
     expect(create).toHaveBeenCalledWith('tok', { trackId: 't-be', level: 'fresher', language: 'vi', mainQuestionCount: 3 });
     expect(await screen.findByText('Bạn đã dùng hết 3 buổi hôm nay.')).toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
@@ -306,6 +310,112 @@ describe('PracticeRoom (/luyen-tap/[id])', () => {
     await vi.waitFor(() => expect(end).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/luyen-tap/s1/nhan-xet'));
     expect(screen.queryByText('Đã hủy.')).toBeNull();
+  });
+
+  it('review PR C lỗi 1: done xong nhưng tải lại buổi lỗi → không trả câu vào ô, "Thử lại" chỉ tải lại (không gửi lần hai)', async () => {
+    const s = controlledStream();
+    const answer = vi.spyOn(practiceApi, 'answerStream').mockImplementation(s.impl);
+    render(<PracticeRoom />);
+    await typeAndSend('Là kiểu thiết kế API');
+    vi.mocked(practiceApi.get).mockRejectedValueOnce(new ApiError(0, ['Không kết nối được máy chủ.']));
+    await s.done(doneOf());
+    expect(await screen.findByText(/Không tải lại được buổi/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Câu trả lời của bạn')).toHaveValue('');
+    vi.mocked(practiceApi.get).mockResolvedValue(afterAnswer);
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Cho ví dụ?')).toBeInTheDocument();
+    expect(answer).toHaveBeenCalledTimes(1);
+  });
+
+  it('review PR C lỗi 1: /opening xong nhưng tải lại lỗi → "Thử lại" tải lại, không tạo buổi mới', async () => {
+    vi.mocked(practiceApi.get).mockResolvedValue(session({ turns: [], currentQuestion: 0 }));
+    const s = controlledStream();
+    vi.spyOn(practiceApi, 'opening').mockImplementation(s.impl);
+    const create = vi.spyOn(practiceApi, 'create');
+    render(<PracticeRoom />);
+    await vi.waitFor(() => expect(practiceApi.opening).toHaveBeenCalledTimes(1));
+    vi.mocked(practiceApi.get).mockRejectedValueOnce(new ApiError(0, ['Không kết nối được máy chủ.']));
+    await s.done(doneOf({ kind: 'QUESTION', text: 'REST là gì?' }));
+    expect(await screen.findByText(/Không tải lại được buổi/)).toBeInTheDocument();
+    vi.mocked(practiceApi.get).mockResolvedValue(session());
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('REST là gì?')).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('review PR C lỗi 2: /opening lỗi mạng, buổi còn (0 lượt) → "Thử lại" gọi lại /opening cùng buổi, không tạo buổi mới', async () => {
+    vi.mocked(practiceApi.get).mockResolvedValue(session({ turns: [], currentQuestion: 0 }));
+    const opening = vi
+      .spyOn(practiceApi, 'opening')
+      .mockRejectedValueOnce(new ApiError(0, ['Không kết nối được máy chủ.']))
+      .mockResolvedValueOnce(doneOf({ kind: 'QUESTION', text: 'REST là gì?' }));
+    const create = vi.spyOn(practiceApi, 'create');
+    render(<PracticeRoom />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
+    await vi.waitFor(() => expect(opening).toHaveBeenCalledTimes(2));
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('review PR C lỗi 2: /opening 503 chạm trần (buổi không bị xóa) → "Thử lại" không tạo buổi mới', async () => {
+    vi.mocked(practiceApi.get).mockResolvedValue(session({ turns: [], currentQuestion: 0 }));
+    const opening = vi
+      .spyOn(practiceApi, 'opening')
+      .mockRejectedValue(new ApiError(503, ['Hệ thống tạm ngưng luyện tập vì đã dùng hết ngân sách AI tháng này.']));
+    const create = vi.spyOn(practiceApi, 'create');
+    render(<PracticeRoom />);
+    expect(await screen.findByText(/hết ngân sách AI/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await vi.waitFor(() => expect(opening).toHaveBeenCalledTimes(2));
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('review PR C lỗi 4: /opening 409 rồi tải lại lỗi → báo lỗi có "Thử lại", không để trang trống', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(practiceApi.get).mockResolvedValue(session({ turns: [], currentQuestion: 0 }));
+    vi.spyOn(practiceApi, 'opening').mockRejectedValue(new ApiError(409, ['Đang có lượt hỏi khác']));
+    render(<PracticeRoom />);
+    await vi.waitFor(() => expect(practiceApi.opening).toHaveBeenCalledTimes(1));
+    vi.mocked(practiceApi.get).mockRejectedValue(new ApiError(0, ['Không kết nối được máy chủ.']));
+    await act(async () => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS + 50));
+    expect(await screen.findByText(/Không kết nối được máy chủ/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
+  });
+
+  it('review PR C lỗi 3: rời trang giữa stream → hủy stream; CLOSING về sau không kéo người dùng quay lại', async () => {
+    const s = controlledStream();
+    vi.spyOn(practiceApi, 'answerStream').mockImplementation(s.impl);
+    const { unmount } = render(<PracticeRoom />);
+    await typeAndSend('Trả lời');
+    await s.delta('Cảm ơn ');
+    unmount();
+    expect(s.signal()?.aborted).toBe(true);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('review PR C lỗi 6: /opening xong thì xóa thiết lập (có JD) khỏi sessionStorage', async () => {
+    vi.mocked(practiceApi.get).mockResolvedValue(session({ turns: [], currentQuestion: 0 }));
+    sessionStorage.setItem(setupKey('s1'), JSON.stringify({ trackId: 't-be', level: 'fresher', language: 'vi', mainQuestionCount: 3, jdText: 'JD' }));
+    const opening = vi.spyOn(practiceApi, 'opening').mockImplementation(async () => {
+      vi.mocked(practiceApi.get).mockResolvedValue(session());
+      return doneOf({ kind: 'QUESTION', text: 'REST là gì?' });
+    });
+    render(<PracticeRoom />);
+    expect(await screen.findByText('REST là gì?')).toBeInTheDocument();
+    expect(opening).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem(setupKey('s1'))).toBeNull();
+  });
+
+  it('review PR C lỗi 7: "Kết thúc" giữa stream rồi /end lỗi → câu trả lời trở lại ô nhập', async () => {
+    const s = controlledStream();
+    vi.spyOn(practiceApi, 'answerStream').mockImplementation(s.impl);
+    vi.spyOn(practiceApi, 'end').mockRejectedValue(new ApiError(503, ['Máy chủ đang bận.']));
+    render(<PracticeRoom />);
+    await typeAndSend('Trả lời dở');
+    await userEvent.click(screen.getByRole('button', { name: 'Kết thúc buổi' }));
+    const dialog = screen.getByRole('dialog', { name: 'Kết thúc buổi luyện?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Kết thúc và chấm điểm' }));
+    expect(await screen.findByText('Máy chủ đang bận.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Câu trả lời của bạn')).toHaveValue('Trả lời dở');
   });
 
   it('kết thúc sớm: hỏi xác nhận, chấm điểm rồi chuyển sang nhận xét', async () => {

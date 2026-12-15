@@ -265,10 +265,6 @@ function parseSseEvent(block: string): { event: string; data: string } {
   return { event, data: data.join('\n') };
 }
 
-/**
- * FR-07: một lượt AI qua SSE trên POST. `onDelta` nhận từng mẩu chữ; trả lượt đã lưu ở `done`.
- * Lỗi trước stream (JSON 4xx/5xx), sự kiện `error`, hay stream đứt khi chưa có `done` đều thành ApiError.
- */
 /** Mã của ApiError khi bên gọi tự hủy stream (bấm "Kết thúc", rời trang): giao diện không báo lỗi. */
 export const ABORTED = 'ABORTED';
 
@@ -276,6 +272,10 @@ function abortedError(): ApiError {
   return new ApiError(0, ['Đã hủy.'], ABORTED);
 }
 
+/**
+ * FR-07: một lượt AI qua SSE trên POST. `onDelta` nhận từng mẩu chữ; trả lượt đã lưu ở `done`.
+ * Lỗi trước stream (JSON 4xx/5xx), sự kiện `error`, hay stream đứt khi chưa có `done` đều thành ApiError.
+ */
 async function streamTurn(
   path: string,
   token: string,
