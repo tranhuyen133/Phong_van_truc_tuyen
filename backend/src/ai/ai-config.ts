@@ -19,6 +19,8 @@ export interface AiConfig {
   models: AiModels;
   monthlyBudgetUsd: number;
   prices: Record<string, ModelPrice>;
+  /** Chỉ để test e2e đặt giới hạn ngắn; không đọc từ biến môi trường. Mặc định 10 giây chữ đầu, 30 giây cả lượt. */
+  turnTimeouts?: { firstTokenMs: number; totalMs: number };
 }
 
 export const DEFAULT_MODEL_TURN = 'claude-haiku-5-5';
@@ -51,6 +53,10 @@ export function aiModelsFromEnv(env: NodeJS.ProcessEnv): AiModels {
 }
 
 export const DEFAULT_MONTHLY_BUDGET_USD = 20;
+
+/** FR-07, spec Q4a (câu C): lượt hỏi stream hủy sau 30 giây cả lượt, hoặc 10 giây chưa có chữ đầu. */
+export const TURN_TIMEOUT_MS = 30_000;
+export const TURN_FIRST_TOKEN_TIMEOUT_MS = 10_000;
 
 /**
  * Trần chi phí tháng (USD). Không đặt hoặc rỗng → 20; không phải số dương hữu hạn → null.

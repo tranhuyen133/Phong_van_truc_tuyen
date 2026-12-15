@@ -80,7 +80,7 @@ Seed: ngành `it`, vị trí `backend` và `frontend`, mỗi vị trí 4 tiêu c
 - Nhà cung cấp: Anthropic, khóa `AI_API_KEY`. Gọi qua SDK chính thức
   `@anthropic-ai/sdk`. Lượt chấm trả JSON dùng structured outputs (`output_config.format`); (FR-07) lượt hỏi dùng giao thức chữ
   (Q1), không dùng structured outputs. Bảng giá (USD/1M token) để tính
-  `ai_usage` nằm trong cấu hình (`backend/src/ai/ai.module.ts`): Sonnet 5.5 vào 2, ra 10; Haiku 5.5 vào 0,10, ra 0,50.
+  `ai_usage` nằm trong cấu hình (`backend/src/ai/ai-config.ts`, `AI_PRICES`): Sonnet 5.5 vào 2, ra 10; Haiku 5.5 vào 0,10, ra 0,50.
 - (FR-07, NFR-05) **Hai biến model** thay cho `AI_MODEL`: `AI_MODEL_TURN` (lượt hỏi/hỏi tiếp, mặc định `claude-haiku-5-5`)
   và `AI_MODEL_FEEDBACK` (lượt chấm, mặc định `claude-sonnet-5-5`). `AI_MODEL` không còn được đọc; `.env.example` đổi theo.
   Model không có trong bảng giá → không khởi động được ở production (thêm vào kiểm tra biến môi trường R1), dev chỉ cảnh báo.
@@ -171,7 +171,8 @@ dữ liệu. Thứ tự xử lý:
 không trừ lượt ngày, chi phí lần lỗi vẫn ghi `ai_usage`. Lượt chấm giữ thử lại 1 lần như cũ.
 
 **Q4a. Thời gian chờ (chốt 2026-12-15, câu C).** Lượt hỏi: timeout tổng 30 giây, **tắt tự thử lại của SDK** (`maxRetries: 0`),
-thêm giới hạn **10 giây chờ chữ đầu tiên** (tính từ lúc gửi yêu cầu cho nhà cung cấp tới `delta` đầu); quá giới hạn nào cũng hủy
+thêm giới hạn **10 giây chờ chữ đầu tiên** (tính từ lúc gửi yêu cầu cho nhà cung cấp tới mẩu chữ đầu; đây là giới hạn hủy
+lời gọi, khác với chỉ số `latency_first_token_ms` ở Q7); quá giới hạn nào cũng hủy
 lời gọi và gửi `error AI_UNAVAILABLE`. Lượt chấm giữ như cũ (timeout 60 giây, SDK tự thử lại 2 lần).
 
 **Q5. Lời kết và chấm.** Lượt `CLOSING` stream như lượt khác, `done.sessionStatus = IN_PROGRESS`. Server **không chấm trong
@@ -190,11 +191,15 @@ chữ không ai đọc; không lưu lượt.
 
 **Q7. Chi phí và đo độ trễ (FR-16, NFR-03).**
 - Mỗi lời gọi đã được nhà cung cấp nhận (có sự kiện bắt đầu, nghĩa là có tính tiền) ghi đúng một dòng `ai_usage`, kể cả khi lỗi
-  hay bị hủy giữa chừng, với số token nhà cung cấp báo (thiếu số token ra thì ghi phần đã biết). Lời gọi lỗi trước khi nhà cung
-  cấp nhận thì không ghi (như cũ).
-- Migration mới: `ai_usage.latency_first_token_ms` (int, nullable). Lượt hỏi ghi khoảng từ lúc server nhận yêu cầu tới lúc ghi
-  `delta` đầu tiên; lượt chấm để `null`. Log có cấu trúc một dòng mỗi lượt: mã buổi, mục đích, độ trễ, số token; **không** có
-  nội dung.
+  hay bị hủy giữa chừng, với số token nhà cung cấp báo. Lời gọi lỗi trước khi nhà cung cấp nhận thì không ghi (như cũ).
+- **Lượt dừng khi chưa có usage cuối (chốt 2026-12-15, review T3+T4 Vừa 1):** nhà cung cấp thường chỉ báo token ra ở cuối, nên
+  lượt bị hủy, quá giờ, lỗi mạng hay sai khuôn trước khi có số cuối thì `output_tokens = max(số đã báo, ceil(số ký tự đã nhận / 2))`,
+  tính cả phần dòng `ACTION`. Thà đếm dư còn hơn để trần tháng đếm thiếu (cùng hướng với giá model không có trong bảng).
+  Lượt có usage cuối (nhà cung cấp kết thúc message, kể cả refusal / `max_tokens`) thì dùng đúng số đã báo.
+- Migration mới: `ai_usage.latency_first_token_ms` (int, nullable). **Định nghĩa duy nhất (chốt 2026-12-15):** mili giây từ lúc
+  server nhận yêu cầu (`/opening` hoặc `/answer`) tới lúc gửi `delta` đầu tiên cho client; gồm cả kiểm trần, đọc DB và chờ nhà
+  cung cấp. Không có `delta` nào (lỗi, hủy, sai khuôn trước chữ đầu) → `null`. Lượt chấm để `null`.
+  Log có cấu trúc một dòng mỗi lượt: mã buổi, mục đích, độ trễ, số token; **không** có nội dung.
 - P95 theo ngày (giờ Việt Nam) bằng SQL, ghi vào tài liệu vận hành:
   `SELECT date(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS ngay, percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_first_token_ms) AS p95_ms, count(*) FROM ai_usage WHERE purpose = 'TURN' AND latency_first_token_ms IS NOT NULL GROUP BY 1 ORDER BY 1 DESC;`
 
@@ -224,7 +229,7 @@ treo giữa chừng (thử 30 giây). Test không gọi AI thật (NFR-17).
 - Trần ngân sách tháng toàn hệ thống: biến môi trường `AI_MONTHLY_BUDGET_USD`, mặc định 20; chạm trần → chặn tạo buổi mới và lượt mới.
 - Nghị định 13: đồng ý trước khi xử lý; xóa thật (không chỉ ẩn); log không ghi nội dung câu trả lời hay JD.
 - Dữ liệu luyện tập giữ tối đa 180 ngày rồi tự xóa (job xóa làm ở spec dọn dẹp; ở đây chỉ ghi `ended_at` để tính).
-- (FR-07, NFR-01) Thời gian tới chữ đầu tiên P95 < 1,5 giây (từ lúc server nhận câu trả lời tới lúc gửi `delta` đầu tiên).
+- (FR-07, NFR-01) Thời gian tới chữ đầu tiên P95 < 1,5 giây (`latency_first_token_ms`: từ lúc server nhận yêu cầu tới lúc gửi `delta` đầu tiên cho client, xem Q7).
   Lượt hỏi dùng Haiku 5.5 (thinking/effort chốt khi chạy thử, câu hỏi mở 8); timeout tổng 30 giây, chờ chữ đầu tối đa 10 giây,
   SDK không tự thử lại (Q4a, NFR-04).
 

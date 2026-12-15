@@ -9,11 +9,53 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma, type PracticeTurn, type TurnKind } from '@prisma/client';
-import { AiService } from '../ai/ai.service.js';
-import type { Rating, TranscriptLine, TurnAction } from '../ai/ai.types.js';
+import { AiService, AiTurnError, type StreamTurnResult } from '../ai/ai.service.js';
+import type { Rating, TranscriptLine, TurnAction, TurnContext } from '../ai/ai.types.js';
+import type { StreamAction } from '../ai/turn-protocol.js';
 import { vnDay } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AnswerDto, CreateSessionDto } from './practice.dto.js';
+import { TurnConflictError, type TurnDone } from './practice.errors.js';
+import { SessionLocks } from './session-locks.js';
+
+/** Một lượt AI stream: các mẩu chữ, kết thúc bằng lượt đã lưu. Bên gọi phải đọc tới hết (writeTurnStream). */
+export type TurnStream = AsyncGenerator<string, TurnDone, undefined>;
+
+export interface StreamOptions {
+  /** Client ngắt kết nối (spec Q6). */
+  signal: AbortSignal;
+  /** Lúc server nhận yêu cầu: mốc của latency_first_token_ms (spec Q7). */
+  receivedAt: number;
+}
+
+const BUSY = 'Buổi luyện đang có một lượt AI chưa xong. Đợi một chút rồi tải lại trang.';
+/** Review T5 lỗi 1: buổi đổi giữa lúc đọc và lúc lấy khóa (yêu cầu khác vừa lưu lượt hoặc kết thúc buổi). */
+const CHANGED = 'Buổi luyện vừa thay đổi ở một yêu cầu khác. Tải lại trang để xem lượt mới nhất.';
+/** Review T5 lỗi 5: answers khi /opening chưa xong (buổi tạo bằng `?opening=later`). */
+const FIRST_PENDING = 'Câu hỏi đầu đang được tạo, đợi một chút rồi tải lại trang.';
+
+/** Lượt cuối phải là câu hỏi của AI (chưa kết) thì mới nhận câu trả lời; trả lượt đó. */
+function awaitingAnswer(s: { turns: PracticeTurn[] }): PracticeTurn {
+  const last = s.turns.at(-1);
+  if (!last) throw new ConflictException(FIRST_PENDING);
+  if (last.speaker !== 'AI' || last.kind === 'CLOSING') {
+    throw new ConflictException('Buổi đang chờ chấm điểm. Bấm "Kết thúc" để nhận nhận xét.');
+  }
+  return last;
+}
+
+/** Buổi đọc lại sau khi lấy khóa vẫn như lúc kiểm tra: cùng trạng thái, cùng lượt cuối. */
+function unchanged(seen: { status: string; turns: PracticeTurn[] }, now: { status: string; turns: PracticeTurn[] }): boolean {
+  return seen.status === now.status && seen.turns.length === now.turns.length && seen.turns.at(-1)?.seq === now.turns.at(-1)?.seq;
+}
+
+function kindOf(action: StreamAction): TurnKind {
+  return action === 'FOLLOW_UP' ? 'FOLLOW_UP' : action === 'CLOSE' ? 'CLOSING' : 'QUESTION';
+}
+
+function isUniqueViolation(e: unknown): boolean {
+  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+}
 
 const MAX_FOLLOW_UPS = 2;
 const ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;
@@ -84,11 +126,18 @@ function toTranscript(turns: Pick<PracticeTurn, 'speaker' | 'kind' | 'text'>[]):
   return turns.map((t) => ({ speaker: t.speaker, kind: t.kind, text: t.text }));
 }
 
+/** Gọi lại /opening khi đã có câu đầu: cùng đường xử lý với stream thật (một mẩu chứa cả câu, rồi done). */
+async function* replayTurn(t: PracticeTurn, status: TurnDone['sessionStatus']): TurnStream {
+  yield t.text;
+  return { turnId: t.id, kind: t.kind, questionIndex: t.questionIndex, sessionStatus: status, text: t.text };
+}
+
 @Injectable()
 export class PracticeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
+    private readonly locks: SessionLocks,
   ) {}
 
   private get dailyLimit(): number {
@@ -129,7 +178,11 @@ export class PracticeService {
       WHERE user_id = ${userId}::uuid AND day = ${day}::date AND count > 0`;
   }
 
-  async create(userId: string, dto: CreateSessionDto): Promise<SessionDetail> {
+  /**
+   * FR-07 spec Q2: tạo buổi, trừ lượt ngày. `deferOpening` (luồng mới, `?opening=later`): không gọi AI, `turns: []`,
+   * phòng luyện gọi `/opening`. TAM-FR07: xóa ở PR C — luồng cũ (gọi AI lấy câu đầu ngay) và tham số `deferOpening`.
+   */
+  async create(userId: string, dto: CreateSessionDto, opts: { deferOpening?: boolean } = {}): Promise<SessionDetail> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { dataConsentAt: true, emailVerifiedAt: true },
@@ -174,6 +227,8 @@ export class PracticeService {
         },
       });
       sessionId = session.id;
+      if (opts.deferOpening) return this.detail(userId, session.id);
+      // TAM-FR07: xóa ở PR C (câu đầu lấy bằng /opening).
       const first = await this.ai.nextTurn(
         {
           language: dto.language,
@@ -226,12 +281,174 @@ export class PracticeService {
     return this.toDetail(await this.load(userId, id));
   }
 
-  async answer(userId: string, id: string, dto: AnswerDto): Promise<SessionDetail> {
-    const s = await this.loadInProgress(userId, id);
-    const last = s.turns.at(-1);
-    if (!last || last.speaker !== 'AI' || last.kind === 'CLOSING') {
-      throw new ConflictException('Buổi đang chờ chấm điểm. Bấm "Kết thúc" để nhận nhận xét.');
+  /**
+   * FR-07 spec Q2: stream câu hỏi đầu. Gọi lại an toàn: đã có câu đầu → trả lại đúng lượt đó (một mẩu + done), không gọi AI.
+   * Lỗi trả mã HTTP (404, 409, 503) đều ném ở đây, trước khi mở stream.
+   */
+  async openingStream(userId: string, id: string, opts: StreamOptions): Promise<TurnStream> {
+    const seen = await this.load(userId, id);
+    const first = seen.turns[0];
+    if (first) return replayTurn(first, seen.status);
+    if (seen.status !== 'IN_PROGRESS') throw new ConflictException('Buổi luyện đã kết thúc');
+    const { release, s } = await this.lockAndReload(userId, id);
+    try {
+      if (!unchanged(seen, s)) throw new ConflictException(CHANGED);
+      const turn = await this.ai.streamTurn(this.turnContext(s, 0, 0), ['ASK'], { userId, sessionId: s.id }, opts);
+      return this.persistOpening(turn, s, userId, release);
+    } catch (e) {
+      release();
+      throw e;
     }
+  }
+
+  /**
+   * FR-07: câu trả lời + stream lượt AI tiếp theo. Câu trả lời và lượt AI chỉ được lưu cùng lúc, khi AI xong và hợp lệ.
+   * Lỗi trả mã HTTP (404, 409, 503) đều ném ở đây, trước khi mở stream.
+   */
+  async answerStream(userId: string, id: string, dto: AnswerDto, opts: StreamOptions): Promise<TurnStream> {
+    const seen = await this.loadInProgress(userId, id);
+    const last = awaitingAnswer(seen);
+    const { release, s } = await this.lockAndReload(userId, id);
+    if (!unchanged(seen, s)) {
+      release();
+      throw new ConflictException(CHANGED);
+    }
+    const qi = last.questionIndex;
+    const followUps = s.turns.filter((t) => t.kind === 'FOLLOW_UP' && t.questionIndex === qi).length;
+    // Spec Q1: danh sách hành động hợp lệ của lượt (nghiệp vụ quyết, kiểm ở server).
+    const allowed: StreamAction[] = [];
+    if (followUps < MAX_FOLLOW_UPS) allowed.push('FOLLOW_UP');
+    allowed.push(qi < s.mainQuestionCount ? 'NEXT' : 'CLOSE');
+
+    try {
+      const ctx = this.turnContext(s, qi, followUps);
+      ctx.transcript.push({ speaker: 'USER', kind: 'ANSWER', text: dto.text });
+      const turn = await this.ai.streamTurn(ctx, allowed, { userId, sessionId: s.id }, opts);
+      return this.persistAnswer(turn, s.id, last.seq, qi, dto.text, release);
+    } catch (e) {
+      release();
+      throw e;
+    }
+  }
+
+  private async *persistOpening(
+    turn: AsyncGenerator<string, StreamTurnResult, undefined>,
+    s: SessionRow,
+    userId: string,
+    release: () => void,
+  ): TurnStream {
+    try {
+      const result = yield* turn;
+      try {
+        const saved = await this.prisma.practiceTurn.create({
+          data: { sessionId: s.id, seq: 1, speaker: 'AI', kind: kindOf(result.action), questionIndex: 1, text: result.text },
+        });
+        return { turnId: saved.id, kind: saved.kind, questionIndex: 1, sessionStatus: 'IN_PROGRESS', text: saved.text };
+      } catch (e) {
+        if (isUniqueViolation(e)) throw new TurnConflictError();
+        throw e;
+      }
+    } catch (e) {
+      // Câu hỏi mở 6: lượt đầu lỗi → trả lượt ngày, xóa buổi 0 lượt (ai_usage của lời gọi lỗi còn, bỏ liên kết).
+      // Bị hủy (client ngắt) thì giữ buổi: tải lại trang sẽ gọi lại /opening.
+      if (e instanceof AiTurnError && e.code !== 'CANCELLED') await this.discardEmptySession(userId, s);
+      throw e;
+    } finally {
+      release();
+    }
+  }
+
+  private async *persistAnswer(
+    turn: AsyncGenerator<string, StreamTurnResult, undefined>,
+    sessionId: string,
+    lastSeq: number,
+    qi: number,
+    answer: string,
+    release: () => void,
+  ): TurnStream {
+    try {
+      const result = yield* turn;
+      const kind = kindOf(result.action);
+      const nextQi = result.action === 'NEXT' ? qi + 1 : qi;
+      try {
+        const [, ai] = await this.prisma.$transaction([
+          this.prisma.practiceTurn.create({
+            data: { sessionId, seq: lastSeq + 1, speaker: 'USER', kind: 'ANSWER', questionIndex: qi, text: answer },
+          }),
+          this.prisma.practiceTurn.create({
+            data: { sessionId, seq: lastSeq + 2, speaker: 'AI', kind, questionIndex: nextQi, text: result.text },
+          }),
+        ]);
+        // Spec Q5: CLOSING không chấm trong stream; client gọi /end.
+        return { turnId: ai.id, kind, questionIndex: nextQi, sessionStatus: 'IN_PROGRESS', text: ai.text };
+      } catch (e) {
+        if (isUniqueViolation(e)) throw new TurnConflictError();
+        throw e;
+      }
+    } finally {
+      release();
+    }
+  }
+
+  /**
+   * Review T5 lỗi 1: lấy khóa buổi (409 nếu đang bận) rồi ĐỌC LẠI buổi. Lần đọc trước khi lấy khóa có thể đã cũ: yêu cầu
+   * khác vừa lưu lượt, kết thúc hay chấm buổi rồi nhả khóa. Bên gọi so lại bằng `unchanged` hoặc trạng thái.
+   */
+  private async lockAndReload(userId: string, id: string): Promise<{ release: () => void; s: SessionRow }> {
+    const release = this.locks.acquire(id);
+    if (!release) throw new ConflictException(BUSY);
+    try {
+      return { release, s: await this.load(userId, id) };
+    } catch (e) {
+      release();
+      throw e;
+    }
+  }
+
+  /** Buổi 0 lượt có lượt đầu lỗi: trả lượt ngày đã trừ lúc tạo buổi, xóa buổi, giữ ai_usage (bỏ liên kết). */
+  private async discardEmptySession(userId: string, s: SessionRow): Promise<void> {
+    const deleted = await this.prisma.$transaction(async (tx) => {
+      const turns = await tx.practiceTurn.count({ where: { sessionId: s.id } });
+      if (turns > 0) return false;
+      await tx.aiUsage.updateMany({ where: { sessionId: s.id }, data: { sessionId: null } });
+      await tx.practiceSession.delete({ where: { id: s.id } });
+      return true;
+    });
+    if (deleted) await this.releaseDailySlot(userId, vnDay(s.startedAt));
+  }
+
+  private turnContext(s: SessionRow, questionIndex: number, followUps: number): TurnContext {
+    return {
+      language: s.language,
+      trackName: s.language === 'vi' ? s.track.nameVi : s.track.nameEn,
+      level: s.level,
+      jdText: s.jdText,
+      mainQuestionCount: s.mainQuestionCount,
+      questionIndex,
+      followUpsOnCurrent: followUps,
+      // Lượt stream dùng danh sách StreamAction riêng (tham số của streamTurn); trường này của lượt JSON cũ.
+      allowedActions: [],
+      transcript: toTranscript(s.turns),
+    };
+  }
+
+  /** TAM-FR07: xóa ở PR C — lượt JSON cũ (answers không có `Accept: text/event-stream`). */
+  async answer(userId: string, id: string, dto: AnswerDto): Promise<SessionDetail> {
+    const seen = await this.loadInProgress(userId, id);
+    awaitingAnswer(seen);
+    // Review T5 lỗi 2: nhánh cũ cũng lấy khóa buổi (CLOSE ở đây gọi finish, không được đua với /end).
+    const { release, s } = await this.lockAndReload(userId, id);
+    try {
+      if (!unchanged(seen, s)) throw new ConflictException(CHANGED);
+      return await this.answerLocked(userId, s, dto);
+    } finally {
+      release();
+    }
+  }
+
+  /** TAM-FR07: xóa ở PR C — thân lượt JSON cũ, chạy khi đã giữ khóa buổi. */
+  private async answerLocked(userId: string, s: SessionRow, dto: AnswerDto): Promise<SessionDetail> {
+    const last = awaitingAnswer(s);
     const qi = last.questionIndex;
     const followUps = s.turns.filter((t) => t.kind === 'FOLLOW_UP' && t.questionIndex === qi).length;
     const allowed: TurnAction[] = [];
@@ -273,13 +490,26 @@ export class PracticeService {
     return this.detail(userId, s.id);
   }
 
+  /**
+   * Kết thúc và chấm. FR-07 spec Q5: gọi lại an toàn — buổi đã kết thúc trả kết quả có sẵn (200, không gọi AI);
+   * đang chấm hoặc đang có lượt AI dở (khóa buổi) → 409.
+   */
   async end(userId: string, id: string): Promise<SessionDetail> {
-    const s = await this.loadInProgress(userId, id);
-    if (!s.turns.some((t) => t.speaker === 'USER')) {
-      // Chưa trả lời câu nào: không chấm, không tốn tiền.
-      await this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED', endedAt: new Date() } });
-    } else {
-      await this.finish(userId, id);
+    const seen = await this.load(userId, id);
+    if (seen.status !== 'IN_PROGRESS') return this.toDetail(seen);
+    // Khóa đang bị giữ có thể do lượt stream chứ không chỉ do chấm (review T5 lỗi 5): dùng thông báo chung.
+    const { release, s } = await this.lockAndReload(userId, id);
+    try {
+      // Review T5 lỗi 1: yêu cầu khác có thể vừa chấm xong (không chấm lần hai) hoặc vừa lưu câu trả lời đầu (không bỏ dở).
+      if (s.status !== 'IN_PROGRESS') return this.toDetail(s);
+      if (!s.turns.some((t) => t.speaker === 'USER')) {
+        // Chưa trả lời câu nào: không chấm, không tốn tiền.
+        await this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED', endedAt: new Date() } });
+      } else {
+        await this.finish(userId, id);
+      }
+    } finally {
+      release();
     }
     return this.detail(userId, id);
   }
