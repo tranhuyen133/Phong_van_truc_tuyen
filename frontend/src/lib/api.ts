@@ -61,7 +61,9 @@ async function parseJson(res: Response): Promise<unknown> {
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, token } = options;
   const headers = new Headers({ Accept: 'application/json' });
-  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  // FormData (tải file): trình duyệt tự đặt Content-Type multipart kèm boundary.
+  const form = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !form) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
   let res: Response;
@@ -69,7 +71,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     res = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, [NETWORK_ERROR]);
@@ -581,4 +583,43 @@ export const billingApi = {
   /** Chỉ khi backend dùng nhà cung cấp giả (dev/test). */
   fakePay: (token: string, orderCode: string) =>
     request<OrderStatus>(`/billing/fake/pay/${encodeURIComponent(orderCode)}`, { method: 'POST', token }),
+};
+
+/* ---------- CV (khớp backend/src/resume, spec tai-cv) ---------- */
+
+export interface ExtractedResume {
+  summary: string;
+  experience: string[];
+  projects: string[];
+  skills: string[];
+  education: string[];
+}
+
+export interface ResumeSummary {
+  id: string;
+  title: string;
+  /** null = chưa kiểm tra (chưa bấm Lưu). */
+  confirmedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResumeDetail extends ResumeSummary {
+  /** Chữ CV đã ẩn email, số điện thoại. */
+  text: string;
+  extracted: ExtractedResume;
+}
+
+export const resumeApi = {
+  consent: (token: string) => request<{ resumeConsentAt: string }>('/me/resume-consent', { method: 'POST', token }),
+  list: (token: string) => request<ResumeSummary[]>('/resumes', { token }),
+  get: (token: string, id: string) => request<ResumeDetail>(`/resumes/${encodeURIComponent(id)}`, { token }),
+  upload: (token: string, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request<ResumeDetail>('/resumes', { method: 'POST', token, body });
+  },
+  save: (token: string, id: string, input: { title: string; extracted: ExtractedResume }) =>
+    request<ResumeDetail>(`/resumes/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
+  remove: (token: string, id: string) => request<void>(`/resumes/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
 };

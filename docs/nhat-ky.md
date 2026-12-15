@@ -910,3 +910,31 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   `QuotaDialog` khi tạo buổi 429 (gói lấy từ `/billing/me`). Không đổi backend.
 - Kiểm: typecheck, lint sạch; unit frontend 324/324, backend 292/292; Playwright 66/66 (thêm 1 test × 2 cỡ màn).
   Không chạy lại e2e backend vì không đổi backend.
+
+## 2026-12-16 — FR-38 tải CV (nhánh `feat/fr38-tai-cv`)
+- Spec `specs/tai-cv/spec.md` (cụ thể hóa FR-38 đã duyệt; 2 chỗ "[mình chốt]": giới hạn 10 lần tải/giờ, thanh dưới điện thoại
+  bỏ "Gói" để giữ 5 mục).
+- Thư viện mới (đã duyệt D3): `unpdf` (PDF), `mammoth` (DOCX), chỉ ở backend. Đọc file trong bộ nhớ, không ghi đĩa.
+- Migration `20261216120000_tai_cv` theo quy trình:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR38-20261216-064419.dump` (272.067 B);
+  - nạp vào `interview_thu` (số dòng khớp DB dev: users 4, practice_sessions 3, ai_usage 46);
+  - `migrate deploy` trên bản sao, số dòng giữ nguyên, `migrate diff --exit-code` rỗng;
+  - SQL không có DELETE/DROP/TRUNCATE (chỉ `ON DELETE CASCADE` của khóa ngoại);
+  - áp lên DB dev `interview` và `interview_test`.
+- TDD backend:
+  - test đỏ trước: `resume-text.spec` (22), `ai.service.cv.spec` (5), `tai-cv.e2e-spec` (14), `resume-upload-limiter.spec` (1).
+  - Ba test cũ đổi vì kết quả job xóa có thêm số CV; bảng trong commit d09a17c.
+- TDD frontend:
+  - test đỏ trước: `resume-list.spec` (10), `resume-review.spec` (6), menu CV (1).
+  - `lib/api.ts` (gửi FormData) mình lỡ sửa trước khi viết test. Đã viết test sau, chạy trên bản `api.ts` cũ thấy 2 đỏ, rồi
+    trên bản mới thấy xanh.
+- Lỗi chập chờn: e2e CV có lúc 503 khi chạy cả bộ, vì `practice.e2e` tạm đẩy chi phí tháng quá trần. Cách xử lý: e2e CV giả
+  `isOverBudget=false`; unit test đã kiểm việc chặn khi chạm trần.
+- Kiểm:
+  - backend: unit 320/320, e2e 256/256 (chạy cả bộ 3 lần);
+  - frontend: unit 343/343, Playwright mock 68/68 (thêm `e2e/cv.e2e.ts` × 2 cỡ màn);
+  - lint, typecheck sạch.
+- Ảnh: `frontend/e2e/anh/{desktop,mobile}/60–62-cv-*.png`. So với Stitch (màn 16, 19), bản này khác ở các điểm sau:
+  - không có điểm ATS, JD, "Tạo từ đầu", "Từ GitHub/LinkedIn", tải ảnh chụp (ngoài phạm vi D1/D2, FR-40/42);
+  - phần AI tách là các dòng chữ tự do, không chia ô công ty/vị trí/thời gian (giữ khuôn đơn giản của SRS);
+  - không tô vàng "vùng cần kiểm tra lại" (AI không trả độ tin cậy từng mục).

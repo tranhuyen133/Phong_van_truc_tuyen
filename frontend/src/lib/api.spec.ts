@@ -343,3 +343,30 @@ describe('vòng code (spec vong-code T4)', () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 });
+
+describe('resumeApi (FR-38)', () => {
+  it('upload gửi FormData (trường file), không tự đặt Content-Type JSON', async () => {
+    const { resumeApi } = await import('./api');
+    const fetchFn = mockFetch(201, { id: 'r1' });
+    const file = new File(['%PDF-1.4'], 'cv.pdf', { type: 'application/pdf' });
+    await resumeApi.upload('tok', file);
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/resumes');
+    expect(init.method).toBe('POST');
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get('file')).toBeInstanceOf(File);
+    expect(new Headers(init.headers).get('Content-Type')).toBeNull();
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
+  });
+
+  it('save gửi PATCH JSON { title, extracted }', async () => {
+    const { resumeApi } = await import('./api');
+    const fetchFn = mockFetch(200, {});
+    const extracted = { summary: 's', experience: [], projects: [], skills: ['Go'], education: [] };
+    await resumeApi.save('tok', 'r1', { title: 'CV', extracted });
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/resumes/r1');
+    expect(init.method).toBe('PATCH');
+    expect(init.body).toBe(JSON.stringify({ title: 'CV', extracted }));
+  });
+});

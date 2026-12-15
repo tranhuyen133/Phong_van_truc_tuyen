@@ -30,7 +30,7 @@ Thứ tự kiểm tra khi `POST /resumes`:
 4. Đã có 5 CV → 409.
 5. Lấy chữ. Lỗi đọc file, hoặc ít hơn 200 ký tự sau khi bỏ khoảng trắng → 422 "CV là ảnh, chưa đọc được". Cắt tối đa 20.000 ký tự.
 6. Bỏ email và số điện thoại Việt Nam/quốc tế (thay bằng `[đã ẩn]`) **trước** khi gửi AI và trước khi lưu.
-7. `AiService.extractResume` (Haiku, mục đích `CV_EXTRACT`; qua `assertEnabled` và trần tháng như mọi lời gọi). Trả
+7. `AiService.extractResume` (model lượt hỏi `AI_MODEL_TURN`, mặc định Haiku; mục đích `CV_EXTRACT`; qua `assertEnabled` và trần tháng như mọi lời gọi). Trả
    `{ summary, experience[], projects[], skills[], education[] }`; kiểm khuôn; sai khuôn thì thử lại 1 lần rồi 502.
 8. Lưu `resumes` với `confirmed_at = null`.
 
@@ -65,6 +65,8 @@ Cô lập: mọi truy vấn lọc `user_id` từ JWT; CV của người khác �
 
 ## Frontend
 - Menu: thêm "CV của tôi" (`/cv`) sau "Luyện phỏng vấn".
+  - **[mình chốt]** Thanh dưới điện thoại giữ 5 mục (390px không đủ chỗ cho 6): có "CV", bỏ "Gói".
+  - "Gói" vẫn có ở menu desktop, trang Tài khoản và hộp hết lượt.
 - `/cv`:
   - danh sách CV (tên, trạng thái "Đã lưu" / "Chưa kiểm tra", ngày) và nút xóa có xác nhận;
   - ô chọn file (PDF/DOCX, tối đa 2 MB, nói rõ "Không lưu file gốc; số điện thoại và email được ẩn trước khi gửi AI");
@@ -84,20 +86,26 @@ Cô lập: mọi truy vấn lọc `user_id` từ JWT; CV của người khác �
 - Chi phí ước tính ≈ 0,001 USD/lần (Haiku).
 
 ## Tiêu chí nghiệm thu
-- [ ] Unit: lọc email/số điện thoại (nhiều dạng: `0912 348 720`, `+84 912348720`, `(028) 3822 1234`, `a.b+c@x.vn`); không ẩn năm
+- [x] Unit: lọc email/số điện thoại (nhiều dạng: `0912 348 720`, `+84 912348720`, `(028) 3822 1234`, `a.b+c@x.vn`); không ẩn năm
       hay con số khác như "2 năm", "100 triệu".
-- [ ] Unit: kiểm loại file theo byte đầu; kiểm khuôn `extracted`.
-- [ ] Unit: `AiService.extractResume` ghi `ai_usage` mục đích `CV_EXTRACT`; AI tắt → 503; chạm trần → 503.
-- [ ] e2e:
+- [x] Unit: kiểm loại file theo byte đầu; kiểm khuôn `extracted`.
+- [x] Unit: `AiService.extractResume` ghi `ai_usage` mục đích `CV_EXTRACT`; AI tắt → 503; chạm trần → 503.
+- [x] e2e:
   - tải PDF và DOCX mẫu → 201, chữ không còn email/số điện thoại, `confirmedAt` null;
   - các lỗi 403 (chưa xác minh / chưa đồng ý), 413, 415, 422, 409, 429;
   - GET/PATCH/DELETE của người khác → 404;
   - PATCH sai khuôn → 400;
   - xóa dữ liệu luyện tập và xóa tài khoản thì CV mất;
   - job xóa CV quá 180 ngày.
-- [ ] Frontend unit: danh sách, đồng ý, tải lên → chuyển trang, các lỗi, trang kiểm tra sửa rồi lưu.
-- [ ] Playwright (mock): tải CV → kiểm tra → lưu; 1366 và 390 không cuộn ngang.
-- [ ] Toàn bộ test, lint, typecheck xanh; migration theo quy trình (pg_dump, chạy thử `interview_thu`, không DELETE).
+- [x] Frontend unit: danh sách, đồng ý, tải lên → chuyển trang, các lỗi, trang kiểm tra sửa rồi lưu.
+- [x] Playwright (mock): tải CV → kiểm tra → lưu; 1366 và 390 không cuộn ngang.
+- [x] Toàn bộ test, lint, typecheck xanh; migration theo quy trình (pg_dump, chạy thử `interview_thu`, không DELETE).
+
+## Ghi chú lúc làm
+- Đồng ý CV không có cờ riêng ở `/auth/me`: tải lên bị 403 `RESUME_CONSENT_REQUIRED` thì mở hộp đồng ý, đồng ý xong tải lại
+  (giống luồng đồng ý của buổi luyện).
+- e2e CV tách khỏi trần tháng (`isOverBudget` giả `false`). Lý do: `practice.e2e` tạm đẩy chi phí quá trần khi các file chạy
+  song song. Việc chặn khi chạm trần đã có unit test.
 
 ## Câu hỏi mở
 Không.
