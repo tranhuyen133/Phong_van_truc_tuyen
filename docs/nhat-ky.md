@@ -733,3 +733,20 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa test cũ vì yêu cầu đổi theo spec: `seed.e2e-spec` 8 → 16 tiêu chí và câu log seed; `progress.e2e-spec` lấy tiêu chí
   hỏi đáp làm mốc. Một kỳ vọng trong test mới của mình sai (tiến bộ không có buổi hỏi đáp nào thì rỗng), sửa lại cho đúng ý.
 - Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 231/231; e2e 211/211.
+
+## 2026-12-15 — Vòng code T4: giao diện phòng code, thiết lập, nhận xét (nhánh `feat/vong-code`)
+- Thêm thư viện (đã duyệt ở spec Q1): `codemirror`, `@codemirror/{state,view,language,lang-python,lang-javascript}`,
+  `@lezer/highlight`. Nạp bằng `import()` khi editor hiện lần đầu nên chỉ phòng code tải.
+- Test trước (đỏ): `api.spec` (+6: route chạy/nộp/đề, đọc SSE kể cả sự kiện bị cắt giữa hai mẩu, sự kiện `error`, lỗi JSON
+  trước stream, stream đứt), `vong-code/code-room.spec` (14), `setup-form.spec` (+2), `feedback-view.spec` (+2),
+  `session-list.spec` (+1).
+- Code: `lib/api.ts` (kiểu vòng code, `codeApi`, `practiceApi.opening/answerStream` đọc SSE), `features/vong-code/`
+  (`code-room`, `code-editor`, `test-results`), `practice-room` chuyển buổi CODE sang phòng code, `setup-form` thêm "Loại buổi"
+  và "Ngôn ngữ lập trình", `feedback-view` thêm khối "Bài nộp", `session-list` thêm nhãn "Vòng code".
+- Quyết định nhỏ: frontend nhánh này chưa có phần đọc stream (thuộc PR C của FR-07) nên viết `streamTurn` gọn trong `api.ts`;
+  khi gộp với PR C thì giữ một bản. Phòng code dùng stream cho cả `/opening` và `/answers`.
+- Playwright `e2e/vong-code.e2e.ts` (CodeMirror thật, backend giả trả SSE), ảnh 40–47 ở 1366px và 390px. So với Stitch màn 35:
+  cùng bố cục 3 cột; bỏ video, ghi chú riêng, tín hiệu gian lận, "Đổi đề", "Khóa editor" (theo spec); thêm khung trao đổi AI ở
+  cột phải thay cho video; nút "Chạy"/"Chạy test" gộp thành "Chạy thử" + "Nộp bài"; bảng màu cú pháp theo token (bảng mặc định của
+  CodeMirror cho nền sáng, đọc không được trên nền tối). Ảnh chụp tắt hiệu ứng chuyển màu (Chrome chạy ngầm chụp giữa hiệu ứng).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 256/256; Playwright 50/50; `next build` qua.

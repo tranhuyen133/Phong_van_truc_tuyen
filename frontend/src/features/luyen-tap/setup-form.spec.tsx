@@ -122,3 +122,36 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Đã gửi lại email xác minh');
   });
 });
+
+describe('SetupForm: vòng code (spec vong-code)', () => {
+  it('chọn "Vòng code": hiện ngôn ngữ lập trình, ẩn số câu và JD; gửi mode CODE, 3 câu chính', async () => {
+    const create = vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'code1', mode: 'CODE', codeLanguage: 'javascript' }));
+    render(<SetupForm />);
+    expect(await screen.findByRole('radio', { name: 'Hỏi đáp' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Vòng code' }));
+
+    expect(screen.queryByRole('radio', { name: '5 câu' })).toBeNull();
+    expect(screen.queryByLabelText(/Mô tả công việc/)).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Python' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'JavaScript' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu vòng code' }));
+
+    expect(create).toHaveBeenCalledWith('tok', {
+      trackId: 't-be',
+      level: 'fresher',
+      language: 'vi',
+      mainQuestionCount: 3,
+      mode: 'CODE',
+      codeLanguage: 'javascript',
+    });
+    expect(router.push).toHaveBeenCalledWith('/luyen-tap/code1');
+  });
+
+  it('vị trí và cấp độ chưa có đề (422): hiện câu báo của backend', async () => {
+    vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(422, ['Chưa có đề cho vị trí và cấp độ này']));
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Vòng code' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu vòng code' }));
+    expect(await screen.findByText('Chưa có đề cho vị trí và cấp độ này')).toBeInTheDocument();
+  });
+});

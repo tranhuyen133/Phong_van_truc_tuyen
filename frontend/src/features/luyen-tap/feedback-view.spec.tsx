@@ -45,3 +45,38 @@ describe('FeedbackView (/luyen-tap/[id]/nhan-xet)', () => {
     expect(screen.getByRole('link', { name: /Quay lại buổi luyện/ })).toHaveAttribute('href', '/luyen-tap/s1');
   });
 });
+
+describe('FeedbackView: vòng code', () => {
+  it('có khối "Bài nộp": code chỉ đọc, x/y test đạt, test ẩn chỉ trạng thái', async () => {
+    vi.spyOn(practiceApi, 'feedback').mockResolvedValue({
+      ...feedback,
+      mode: 'CODE',
+      submission: {
+        language: 'python',
+        code: 'print(sum(map(int, input().split())))',
+        passed: 2,
+        total: 3,
+        results: [
+          { hidden: false, input: '1 2', expectedOutput: '3', stdout: '3', stderr: '', status: 'PASSED', timeMs: 40, truncated: false },
+          { hidden: true, status: 'PASSED', timeMs: 40 },
+          { hidden: true, status: 'WRONG_ANSWER', timeMs: 41 },
+        ],
+      },
+    });
+    render(<FeedbackView />);
+    const block = await screen.findByRole('region', { name: 'Bài nộp' });
+    expect(block).toHaveTextContent('print(sum(map(int, input().split())))');
+    expect(block).toHaveTextContent('Python');
+    expect(block).toHaveTextContent('2/3 test đạt');
+    expect(block).toHaveTextContent('Test ẩn 2');
+    expect(block).toHaveTextContent('Sai');
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+  });
+
+  it('buổi hỏi đáp: không có khối Bài nộp', async () => {
+    vi.spyOn(practiceApi, 'feedback').mockResolvedValue(feedback);
+    render(<FeedbackView />);
+    await screen.findByText('2,5');
+    expect(screen.queryByRole('region', { name: 'Bài nộp' })).toBeNull();
+  });
+});

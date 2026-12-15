@@ -159,6 +159,9 @@ export const authApi = {
 export type PracticeLanguage = 'vi' | 'en';
 export type PracticeStatus = 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
 export type TurnKind = 'QUESTION' | 'FOLLOW_UP' | 'ANSWER' | 'CLOSING';
+/** Spec vong-code: buổi hỏi đáp (mặc định) hay vòng code. */
+export type PracticeMode = 'VERBAL' | 'CODE';
+export type CodeLanguage = 'python' | 'javascript';
 
 export interface Track {
   id: string;
@@ -181,6 +184,9 @@ export interface Turn {
 
 export interface SessionDetail {
   id: string;
+  mode: PracticeMode;
+  /** Chỉ có ở buổi vòng code. */
+  codeLanguage: CodeLanguage | null;
   track: { id: string; slug: string; nameVi: string; nameEn: string };
   level: string;
   language: PracticeLanguage;
@@ -195,6 +201,7 @@ export interface SessionDetail {
 
 export interface SessionSummary {
   id: string;
+  mode: PracticeMode;
   trackName: string;
   level: string;
   language: PracticeLanguage;
@@ -209,6 +216,9 @@ export type Score = 1 | 2 | 3 | 4;
 
 export interface Feedback {
   sessionId: string;
+  mode: PracticeMode;
+  /** Vòng code: bài đã nộp và kết quả chấm; buổi hỏi đáp: null. */
+  submission: { language: CodeLanguage; code: string; passed: number; total: number; results: TestResult[] } | null;
   trackName: string;
   level: string;
   ratings: { criterionKey: string; name: string; description: string; score: Score; reason: string; evidence: string }[];
@@ -230,6 +240,85 @@ export interface CreateSessionInput {
   language: PracticeLanguage;
   mainQuestionCount: number;
   jdText?: string;
+  mode?: PracticeMode;
+  /** Bắt buộc khi `mode` là CODE. */
+  codeLanguage?: CodeLanguage;
+}
+
+/** Lượt AI đã lưu, gửi ở sự kiện `done` cuối stream (khớp backend TurnDone). */
+export interface TurnDone {
+  turnId: string;
+  kind: TurnKind;
+  questionIndex: number;
+  sessionStatus: PracticeStatus;
+  text: string;
+}
+
+/** Tách một sự kiện SSE: dòng `event:` và các dòng `data:`. */
+function parseSseEvent(block: string): { event: string; data: string } {
+  let event = 'message';
+  const data: string[] = [];
+  for (const line of block.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim();
+    else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+  }
+  return { event, data: data.join('\n') };
+}
+
+/**
+ * FR-07: một lượt AI qua SSE trên POST. `onDelta` nhận từng mẩu chữ; trả lượt đã lưu ở `done`.
+ * Lỗi trước stream (JSON 4xx/5xx), sự kiện `error`, hay stream đứt khi chưa có `done` đều thành ApiError.
+ */
+async function streamTurn(path: string, token: string, body: unknown, onDelta: (text: string) => void): Promise<TurnDone> {
+  const headers = new Headers({ Accept: 'text/event-stream', Authorization: `Bearer ${token}` });
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, [NETWORK_ERROR]);
+  }
+  if (!res.ok || !res.body) {
+    const data = await parseJson(res);
+    throw new ApiError(res.status, readMessages(data), readCode(data));
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      buffer += value ? decoder.decode(value, { stream: !done }) : '';
+      buffer = buffer.replace(/\r\n/g, '\n');
+      let cut = buffer.indexOf('\n\n');
+      while (cut >= 0) {
+        const { event, data } = parseSseEvent(buffer.slice(0, cut));
+        buffer = buffer.slice(cut + 2);
+        cut = buffer.indexOf('\n\n');
+        if (event === 'delta') {
+          const d = JSON.parse(data) as { text?: unknown };
+          if (typeof d.text === 'string') onDelta(d.text);
+        } else if (event === 'done') {
+          return JSON.parse(data) as TurnDone;
+        } else if (event === 'error') {
+          const e = JSON.parse(data) as unknown;
+          throw new ApiError(503, readMessages(e), readCode(e));
+        }
+      }
+      if (done) break;
+    }
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(0, [NETWORK_ERROR]);
+  } finally {
+    reader.releaseLock();
+  }
+  throw new ApiError(0, [NETWORK_ERROR]);
 }
 
 export const practiceApi = {
@@ -248,6 +337,72 @@ export const practiceApi = {
     request<Feedback>(`/practice-sessions/${encodeURIComponent(id)}/feedback`, { token }),
   remove: (token: string, id: string) =>
     request<void>(`/practice-sessions/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  /** FR-07: câu hỏi đầu qua stream. Vòng code: gọi sau khi nộp bài (trước đó → 409). */
+  opening: (token: string, id: string, onDelta: (text: string) => void) =>
+    streamTurn(`/practice-sessions/${encodeURIComponent(id)}/opening`, token, undefined, onDelta),
+  /** FR-07: trả lời, nhận lượt AI tiếp theo qua stream. */
+  answerStream: (token: string, id: string, text: string, onDelta: (text: string) => void) =>
+    streamTurn(`/practice-sessions/${encodeURIComponent(id)}/answers`, token, { text }, onDelta),
+};
+
+/* ---------- Vòng code (khớp backend/src/code-round, spec vong-code) ---------- */
+
+export type TestStatus = 'PASSED' | 'WRONG_ANSWER' | 'RUNTIME_ERROR' | 'TIMEOUT' | 'MEMORY_LIMIT' | 'OUTPUT_LIMIT';
+
+export interface PublicTestResult {
+  hidden: false;
+  input: string;
+  expectedOutput: string;
+  /** Cắt ở 2 KB (`truncated`). */
+  stdout: string;
+  stderr: string;
+  status: TestStatus;
+  timeMs: number;
+  truncated: boolean;
+}
+
+/** Test ẩn: chỉ trạng thái, không có input, đáp án hay output. */
+export interface HiddenTestResult {
+  hidden: true;
+  status: TestStatus;
+  timeMs: number;
+}
+
+export type TestResult = PublicTestResult | HiddenTestResult;
+
+export interface RunOutcome {
+  kind: 'RUN' | 'SUBMIT';
+  passed: number;
+  total: number;
+  results: TestResult[];
+  createdAt: string;
+}
+
+export interface CodeProblem {
+  title: string;
+  bodyMd: string;
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+  language: CodeLanguage;
+  starterCode: string;
+  publicTests: { input: string; expectedOutput: string }[];
+  hiddenTestCount: number;
+  runsUsed: number;
+  runsLimit: number;
+  /** Giờ bắt đầu + 45 phút. */
+  deadlineAt: string;
+  submission: (RunOutcome & { code: string }) | null;
+  /** Code của lần chạy thử gần nhất (khôi phục khi mất bản nháp). */
+  lastRunCode: string | null;
+}
+
+export const codeApi = {
+  problem: (token: string, id: string) => request<CodeProblem>(`/practice-sessions/${encodeURIComponent(id)}/problem`, { token }),
+  /** Chạy test công khai. Hết 30 lượt → 429; đã nộp → 409; máy chấm bận → 503. */
+  run: (token: string, id: string, code: string) =>
+    request<RunOutcome>(`/practice-sessions/${encodeURIComponent(id)}/runs`, { method: 'POST', body: { code }, token }),
+  /** Nộp một lần: chạy cả test ẩn, khóa code. Nộp lần hai → 409. */
+  submit: (token: string, id: string, code: string) =>
+    request<RunOutcome>(`/practice-sessions/${encodeURIComponent(id)}/submit`, { method: 'POST', body: { code }, token }),
 };
 
 // ===== Tiến bộ (backend/src/progress, spec tien-bo) =====

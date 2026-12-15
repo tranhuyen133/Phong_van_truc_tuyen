@@ -12,7 +12,16 @@ import { Dialog } from '@/components/ui/dialog';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
-import { ApiError, practiceApi, type CreateSessionInput, type PracticeLanguage, type Quota, type Track } from '@/lib/api';
+import {
+  ApiError,
+  practiceApi,
+  type CodeLanguage,
+  type CreateSessionInput,
+  type PracticeLanguage,
+  type PracticeMode,
+  type Quota,
+  type Track,
+} from '@/lib/api';
 import { ResendVerification } from '../tai-khoan/resend-verification';
 import { levelHint, levelLabel, messageOf } from './format';
 
@@ -37,6 +46,8 @@ function Setup({ session }: { session: AppSession }) {
   const [language, setLanguage] = useState<PracticeLanguage>('vi');
   const [count, setCount] = useState<Count>('5');
   const [jd, setJd] = useState('');
+  const [mode, setMode] = useState<PracticeMode>('VERBAL');
+  const [codeLanguage, setCodeLanguage] = useState<CodeLanguage>('python');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [askConsent, setAskConsent] = useState(false);
@@ -64,10 +75,15 @@ function Setup({ session }: { session: AppSession }) {
 
   const track = tracks?.find((t) => t.id === trackId);
   const outOfQuota = quota !== null && quota.remaining <= 0;
+  // Spec vong-code: vòng code chỉ có cho vị trí ngành IT.
+  const canCode = track?.industry === 'it';
+  const isCode = canCode && mode === 'CODE';
 
   async function start() {
-    const input: CreateSessionInput = { trackId, level, language, mainQuestionCount: Number(count) };
-    if (jd.trim()) input.jdText = jd.trim();
+    const input: CreateSessionInput = isCode
+      ? { trackId, level, language, mainQuestionCount: 3, mode: 'CODE', codeLanguage }
+      : { trackId, level, language, mainQuestionCount: Number(count) };
+    if (!isCode && jd.trim()) input.jdText = jd.trim();
     setLoading(true);
     setError(null);
     setNeedVerify(false);
@@ -154,8 +170,37 @@ function Setup({ session }: { session: AppSession }) {
                 choices={track.levels.map((l) => ({ value: l, label: levelLabel(l), description: levelHint(l) }))}
               />
             )}
+            {canCode && (
+              <ChoiceGroup<PracticeMode>
+                legend="Loại buổi"
+                name="mode"
+                columns="two"
+                value={mode}
+                onChange={setMode}
+                choices={[
+                  { value: 'VERBAL', label: 'Hỏi đáp', description: 'AI hỏi kiến thức và kinh nghiệm, bạn trả lời.' },
+                  {
+                    value: 'CODE',
+                    label: 'Vòng code',
+                    description: 'Giải một đề trong 45 phút, chạy thử với test, nộp bài rồi trả lời AI hỏi về code.',
+                  },
+                ]}
+              />
+            )}
+            {isCode && (
+              <ChoiceGroup<CodeLanguage>
+                legend="Ngôn ngữ lập trình"
+                name="codeLanguage"
+                value={codeLanguage}
+                onChange={setCodeLanguage}
+                choices={[
+                  { value: 'python', label: 'Python' },
+                  { value: 'javascript', label: 'JavaScript' },
+                ]}
+              />
+            )}
             <ChoiceGroup<PracticeLanguage>
-              legend="Ngôn ngữ buổi phỏng vấn"
+              legend={isCode ? 'Ngôn ngữ trao đổi' : 'Ngôn ngữ buổi phỏng vấn'}
               name="language"
               value={language}
               onChange={setLanguage}
@@ -164,21 +209,25 @@ function Setup({ session }: { session: AppSession }) {
                 { value: 'en', label: 'English' },
               ]}
             />
-            <ChoiceGroup<Count>
-              legend="Số câu hỏi chính"
-              name="count"
-              value={count}
-              onChange={setCount}
-              choices={COUNTS.map((c) => ({ value: c, label: `${c} câu` }))}
-            />
-            <TextArea
-              label="Mô tả công việc (không bắt buộc)"
-              hint="Dán JD để AI hỏi sát yêu cầu tuyển dụng."
-              rows={4}
-              maxLength={8000}
-              value={jd}
-              onChange={(e) => setJd(e.target.value)}
-            />
+            {!isCode && (
+              <>
+                <ChoiceGroup<Count>
+                  legend="Số câu hỏi chính"
+                  name="count"
+                  value={count}
+                  onChange={setCount}
+                  choices={COUNTS.map((c) => ({ value: c, label: `${c} câu` }))}
+                />
+                <TextArea
+                  label="Mô tả công việc (không bắt buộc)"
+                  hint="Dán JD để AI hỏi sát yêu cầu tuyển dụng."
+                  rows={4}
+                  maxLength={8000}
+                  value={jd}
+                  onChange={(e) => setJd(e.target.value)}
+                />
+              </>
+            )}
           </Card>
 
           <div className="flex flex-col gap-gutter-md sm:flex-row sm:items-center sm:justify-between">
@@ -191,7 +240,7 @@ function Setup({ session }: { session: AppSession }) {
               </p>
             )}
             <Button type="submit" size="lg" loading={loading} disabled={outOfQuota || !trackId}>
-              Bắt đầu buổi luyện
+              {isCode ? 'Bắt đầu vòng code' : 'Bắt đầu buổi luyện'}
             </Button>
           </div>
         </form>

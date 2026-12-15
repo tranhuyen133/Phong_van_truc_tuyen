@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
 import { practiceApi, type SessionDetail, type Turn } from '@/lib/api';
+import { CodeRoom } from '../vong-code/code-room';
 import { levelLabel, messageOf } from './format';
 
 /** /luyen-tap/[id] — phòng luyện dạng chat (màn còn thiếu trong Stitch, dựng theo hệ thống thiết kế). */
@@ -114,6 +115,8 @@ function Room({ session }: { session: AppSession }) {
     );
   }
   if (!detail) return <Skeleton className="mx-auto h-96 w-full max-w-3xl" />;
+  // Spec vong-code: buổi vòng code có phòng riêng (đề, editor, trao đổi sau khi nộp).
+  if (detail.mode === 'CODE') return <CodeRoom session={session} initial={detail} />;
 
   const open = detail.status === 'IN_PROGRESS';
   const closing = detail.turns.at(-1)?.kind === 'CLOSING';

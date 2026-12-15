@@ -17,7 +17,7 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
 - [x] T2. DB (migration mới: `mode`, `question_id`, `code_language`, `questions.track_slugs/levels/active`, `code_runs`,
       `rubric_criteria.applies_to`), 12 đề mẫu, `RunnerClient` + `FakeRunner`, API `runs`/`submit`, so sánh output (e2e).
 - [x] T3. AI hỏi về code sau khi nộp, chấm theo tiêu chí CODE, nhận xét có khối bài nộp; xóa buổi xóa `code_runs` (e2e).
-- [ ] T4. Frontend: chọn "Vòng code", phòng code (CodeMirror 6, 3 tab trên điện thoại, đồng hồ 45 phút tự nộp), nhận xét;
+- [x] T4. Frontend: chọn "Vòng code", phòng code (CodeMirror 6, 3 tab trên điện thoại, đồng hồ 45 phút tự nộp), nhận xét;
       unit + Playwright 1366/390, so ảnh màn 35.
 
 Ghi chú khi làm T2 (quyết định nhỏ của mình):
@@ -34,3 +34,9 @@ Ghi chú khi làm T3 (quyết định nhỏ của mình):
 - AI lỗi ở câu đầu: buổi CODE không bị xóa (đã có bài nộp), gọi lại `/opening` để hỏi lại.
 - Tiêu chí vòng code có khóa riêng (`code_correctness`, `code_problem_solving`, `code_quality`, `code_explanation`).
   `GET /tracks` và trang tiến bộ chỉ dùng tiêu chí hỏi đáp; tiến bộ chỉ tính buổi hỏi đáp (tiến bộ vòng code để sau).
+
+Ghi chú khi làm T4 (quyết định nhỏ của mình):
+- Trang thiết lập thực tế là `/luyen-tap/thiet-lap` (spec ghi `/luyen-tap/moi`): thêm "Loại buổi" ở đó, chỉ hiện với vị trí ngành IT.
+- Phòng code đọc stream bằng `streamTurn` riêng trong `api.ts` (frontend chưa có phần stream của PR C FR-07); gộp khi PR C vào.
+- Mở lại phòng sau khi đã nộp mà AI chưa hỏi (tải lại trang, AI lỗi): tự gọi lại `/opening`, có nút "Thử lại".
+- Code ban đầu: bài đã nộp > bản nháp `sessionStorage` > code lần chạy thử gần nhất > code khởi đầu.
