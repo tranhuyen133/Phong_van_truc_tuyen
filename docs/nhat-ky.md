@@ -546,3 +546,17 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   `usage` trước. Factory nối `create`/`createStream`. `prompts.ts`: `buildStreamTurnPrompt` (prompt JSON cũ giữ tới T5).
 - Test cũ chỉ đổi dữ liệu mẫu theo kiểu mới (`createStream: vi.fn()`; hai lớp giả trong `ai.service.spec.ts` thêm `streamTurn` rỗng).
 - Kiểm tra: typecheck, lint sạch; unit backend 175/175 (thêm 34), frontend 207/207; e2e backend 142/142.
+
+## 2026-12-15 — T4 FR-07: AiService.streamTurn (nhánh `feat/fr07-b-stream`)
+- `ai.service.ts`: `streamTurn(ctx, allowed, owner, { signal?, receivedAt? })` kiểm trần trước (503, chưa gọi AI), trả async
+  generator chỉ phát phần chữ (dòng ACTION đi qua `ActionLineParser`), hết lượt trả `{ action, text }`. Hẹn giờ 10 giây chờ mẩu
+  đầu và 30 giây cả lượt; mỗi lần chờ mẩu kế đều đua với tín hiệu hủy (không tin nhà cung cấp tự dừng). Lỗi là `AiTurnError`
+  mã `AI_UNAVAILABLE` / `AI_INVALID` / `CANCELLED`, câu tiếng Việt cố định. `finally` hủy lời gọi và ghi đúng một dòng
+  `ai_usage` (nếu nhà cung cấp đã nhận) kèm `latency_first_token_ms` = từ lúc server nhận yêu cầu tới delta đầu cho client
+  (null nếu chưa có). Log một dòng JSON không có nội dung. `record()` nhận thêm độ trễ; lượt chấm để null.
+- `ai.service.stream.spec.ts` (mới, 21 test, đồng hồ giả): 503 trước khi gọi, prompt (b), chỉ phát chữ, token cuối, latency
+  600 ms / mặc định / null, sai khuôn không thử lại vẫn ghi chi phí, lỗi trước/giữa chừng, 10 giây, 30 giây, dọn hẹn giờ, hủy
+  giữa chừng / từ trước / `return()`, log không lộ nội dung, DB lỗi không che kết quả; Nhẹ 7: hai model hai giá.
+- `/review` T3 + T4: không Nặng; Vừa 1 (token ra ghi thiếu khi lượt dừng giữa chừng, đúng chữ spec Q7 nhưng đếm thiếu) chờ
+  quyết định; 10 mục Nhẹ để lại.
+- Kiểm tra: typecheck, lint sạch; unit backend 196/196, frontend 207/207; e2e backend 142/142.

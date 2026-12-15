@@ -32,7 +32,7 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       `text_delta` thành mẩu, lấy token từ `message_start`/`message_delta`, `refusal` → lỗi, truyền `signal`, `maxRetries: 0`.
       Code: `AiProvider.streamTurn(req, signal)` (async iterable mẩu chữ + kết quả cuối); `complete()` giữ cho lượt chấm;
       prompt lượt hỏi đổi sang giao thức (b), liệt kê hành động cho phép của lượt.
-- [ ] T4. `AiService.streamTurn`.
+- [x] T4. `AiService.streamTurn`.
       Test (unit, đồng hồ giả): chạm trần → 503 trước khi gọi; chỉ phát phần chữ; xong hợp lệ → `{ action, text }`; sai khuôn
       → `AI_INVALID`, không thử lại; lỗi nhà cung cấp, quá 10 giây chưa có chữ đầu, quá 30 giây cả lượt → `AI_UNAVAILABLE` và
       hủy lời gọi; mỗi lời gọi đã được nhận ghi đúng một dòng `ai_usage` (kể cả lỗi/hủy) có `latency_first_token_ms`; log không
