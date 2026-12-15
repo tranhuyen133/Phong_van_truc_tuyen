@@ -185,7 +185,6 @@ describe('practiceApi (backend/src/practice)', () => {
     ],
     ['list', () => practiceApi.list('tok'), 'GET', '/api/practice-sessions', undefined],
     ['get', () => practiceApi.get('tok', 'abc'), 'GET', '/api/practice-sessions/abc', undefined],
-    ['answer', () => practiceApi.answer('tok', 'abc', 'Xin chào'), 'POST', '/api/practice-sessions/abc/answers', { text: 'Xin chào' }],
     ['end', () => practiceApi.end('tok', 'abc'), 'POST', '/api/practice-sessions/abc/end', undefined],
     ['feedback', () => practiceApi.feedback('tok', 'abc'), 'GET', '/api/practice-sessions/abc/feedback', undefined],
     ['remove', () => practiceApi.remove('tok', 'abc'), 'DELETE', '/api/practice-sessions/abc', undefined],

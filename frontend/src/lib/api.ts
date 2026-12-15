@@ -349,8 +349,6 @@ export const practiceApi = {
     request<SessionDetail>('/practice-sessions', { method: 'POST', body: input, token }),
   list: (token: string) => request<SessionSummary[]>('/practice-sessions', { token }),
   get: (token: string, id: string) => request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}`, { token }),
-  answer: (token: string, id: string, text: string) =>
-    request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/answers`, { method: 'POST', body: { text }, token }),
   end: (token: string, id: string) =>
     request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/end`, { method: 'POST', token }),
   feedback: (token: string, id: string) =>

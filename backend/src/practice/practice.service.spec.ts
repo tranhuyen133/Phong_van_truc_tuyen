@@ -78,7 +78,6 @@ function makeWorld(turns: Turn[]) {
   const ai = {
     isOverBudget: vi.fn(async () => false),
     streamTurn: vi.fn(async () => noTurn()),
-    nextTurn: vi.fn(async () => ({ action: 'NEXT_QUESTION', text: 'Câu tiếp?' })),
     scoreSession: vi.fn(async () => scoreResult),
   };
   const locks = new SessionLocks();
@@ -167,26 +166,10 @@ describe('Lỗi 1: sau khi lấy khóa phải đọc lại buổi', () => {
   });
 });
 
-describe('Lỗi 2 (TAM-FR07): nhánh JSON cũ answer() lấy cùng khóa buổi', () => {
-  it('đang có khóa (chấm ở /end hoặc lượt stream): 409, không gọi AI', async () => {
-    const w = makeWorld([turn(1, 'AI', 'QUESTION')]);
-    w.locks.acquire(S);
-    await expect(w.service.answer(U, S, { text: 'Trả lời' })).rejects.toBeInstanceOf(ConflictException);
-    expect(w.ai.nextTurn).not.toHaveBeenCalled();
-  });
-
-  it('xong thì nhả khóa', async () => {
-    const w = makeWorld([turn(1, 'AI', 'QUESTION')]);
-    await w.service.answer(U, S, { text: 'Trả lời' });
-    expect(w.locks.acquire(S)).not.toBeNull();
-  });
-});
-
 describe('Lỗi 5: thông báo 409', () => {
-  it('answers khi chưa có câu đầu (stream và JSON): "Câu hỏi đầu đang được tạo"', async () => {
+  it('answers khi chưa có câu đầu: "Câu hỏi đầu đang được tạo"', async () => {
     const w = makeWorld([]);
     await expect(w.service.answerStream(U, S, { text: 'a' }, opts())).rejects.toThrow(/Câu hỏi đầu đang được tạo/);
-    await expect(w.service.answer(U, S, { text: 'a' })).rejects.toThrow(/Câu hỏi đầu đang được tạo/);
     expect(w.ai.streamTurn).not.toHaveBeenCalled();
   });
 
