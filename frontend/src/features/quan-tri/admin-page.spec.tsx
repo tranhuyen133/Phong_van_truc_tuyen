@@ -5,6 +5,7 @@ import { ApiError, adminApi, authApi, type UsageReport } from '@/lib/api';
 import { saveToken } from '@/lib/session';
 import { resetNavigation, router } from '@/test/mocks';
 import { AdminPage } from './admin-page';
+import { ordersReport } from './billing-fixtures';
 
 vi.mock('next/navigation', async () => {
   const m = await import('@/test/mocks');
@@ -39,6 +40,7 @@ beforeEach(() => {
   localStorage.clear();
   saveToken('tok');
   vi.spyOn(authApi, 'me').mockResolvedValue(admin);
+  vi.spyOn(adminApi, 'orders').mockResolvedValue(ordersReport());
 });
 
 describe('AdminPage /quan-tri (spec quan-tri-chi-phi)', () => {
@@ -119,3 +121,33 @@ describe('AdminPage /quan-tri (spec quan-tri-chi-phi)', () => {
     expect(usage).not.toHaveBeenCalled();
   });
 });
+
+describe('AdminPage: thẻ Doanh thu (spec quan-tri-don)', () => {
+  it('doanh thu và số đơn đã trả của tháng đang chọn, cạnh chi phí AI; link "Xem đơn" kèm tháng; menu có Thanh toán', async () => {
+    vi.spyOn(adminApi, 'usage').mockImplementation(async (_t, m) => report({ month: m ?? '2026-12' }));
+    const orders = vi.spyOn(adminApi, 'orders').mockImplementation(async (_t, m) =>
+      ordersReport({ month: m ?? '2026-12', revenueVnd: m === '2026-11' ? 99000 : 198000, paidCount: m === '2026-11' ? 1 : 2 }),
+    );
+    render(<AdminPage />);
+    const card = await screen.findByRole('region', { name: 'Doanh thu tháng 12/2026' });
+    expect(within(card).getByText('198.000 đ')).toBeInTheDocument();
+    expect(within(card).getByText(/2 đơn đã thanh toán/)).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Xem đơn' })).toHaveAttribute('href', '/quan-tri/thanh-toan?thang=2026-12');
+    expect(screen.getAllByRole('link', { name: /Thanh toán/ }).length).toBeGreaterThan(0);
+
+    await userEvent.selectOptions(screen.getByLabelText('Tháng'), '2026-11');
+    const nov = await screen.findByRole('region', { name: 'Doanh thu tháng 11/2026' });
+    expect(within(nov).getByText('99.000 đ')).toBeInTheDocument();
+    expect(orders).toHaveBeenLastCalledWith('tok', '2026-11');
+  });
+
+  it('tải doanh thu lỗi: ẩn thẻ, phần chi phí vẫn hiện', async () => {
+    vi.spyOn(adminApi, 'usage').mockResolvedValue(report());
+    vi.spyOn(adminApi, 'orders').mockRejectedValue(new ApiError(500, ['lỗi']));
+    render(<AdminPage />);
+    expect(await screen.findByText('3,41 / 20 USD')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Doanh thu/ })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+

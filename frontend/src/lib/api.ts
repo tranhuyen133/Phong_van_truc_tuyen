@@ -469,10 +469,42 @@ export interface UsageReport {
   sessionsByDay: Array<{ day: string; count: number }>;
 }
 
+/** Đơn trong trang quản trị (không có email/tên người mua, spec goi-tra-phi quyết định 4). */
+export interface AdminOrder {
+  orderCode: number;
+  planCode: string;
+  amountVnd: number;
+  status: 'PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED' | 'FAILED' | 'AMOUNT_MISMATCH';
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface AdminOrdersReport {
+  /** 'YYYY-MM' theo giờ Việt Nam. */
+  month: string;
+  /** Tổng đơn PAID có ngày trả trong tháng. */
+  revenueVnd: number;
+  paidCount: number;
+  /** Đơn tạo trong tháng, mới trước, tối đa 500. */
+  orders: AdminOrder[];
+}
+
+export interface GrantProInput {
+  email: string;
+  days: number;
+  reason: string;
+}
+
 export const adminApi = {
   /** FR-20: chỉ ADMIN; không gửi tháng = tháng hiện tại. */
   usage: (token: string, month?: string) =>
     request<UsageReport>(month ? `/admin/usage?month=${encodeURIComponent(month)}` : '/admin/usage', { token }),
+  /** Spec quan-tri-don: đơn và doanh thu tháng; không gửi tháng = tháng hiện tại. */
+  orders: (token: string, month?: string) =>
+    request<AdminOrdersReport>(month ? `/admin/billing/orders?month=${encodeURIComponent(month)}` : '/admin/billing/orders', { token }),
+  /** Cấp Pro tay, cộng dồn như mua; ghi sổ ADMIN kèm lý do. */
+  grantPro: (token: string, input: GrantProInput) =>
+    request<{ proUntil: string }>('/admin/billing/grants', { method: 'POST', token, body: input }),
 };
 
 /* ---------- Gói trả phí (khớp backend/src/billing, spec goi-tra-phi) ---------- */

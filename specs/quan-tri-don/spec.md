@@ -1,5 +1,6 @@
 # Trang quản trị đơn và doanh thu
-Trạng thái: **Nháp** (2026-12-16), chờ duyệt. Các chỗ **[cần chốt]** có đề xuất của mình đi kèm.
+Trạng thái: **Đã duyệt** (2026-12-16, người dùng: "Duyệt theo đề xuất"). Câu hỏi mở chốt theo đề xuất: không quy đổi tỷ giá
+(doanh thu VND và chi phí USD đặt cạnh nhau), chưa làm sổ cấp Pro, trang riêng `/quan-tri/thanh-toan` + thẻ tóm tắt ở `/quan-tri`.
 
 ## Mục tiêu
 Spec `goi-tra-phi` (đã duyệt) có hai việc cho quản trị: "xem danh sách đơn, doanh thu theo tháng; cấp Pro thủ công" và "ghi doanh thu

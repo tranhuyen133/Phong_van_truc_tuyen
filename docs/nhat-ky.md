@@ -840,3 +840,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 ## 2026-12-16 — Spec nháp: trang quản trị đơn và doanh thu
 - `specs/quan-tri-don/spec.md`: giao diện cho API quản trị đơn đã có (T5 gói trả phí): thẻ Doanh thu ở `/quan-tri`, trang
   `/quan-tri/thanh-toan` (đơn theo tháng, lọc, tìm mã, cấp Pro tay). Không thêm API/DB. 3 câu hỏi mở (lãi/lỗ, sổ cấp Pro, vị trí).
+
+## 2026-12-16 — Trang quản trị đơn và doanh thu (spec `quan-tri-don`, duyệt "Duyệt theo đề xuất")
+- Spec chốt: không quy đổi tỷ giá, chưa làm sổ cấp Pro, trang riêng + thẻ tóm tắt. Sửa bảng API spec `goi-tra-phi`: cấp Pro nhận email.
+- Test trước (đỏ): `billing-admin-page.spec` 11, `admin-page.spec` +2 (thẻ Doanh thu; lỗi thì ẩn thẻ).
+- Code (chỉ frontend, không thêm API/DB): `adminApi.orders`/`grantPro`; `RevenueCard` ở `/quan-tri`; trang `/quan-tri/thanh-toan`
+  (tóm tắt, đếm theo trạng thái, lọc/tìm mã ở trình duyệt, lệch tiền "Cần xử lý tay", cảnh báo 500 đơn, `?thang=`, form cấp Pro có
+  hộp thoại xác nhận); `thang.ts` dùng chung; menu quản trị "Thanh toán", sáng theo mục khớp dài nhất.
+- Playwright `e2e/quan-tri-thanh-toan.e2e.ts` 1366/390 (ảnh 60–62), không cuộn ngang, console sạch.
+- Sửa test chập chờn `result-page.spec` (T6 gói trả phí): tua đồng hồ trước khi lần hỏi đầu xong; giờ chờ từng lần rồi mới tua.
+- Kiểm: lint, typecheck sạch; unit frontend 287/287, backend 287/287; Playwright 62/62; e2e backend 238/238.
+

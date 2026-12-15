@@ -43,10 +43,12 @@ describe('ResultPage (/goi/ket-qua)', () => {
     setSearchParams('ma=123');
     render(<ResultPage />);
     expect(await screen.findByText(/Đang xác nhận thanh toán/)).toBeInTheDocument();
+    // Hẹn giờ hỏi lại chỉ được đặt sau khi lần hỏi trước có kết quả: chờ từng lần rồi mới tua đồng hồ
+    // (tua sớm thì hụt một nhịp; trước đây test chỉ xanh khi module đã nạp sẵn).
+    await vi.waitFor(() => expect(order).toHaveBeenCalledTimes(1));
     await act(async () => vi.advanceTimersByTime(2000));
-    await flush();
+    await vi.waitFor(() => expect(order).toHaveBeenCalledTimes(2));
     await act(async () => vi.advanceTimersByTime(2000));
-    await flush();
     expect(await screen.findByText(/Đã kích hoạt Pro/)).toBeInTheDocument();
     expect(order).toHaveBeenCalledTimes(3);
     expect(order).toHaveBeenCalledWith('tok', '123');

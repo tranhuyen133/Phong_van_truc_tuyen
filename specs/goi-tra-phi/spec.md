@@ -80,7 +80,7 @@ API (RolesGuard mặc định đóng):
 | POST | `/billing/orders/:orderCode/cancel` | Chủ đơn | Đánh dấu `CANCELLED` (gọi từ `cancelUrl`) |
 | POST | `/billing/payos/webhook` | `@Public()`, xác thực bằng chữ ký payOS | Không dùng JWT |
 | GET | `/admin/billing/orders` | ADMIN | Lọc theo tháng, trạng thái |
-| POST | `/admin/billing/grants` | ADMIN | Cấp Pro thủ công `{userId, days, reason}` |
+| POST | `/admin/billing/grants` | ADMIN | Cấp Pro thủ công `{email, days, reason}` (sửa 2026-12-16 cho khớp T5: quản trị biết email, không biết id) |
 
 Bảng mới (migration mới, không sửa migration cũ):
 - `plans`: `code` (FREE, PRO_30), `name`, `price_vnd`, `days`, `daily_limit`, `active`.
