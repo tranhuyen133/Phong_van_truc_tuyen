@@ -800,3 +800,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - T2: test trước (`goi-tra-phi-han-muc.e2e-spec.ts`, đỏ 2/3) → `BillingModule`/`BillingService.dailyLimitFor`: Pro còn hạn → lượt của
   `PRO_30` trong `plans`, ngược lại `PRACTICE_DAILY_LIMIT`. `PracticeService` dùng nó cho `quota` và lúc trừ lượt (câu lệnh nguyên tử
   giữ nguyên). Unit `practice.service.spec` chỉ thêm tham số hàm dựng. Kiểm: lint, typecheck sạch; unit 275/275; e2e 217/217.
+- T3: test trước (unit chữ ký payOS 3, nhà cung cấp 7; e2e `goi-tra-phi-don` 8, đều đỏ) → `payos-signature.ts` (HMAC-SHA256,
+  `timingSafeEqual`), `payment-provider.ts` (payOS thật qua `fetch`, giả cho dev/test, tắt mua khi production thiếu khóa),
+  `BillingController`: `GET /billing/plans` (công khai), `GET /billing/me`, `POST /billing/orders` (xác minh email, 5 đơn/giờ,
+  payOS lỗi → 503 + FAILED), `GET /billing/orders/:mã`, `POST …/cancel`. Không thêm thư viện.
+- Kiểm: lint, typecheck sạch; unit backend 285/285; e2e 224/225 lần đầu: `fr07-stream` "cả lượt quá giới hạn tổng" đỏ một lần
+  (test đo thời gian của FR-07, không đụng tới), chạy lại riêng 3 lần đều 27/27.

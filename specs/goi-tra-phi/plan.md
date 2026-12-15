@@ -19,7 +19,7 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
 - [x] T1. DB: migration mới `plans`, `payment_orders`, `pro_grants`, `users.pro_until`; seed 2 gói (e2e schema + seed).
 - [x] T2. Hạn mức theo gói: Pro 10 buổi/ngày, hết hạn về 3 (e2e). `GET /me/practice-quota` giữ nguyên dạng; gói hiện tại
       trả ở `GET /billing/me` (T3) để không đổi API đang dùng.
-- [ ] T3. `PaymentProvider` (ký/kiểm chữ ký payOS: unit), `GET /billing/plans`, `GET /billing/me`, `POST /billing/orders`
+- [x] T3. `PaymentProvider` (ký/kiểm chữ ký payOS: unit), `GET /billing/plans`, `GET /billing/me`, `POST /billing/orders`
       (giới hạn 5 đơn/giờ), `GET /billing/orders/:orderCode`, `POST …/cancel` (e2e).
 - [ ] T4. `POST /billing/payos/webhook`: chữ ký, số tiền, idempotent (cả đồng thời), đơn hủy/hết hạn vẫn bật Pro, email xác nhận;
       đường mô phỏng của nhà cung cấp giả (e2e).
@@ -27,3 +27,13 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
       > 24 giờ → EXPIRED, email nhắc 3 ngày trước khi hết hạn (e2e).
 - [ ] T6. Frontend: `billingApi`, trang `/goi`, `/goi/ket-qua`, `/goi/thanh-toan-gia`, khối "Gói và thanh toán" ở Tài khoản,
       mục "Gói" trên thanh điều hướng, nút "Xem gói Pro" khi hết lượt; unit + Playwright 1366/390.
+
+Ghi chú khi làm T3 (quyết định nhỏ của mình):
+- Đọc tài liệu payOS (payos.vn/docs, 2026-12-15): tạo link `POST /v2/payment-requests` (header `x-client-id`, `x-api-key`), chữ ký
+  tạo link trên 5 trường theo chữ cái; chữ ký webhook trên `data` (sắp khóa, null → rỗng, mảng → JSON). Tài liệu không nói rõ
+  `expiredAt` là giây hay mili giây (ghi "Int32" nên dùng giây) và mẫu webhook có hai chữ ký khác nhau cho cùng dữ liệu: **phải
+  thử với payOS thật trước khi bật bán**.
+- Gửi số tiền trong body tạo đơn → 400 (quy ước `forbidNonWhitelisted` của cả dự án), chặt hơn "bỏ qua" trong spec; kết quả như nhau:
+  số tiền luôn lấy từ `plans`.
+- `orderCode` trả về dạng số (< 1e12, an toàn với JS); route nhận mã sai dạng → 404.
+- `returnUrl` = `APP_URL/goi/ket-qua?ma=<mã>`, `cancelUrl` thêm `&huy=1`; mô tả chuyển khoản `PRO` + 6 số cuối mã (≤ 9 ký tự).
