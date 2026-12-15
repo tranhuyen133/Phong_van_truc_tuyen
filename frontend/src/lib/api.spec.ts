@@ -308,4 +308,39 @@ describe('vòng code (spec vong-code T4)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(sseResponse(['event: delta\ndata: {"text":"Vì"}\n\n'])));
     await expect(practiceApi.opening('tok', 's1', () => {})).rejects.toBeInstanceOf(ApiError);
   });
+
+  it('FR-07 T6: hủy bằng AbortSignal giữa stream → ApiError mã ABORTED (không phải lỗi mạng), fetch nhận signal', async () => {
+    const enc = new TextEncoder();
+    let push: (s: string) => void = () => {};
+    const stream = new ReadableStream<Uint8Array>({
+      start(c) {
+        push = (s) => c.enqueue(enc.encode(s));
+      },
+    });
+    const ac = new AbortController();
+    const fetchFn = vi.fn((_u: string, init: RequestInit) => {
+      init.signal?.addEventListener('abort', () => void stream.cancel().catch(() => undefined));
+      return Promise.resolve(new Response(stream, { status: 200 }));
+    });
+    vi.stubGlobal('fetch', fetchFn);
+    const deltas: string[] = [];
+    const p = practiceApi.answerStream('tok', 's1', 'Trả lời', (t) => deltas.push(t), ac.signal);
+    push('event: delta\ndata: {"text":"Vì"}\n\n');
+    await vi.waitFor(() => expect(deltas).toEqual(['Vì']));
+    ac.abort();
+    const err = await p.catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).code).toBe('ABORTED');
+    expect((fetchFn.mock.calls[0] as [string, RequestInit])[1].signal).toBe(ac.signal);
+  });
+
+  it('FR-07 T6: signal đã hủy trước khi gọi → ABORTED, không gọi fetch', async () => {
+    const fetchFn = vi.fn();
+    vi.stubGlobal('fetch', fetchFn);
+    const ac = new AbortController();
+    ac.abort();
+    const err = await practiceApi.opening('tok', 's1', () => {}, ac.signal).catch((e: unknown) => e);
+    expect((err as ApiError).code).toBe('ABORTED');
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
 });

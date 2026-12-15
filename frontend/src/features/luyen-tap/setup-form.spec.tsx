@@ -5,6 +5,7 @@ import { ApiError, authApi, practiceApi } from '@/lib/api';
 import { saveToken } from '@/lib/session';
 import { resetNavigation, router } from '@/test/mocks';
 import { me, session, tracks } from './fixtures';
+import { setupKey } from './practice-room';
 import { SetupForm } from './setup-form';
 
 vi.mock('next/navigation', async () => {
@@ -59,6 +60,24 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
       jdText: 'Tuyển React',
     });
     expect(router.push).toHaveBeenCalledWith('/luyen-tap/moi');
+  });
+
+  it('FR-07 T7: tạo xong lưu thiết lập vào sessionStorage (cho "Thử lại" ở phòng luyện khi câu đầu lỗi)', async () => {
+    sessionStorage.clear();
+    vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'moi' }));
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('radio', { name: /Lập trình viên Frontend/ }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Junior' }));
+    await userEvent.click(screen.getByRole('radio', { name: '3 câu' }));
+    await userEvent.type(screen.getByLabelText(/Mô tả công việc/), 'Tuyển React');
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    expect(JSON.parse(sessionStorage.getItem(setupKey('moi')) ?? 'null')).toEqual({
+      trackId: 't-fe',
+      level: 'junior',
+      language: 'vi',
+      mainQuestionCount: 3,
+      jdText: 'Tuyển React',
+    });
   });
 
   it('chưa đồng ý (403): hiện hộp đồng ý; đồng ý thì ghi lại rồi tạo buổi', async () => {
