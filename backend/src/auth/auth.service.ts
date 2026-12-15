@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
 import argon2 from 'argon2';
@@ -140,6 +140,35 @@ export class AuthService {
       // Buổi, lượt, nhận xét, token email, hạn mức ngày xóa theo (onDelete: Cascade).
       this.prisma.user.delete({ where: { id: userId } }),
     ]);
+  }
+
+  /** spec ho-so-mat-khau: sửa họ tên (DTO đã cắt khoảng trắng, 1–120 ký tự). */
+  async updateProfile(userId: string, name: string): Promise<PublicUser> {
+    const user = await this.prisma.user.update({ where: { id: userId }, data: { name }, select: userSelect });
+    return toPublic(user);
+  }
+
+  /**
+   * spec ho-so-mat-khau: đổi mật khẩu, đăng xuất mọi nơi khác. Ghi `passwordChangedAt` TRƯỚC khi ký token mới: guard từ chối
+   * token có `iat < floor(passwordChangedAt / 1000)`, nên token cũ hết hiệu lực còn token mới thì không.
+   */
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<{ accessToken: string }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { ...userSelect, passwordHash: true } });
+    const ok = user?.passwordHash ? await verifyPassword(user.passwordHash, currentPassword) : false;
+    if (!user || !ok) throw new UnauthorizedException('Mật khẩu hiện tại không đúng');
+    if (newPassword === currentPassword) throw new BadRequestException('Mật khẩu mới phải khác mật khẩu hiện tại');
+    const passwordHash = await argon2.hash(newPassword);
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash, passwordChangedAt: now } }),
+      // Link đặt lại mật khẩu gửi trước đó không được đổi lại mật khẩu sau lần đổi này.
+      this.prisma.emailToken.updateMany({
+        where: { userId, purpose: 'RESET_PASSWORD', usedAt: null },
+        data: { usedAt: now },
+      }),
+    ]);
+    const { accessToken } = await this.issue(user);
+    return { accessToken };
   }
 
   private async sendVerification(userId: string, email: string, name: string): Promise<void> {

@@ -614,3 +614,26 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   24d (trần `abc`, `0`, `-5`). Đỏ 3/3 khi tạm bỏ bản sửa, test cũ 37/37 xanh; test 24 (`{}` → đúng một cảnh báo) không đổi.
 - CI của `7b0e0bb` xanh, gồm Playwright với backend thật (`test:e2e:that`).
 - Kiểm tra: typecheck, lint sạch; unit backend 245/245, frontend 207/207; e2e backend 169/169.
+
+## 2026-12-15 — Spec + T1 hồ sơ, đổi mật khẩu (nhánh `feat/doi-mat-khau-ho-so`, worktree `../interview-app-ho-so`)
+- Spec `specs/ho-so-mat-khau/spec.md` duyệt: đổi mật khẩu đăng xuất mọi nơi khác; không gửi email báo đổi; sai mật khẩu hiện
+  tại trả 401 như `DELETE /me`. Làm ở worktree riêng vì thư mục chính đang ở nhánh FR-07 của phiên khác.
+- Test viết trước: `test/ho-so-mat-khau.e2e-spec.ts` (10 test) và 1 ca 429 trong `gioi-han.e2e-spec.ts`. Đỏ 11/11 đúng lý do
+  (404, route chưa có).
+- Code: `UpdateProfileDto`, `ChangePasswordDto`; `AuthService.updateProfile`, `changePassword` (kiểm mật khẩu hiện tại, chặn trùng,
+  một transaction ghi hash + `passwordChangedAt` và vô hiệu link đặt lại chưa dùng, ký token mới sau khi ghi);
+  `PATCH /me`, `POST /me/password` (ThrottlerGuard) trong `AccountController`.
+- Test "token cũ hết hiệu lực" đợi sang giây mới trước khi đổi, vì JWT `iat` tính bằng giây (spec mục Giới hạn).
+- Kiểm tra: typecheck, lint sạch; unit backend 141/141; e2e backend 153/153 (17 file).
+
+## 2026-12-15 — T2 hồ sơ, đổi mật khẩu: giao diện (nhánh `feat/doi-mat-khau-ho-so`)
+- Test viết trước: `api.spec.ts` (gọi thật 2 hàm, hết `notReady`), `session.spec.ts` (`replaceToken` giữ nơi lưu), `account-page.spec.tsx`
+  (6 test). Đỏ đúng lý do (501 "đang hoàn thiện", `replaceToken is not a function`, chưa có nút "Lưu hồ sơ").
+  Sửa một test cho khớp spec trước khi code: lỗi tên rỗng là câu của `validateName` ("Vui lòng nhập họ tên").
+- Code: `api.ts` gọi `POST /me/password`, `PATCH /me`, bỏ `notReady`; `session.ts` thêm `replaceToken`; `/tai-khoan` sửa được họ tên
+  (nút khóa khi tên chưa đổi, tên ở khung ứng dụng đổi ngay), đổi mật khẩu lưu token mới và trang dùng token mới cho thao tác sau
+  (thêm test: xóa dữ liệu luyện tập sau khi đổi gửi token mới), 401 hiện dưới ô mật khẩu hiện tại, 429 báo đợi 15 phút.
+- Playwright `tai-khoan.e2e.ts`: thêm 2 test, chạy ở cổng 3100 vì cổng 3000 là máy chủ của thư mục chính. Ảnh 14, 15 (1366 và 390px).
+  Khác Stitch (màn "Tài khoản của tôi"): không có ảnh đại diện, số điện thoại, chức danh, 2FA, phiên đăng nhập, tài khoản liên kết (ngoài
+  phạm vi SRS v2); nút "Lưu hồ sơ" căn trái cho đồng bộ với nút đổi mật khẩu; 3 ô mật khẩu xếp 1 + 2 thay vì 3 cột.
+- Kiểm tra: typecheck, lint sạch; unit frontend 216/216, backend 141/141; Playwright tài khoản 26/26.

@@ -110,6 +110,97 @@ describe('AccountPage', () => {
     expect(screen.getByLabelText('Nhập lại mật khẩu mới')).toHaveAccessibleDescription('Mật khẩu nhập lại không khớp');
   });
 
+  describe('Hồ sơ: sửa họ tên (spec ho-so-mat-khau)', () => {
+    it('lưu tên mới: gọi PATCH /me, báo đã lưu, tên ở khung ứng dụng đổi ngay', async () => {
+      saveToken('tok');
+      vi.spyOn(authApi, 'me').mockResolvedValue(user);
+      const update = vi.spyOn(authApi, 'updateProfile').mockResolvedValue({ ...user, name: 'Trần Lan' });
+      render(<AccountPage />);
+      const name = await screen.findByLabelText('Họ tên');
+      await userEvent.clear(name);
+      await userEvent.type(name, 'Trần Lan');
+      await userEvent.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }));
+      expect(update).toHaveBeenCalledWith('tok', { name: 'Trần Lan' });
+      expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument();
+      expect(screen.getAllByText('Trần Lan').length).toBeGreaterThan(0);
+      expect(screen.queryByText('Nguyễn Lan')).toBeNull();
+    });
+
+    it('tên rỗng: báo lỗi dưới ô, không gọi API; tên chưa đổi thì nút khóa', async () => {
+      saveToken('tok');
+      vi.spyOn(authApi, 'me').mockResolvedValue(user);
+      const update = vi.spyOn(authApi, 'updateProfile');
+      render(<AccountPage />);
+      const name = await screen.findByLabelText('Họ tên');
+      expect(screen.getByRole('button', { name: 'Lưu hồ sơ' })).toBeDisabled();
+      await userEvent.clear(name);
+      await userEvent.type(name, '   ');
+      await userEvent.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }));
+      expect(name).toHaveAccessibleDescription('Vui lòng nhập họ tên');
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Đổi mật khẩu (spec ho-so-mat-khau)', () => {
+    async function fillAndSubmit() {
+      await screen.findByDisplayValue('Nguyễn Lan');
+      await userEvent.type(screen.getByLabelText('Mật khẩu hiện tại'), 'cu123456');
+      await userEvent.type(screen.getByLabelText('Mật khẩu mới'), 'moi123456');
+      await userEvent.type(screen.getByLabelText('Nhập lại mật khẩu mới'), 'moi123456');
+      await userEvent.click(screen.getByRole('button', { name: 'Cập nhật mật khẩu' }));
+    }
+
+    it('thành công: lưu token mới vào đúng nơi cũ, xóa 3 ô, báo thiết bị khác đã đăng xuất', async () => {
+      saveToken('tok', false);
+      vi.spyOn(authApi, 'me').mockResolvedValue(user);
+      const change = vi.spyOn(authApi, 'changePassword').mockResolvedValue({ accessToken: 'tok-moi' });
+      render(<AccountPage />);
+      await fillAndSubmit();
+      expect(change).toHaveBeenCalledWith('tok', { currentPassword: 'cu123456', newPassword: 'moi123456' });
+      expect(await screen.findByText(/Các thiết bị khác đã được đăng xuất/)).toBeInTheDocument();
+      expect(sessionStorage.getItem('interviewhub.token')).toBe('tok-moi');
+      expect(localStorage.getItem('interviewhub.token')).toBeNull();
+      expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveValue('');
+      expect(screen.getByLabelText('Mật khẩu mới')).toHaveValue('');
+      expect(screen.getByLabelText('Nhập lại mật khẩu mới')).toHaveValue('');
+    });
+
+    it('sau khi đổi mật khẩu, thao tác khác dùng token mới (token cũ đã hết hiệu lực)', async () => {
+      saveToken('tok');
+      vi.spyOn(authApi, 'me').mockResolvedValue(user);
+      vi.spyOn(authApi, 'changePassword').mockResolvedValue({ accessToken: 'tok-moi' });
+      const del = vi.spyOn(authApi, 'deletePracticeData').mockResolvedValue(undefined);
+      render(<AccountPage />);
+      await fillAndSubmit();
+      await screen.findByText(/Các thiết bị khác đã được đăng xuất/);
+      await userEvent.click(screen.getByRole('button', { name: 'Xóa dữ liệu luyện tập' }));
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa vĩnh viễn' }));
+      expect(del).toHaveBeenCalledWith('tok-moi');
+    });
+
+    it('sai mật khẩu hiện tại (401): lỗi dưới ô, vẫn đăng nhập', async () => {
+      saveToken('tok');
+      vi.spyOn(authApi, 'me').mockResolvedValue(user);
+      vi.spyOn(authApi, 'changePassword').mockRejectedValue(new ApiError(401, ['Mật khẩu hiện tại không đúng']));
+      render(<AccountPage />);
+      await fillAndSubmit();
+      await vi.waitFor(() =>
+        expect(screen.getByLabelText('Mật khẩu hiện tại')).toHaveAccessibleDescription('Mật khẩu hiện tại không đúng'),
+      );
+      expect(getToken()).toBe('tok');
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+
+    it('quá nhiều lần (429): báo đợi 15 phút', async () => {
+      saveToken('tok');
+      vi.spyOn(authApi, 'me').mockResolvedValue(user);
+      vi.spyOn(authApi, 'changePassword').mockRejectedValue(new ApiError(429, ['ThrottlerException']));
+      render(<AccountPage />);
+      await fillAndSubmit();
+      expect(await screen.findByText('Bạn thử quá nhiều lần. Đợi 15 phút rồi thử lại.')).toBeInTheDocument();
+    });
+  });
+
   it('đăng xuất: xóa token, về trang đăng nhập', async () => {
     saveToken('tok');
     vi.spyOn(authApi, 'me').mockResolvedValue(user);

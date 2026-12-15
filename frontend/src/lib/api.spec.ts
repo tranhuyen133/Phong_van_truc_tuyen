@@ -127,20 +127,33 @@ describe('authApi: xác minh email, mật khẩu, xóa tài khoản (spec tai-kh
   });
 });
 
-describe('API backend chưa có', () => {
-  const notReady = [
-    () => authApi.changePassword('tok', { currentPassword: 'a', newPassword: '12345678' }),
-    () => authApi.updateProfile('tok', { name: 'A' }),
-  ];
+describe('authApi: hồ sơ và đổi mật khẩu (spec ho-so-mat-khau)', () => {
+  it('changePassword gọi POST /me/password, trả token mới', async () => {
+    const fetchFn = mockFetch(200, { accessToken: 'moi' });
+    await expect(authApi.changePassword('tok', { currentPassword: 'cu123456', newPassword: 'moi12345' })).resolves.toEqual({
+      accessToken: 'moi',
+    });
+    const [u, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(u).toBe('/api/me/password');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ currentPassword: 'cu123456', newPassword: 'moi12345' });
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
+  });
 
-  it.each(notReady.map((fn, i) => [i, fn] as const))('hàm #%i báo "đang hoàn thiện" và không gọi mạng', async (_i, fn) => {
-    const fetchFn = vi.fn();
-    vi.stubGlobal('fetch', fetchFn);
-    const err = (await fn().catch((e: unknown) => e)) as ApiError;
-    expect(err).toBeInstanceOf(ApiError);
-    expect(err.status).toBe(501);
-    expect(err.message).toBe('Tính năng này đang được hoàn thiện.');
-    expect(fetchFn).not.toHaveBeenCalled();
+  it('updateProfile gọi PATCH /me, trả người dùng đã cập nhật', async () => {
+    const updated = { id: '1', email: 'a@b.vn', name: 'Lan', role: 'JOB_SEEKER', emailVerified: true };
+    const fetchFn = mockFetch(200, updated);
+    await expect(authApi.updateProfile('tok', { name: 'Lan' })).resolves.toEqual(updated);
+    const [u, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(u).toBe('/api/me');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body as string)).toEqual({ name: 'Lan' });
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
+  });
+
+  it('không còn hàm "đang hoàn thiện" (notReady) nào', async () => {
+    const mod: Record<string, unknown> = await import('./api');
+    expect(mod.NOT_READY_MESSAGE).toBeUndefined();
   });
 });
 
