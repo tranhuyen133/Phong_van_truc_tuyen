@@ -4,8 +4,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TURN_FIRST_TOKEN_TIMEOUT_MS, TURN_TIMEOUT_MS, type AiConfig, type ModelPrice } from './ai-config.js';
 import { AiInvalidOutputError, AiProvider, type AiRequest, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
-import type { ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
-import { buildScorePrompt, buildStreamTurnPrompt, SCORE_SCHEMA } from './prompts.js';
+import type { AiPurposeName, ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
+import { buildExtractResumePrompt, buildScorePrompt, buildStreamTurnPrompt, SCORE_SCHEMA } from './prompts.js';
+import { EXTRACT_SCHEMA, parseExtracted, type ExtractedResume } from '../resume/resume-text.js';
 import { ActionLineParser, type StreamAction } from './turn-protocol.js';
 import { parseScore } from './validate.js';
 
@@ -226,6 +227,16 @@ export class AiService {
     );
   }
 
+  /** FR-38: tách CV thành mục (model nhẹ). Sai khuôn thử lại 1 lần rồi 502; AI tắt hoặc chạm trần → 503. */
+  extractResume(text: string, owner: UsageOwner): Promise<ExtractedResume> {
+    const { system, user } = buildExtractResumePrompt(text);
+    return this.call(
+      { purpose: 'CV_EXTRACT', system, user, schema: EXTRACT_SCHEMA, maxTokens: 1500, context: { kind: 'cv', text } },
+      owner,
+      parseExtracted,
+    );
+  }
+
   /** Tổng chi phí tháng này (giờ VN, micro-USD) đã chạm trần chưa. Có cận trên: dòng mang ngày tương lai không tính vào tháng này. */
   async isOverBudget(now: Date = new Date()): Promise<boolean> {
     const { gte, lt } = monthRangeVn(now);
@@ -278,7 +289,7 @@ export class AiService {
   }
 
   private async record(
-    purpose: 'TURN' | 'FEEDBACK',
+    purpose: AiPurposeName,
     owner: UsageOwner,
     model: string,
     inputTokens: number,

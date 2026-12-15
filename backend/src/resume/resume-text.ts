@@ -1,0 +1,92 @@
+/** FR-38: xử lý chữ CV thuần (không I/O), để test riêng. */
+
+/** Ít hơn số ký tự (không tính khoảng trắng) này thì coi là CV ảnh, chưa đọc được. */
+export const MIN_TEXT = 200;
+/** Cắt chữ CV ở độ dài này trước khi lưu và gửi AI. */
+export const MAX_TEXT = 20_000;
+export const MAX_ITEMS = 20;
+export const MAX_ITEM_LEN = 400;
+export const MAX_SUMMARY = 600;
+export const REDACTED = '[đã ẩn]';
+
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+/**
+ * Số điện thoại: bắt đầu bằng `+mã nước`, `(0xx)` hoặc `0`, rồi 8–11 chữ số, xen dấu cách/chấm/gạch.
+ * Không bắt năm, số liệu ("1200 ms", "15.000") vì những số đó không bắt đầu bằng 0 hoặc +, hoặc quá ngắn.
+ */
+const PHONE = /(?<![\w+])(?:\+\d{1,3}[\s.-]?|\(0\d{1,3}\)[\s.-]?|0)\d(?:[\s.-]?\d){7,10}(?!\d)/g;
+
+export function redactContacts(text: string): string {
+  return text.replace(EMAIL, REDACTED).replace(PHONE, REDACTED);
+}
+
+export type ResumeKind = 'pdf' | 'docx';
+
+/** Nhận loại file theo byte đầu (không tin đuôi hay Content-Type do trình duyệt gửi). */
+export function sniffKind(buf: Buffer): ResumeKind | null {
+  if (buf.subarray(0, 4).toString('latin1') === '%PDF') return 'pdf';
+  if (buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04) return 'docx';
+  return null;
+}
+
+/** Gom khoảng trắng thừa, cắt ở MAX_TEXT; quá ít chữ → null. */
+export function usableText(raw: string): string | null {
+  const text = raw
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.replace(/[ \t\f\v ]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (text.replace(/\s/g, '').length < MIN_TEXT) return null;
+  return text.slice(0, MAX_TEXT);
+}
+
+export interface ExtractedResume {
+  summary: string;
+  experience: string[];
+  projects: string[];
+  skills: string[];
+  education: string[];
+}
+
+export const LIST_KEYS = ['experience', 'projects', 'skills', 'education'] as const;
+
+function list(v: unknown): string[] | null {
+  if (!Array.isArray(v) || v.length > MAX_ITEMS) return null;
+  const out: string[] = [];
+  for (const item of v) {
+    if (typeof item !== 'string') return null;
+    const t = item.trim();
+    if (t.length < 1 || t.length > MAX_ITEM_LEN) return null;
+    out.push(t);
+  }
+  return out;
+}
+
+/** Kiểm khuôn phần tách (từ AI hoặc người dùng sửa). Sai → null. */
+export function parseExtracted(v: unknown): ExtractedResume | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.summary !== 'string') return null;
+  const summary = o.summary.trim();
+  if (summary.length > MAX_SUMMARY) return null;
+  const result: ExtractedResume = { summary, experience: [], projects: [], skills: [], education: [] };
+  for (const key of LIST_KEYS) {
+    const items = list(o[key]);
+    if (!items) return null;
+    result[key] = items;
+  }
+  return result;
+}
+
+/** JSON Schema gửi cho AI (ép khuôn trả về). */
+export const EXTRACT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['summary', ...LIST_KEYS],
+  properties: {
+    summary: { type: 'string' },
+    ...Object.fromEntries(LIST_KEYS.map((k) => [k, { type: 'array', items: { type: 'string' } }])),
+  },
+} as const;

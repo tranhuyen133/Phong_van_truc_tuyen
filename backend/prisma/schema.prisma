@@ -48,14 +48,37 @@ model User {
   proUntil          DateTime? @map("pro_until")
   /// Đã gửi email nhắc hết hạn cho mốc pro_until này (gia hạn → mốc mới → nhắc lại).
   proRemindedUntil  DateTime? @map("pro_reminded_until")
+  /// FR-38 (D8): lúc đồng ý gửi CV tới nhà cung cấp AI; null = chưa đồng ý, chưa tải CV được.
+  resumeConsentAt   DateTime? @map("resume_consent_at")
 
   emailTokens        EmailToken[]
   practiceSessions   PracticeSession[]
   practiceDailyUsage PracticeDailyUsage[]
   paymentOrders      PaymentOrder[]
   proGrants          ProGrant[]
+  resumes            Resume[]
 
   @@map("users")
+}
+
+/// FR-38: CV đã tải. Không lưu file gốc (D1): chỉ chữ đã ẩn email/số điện thoại và phần AI tách.
+model Resume {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  title       String    @db.VarChar(120)
+  text        String
+  /// { summary, experience[], projects[], skills[], education[] }; người dùng sửa ở màn kiểm tra.
+  extracted   Json
+  /// null = chưa kiểm tra; chỉ CV đã lưu mới dùng để hỏi (FR-39).
+  confirmedAt DateTime? @map("confirmed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([updatedAt])
+  @@map("resumes")
 }
 
 // ===== Kho đề vòng code (spec vong-code): đề stdin/stdout, code khởi đầu theo ngôn ngữ, test công khai và ẩn =====
@@ -170,6 +193,12 @@ enum TurnKind {
 enum AiPurpose {
   TURN
   FEEDBACK
+  /// FR-38: tách CV thành mục.
+  CV_EXTRACT
+  /// FR-40: góp ý CV.
+  CV_REVIEW
+  /// FR-41: viết nháp thư xin việc.
+  COVER_LETTER
 }
 
 /// Cấu hình vị trí luyện tập; thêm ngành/vị trí bằng dữ liệu, không sửa code.
