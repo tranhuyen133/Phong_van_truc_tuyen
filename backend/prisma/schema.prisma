@@ -46,6 +46,8 @@ model User {
   passwordChangedAt DateTime? @map("password_changed_at")
   /// Spec goi-tra-phi: Pro còn hiệu lực khi pro_until > now(); null = gói miễn phí.
   proUntil          DateTime? @map("pro_until")
+  /// Đã gửi email nhắc hết hạn cho mốc pro_until này (gia hạn → mốc mới → nhắc lại).
+  proRemindedUntil  DateTime? @map("pro_reminded_until")
 
   emailTokens        EmailToken[]
   practiceSessions   PracticeSession[]

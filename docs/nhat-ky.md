@@ -811,3 +811,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   cùng lúc), đơn đã hủy vẫn ghi nhận, người mua đã xóa tài khoản: đơn PAID không cộng cho ai; `POST /billing/fake/pay/:mã` chỉ có
   với nhà cung cấp giả. Sửa lần đầu: `make_interval` cần ép `::int`; `pro_until` không múi giờ nên so với `now() AT TIME ZONE 'UTC'`.
 - Kiểm: lint, typecheck sạch; unit 285/285; e2e 234/234.
+- T5: test trước (`goi-tra-phi-quan-tri.e2e-spec.ts` 4, `billing.scheduler.spec.ts` 2, đỏ) → `GET /admin/billing/orders` (tháng giờ VN,
+  doanh thu theo `paid_at`, không email/tên), `POST /admin/billing/grants` (theo email, 1–365 ngày, lý do bắt buộc, sổ ADMIN),
+  `BillingService.housekeeping` (PENDING > 24 giờ → EXPIRED; nhắc một lần khi Pro còn ≤ 3 ngày, giành quyền bằng UPDATE … RETURNING),
+  `BillingScheduler`; migration mới `20261215210000_nhac_het_han_pro`.
+- Sửa test của mình khi chạy cả bộ: dọn dẹp của test quản trị xóa nhầm đơn của file khác (lọc theo mã ≥ 9e11) → chỉ xóa mã tự tạo;
+  test T2 đôi khi 503 vì file cảnh báo chi phí chạy song song đẩy chi phí tháng quá trần → AiService giả "chưa chạm trần".
+- Còn chập chờn (không phải code gói trả phí): `fr07-stream` "cả lượt quá giới hạn tổng" đỏ khoảng 1/2 lần chạy cả bộ e2e
+  (test đo thời gian của FR-07, nhánh `feat/fr07-b-stream`); chạy riêng luôn xanh.
+- Kiểm: lint, typecheck sạch; unit 287/287; e2e 238/238 (1 trong 3 lần), 2 lần còn lại chỉ đỏ `fr07-stream`.

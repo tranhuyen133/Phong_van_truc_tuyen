@@ -3,11 +3,15 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AiService } from '../src/ai/ai.service.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
-/** Gói trả phí T2: hạn mức ngày theo gói đang hiệu lực lúc tạo buổi. Tạo buổi bằng `?opening=later` nên không gọi AI. */
+/**
+ * Gói trả phí T2: hạn mức ngày theo gói đang hiệu lực lúc tạo buổi. Tạo buổi bằng `?opening=later` nên không gọi AI.
+ * AiService giả "chưa chạm trần": file cảnh báo chi phí chạy song song có lúc đẩy chi phí tháng quá trần (tạo buổi → 503).
+ */
 describe('Gói trả phí: hạn mức ngày theo gói (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -15,7 +19,10 @@ describe('Gói trả phí: hạn mức ngày theo gói (e2e)', () => {
   const DAY = 24 * 60 * 60 * 1000;
 
   beforeAll(async () => {
-    const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const mod = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AiService)
+      .useValue({ isOverBudget: async () => false })
+      .compile();
     app = mod.createNestApplication();
     configureApp(app);
     await app.init();

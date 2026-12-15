@@ -23,7 +23,7 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
       (giới hạn 5 đơn/giờ), `GET /billing/orders/:orderCode`, `POST …/cancel` (e2e).
 - [x] T4. `POST /billing/payos/webhook`: chữ ký, số tiền, idempotent (cả đồng thời), đơn hủy/hết hạn vẫn bật Pro, email xác nhận;
       đường mô phỏng của nhà cung cấp giả (e2e).
-- [ ] T5. Quản trị: danh sách đơn + doanh thu tháng, cấp Pro thủ công; xóa tài khoản giữ đơn (user_id null); job: đơn PENDING
+- [x] T5. Quản trị: danh sách đơn + doanh thu tháng, cấp Pro thủ công; xóa tài khoản giữ đơn (user_id null); job: đơn PENDING
       > 24 giờ → EXPIRED, email nhắc 3 ngày trước khi hết hạn (e2e).
 - [ ] T6. Frontend: `billingApi`, trang `/goi`, `/goi/ket-qua`, `/goi/thanh-toan-gia`, khối "Gói và thanh toán" ở Tài khoản,
       mục "Gói" trên thanh điều hướng, nút "Xem gói Pro" khi hết lượt; unit + Playwright 1366/390.
@@ -43,3 +43,10 @@ Ghi chú khi làm T4:
 - Cộng ngày bằng một câu `UPDATE users … GREATEST(COALESCE(pro_until, now), now) + days` trong cùng transaction với
   `UPDATE payment_orders … WHERE status <> 'PAID'`: webhook đồng thời không cộng hai lần (test 5 webhook cùng lúc).
 - Email kích hoạt và email lệch tiền gửi sau khi trả lời (không chặn webhook); email không có link.
+
+Ghi chú khi làm T5:
+- Thêm migration riêng `20261215210000_nhac_het_han_pro` (`users.pro_reminded_until`) thay vì sửa migration T1 (đã chạy trên DB test).
+- Nhắc hết hạn: một câu `UPDATE … SET pro_reminded_until = pro_until … RETURNING` giành quyền rồi mới gửi; gia hạn (mốc mới) → nhắc lại.
+- Việc định kỳ chạy bằng `BillingScheduler` riêng (90 giây sau khởi động, rồi 3h giờ VN hằng ngày), không đụng `RetentionScheduler`.
+- Quản trị cấp Pro theo email (quản trị biết email từ yêu cầu hỗ trợ); phản hồi chỉ có `proUntil`. Danh sách đơn không có email/tên.
+- Giao diện quản trị cho đơn và doanh thu: chưa làm (spec chỉ ghi API); để T6 nếu còn gọn, không thì để sau.

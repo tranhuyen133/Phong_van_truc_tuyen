@@ -10,6 +10,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { PaymentOrder, PaymentStatus } from '@prisma/client';
+import { nextMonthKey, vnDay } from '../common/vn-time.js';
 import { requiresProductionConfig } from '../config/env-check.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -20,6 +21,24 @@ export const PRO_PLAN = 'PRO_30';
 const LINK_TTL_SECONDS = 15 * 60;
 /** Spec goi-tra-phi: tối đa 5 đơn/giờ/người (chống spam gọi payOS). */
 const ORDERS_PER_HOUR = 5;
+/** Nhắc khi Pro còn ≤ 3 ngày (việc định kỳ chạy mỗi ngày nên mỗi mốc hết hạn nhắc một lần). */
+const REMIND_BEFORE_MS = 3 * 24 * 60 * 60 * 1000;
+/** Tháng sớm nhất xem được ở trang quản trị. */
+const FIRST_MONTH = '2026-01';
+
+export interface AdminOrdersDto {
+  month: string;
+  revenueVnd: number;
+  paidCount: number;
+  orders: Array<{
+    orderCode: number;
+    planCode: string;
+    amountVnd: number;
+    status: PaymentStatus;
+    createdAt: string;
+    paidAt: string | null;
+  }>;
+}
 
 export interface PlanDto {
   code: string;
@@ -305,5 +324,85 @@ export class BillingService {
     const order = await this.ownOrder(userId, raw);
     await this.applyPaid(order);
     return this.statusDto(userId, await this.prisma.paymentOrder.findUniqueOrThrow({ where: { id: order.id } }));
+  }
+
+  /**
+   * Việc định kỳ (hằng ngày): đơn PENDING quá 24 giờ → EXPIRED; nhắc một lần khi Pro còn ≤ 3 ngày. Nhắc bằng câu UPDATE giành
+   * quyền (đánh dấu `pro_reminded_until = pro_until` rồi mới gửi): hai tiến trình chạy cùng lúc không gửi trùng.
+   */
+  async housekeeping(now: Date = new Date()): Promise<{ expired: number; reminded: number }> {
+    const expired = await this.prisma.paymentOrder.updateMany({
+      where: { status: 'PENDING', createdAt: { lt: new Date(now.getTime() - 24 * 60 * 60 * 1000) } },
+      data: { status: 'EXPIRED' },
+    });
+    const soon = new Date(now.getTime() + REMIND_BEFORE_MS);
+    const due = await this.prisma.$queryRaw<{ email: string; name: string; pro_until: Date }[]>`
+      UPDATE users SET pro_reminded_until = pro_until
+      WHERE pro_until > ${now} AND pro_until <= ${soon} AND pro_reminded_until IS DISTINCT FROM pro_until
+      RETURNING email, name, pro_until`;
+    for (const u of due) {
+      try {
+        await this.mail.sendProExpiring(u.email, u.name, u.pro_until);
+      } catch (e) {
+        this.log.error(`Không gửi được email nhắc hết hạn: ${e instanceof Error ? e.name : 'Error'}`);
+      }
+    }
+    if (expired.count || due.length) this.log.log(`Gói trả phí: ${expired.count} đơn hết hạn, ${due.length} email nhắc`);
+    return { expired: expired.count, reminded: due.length };
+  }
+
+  /** Quản trị: đơn của một tháng (giờ VN) và doanh thu (đơn PAID có paid_at trong tháng). Không trả email, tên (NFR-14). */
+  async adminOrders(month: string | undefined, status: PaymentStatus | undefined, now: Date = new Date()): Promise<AdminOrdersDto> {
+    const current = vnDay(now).slice(0, 7);
+    const m = month ?? current;
+    if (m < FIRST_MONTH || m > current) {
+      throw new BadRequestException(`Tháng phải từ ${FIRST_MONTH} tới tháng hiện tại (${current}).`);
+    }
+    const gte = new Date(`${m}-01T00:00:00+07:00`);
+    const lt = new Date(`${nextMonthKey(`${m}-01`)}T00:00:00+07:00`);
+    const [orders, revenue] = await Promise.all([
+      this.prisma.paymentOrder.findMany({
+        where: { createdAt: { gte, lt }, ...(status ? { status } : {}) },
+        orderBy: { createdAt: 'desc' },
+        take: 500,
+      }),
+      this.prisma.paymentOrder.aggregate({
+        where: { status: 'PAID', paidAt: { gte, lt } },
+        _sum: { amountVnd: true },
+        _count: true,
+      }),
+    ]);
+    return {
+      month: m,
+      revenueVnd: revenue._sum.amountVnd ?? 0,
+      paidCount: revenue._count,
+      orders: orders.map((o) => ({
+        orderCode: Number(o.orderCode),
+        planCode: o.planCode,
+        amountVnd: o.amountVnd,
+        status: o.status,
+        createdAt: o.createdAt.toISOString(),
+        paidAt: o.paidAt?.toISOString() ?? null,
+      })),
+    };
+  }
+
+  /** Quản trị cấp Pro tay (hoàn tiền tay, tặng): cộng dồn như mua, ghi sổ ADMIN kèm lý do. */
+  async adminGrant(adminId: string, email: string, days: number, reason: string): Promise<{ proUntil: string }> {
+    const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true } });
+    if (!user) throw new NotFoundException('Không tìm thấy tài khoản có email này.');
+    const proUntil = await this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<{ pro_until: Date }[]>`
+        UPDATE users
+        SET pro_until = GREATEST(COALESCE(pro_until, now() AT TIME ZONE 'UTC'), now() AT TIME ZONE 'UTC')
+          + make_interval(days => ${days}::int)
+        WHERE id = ${user.id}::uuid
+        RETURNING pro_until`;
+      const until = rows[0].pro_until;
+      await tx.proGrant.create({ data: { userId: user.id, days, source: 'ADMIN', adminId, reason, proUntil: until } });
+      return until;
+    });
+    this.log.log(`Quản trị ${adminId} cấp Pro ${days} ngày`);
+    return { proUntil: proUntil.toISOString() };
   }
 }

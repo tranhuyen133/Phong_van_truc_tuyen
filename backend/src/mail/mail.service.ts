@@ -115,6 +115,24 @@ export class MailService {
     });
   }
 
+  /** Spec goi-tra-phi: nhắc Pro sắp hết hạn (gói không tự gia hạn). Không có link (tránh giống email lừa). */
+  sendProExpiring(to: string, name: string, proUntil: Date): Promise<void> {
+    const app = appName();
+    const lines = [
+      `Chào ${name},`,
+      `Gói Pro của bạn hết hạn lúc ${vnDateTime(proUntil)} (giờ Việt Nam).`,
+      'Gói không tự gia hạn. Muốn dùng tiếp, bạn vào trang Gói trên ứng dụng để gia hạn thêm 30 ngày (cộng dồn vào hạn hiện tại).',
+      'Hết hạn, bạn vẫn luyện được với gói miễn phí; buổi cũ và nhận xét giữ nguyên.',
+      app,
+    ];
+    return this.transport.send({
+      to,
+      subject: `[${app}] Gói Pro sắp hết hạn`,
+      text: lines.join('\n'),
+      html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('\n'),
+    });
+  }
+
   /** Spec goi-tra-phi: báo quản trị đơn có số tiền chuyển khác giá đơn (không bật Pro, xử lý tay). Không có dữ liệu cá nhân. */
   sendPaymentMismatch(to: string, d: { orderCode: number; expectedVnd: number; paidVnd: number }): Promise<void> {
     const app = appName();
