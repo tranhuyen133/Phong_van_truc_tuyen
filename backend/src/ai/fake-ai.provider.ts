@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
-import type { ScoreContext, TurnAction, TurnContext, TurnResult } from './ai.types.js';
+import type { ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
 
 const QUESTIONS = {
@@ -92,42 +92,34 @@ export class FakeAiProvider extends AiProvider {
     yield { type: 'usage', outputTokens: 100 };
   }
 
-  /** Cùng logic với lượt kiểu cũ, đổi sang hành động của giao thức (b). */
+  /** Kịch bản lượt hỏi giả theo hành động được phép (giao thức b): trả lời ngắn → hỏi tiếp; còn câu → hỏi câu mới; hết → chào. */
   private streamScript(req: AiStreamRequest): { action: StreamAction; text: string } {
+    const ctx = req.context;
     const a = req.allowed;
-    const allowedActions: TurnAction[] = [
-      ...(a.includes('FOLLOW_UP') ? (['FOLLOW_UP'] as const) : []),
-      ...(a.includes('ASK') || a.includes('NEXT') ? (['NEXT_QUESTION'] as const) : []),
-      ...(a.includes('CLOSE') ? (['CLOSE'] as const) : []),
-    ];
-    const old = this.turn({ ...req.context, allowedActions });
-    const action: StreamAction = old.action === 'NEXT_QUESTION' ? (a.includes('ASK') ? 'ASK' : 'NEXT') : old.action;
-    return { action, text: old.text };
-  }
-
-  complete(req: AiRequest): Promise<AiResponse> {
-    const json = 'criteria' in req.context ? this.score(req.context) : this.turn(req.context);
-    return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
-  }
-
-  private turn(ctx: TurnContext): TurnResult {
     const lastAnswer = [...ctx.transcript].reverse().find((l) => l.speaker === 'USER')?.text ?? '';
     const vi = ctx.language === 'vi';
-    if (ctx.allowedActions.includes('FOLLOW_UP') && ctx.followUpsOnCurrent === 0 && lastAnswer.length < 80) {
+    if (a.includes('FOLLOW_UP') && ctx.followUpsOnCurrent === 0 && lastAnswer.length < 80) {
       return {
         action: 'FOLLOW_UP',
         text: vi ? 'Bạn nói cụ thể hơn được không? Cho mình một ví dụ thật.' : 'Could you be more specific? Give me a real example.',
       };
     }
-    if (ctx.allowedActions.includes('NEXT_QUESTION')) {
+    const ask = a.includes('ASK') ? 'ASK' : a.includes('NEXT') ? 'NEXT' : null;
+    if (ask) {
       const q = QUESTIONS[ctx.language][ctx.questionIndex % QUESTIONS.vi.length];
       const hello = ctx.questionIndex === 0 ? (vi ? 'Chào bạn, mình bắt đầu nhé. ' : "Hi, let's begin. ") : '';
-      return { action: 'NEXT_QUESTION', text: hello + q };
+      return { action: ask, text: hello + q };
     }
     return {
       action: 'CLOSE',
       text: vi ? 'Cảm ơn bạn, buổi luyện đến đây là hết. Mình đang chấm điểm.' : "Thanks, that's the end. Scoring now.",
     };
+  }
+
+  complete(req: AiRequest): Promise<AiResponse> {
+    // Lời gọi JSON chỉ còn dùng để chấm (lượt hỏi đi qua streamTurn).
+    const json = 'criteria' in req.context ? this.score(req.context) : null;
+    return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
   }
 
   private score(ctx: ScoreContext) {

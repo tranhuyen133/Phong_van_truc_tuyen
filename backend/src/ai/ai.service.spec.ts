@@ -49,7 +49,6 @@ const turnCtx: TurnContext = {
   mainQuestionCount: 3,
   questionIndex: 1,
   followUpsOnCurrent: 0,
-  allowedActions: ['FOLLOW_UP', 'NEXT_QUESTION'],
   transcript: [
     { speaker: 'AI', kind: 'QUESTION', text: 'REST là gì?' },
     { speaker: 'USER', kind: 'ANSWER', text: 'Là kiểu thiết kế API.' },

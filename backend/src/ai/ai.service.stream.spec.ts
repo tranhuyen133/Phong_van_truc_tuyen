@@ -23,7 +23,6 @@ const ctx: TurnContext = {
   mainQuestionCount: 3,
   questionIndex: 1,
   followUpsOnCurrent: 0,
-  allowedActions: [],
   transcript: [
     { speaker: 'AI', kind: 'QUESTION', text: 'REST là gì?' },
     { speaker: 'USER', kind: 'ANSWER', text: 'Câu trả lời bí mật của ứng viên' },
