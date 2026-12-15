@@ -637,3 +637,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Khác Stitch (màn "Tài khoản của tôi"): không có ảnh đại diện, số điện thoại, chức danh, 2FA, phiên đăng nhập, tài khoản liên kết (ngoài
   phạm vi SRS v2); nút "Lưu hồ sơ" căn trái cho đồng bộ với nút đổi mật khẩu; 3 ô mật khẩu xếp 1 + 2 thay vì 3 cột.
 - Kiểm tra: typecheck, lint sạch; unit frontend 216/216, backend 141/141; Playwright tài khoản 26/26.
+
+## 2026-12-15 — Spec chuẩn bị ra mắt + quản trị chi phí; T1 (R5) cấm `any` (nhánh `feat/chuan-bi-ra-mat`)
+- Duyệt cả hai spec ("Duyệt cả hai"; câu hỏi mở theo đề xuất): `specs/chuan-bi-ra-mat/`, `specs/quan-tri-chi-phi/`.
+- R5, đỏ trước: file tạm `src/thu-any.ts` có `x: any` → oxlint backend không báo (exit 0); eslint frontend đã báo
+  (`@typescript-eslint/no-explicit-any` có sẵn trong cấu hình Next), nên frontend không đổi.
+- Sửa: `backend/.oxlintrc.json` `typescript/no-explicit-any` → `"error"`. File tạm bị báo đúng luật, rồi xóa file tạm.
+  Lint toàn backend sạch (0 chỗ dùng `any`).
+- Kiểm tra: lint, typecheck sạch; unit backend 245/245, frontend 216/216; e2e backend 180/180.
