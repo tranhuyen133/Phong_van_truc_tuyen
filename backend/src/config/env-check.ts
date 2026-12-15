@@ -10,7 +10,7 @@
  * requiresProductionConfig ở đây. Giá trị NODE_ENV ngoài development/test/production (Production, prod, staging…) là lỗi:
  * gõ sai một chữ không được bỏ qua toàn bộ kiểm tra.
  */
-import { aiModelsFromEnv, isPricedModel, parseMonthlyBudgetUsd } from '../ai/ai-config.js';
+import { aiModelsFromEnv, isPricedModel, parseAiEnabled, parseMonthlyBudgetUsd } from '../ai/ai-config.js';
 
 /** Thứ tự cố định: thông báo lỗi liệt kê theo thứ tự này. */
 export const REQUIRED_IN_PRODUCTION: readonly string[] = [
@@ -110,6 +110,8 @@ function aiCostConfigProblems(env: NodeJS.ProcessEnv): string[] {
   if (!isPricedModel(models.feedback)) problems.push('AI_MODEL_FEEDBACK (model không có trong bảng giá)');
   // Trần sai thì hoặc chặn mọi lượt (0) hoặc làm lỗi mọi lượt (NaN): cùng nhóm "cấu hình chi phí AI".
   if (parseMonthlyBudgetUsd(env.AI_MONTHLY_BUDGET_USD) === null) problems.push('AI_MONTHLY_BUDGET_USD (không phải số dương)');
+  // R3: công tắc gõ sai ("False", "0") không được đoán ý: production chặn, dev/test cảnh báo và coi như bật.
+  if (parseAiEnabled(env.AI_ENABLED) === null) problems.push('AI_ENABLED (chỉ nhận true hoặc false)');
   return problems;
 }
 

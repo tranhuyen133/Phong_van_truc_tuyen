@@ -76,6 +76,7 @@ function makeWorld(turns: Turn[]) {
     return { action: 'NEXT', text: 'x' };
   }
   const ai = {
+    assertEnabled: vi.fn(),
     isOverBudget: vi.fn(async () => false),
     streamTurn: vi.fn(async () => noTurn()),
     scoreSession: vi.fn(async () => scoreResult),

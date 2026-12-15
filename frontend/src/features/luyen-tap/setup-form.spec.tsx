@@ -126,6 +126,17 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it('R3: AI đang tắt (503 AI_DISABLED) → hiện đúng câu của server, ở lại trang, không có link gói', async () => {
+    vi.spyOn(practiceApi, 'create').mockRejectedValue(
+      new ApiError(503, ['Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.'], 'AI_DISABLED'),
+    );
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    expect(await screen.findByText('Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.')).toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: 'Xem gói Pro' })).toBeNull();
+  });
+
   it('email chưa xác minh (403 EMAIL_NOT_VERIFIED): không hỏi đồng ý, báo cần xác minh, cho gửi lại email', async () => {
     vi.spyOn(practiceApi, 'create').mockRejectedValue(
       new ApiError(403, ['Bạn cần xác minh email trước khi bắt đầu buổi luyện.'], 'EMAIL_NOT_VERIFIED'),

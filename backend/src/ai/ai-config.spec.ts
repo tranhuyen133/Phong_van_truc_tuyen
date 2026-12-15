@@ -3,8 +3,29 @@ import {
   aiConfigFromEnv,
   DEFAULT_MODEL_FEEDBACK,
   DEFAULT_MODEL_TURN,
+  parseAiEnabled,
   parseMonthlyBudgetUsd,
 } from './ai-config.js';
+
+// R3 (specs/chuan-bi-ra-mat): công tắc AI_ENABLED.
+describe('parseAiEnabled / aiConfigFromEnv.enabled', () => {
+  it('không đặt, rỗng, "true" (bỏ khoảng trắng) → bật; "false" → tắt', () => {
+    expect(parseAiEnabled(undefined)).toBe(true);
+    expect(parseAiEnabled('')).toBe(true);
+    expect(parseAiEnabled(' true ')).toBe(true);
+    expect(parseAiEnabled('false')).toBe(false);
+  });
+
+  it('giá trị khác (0, no, False, TRUE) → null (không hợp lệ)', () => {
+    for (const v of ['0', 'no', 'False', 'TRUE', '1']) expect(parseAiEnabled(v)).toBeNull();
+  });
+
+  it('aiConfigFromEnv: mặc định bật; false → tắt; giá trị sai → coi như bật', () => {
+    expect(aiConfigFromEnv({}).enabled).toBe(true);
+    expect(aiConfigFromEnv({ AI_ENABLED: 'false' }).enabled).toBe(false);
+    expect(aiConfigFromEnv({ AI_ENABLED: 'no' }).enabled).toBe(true);
+  });
+});
 
 // FR-07 T1 (spec buoi-luyen-chu, NFR-05): hai biến model thay cho AI_MODEL.
 describe('aiConfigFromEnv', () => {

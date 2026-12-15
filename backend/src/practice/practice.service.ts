@@ -227,6 +227,8 @@ export class PracticeService {
     const isCode = dto.mode === 'CODE';
     const questionId = isCode ? await this.codeRound.pickQuestion(track.slug, dto.level, dto.codeLanguage ?? '') : null;
 
+    // R3: AI tắt → 503 AI_DISABLED, không trừ lượt (cùng lý do với kiểm trần ngay dưới).
+    this.ai.assertEnabled();
     // Kiểm trần tháng TRƯỚC khi trừ lượt: hệ thống tạm ngưng thì không ai bị trừ lượt oan.
     // Bước này không nguyên tử với các lời gọi AI đang chạy: vài yêu cầu sát trần vẫn có thể lọt qua.
     // Chấp nhận được vì trần tháng là giới hạn mềm (NFR-07: vượt tối đa ≈ số lời gọi đồng thời × chi phí một lời gọi).
