@@ -41,6 +41,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 5 | `docs/doi-chieu-stitch` | `feat/fr07-c-giao-dien` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr07-c-giao-dien...docs/doi-chieu-stitch |
 | 6 | `feat/ai-enabled` | `docs/doi-chieu-stitch` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/doi-chieu-stitch...feat/ai-enabled |
 | 7 | `spec/fr21-cau-hinh` | `feat/ai-enabled` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/ai-enabled...spec/fr21-cau-hinh |
+| 8 | `fix/sau-review-c` | `spec/fr21-cau-hinh` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/spec/fr21-cau-hinh...fix/sau-review-c |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -56,6 +57,8 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 6. **feat/ai-enabled**: Công tắc `AI_ENABLED` (R3 của `chuan-bi-ra-mat`): `false` thì tạo buổi, lượt hỏi, chấm trả 503
    `AI_DISABLED` trước khi gọi AI, không ghi chi phí, không trừ lượt; production chặn giá trị sai; quản trị hiện trạng thái.
 7. **spec/fr21-cau-hinh**: Chỉ spec FR-21 (đã duyệt, bản ra mắt giữ seed) quản trị ngành/vị trí/tiêu chí (`specs/quan-tri-cau-hinh/spec.md`), không có code; kèm thứ tự merge và báo cáo đêm.
+8. **fix/sau-review-c**: Sửa nốt sau review PR C: bong bóng chat không còn nháy sau khi AI trả lời xong; bỏ trường chết
+   `allowedActions` của AI giả; bảng trạng thái SRS v2.
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.

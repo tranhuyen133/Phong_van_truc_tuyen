@@ -887,3 +887,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 ## 2026-12-16 — Duyệt spec FR-21 (`quan-tri-cau-hinh`, "Duyệt theo đề xuất")
 - Chốt: bản ra mắt giữ seed (chưa code; làm khi cần ngành thứ hai); 3–8 tiêu chí VERBAL/ALL đang bật mỗi vị trí; chưa có bảng
   nhật ký, chỉ log `admin.config.changed` có id; sửa được tiêu chí vòng code cùng màn. SRS v2 dòng FR-21 trỏ tới spec.
+
+## 2026-12-16 — "Làm toàn bộ project": phần còn làm được (nhánh `fix/sau-review-c`)
+- Rà SRS v2 và lộ trình: phần còn lại không bị chặn chỉ có lỗi 8 và nit 9b của review PR C, cùng bảng trạng thái SRS.
+- Lỗi 8 (test trước, đỏ): sau done giữ câu trả lời và câu AI trên màn tới khi tải lại xong. Nit 9b: bỏ `allowedActions`,
+  `TurnAction`, `TurnResult`; AI giả đọc thẳng `StreamAction`. SRS v2: cột spec của FR-01, FR-07, FR-15, FR-20.
+- Kiểm (máy đã hết tải): lint, typecheck sạch; unit frontend 313, backend 292; e2e 242/242; Playwright 64/64; luồng chính 1/1.
+- Còn bị chặn, cần người dùng: giọng nói (bài đo cần khóa thật + ghi âm; spec chỉ duyệt sau bài đo), mentor (chưa chốt có làm),
+  merge 8 PR, sửa câu SQL P95 trong spec đã duyệt, dọn worktree/DB tạm.
