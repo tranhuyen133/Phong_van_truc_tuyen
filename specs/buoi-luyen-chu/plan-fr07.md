@@ -36,8 +36,18 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       Test (unit, đồng hồ giả): chạm trần → 503 trước khi gọi; chỉ phát phần chữ; xong hợp lệ → `{ action, text }`; sai khuôn
       → `AI_INVALID`, không thử lại; lỗi nhà cung cấp, quá 10 giây chưa có chữ đầu, quá 30 giây cả lượt → `AI_UNAVAILABLE` và
       hủy lời gọi; mỗi lời gọi đã được nhận ghi đúng một dòng `ai_usage` (kể cả lỗi/hủy) có `latency_first_token_ms`; log không
-      chứa nội dung. Bỏ `nextTurn` khi T5 xong.
+      chứa nội dung. (Bỏ `nextTurn`: dời sang PR C, xem T7a.)
 - [ ] T5. API stream + gọi lại an toàn.
+      **Giữ main không hỏng giữa PR B và PR C (chốt 2026-12-15, cách A):** luồng cũ chạy song song cho giao diện hiện tại.
+      `answers` có `Accept: text/event-stream` thì stream, không có thì JSON như cũ (gồm tự kết thúc khi `CLOSE`);
+      `/opening` là route mới; `POST /practice-sessions?opening=later` không gọi AI, không có tham số thì như cũ (gọi
+      `nextTurn`). Mọi code tạm gắn chú thích `TAM-FR07: xóa ở PR C`. 142 test e2e cũ phải giữ nguyên và xanh. Các tiêu chí
+      bên dưới áp cho luồng mới (`?opening=later`, `Accept: text/event-stream`).
+      Commit đầu của T5 (review T3+T4): Nhẹ 1 (`return()` iterator nhà cung cấp khi dừng), Nhẹ 2 (stop_reason khác `end_turn`
+      ngoài `refusal` → sai khuôn), Nhẹ 4 (test AiService: `max_tokens` → AI_INVALID, refusal → AI_UNAVAILABLE, hủy khi bên gọi
+      đang dừng ở `yield`, 10 giây khi mới có mẩu thô), Nhẹ 5 (signal đã hủy → CANCELLED, không gọi nhà cung cấp).
+      Nhẹ 10: hàm ghi SSE luôn đọc generator bằng `for await` và truyền signal từ sự kiện `close`; có test e2e: client đóng kết
+      nối giữa chừng vẫn có đúng một dòng `ai_usage`.
       Test (e2e, đọc thân SSE bằng supertest): đủ tiêu chí API của FR-07 trong spec, gồm: `POST /practice-sessions` không gọi AI;
       `/opening` 200 stream / 404 / 409 / 503; gọi lại `/opening` khi đã có câu đầu → trả lại lượt đó, không gọi AI; hai
       `/opening` cùng lúc → một 409; `answers` khi đang có lời gọi dở → 409; `answers` stream, lỗi trước stream là JSON; AI lỗi
@@ -62,6 +72,10 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       `IN_PROGRESS` → tự gọi `/end`**; "Kết thúc" giữa stream hủy stream. Thiết lập buổi: tạo xong chuyển sang phòng luyện.
       Playwright API giả: phản hồi SSE giả, ca mở lại trang có `CLOSING` chưa chấm, chụp lại 1366/390, so ảnh Stitch màn 13.
       Playwright backend thật (`luong-chinh.that.ts`) chạy với FakeAi stream.
+- [ ] T7a. Xóa luồng cũ (sau T7, khi giao diện đã chuyển sang stream; trước khi merge PR C).
+      Bỏ `nextTurn`, `buildTurnPrompt`, `TURN_SCHEMA`, `parseTurn` và nhánh JSON của `answers`; `POST /practice-sessions` luôn
+      không gọi AI (bỏ tham số `opening=later`, frontend thôi gửi). Test e2e cũ của luồng JSON chuyển sang luồng stream hoặc
+      xóa, ghi bảng "test cũ / test mới / điều kiểm" vào commit. **Tiêu chí: `grep -rn "TAM-FR07" backend frontend` ra 0 dòng.**
 - [ ] T8. Đo và tài liệu.
       Câu SQL P95 (spec Q7) vào tài liệu vận hành, chạy thử trên DB dev; `docs/srs-v2.md` mục 9.1 ghi đã cập nhật spec;
       `docs/lo-trinh.md`, `docs/thiet-ke/danh-sach.md` màn 13 đổi "Một phần" thành "Có"; `/review` toàn bộ thay đổi FR-07.

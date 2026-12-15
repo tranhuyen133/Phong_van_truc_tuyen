@@ -560,3 +560,16 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - `/review` T3 + T4: không Nặng; Vừa 1 (token ra ghi thiếu khi lượt dừng giữa chừng, đúng chữ spec Q7 nhưng đếm thiếu) chờ
   quyết định; 10 mục Nhẹ để lại.
 - Kiểm tra: typecheck, lint sạch; unit backend 196/196, frontend 207/207; e2e backend 142/142.
+
+## 2026-12-15 — Review T3+T4 Vừa 1: ước lượng token ra khi lượt dừng giữa chừng; plan cách A (nhánh `feat/fr07-b-stream`)
+- Spec Q7 (chốt): lượt dừng khi chưa có usage cuối → `output_tokens = max(số đã báo, ceil(ký tự đã nhận / 2))`, tính cả dòng
+  ACTION; có usage cuối thì dùng đúng số đã báo. `AiService.runTurn` đếm ký tự thô và áp quy tắc trong `finally`.
+- Test mới (đỏ trước: 3 ca ghi 0): hủy giữa chừng 21 ký tự → 11; quá 30 giây; sai khuôn trước usage → 12; có usage cuối nhỏ hơn
+  ước lượng → giữ 4; chưa có ký tự (10 giây) → 0. Đổi 1 test (lỗi giữa chừng: 0 → 8 token, 1000n → 1040n).
+- Plan: cách A giữ main không hỏng giữa PR B và PR C (`Accept: text/event-stream`, `/opening`, `?opening=later`, chú thích
+  `TAM-FR07: xóa ở PR C`); bỏ `nextTurn` dời sang T7a của PR C với tiêu chí grep `TAM-FR07` ra 0; Nhẹ 1, 2, 4, 5 vào commit đầu
+  T5; Nhẹ 10 vào T5 kèm test e2e đóng kết nối giữa chừng vẫn ghi `ai_usage`.
+- Để sau (Nhẹ từ review T3+T4): (3) sửa ghi chú timeout SDK — với stream chỉ chặn tới lúc có header, giới hạn cả lượt do
+  AiService đếm; (6) lỗi lượt hỏi đang ra hai dòng log (warn + JSON), nên gộp `errorName` vào dòng JSON; (8) dòng ACTION đúng
+  40 ký tự kèm `\r` mà `\n` rơi sang mẩu sau bị báo sai khuôn; (9) kiểu trả về khiến `return()` phải truyền kết quả giả.
+- Kiểm tra: typecheck, lint sạch; unit backend 201/201, frontend 207/207.

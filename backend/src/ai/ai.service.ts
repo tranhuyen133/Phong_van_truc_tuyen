@@ -129,6 +129,8 @@ export class AiService {
     let usage: TurnUsage | null = null;
     let latencyFirstTokenMs: number | null = null;
     let gotRawText = false;
+    let rawChars = 0; // gồm cả dòng ACTION: để ước lượng token ra khi chưa có usage cuối
+    let finalUsage = false;
     let body = '';
     let outcome: AiTurnErrorCode | 'OK' | 'STOPPED' = 'STOPPED';
     const events = this.provider.streamTurn(req, ac.signal)[Symbol.asyncIterator]();
@@ -144,6 +146,7 @@ export class AiService {
           usage = { model: ev.model, inputTokens: ev.inputTokens, outputTokens: 0 };
         } else if (ev.type === 'usage') {
           if (usage) {
+            finalUsage = true;
             usage.outputTokens = ev.outputTokens;
             if (ev.inputTokens !== undefined) usage.inputTokens = ev.inputTokens;
           }
@@ -152,6 +155,7 @@ export class AiService {
             gotRawText = true;
             clearTimeout(firstTokenTimer);
           }
+          rawChars += ev.text.length;
           const out = parser.push(ev.text);
           if (out) {
             // Spec Q7: từ lúc server nhận yêu cầu tới lúc gửi delta đầu tiên cho client.
@@ -174,6 +178,10 @@ export class AiService {
       clearTimeout(totalTimer);
       external?.removeEventListener('abort', onExternal);
       ac.abort(); // xong, lỗi hay bên gọi dừng đọc: không để lời gọi chạy tiếp
+      if (usage && !finalUsage) {
+        // Spec Q7: nhà cung cấp thường chỉ báo token ra ở cuối; dừng giữa chừng thì ước lượng, thà đếm dư.
+        usage.outputTokens = Math.max(usage.outputTokens, Math.ceil(rawChars / 2));
+      }
       if (usage) await this.recordTurnUsage(owner, usage, latencyFirstTokenMs);
       this.log.log(
         JSON.stringify({

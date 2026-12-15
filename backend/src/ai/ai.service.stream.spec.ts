@@ -241,12 +241,58 @@ describe('AiService.streamTurn', () => {
       expect(prisma.aiUsage.create).not.toHaveBeenCalled();
     });
 
-    it('lỗi giữa chừng sau vài mẩu chữ: AI_UNAVAILABLE, ghi ai_usage với token đã biết (thiếu token ra thì 0)', async () => {
+    it('lỗi giữa chừng sau vài mẩu chữ: AI_UNAVAILABLE, ghi ai_usage (chưa có usage cuối → ước lượng token ra)', async () => {
       const { ai, prisma } = build([START, text('ACTION: NEXT\nCâu'), new Error('stream đứt')]);
       const { deltas, error } = await drain(await ai.streamTurn(ctx, ALLOWED, owner));
       expect(deltas).toEqual(['Câu']);
       expect((error as AiTurnError).code).toBe('AI_UNAVAILABLE');
-      expect(usageRows(prisma)[0]).toMatchObject({ inputTokens: 1000, outputTokens: 0, costUsdMicros: 1000n });
+      // 'ACTION: NEXT\nCâu' = 16 ký tự → 8 token ra; 1000 × 1 + 8 × 5 = 1040 micro-USD.
+      expect(usageRows(prisma)[0]).toMatchObject({ inputTokens: 1000, outputTokens: 8, costUsdMicros: 1040n });
+    });
+  });
+
+  // Spec Q7 (chốt 2026-12-15, review T3+T4 Vừa 1): chưa có usage cuối thì token ra = max(đã báo, ceil(ký tự đã nhận / 2)).
+  describe('lượt dừng khi chưa có usage cuối: ước lượng token ra từ ký tự đã nhận', () => {
+    it('hủy giữa chừng: 13 + 8 = 21 ký tự (tính cả dòng ACTION) → 11 token ra', async () => {
+      const ac = new AbortController();
+      const { ai, prisma } = build([START, text('ACTION: NEXT\n'), text('Câu hai?'), { hang: true }]);
+      const done = drain(await ai.streamTurn(ctx, ALLOWED, owner, { signal: ac.signal }));
+      await vi.advanceTimersByTimeAsync(100);
+      ac.abort();
+      await done;
+      // 1000 × 1 + 11 × 5 = 1055 micro-USD.
+      expect(usageRows(prisma)[0]).toMatchObject({ inputTokens: 1000, outputTokens: 11, costUsdMicros: 1055n });
+    });
+
+    it('quá 30 giây giữa chừng: ước lượng', async () => {
+      const { ai, prisma } = build([START, text('ACTION: NEXT\nCâu hai?'), { hang: true }]);
+      const done = drain(await ai.streamTurn(ctx, ALLOWED, owner));
+      await vi.advanceTimersByTimeAsync(30_000);
+      const { error } = await done;
+      expect((error as AiTurnError).code).toBe('AI_UNAVAILABLE');
+      expect(usageRows(prisma)[0]).toMatchObject({ outputTokens: 11 });
+    });
+
+    it('sai khuôn trước usage cuối: ước lượng cả mẩu sai', async () => {
+      const { ai, prisma } = build([START, text('Chào bạn!\nACTION: NEXT\n'), usage(40)]);
+      const { error } = await drain(await ai.streamTurn(ctx, ALLOWED, owner));
+      expect((error as AiTurnError).code).toBe('AI_INVALID');
+      // 23 ký tự → 12.
+      expect(usageRows(prisma)[0]).toMatchObject({ outputTokens: 12 });
+    });
+
+    it('có usage cuối thì dùng đúng số đã báo, kể cả khi nhỏ hơn ước lượng', async () => {
+      const { ai, prisma } = build([START, text('ACTION: NEXT\nCâu hai rất dài ở đây'), usage(4)]);
+      await drain(await ai.streamTurn(ctx, ALLOWED, owner));
+      expect(usageRows(prisma)[0]).toMatchObject({ outputTokens: 4 });
+    });
+
+    it('chưa nhận ký tự nào (quá 10 giây): 0 token ra', async () => {
+      const { ai, prisma } = build([START, { hang: true }]);
+      const done = drain(await ai.streamTurn(ctx, ALLOWED, owner));
+      await vi.advanceTimersByTimeAsync(10_000);
+      await done;
+      expect(usageRows(prisma)[0]).toMatchObject({ outputTokens: 0, costUsdMicros: 1000n });
     });
   });
 

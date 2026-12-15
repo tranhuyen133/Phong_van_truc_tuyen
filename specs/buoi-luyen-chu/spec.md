@@ -191,8 +191,11 @@ chữ không ai đọc; không lưu lượt.
 
 **Q7. Chi phí và đo độ trễ (FR-16, NFR-03).**
 - Mỗi lời gọi đã được nhà cung cấp nhận (có sự kiện bắt đầu, nghĩa là có tính tiền) ghi đúng một dòng `ai_usage`, kể cả khi lỗi
-  hay bị hủy giữa chừng, với số token nhà cung cấp báo (thiếu số token ra thì ghi phần đã biết). Lời gọi lỗi trước khi nhà cung
-  cấp nhận thì không ghi (như cũ).
+  hay bị hủy giữa chừng, với số token nhà cung cấp báo. Lời gọi lỗi trước khi nhà cung cấp nhận thì không ghi (như cũ).
+- **Lượt dừng khi chưa có usage cuối (chốt 2026-12-15, review T3+T4 Vừa 1):** nhà cung cấp thường chỉ báo token ra ở cuối, nên
+  lượt bị hủy, quá giờ, lỗi mạng hay sai khuôn trước khi có số cuối thì `output_tokens = max(số đã báo, ceil(số ký tự đã nhận / 2))`,
+  tính cả phần dòng `ACTION`. Thà đếm dư còn hơn để trần tháng đếm thiếu (cùng hướng với giá model không có trong bảng).
+  Lượt có usage cuối (nhà cung cấp kết thúc message, kể cả refusal / `max_tokens`) thì dùng đúng số đã báo.
 - Migration mới: `ai_usage.latency_first_token_ms` (int, nullable). **Định nghĩa duy nhất (chốt 2026-12-15):** mili giây từ lúc
   server nhận yêu cầu (`/opening` hoặc `/answer`) tới lúc gửi `delta` đầu tiên cho client; gồm cả kiểm trần, đọc DB và chờ nhà
   cung cấp. Không có `delta` nào (lỗi, hủy, sai khuôn trước chữ đầu) → `null`. Lượt chấm để `null`.
