@@ -750,3 +750,20 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   cột phải thay cho video; nút "Chạy"/"Chạy test" gộp thành "Chạy thử" + "Nộp bài"; bảng màu cú pháp theo token (bảng mặc định của
   CodeMirror cho nền sáng, đọc không được trên nền tối). Ảnh chụp tắt hiệu ứng chuyển màu (Chrome chạy ngầm chụp giữa hiệu ứng).
 - Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 256/256; Playwright 50/50; `next build` qua.
+
+## 2026-12-15 — Vòng code: chạy thật trên bản sao DB, sửa 2 lỗi giao diện (nhánh `feat/vong-code`)
+- Bản sao DB dev `interview_vong_code` (pg_dump → DB mới, DB dev không đổi): `prisma migrate deploy` áp `20261215170000_vong_code`
+  sạch; 2 buổi cũ thành `VERBAL`; seed 2 lần vẫn 12 đề, 96 test, 16 tiêu chí (không nhân đôi).
+- Chạy thật runner (Docker) + backend + frontend trên bản sao, đi hết luồng trên trình duyệt: code sai thụt dòng → "Lỗi" kèm
+  `IndentationError`; thiếu nhánh FizzBuzz → 2/3, test 2 "Sai"; tải lại trang còn nháp; nộp → 8/8, test ẩn chỉ trạng thái;
+  nộp lần hai → 409; AI hỏi và trả lời qua stream (AI giả, máy không có khóa); kết thúc → nhận xét có "Bài nộp" và 4 tiêu chí
+  vòng code; danh sách có nhãn "Vòng code". Sandbox Node: vòng lặp vô hạn → TIMEOUT ~5 s; in 30 MB → OUTPUT_LIMIT, cắt 2 KB;
+  không có mạng (`ENETUNREACH`).
+- Lỗi tìm thấy và sửa (test trước, thấy đỏ):
+  - Khổ 784px: "Kết thúc buổi" xuống 3 dòng, tràn khỏi nút (nút cao cố định nên đo chiều cao không bắt được; test so
+    `scrollHeight` với `clientHeight`). Sửa: hàng tiêu đề chỉ chia ngang từ `lg`, nút và đồng hồ không ngắt dòng.
+  - Trang Tiến bộ báo "chưa có buổi luyện nào được chấm" dù vừa chấm xong buổi vòng code (trang chỉ tính buổi hỏi đáp, chốt ở
+    T3). Đổi câu chữ: "chưa có buổi hỏi đáp nào", kèm chỉ chỗ xem kết quả vòng code. Sửa kỳ vọng ở `progress-page.spec`,
+    `e2e/tien-bo` vì yêu cầu đổi theo spec vòng code.
+- Còn để ý (chưa sửa): kết quả lần chạy thử gần nhất không hiện lại sau khi tải trang (code vẫn còn).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 256/256; Playwright 52/52. Đã dừng runner, backend, frontend tạm.

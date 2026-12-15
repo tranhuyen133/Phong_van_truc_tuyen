@@ -276,3 +276,15 @@ test('Đi hết một buổi vòng code: thiết lập → đề + editor → ch
   await expect(page.getByRole('article')).toHaveCount(4);
   await shot(page, '47-nhan-xet-vong-code');
 });
+
+test('Khổ máy tính bảng (784px): nút trên đầu phòng code không bị xuống dòng', async ({ page }) => {
+  // Lỗi thấy khi chạy thật ở 784px (800px trừ thanh cuộn): "Kết thúc buổi" xuống 3 dòng vì tiêu đề dài chiếm chỗ.
+  await page.setViewportSize({ width: 784, height: 900 });
+  await page.goto('/luyen-tap/s1');
+  const end = page.getByRole('button', { name: 'Kết thúc buổi' });
+  await expect(end).toBeVisible();
+  // Nút cao cố định nên chữ xuống dòng không làm nút cao lên mà tràn ra ngoài: so chiều cao nội dung với khung.
+  const overflow = (el: HTMLElement | SVGElement) => el.scrollHeight - el.clientHeight;
+  expect(await end.evaluate(overflow), 'chữ trong nút không tràn').toBeLessThanOrEqual(1);
+  expect(await page.getByRole('timer').evaluate(overflow), 'đồng hồ không tràn').toBeLessThanOrEqual(1);
+});

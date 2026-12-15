@@ -274,7 +274,8 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
 
   return (
     <div className="flex w-full flex-col gap-gutter-md">
-      <header className="flex flex-col gap-gutter-sm md:flex-row md:items-center md:justify-between">
+      {/* Chia ngang từ lg: ở khổ máy tính bảng tiêu đề dài chiếm chỗ làm nút "Kết thúc buổi" xuống dòng. */}
+      <header className="flex flex-col gap-gutter-sm lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="font-headline text-headline-md text-on-surface">{detail.track.nameVi} · Vòng code</h1>
           <p className="flex flex-wrap items-center gap-2">
@@ -288,7 +289,7 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
               role="timer"
               aria-label="Thời gian còn lại"
               className={cn(
-                'inline-flex items-center gap-1 rounded-sm border px-2 py-1 font-mono text-mono-md',
+                'inline-flex items-center gap-1 whitespace-nowrap rounded-sm border px-2 py-1 font-mono text-mono-md',
                 remaining <= WARN_MS ? 'border-error bg-error-container text-on-error-container' : 'border-outline bg-surface-container-low text-on-surface',
               )}
             >
@@ -297,7 +298,7 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
             </span>
           )}
           {open && (
-            <Button variant="secondary" size="sm" onClick={() => setConfirmEnd(true)}>
+            <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => setConfirmEnd(true)}>
               <Icon name="stop_circle" className="text-title-md" />
               Kết thúc buổi
             </Button>
