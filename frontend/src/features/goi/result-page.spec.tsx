@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, authApi, billingApi } from '@/lib/api';
 import { saveToken } from '@/lib/session';
@@ -30,7 +30,15 @@ describe('ResultPage (/goi/ket-qua)', () => {
     setSearchParams('ma=123');
     render(<ResultPage />);
     expect(await screen.findByText(/Đã kích hoạt Pro đến 20\/12\/2026/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Bắt đầu luyện' })).toHaveAttribute('href', '/luyen-tap/thiet-lap');
+    // Đối chiếu Stitch #23: khối chi tiết giao dịch và hai nút.
+    const details = screen.getByRole('list', { name: 'Chi tiết thanh toán' });
+    expect(within(details).getByText('123')).toBeInTheDocument();
+    expect(within(details).getByText('Pro 30 ngày')).toBeInTheDocument();
+    expect(within(details).getByText('99.000 đ')).toBeInTheDocument();
+    expect(within(details).getByText('Chuyển khoản QR (payOS)')).toBeInTheDocument();
+    expect(within(details).getByText('20/12/2026')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Bắt đầu buổi luyện mới' })).toHaveAttribute('href', '/luyen-tap/thiet-lap');
+    expect(screen.getByRole('link', { name: 'Về trang chủ' })).toHaveAttribute('href', '/trang-chu');
   });
 
   it('chưa có webhook: "Đang xác nhận", hỏi lại mỗi 2 giây cho tới khi PAID', async () => {

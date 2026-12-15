@@ -9,7 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { billingApi, type OrderStatus } from '@/lib/api';
 import { messageOf } from '../luyen-tap/format';
-import { vnDate } from './format';
+import { vnd, vnDate } from './format';
 
 const POLL_MS = 2000;
 /** Spec goi-tra-phi: hỏi lại trạng thái tối đa 60 giây. */
@@ -104,14 +104,32 @@ function Body({ state, code }: { state: State; code: string }) {
     case 'PAID':
       return (
         <>
-          <Icon name="verified" className="text-display-lg text-success" />
+          <span className="flex size-14 items-center justify-center rounded-full bg-success-container">
+            <Icon name="check_circle" className="text-headline-lg text-success" />
+          </span>
           <p className="font-title text-title-lg text-on-surface">
             {order.proUntil ? `Đã kích hoạt Pro đến ${vnDate(order.proUntil)}` : 'Đã nhận thanh toán.'}
           </p>
           <p className="font-body text-body-md text-on-surface-variant">Email xác nhận đã được gửi tới hộp thư của bạn.</p>
-          <Link href="/luyen-tap/thiet-lap" className={`${LINK} bg-primary text-on-primary`}>
-            Bắt đầu luyện
-          </Link>
+          {/* Chi tiết giao dịch (Stitch #23). */}
+          <ul
+            aria-label="Chi tiết thanh toán"
+            className="w-full divide-y divide-outline rounded-md border border-outline bg-surface-container-low px-gutter-md text-left font-body text-body-sm"
+          >
+            <Detail label="Mã đơn" value={code} mono />
+            <Detail label="Gói" value={PLAN_LABEL[order.planCode] ?? order.planCode} />
+            <Detail label="Số tiền" value={vnd(order.amountVnd)} />
+            <Detail label="Phương thức" value="Chuyển khoản QR (payOS)" />
+            {order.proUntil && <Detail label="Pro đến" value={vnDate(order.proUntil)} />}
+          </ul>
+          <div className="flex w-full flex-col gap-2 sm:flex-row">
+            <Link href="/luyen-tap/thiet-lap" className={`${LINK} flex-1 bg-primary text-on-primary`}>
+              Bắt đầu buổi luyện mới
+            </Link>
+            <Link href="/trang-chu" className={`${LINK} border border-outline-strong text-on-surface`}>
+              Về trang chủ
+            </Link>
+          </div>
         </>
       );
     case 'PENDING':
@@ -149,6 +167,17 @@ function Body({ state, code }: { state: State; code: string }) {
         </>
       );
   }
+}
+
+const PLAN_LABEL: Record<string, string> = { PRO_30: 'Pro 30 ngày' };
+
+function Detail({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <li className="flex items-center justify-between gap-gutter-sm py-2">
+      <span className="text-on-surface-variant">{label}</span>
+      <span className={mono ? 'font-mono text-mono-md text-on-surface' : 'font-label text-on-surface'}>{value}</span>
+    </li>
+  );
 }
 
 function Waiting() {

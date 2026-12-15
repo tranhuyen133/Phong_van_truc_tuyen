@@ -851,3 +851,15 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa test chập chờn `result-page.spec` (T6 gói trả phí): tua đồng hồ trước khi lần hỏi đầu xong; giờ chờ từng lần rồi mới tua.
 - Kiểm: lint, typecheck sạch; unit frontend 287/287, backend 287/287; Playwright 62/62; e2e backend 238/238.
 
+
+## 2026-12-16 — Đối chiếu toàn bộ màn Stitch, bổ sung màn 21 và 23
+- Người dùng: "xem giao diện đã làm xong hết chưa nếu chưa làm đầy đủ". Đối chiếu 51 màn (bản xuất Stitch trong Downloads, khớp
+  `docs/thiet-ke/`) với route hiện có; điền cột "Đã dựng" cho mọi màn ở `docs/thiet-ke/danh-sach.md` kèm lý do.
+- Phát hiện: spec `goi-tra-phi` ghi nhầm "không có màn Stitch" cho trang Gói, nên T6 chưa đối chiếu màn 21, 23. Đã sửa spec.
+- Test trước (đỏ 2): trang Gói có số buổi còn lại hôm nay, bảng so sánh chi tiết, câu hỏi thường gặp; trang kết quả có khối chi tiết
+  thanh toán và hai nút "Bắt đầu buổi luyện mới", "Về trang chủ" (đổi tên nút cũ "Bắt đầu luyện" theo Stitch).
+- Code: `plans-page.tsx` (`Comparison`, `Faq` bằng thẻ details, số buổi từ `practiceApi.quota`, lỗi thì ẩn), `result-page.tsx` (`Detail`).
+- Ngoài phạm vi, không dựng: 2FA, CV, hướng doanh nghiệp cũ, thông báo (SRS v2 mục 5). Còn thiếu trong phạm vi: phòng luyện giọng nói
+  (màn 13), chờ bài đo.
+- Kiểm: lint, typecheck sạch; unit frontend 289/289, backend 287/287; Playwright 62/62; e2e 238/238 (lần đầu 237/238: `fr07-stream`
+  chập chờn đã biết, nhánh FR-07; chạy lại xanh).

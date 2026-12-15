@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authApi, billingApi } from '@/lib/api';
+import { ApiError, authApi, billingApi, practiceApi } from '@/lib/api';
 import * as nav from '@/lib/navigate';
 import { saveToken } from '@/lib/session';
 import { resetNavigation } from '@/test/mocks';
@@ -20,6 +20,7 @@ beforeEach(() => {
   saveToken('tok');
   vi.spyOn(authApi, 'me').mockResolvedValue(me);
   vi.spyOn(billingApi, 'plans').mockResolvedValue(plans());
+  vi.spyOn(practiceApi, 'quota').mockResolvedValue({ limit: 3, usedToday: 1, remaining: 2 });
 });
 
 describe('PlansPage (/goi)', () => {
@@ -84,4 +85,31 @@ describe('PlansPage (/goi)', () => {
     expect(await screen.findByRole('button', { name: 'Mua Pro 30 ngày' })).toBeDisabled();
     expect(screen.getByText(/Chưa mở bán gói Pro/)).toBeInTheDocument();
   });
+
+  it('đối chiếu Stitch #21: số buổi còn lại hôm nay, bảng so sánh chi tiết, câu hỏi thường gặp', async () => {
+    vi.spyOn(billingApi, 'me').mockResolvedValue(freeMe());
+    render(<PlansPage />);
+    expect(await screen.findByText('Bạn còn 2/3 buổi hôm nay')).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'So sánh hai gói' });
+    const rows = within(table).getAllByRole('row');
+    expect(rows[0]).toHaveTextContent('Miễn phí');
+    expect(rows[0]).toHaveTextContent('Pro 30 ngày');
+    expect(within(table).getByRole('row', { name: /Số buổi mỗi ngày/ })).toHaveTextContent(/3.*10/);
+    expect(within(table).getByRole('row', { name: /Tự gia hạn/ })).toHaveTextContent('Không');
+    const faq = screen.getByRole('region', { name: 'Câu hỏi thường gặp' });
+    expect(within(faq).getByText('Gói Pro có tự trừ tiền hằng tháng không?')).toBeInTheDocument();
+    expect(within(faq).getByText('Hết hạn Pro thì buổi cũ và nhận xét có mất không?')).toBeInTheDocument();
+    expect(within(faq).getByText('Thanh toán bằng cách nào?')).toBeInTheDocument();
+    expect(within(faq).getByText('Lượt chưa dùng có cộng dồn sang hôm sau không?')).toBeInTheDocument();
+  });
+
+  it('không lấy được số buổi còn lại: ẩn dòng đó, trang vẫn hiện', async () => {
+    vi.spyOn(billingApi, 'me').mockResolvedValue(freeMe());
+    vi.spyOn(practiceApi, 'quota').mockRejectedValue(new ApiError(500, ['lỗi']));
+    render(<PlansPage />);
+    expect(await screen.findByRole('region', { name: 'Pro 30 ngày' })).toBeInTheDocument();
+    expect(screen.queryByText(/buổi hôm nay/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });
+

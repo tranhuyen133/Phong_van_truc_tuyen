@@ -33,6 +33,8 @@ async function fakeBackend(page: Page) {
     switch (`${method} ${url.pathname}`) {
       case 'GET /api/auth/me':
         return json(USER);
+      case 'GET /api/me/practice-quota':
+        return json({ limit: 3, usedToday: 1, remaining: 2 });
       case 'GET /api/billing/plans':
         return json(PLANS);
       case 'GET /api/billing/me':
@@ -86,6 +88,7 @@ test('Mua Pro: trang Gói → thanh toán giả → kết quả chờ xác nhậ
   await expect(page.getByText('Đang xác nhận thanh toán…')).toBeVisible();
   await shot(page, '52-ket-qua-cho');
   await expect(page.getByText('Đã kích hoạt Pro đến 14/01/2027')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('list', { name: 'Chi tiết thanh toán' })).toContainText('Chuyển khoản QR (payOS)');
   await shot(page, '53-ket-qua-pro');
 
   await page.goto('/goi');

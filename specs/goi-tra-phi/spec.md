@@ -61,8 +61,9 @@ Không:
 | Trần ngân sách tháng chạm | Áp dụng cho mọi người kể cả Pro, dùng chung trần `AI_MONTHLY_BUDGET_USD` (bản đầu không tăng trần theo doanh thu) |
 
 ## Frontend
-- `/goi`: hai `Card` gói (dùng component `ui/`), gói hiện tại có `Badge`; nút mua là `Button`. Không có màn Stitch cho trang này: dựng
-  theo `docs/he-thong-thiet-ke.md` bằng component `ui/`, chụp Playwright 1366px và 390px, đối chiếu với màn Stitch gần nhất (trang tài khoản).
+- `/goi`: hai `Card` gói (dùng component `ui/`), gói hiện tại có `Badge`; nút mua là `Button`. Sửa 2026-12-16: Stitch **có** màn
+  #21 "Gói dịch vụ" và #23 "Thanh toán thành công" (ghi "không có" là nhầm); đã đối chiếu, khác biệt ghi ở `docs/thiet-ke/danh-sach.md`.
+  Dựng bằng component `ui/`, chụp Playwright 1366px và 390px.
 - `/goi/ket-qua`: trạng thái chờ / thành công / chưa xác nhận như luồng bước 5.
 - Thanh điều hướng: mục "Gói"; trên đầu trang hiện nhãn "Pro" khi đang Pro.
 - Thông báo hết lượt (429) hiện thêm nút "Xem gói Pro" khi đang dùng gói miễn phí.
