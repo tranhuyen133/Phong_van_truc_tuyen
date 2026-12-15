@@ -675,3 +675,18 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - E2e toàn bộ: 188/189. Ca đỏ là `fr07-stream` "cả lượt quá giới hạn tổng" nhận 503 khi tạo buổi: lỗi chập chờn đã biết (main
   chưa có bản sửa 19345a5, hai test trần vẫn thêm 10.000 USD vào DB chung). Chạy riêng file đó 3 lần: 27/27 cả 3. Ghép main
   sau khi PR sửa test merge rồi chạy lại.
+
+## 2026-12-15 — FR-20 T2 giao diện `/quan-tri` (nhánh `feat/chuan-bi-ra-mat`)
+- Test viết trước (đỏ đúng lý do: thiếu `adminApi`, thiếu trang, menu và chuyển hướng chưa xét vai trò): `api.spec.ts` (`adminApi`),
+  `app-shell.spec.tsx`, `protected-page.spec.tsx`, `login-form.spec.tsx` (+2), `features/quan-tri/admin-page.spec.tsx` (7).
+  Sửa cách giả lập `mockFetch` (mỗi lần gọi một `Response` mới, vì body chỉ đọc được một lần); điều kiểm không đổi.
+- Code: `adminApi.usage`; `homeFor(role)` trong `session.ts`; đăng nhập: ADMIN không có `?next=` → `/quan-tri`; `ProtectedPage` có
+  `role` (mặc định người tìm việc), sai vai trò → trang chính của vai trò đó; `AppShell` menu quản trị chỉ "Quản trị" + "Tài khoản";
+  trang `/quan-tri`: chọn 12 tháng (mốc theo tháng server trả), thẻ chi phí (thanh đổi màu từ 80% và 100%, chia lượt hỏi/chấm
+  buổi), cột số buổi theo ngày tự vẽ (cuộn ngang trong khung trên điện thoại), trạng thái AI, tải/lỗi + thử lại/trống.
+- Lint bắt `setState` trong effect: chuyển xóa lỗi sang nút thử lại và lúc đổi tháng. Playwright bắt nhãn "Tháng" bọc cả ô chọn
+  (tên truy cập thành "Tháng Tháng 12/2026"): tách nhãn, nối bằng `htmlFor`.
+- Playwright `e2e/quan-tri.e2e.ts` (API giả): 2/2 (1366 và 390px), ảnh 30, 31; tài khoản 26/26 vẫn xanh.
+  Khác màn Stitch "Báo cáo" (hướng doanh nghiệp): chỉ lấy bố cục thẻ số liệu + biểu đồ cột; không có tỷ lệ hire, scorecard,
+  người phỏng vấn, xuất CSV (ngoài phạm vi).
+- Kiểm tra: lint, typecheck sạch; unit backend 254/254, frontend 231/231.

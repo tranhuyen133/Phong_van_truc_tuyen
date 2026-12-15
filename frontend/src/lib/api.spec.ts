@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authApi, practiceApi, progressApi, request } from './api';
+import { ApiError, adminApi, authApi, practiceApi, progressApi, request } from './api';
 
 function mockFetch(status: number, body: unknown) {
-  const fn = vi.fn().mockResolvedValue(
+  // Mỗi lần gọi một Response mới: body của Response chỉ đọc được một lần.
+  const fn = vi.fn().mockImplementation(async () =>
     new Response(body === undefined ? null : JSON.stringify(body), {
       status,
       headers: { 'Content-Type': 'application/json' },
@@ -124,6 +125,19 @@ describe('authApi: xác minh email, mật khẩu, xóa tài khoản (spec tai-kh
     mockFetch(403, { statusCode: 403, message: 'Bạn cần đồng ý' });
     const plain = (await request('/x').catch((e: unknown) => e)) as ApiError;
     expect(plain.code).toBeUndefined();
+  });
+});
+
+describe('adminApi (spec quan-tri-chi-phi)', () => {
+  it('usage gọi GET /admin/usage, có hoặc không có tháng', async () => {
+    const fetchFn = mockFetch(200, { month: '2026-12' });
+    await adminApi.usage('tok');
+    await adminApi.usage('tok', '2026-11');
+    const [u1, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    const [u2] = fetchFn.mock.calls[1] as [string, RequestInit];
+    expect(u1).toBe('/api/admin/usage');
+    expect(u2).toBe('/api/admin/usage?month=2026-11');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
   });
 });
 
