@@ -6,7 +6,7 @@ import { buildTurnPrompt } from './prompts.js';
 import { BudgetAlertService, type BudgetAlertConfig } from './budget-alert.service.js';
 
 const config: AiConfig = {
-  model: 'claude-sonnet-5-5',
+  models: { turn: 'claude-sonnet-5-5', feedback: 'claude-sonnet-5-5' },
   monthlyBudgetUsd: 20,
   prices: { 'claude-sonnet-5-5': { inputPerMTok: 2, outputPerMTok: 10 } },
 };

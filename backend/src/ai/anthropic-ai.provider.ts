@@ -1,4 +1,5 @@
 import type { BetaMessage, MessageCreateParamsNonStreaming } from '@anthropic-ai/sdk/resources/beta/messages/messages';
+import type { AiModels } from './ai-config.js';
 import { AiProvider, type AiRequest, type AiResponse } from './ai.provider.js';
 
 /** Phần SDK mà adapter cần (chỉ một hàm), để test có thể thay bằng bản giả. */
@@ -14,14 +15,15 @@ export interface MessagesApi {
 export class AnthropicAiProvider extends AiProvider {
   constructor(
     private readonly messages: MessagesApi,
-    private readonly model: string,
+    /** Lượt hỏi (TURN) và lượt chấm (FEEDBACK) dùng model riêng (AI_MODEL_TURN, AI_MODEL_FEEDBACK). */
+    private readonly models: AiModels,
   ) {
     super();
   }
 
   async complete(req: AiRequest): Promise<AiResponse> {
     const res = await this.messages.create({
-      model: this.model,
+      model: req.purpose === 'TURN' ? this.models.turn : this.models.feedback,
       max_tokens: req.maxTokens,
       system: req.system,
       messages: [{ role: 'user', content: req.user }],

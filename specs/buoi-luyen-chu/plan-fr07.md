@@ -11,7 +11,7 @@ Không thêm thư viện: SDK `@anthropic-ai/sdk` đã có hàm stream (`client.
 Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới tách nhánh PR B từ `main`; PR C cũng vậy.
 
 ## PR A: cấu hình và dữ liệu (nhánh `feat/fr07-a-cau-hinh`)
-- [ ] T1. Hai biến model (không cần DB).
+- [x] T1. Hai biến model (không cần DB).
       Test: cấu hình đọc `AI_MODEL_TURN` (mặc định `claude-haiku-5-5`) và `AI_MODEL_FEEDBACK` (mặc định `claude-sonnet-5-5`),
       `AI_MODEL` không còn được đọc; lượt TURN gọi nhà cung cấp với model lượt hỏi, FEEDBACK với model chấm; kiểm tra biến môi
       trường (R1): production có model không nằm trong bảng giá → lỗi khởi động, dev → cảnh báo.

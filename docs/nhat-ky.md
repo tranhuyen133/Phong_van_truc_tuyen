@@ -490,3 +490,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   không rủi ro escape; bù bằng kiểm chặt dòng đầu); `/opening` gọi lại an toàn (có câu đầu thì trả lại, đang dở thì 409, khóa theo
   buổi trong bộ nhớ); `/end` gọi lại an toàn, mở lại trang có `CLOSING` chưa chấm thì tự gọi `/end`; lượt hỏi 30 giây tổng, 10 giây
   chữ đầu, SDK không tự thử lại; mentor để sau; câu pháp lý/máy chủ/email để khi deploy. `plan-fr07.md` viết lại theo 3 PR tuần tự.
+
+## 2026-12-15 — T1 FR-07: hai biến model (nhánh `feat/fr07-a-cau-hinh`)
+- `AI_MODEL` thay bằng `AI_MODEL_TURN` (mặc định `claude-haiku-5-5`) và `AI_MODEL_FEEDBACK` (mặc định `claude-sonnet-5-5`);
+  `AI_MODEL` không còn được đọc, còn đặt thì cảnh báo lúc khởi động.
+- `backend/src/ai/ai-config.ts` (mới, hàm thuần): `aiConfigFromEnv`, `aiModelsFromEnv`, bảng giá `AI_PRICES` (chuyển từ
+  `ai.module.ts`), `isPricedModel`. `AiConfig.model` → `models: {turn, feedback}`; `AnthropicAiProvider` chọn model theo `purpose`.
+- `config/env-check.ts`: model không có trong bảng giá (kể cả `fake`) → lỗi khởi động ở production, cảnh báo ở dev/test; chỉ nêu
+  tên biến, không in tên model. `.env.example` cập nhật; người dùng tự sửa `.env` của mình.
+- File: `ai-config.ts`, `ai-config.spec.ts`, `ai.service.ts`, `ai.module.ts`, `anthropic-ai.provider.ts`, `ai-provider.factory.ts`,
+  `env-check.ts` và các `*.spec.ts` tương ứng, `.env.example`, `plan-fr07.md`.
+- Kiểm tra: typecheck, lint sạch; unit backend 134/134 (thêm 12), frontend 207/207; e2e backend 139/139.

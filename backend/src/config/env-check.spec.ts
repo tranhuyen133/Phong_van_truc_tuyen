@@ -261,6 +261,48 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
     for (const v of [undefined, '', 'development', 'test']) expect(requiresProductionConfig({ NODE_ENV: v }), String(v)).toBe(false);
   });
 
+  describe('FR-07 T1: model AI phải có trong bảng giá (không thì chi phí ghi 0, trần tháng mất tác dụng)', () => {
+    const MODEL_TURN_LA = 'AI_MODEL_TURN (model không có trong bảng giá)';
+    const MODEL_FEEDBACK_LA = 'AI_MODEL_FEEDBACK (model không có trong bảng giá)';
+
+    it('production: không đặt hai biến (dùng mặc định) hoặc đặt model có giá → không lỗi', () => {
+      expect(checkProductionEnv(valid())).toEqual({ missing: [], invalid: [], warnings: [] });
+      expect(
+        checkProductionEnv({ ...valid(), AI_MODEL_TURN: 'claude-sonnet-5-5', AI_MODEL_FEEDBACK: 'claude-opus-5-5' }),
+      ).toEqual({ missing: [], invalid: [], warnings: [] });
+    });
+
+    it('production: model không có trong bảng giá → lỗi nêu tên biến, không in tên model', () => {
+      const env = { ...valid(), AI_MODEL_TURN: 'model-la-xyz', AI_MODEL_FEEDBACK: 'model-la-abc' };
+      expect(checkProductionEnv(env).invalid).toEqual([MODEL_TURN_LA, MODEL_FEEDBACK_LA]);
+      const msg = errorOf(env);
+      expect(msg).toContain(MODEL_TURN_LA);
+      expect(msg).not.toContain('model-la-xyz');
+      expect(msg).not.toContain('model-la-abc');
+    });
+
+    it('production: model "fake" (AI giả) không được dùng làm model thật', () => {
+      expect(checkProductionEnv({ ...valid(), AI_MODEL_TURN: 'fake' }).invalid).toEqual([MODEL_TURN_LA]);
+    });
+
+    it('development/test: model không có trong bảng giá chỉ cảnh báo', () => {
+      for (const nodeEnv of ['development', 'test']) {
+        expect(checkProductionEnv({ NODE_ENV: nodeEnv, AI_MODEL_FEEDBACK: 'model-la' })).toEqual({
+          missing: [],
+          invalid: [],
+          warnings: [MODEL_FEEDBACK_LA],
+        });
+      }
+    });
+
+    it('còn đặt AI_MODEL cũ → cảnh báo (không còn được đọc), ở mọi môi trường hợp lệ; không chặn khởi động', () => {
+      const CU = 'AI_MODEL không còn được đọc: dùng AI_MODEL_TURN và AI_MODEL_FEEDBACK';
+      expect(checkProductionEnv({ ...valid(), AI_MODEL: 'claude-sonnet-5-5' })).toEqual({ missing: [], invalid: [], warnings: [CU] });
+      expect(checkProductionEnv({ NODE_ENV: 'development', AI_MODEL: 'claude-sonnet-5-5' }).warnings).toEqual([CU]);
+      expect(checkProductionEnv({ NODE_ENV: 'development', AI_MODEL: '  ' }).warnings).toEqual([]);
+    });
+  });
+
   it('sai giá trị ở dev không bị kiểm (chỉ production)', () => {
     expect(checkProductionEnv({ NODE_ENV: 'development', JWT_SECRET: 'doi-chuoi-nay', APP_URL: 'http://localhost:3000' })).toEqual({
       missing: [],

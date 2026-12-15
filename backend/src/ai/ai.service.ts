@@ -1,18 +1,15 @@
 import { BadGatewayException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { monthRangeVn } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { AiConfig } from './ai-config.js';
 import { AiProvider, type AiRequest } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
 import type { ScoreContext, ScoreResult, TurnContext, TurnResult, UsageOwner } from './ai.types.js';
 import { buildScorePrompt, buildTurnPrompt, SCORE_SCHEMA, TURN_SCHEMA } from './prompts.js';
 import { parseScore, parseTurn } from './validate.js';
 
-export interface AiConfig {
-  model: string;
-  monthlyBudgetUsd: number;
-  /** USD trên 1 triệu token. */
-  prices: Record<string, { inputPerMTok: number; outputPerMTok: number }>;
-}
+/** Kiểu cấu hình nằm ở ai-config.ts (hàm thuần, env-check dùng lại); xuất lại ở đây cho các chỗ import cũ. */
+export type { AiConfig } from './ai-config.js';
 
 export const AI_CONFIG = Symbol('AI_CONFIG');
 

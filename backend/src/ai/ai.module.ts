@@ -1,29 +1,18 @@
 import { Global, Module } from '@nestjs/common';
 import { createAiProvider } from './ai-provider.factory.js';
 import { AiProvider } from './ai.provider.js';
-import { AI_CONFIG, AiService, type AiConfig } from './ai.service.js';
+import { aiConfigFromEnv, type AiConfig } from './ai-config.js';
+import { AI_CONFIG, AiService } from './ai.service.js';
 import { BUDGET_ALERT_CONFIG, budgetAlertConfig, BudgetAlertService, type BudgetAlertConfig } from './budget-alert.service.js';
 
-/** Bảng giá USD/1M token. Đổi giá hoặc thêm model: sửa ở đây. */
-const PRICES: AiConfig['prices'] = {
-  'claude-sonnet-5-5': { inputPerMTok: 2, outputPerMTok: 10 },
-  // Model dự phòng có thể trả lời khi Sonnet 5.5 từ chối.
-  'claude-sonnet-5': { inputPerMTok: 2, outputPerMTok: 10 },
-  'claude-haiku-5-5': { inputPerMTok: 0.1, outputPerMTok: 0.5 },
-  'claude-opus-5-5': { inputPerMTok: 4, outputPerMTok: 20 },
-  fake: { inputPerMTok: 0, outputPerMTok: 0 },
-};
+// Bảng giá và model (AI_MODEL_TURN, AI_MODEL_FEEDBACK) nằm ở ai-config.ts.
 
 @Global()
 @Module({
   providers: [
     {
       provide: AI_CONFIG,
-      useFactory: (): AiConfig => ({
-        model: process.env.AI_MODEL ?? 'claude-sonnet-5-5',
-        monthlyBudgetUsd: Number(process.env.AI_MONTHLY_BUDGET_USD ?? 20),
-        prices: PRICES,
-      }),
+      useFactory: (): AiConfig => aiConfigFromEnv(process.env),
     },
     {
       provide: AiProvider,

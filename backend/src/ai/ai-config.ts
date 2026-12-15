@@ -1,0 +1,59 @@
+/**
+ * Cấu hình AI đọc từ biến môi trường (FR-07, NFR-05). Hàm thuần, không import Nest: config/env-check.ts dùng lại
+ * AI_PRICES và aiModelsFromEnv để kiểm model lúc khởi động.
+ */
+
+/** Giá USD trên 1 triệu token. */
+export interface ModelPrice {
+  inputPerMTok: number;
+  outputPerMTok: number;
+}
+
+/** Model cho từng loại lời gọi: lượt hỏi cần nhanh và rẻ, lượt chấm cần cân nhắc kỹ. */
+export interface AiModels {
+  turn: string;
+  feedback: string;
+}
+
+export interface AiConfig {
+  models: AiModels;
+  monthlyBudgetUsd: number;
+  prices: Record<string, ModelPrice>;
+}
+
+export const DEFAULT_MODEL_TURN = 'claude-haiku-5-5';
+export const DEFAULT_MODEL_FEEDBACK = 'claude-sonnet-5-5';
+
+/** Model của AI giả (FakeAiProvider): giá 0, không bao giờ là model thật ở production. */
+export const FAKE_MODEL = 'fake';
+
+/** Bảng giá USD/1M token. Đổi giá hoặc thêm model: sửa ở đây. */
+export const AI_PRICES: Record<string, ModelPrice> = {
+  'claude-sonnet-5-5': { inputPerMTok: 2, outputPerMTok: 10 },
+  // Model dự phòng có thể trả lời khi Sonnet 5.5 từ chối.
+  'claude-sonnet-5': { inputPerMTok: 2, outputPerMTok: 10 },
+  'claude-haiku-5-5': { inputPerMTok: 0.1, outputPerMTok: 0.5 },
+  'claude-opus-5-5': { inputPerMTok: 4, outputPerMTok: 20 },
+  [FAKE_MODEL]: { inputPerMTok: 0, outputPerMTok: 0 },
+};
+
+/** Model đặt bằng tiền thật được không: có trong bảng giá và không phải model của AI giả. */
+export function isPricedModel(model: string): boolean {
+  return model !== FAKE_MODEL && Object.hasOwn(AI_PRICES, model);
+}
+
+/** Đọc AI_MODEL_TURN, AI_MODEL_FEEDBACK (bỏ khoảng trắng; rỗng thì mặc định). AI_MODEL cũ không còn được đọc. */
+export function aiModelsFromEnv(env: NodeJS.ProcessEnv): AiModels {
+  return {
+    turn: env.AI_MODEL_TURN?.trim() || DEFAULT_MODEL_TURN,
+    feedback: env.AI_MODEL_FEEDBACK?.trim() || DEFAULT_MODEL_FEEDBACK,
+  };
+}
+
+export function aiConfigFromEnv(env: NodeJS.ProcessEnv): AiConfig {
+  return {
+    models: aiModelsFromEnv(env),
+    monthlyBudgetUsd: Number(env.AI_MONTHLY_BUDGET_USD ?? 20),
+    prices: AI_PRICES,
+  };
+}

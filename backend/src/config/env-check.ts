@@ -10,6 +10,7 @@
  * requiresProductionConfig ở đây. Giá trị NODE_ENV ngoài development/test/production (Production, prod, staging…) là lỗi:
  * gõ sai một chữ không được bỏ qua toàn bộ kiểm tra.
  */
+import { aiModelsFromEnv, isPricedModel } from '../ai/ai-config.js';
 
 /** Thứ tự cố định: thông báo lỗi liệt kê theo thứ tự này. */
 export const REQUIRED_IN_PRODUCTION: readonly string[] = [
@@ -98,6 +99,20 @@ function valueOf(env: NodeJS.ProcessEnv, name: string): string | undefined {
   return env[name]?.trim() || undefined;
 }
 
+/** FR-07 T1: AI_MODEL_TURN / AI_MODEL_FEEDBACK (hoặc mặc định) phải có trong bảng giá. Chỉ nêu tên biến, không in tên model. */
+function aiModelProblems(env: NodeJS.ProcessEnv): string[] {
+  const models = aiModelsFromEnv(env);
+  const problems: string[] = [];
+  if (!isPricedModel(models.turn)) problems.push('AI_MODEL_TURN (model không có trong bảng giá)');
+  if (!isPricedModel(models.feedback)) problems.push('AI_MODEL_FEEDBACK (model không có trong bảng giá)');
+  return problems;
+}
+
+/** AI_MODEL (một model cho mọi lời gọi) đã thay bằng hai biến; còn đặt thì nhắc đổi, không chặn khởi động. */
+function legacyAiModel(env: NodeJS.ProcessEnv): string[] {
+  return valueOf(env, 'AI_MODEL') ? ['AI_MODEL không còn được đọc: dùng AI_MODEL_TURN và AI_MODEL_FEEDBACK'] : [];
+}
+
 export function checkProductionEnv(env: NodeJS.ProcessEnv): EnvCheckResult {
   const nodeEnv = nodeEnvOf(env);
   if (nodeEnv === 'unset') {
@@ -111,11 +126,12 @@ export function checkProductionEnv(env: NodeJS.ProcessEnv): EnvCheckResult {
       warnings: [],
     };
   }
-  if (nodeEnv !== 'production') return { missing: [], invalid: [], warnings: [] };
+  if (nodeEnv !== 'production') return { missing: [], invalid: [], warnings: aiModelProblems(env).concat(legacyAiModel(env)) };
 
   const missing = REQUIRED_IN_PRODUCTION.filter((name) => !valueOf(env, name));
-  const invalid: string[] = [];
-  const warnings: string[] = [];
+  // Model không có giá → chi phí ghi 0, trần tháng mất tác dụng: production chặn, dev/test chỉ cảnh báo.
+  const invalid: string[] = aiModelProblems(env);
+  const warnings: string[] = legacyAiModel(env);
 
   const jwtSecret = valueOf(env, 'JWT_SECRET');
   if (jwtSecret === JWT_SECRET_SAMPLE) invalid.push('JWT_SECRET (đang dùng chuỗi mẫu)');
