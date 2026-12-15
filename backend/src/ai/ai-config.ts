@@ -19,6 +19,8 @@ export interface AiConfig {
   models: AiModels;
   monthlyBudgetUsd: number;
   prices: Record<string, ModelPrice>;
+  /** Chỉ để test e2e đặt giới hạn ngắn; không đọc từ biến môi trường. Mặc định 10 giây chữ đầu, 30 giây cả lượt. */
+  turnTimeouts?: { firstTokenMs: number; totalMs: number };
 }
 
 export const DEFAULT_MODEL_TURN = 'claude-haiku-5-5';

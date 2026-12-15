@@ -9,6 +9,7 @@ function nonEmpty(v: unknown): v is string {
 }
 
 /** Kiểm tra lượt AI trả về; null = sai khuôn hoặc hành động không được phép. */
+// TAM-FR07: xóa ở PR C — kiểm khuôn lượt hỏi JSON cũ.
 export function parseTurn(json: unknown, ctx: TurnContext): TurnResult | null {
   if (!isObject(json) || !nonEmpty(json.text)) return null;
   const action = json.action;

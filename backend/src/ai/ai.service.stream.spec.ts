@@ -438,6 +438,24 @@ describe('AiService.streamTurn', () => {
     });
   });
 
+  // T5: e2e chạy với giới hạn ngắn (spec tiêu chí: "giới hạn cấu hình ngắn trong test"); mặc định vẫn 10 / 30 giây.
+  it('turnTimeouts trong cấu hình thay cho 10 / 30 giây', async () => {
+    const provider = new ScriptProvider([START, { hang: true }]);
+    const ai = new AiService(
+      provider,
+      fakePrisma() as never,
+      { ...config, turnTimeouts: { firstTokenMs: 50, totalMs: 100 } },
+      fakeAlerts() as never,
+    );
+    const done = drain(await ai.streamTurn(ctx, ALLOWED, owner));
+    let settled = false;
+    void done.then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(49);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(((await done).error as AiTurnError).code).toBe('AI_UNAVAILABLE');
+  });
+
   it('log không chứa nội dung (câu trả lời, chữ AI viết), chỉ mã buổi, mục đích, độ trễ, số token', async () => {
     const logs: string[] = [];
     const spy = (m: unknown) => void logs.push(String(m));

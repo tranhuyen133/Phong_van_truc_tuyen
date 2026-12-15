@@ -37,7 +37,7 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       → `AI_INVALID`, không thử lại; lỗi nhà cung cấp, quá 10 giây chưa có chữ đầu, quá 30 giây cả lượt → `AI_UNAVAILABLE` và
       hủy lời gọi; mỗi lời gọi đã được nhận ghi đúng một dòng `ai_usage` (kể cả lỗi/hủy) có `latency_first_token_ms`; log không
       chứa nội dung. (Bỏ `nextTurn`: dời sang PR C, xem T7a.)
-- [ ] T5. API stream + gọi lại an toàn.
+- [x] T5. API stream + gọi lại an toàn.
       **Giữ main không hỏng giữa PR B và PR C (chốt 2026-12-15, cách A):** luồng cũ chạy song song cho giao diện hiện tại.
       `answers` có `Accept: text/event-stream` thì stream, không có thì JSON như cũ (gồm tự kết thúc khi `CLOSE`);
       `/opening` là route mới; `POST /practice-sessions?opening=later` không gọi AI, không có tham số thì như cũ (gọi
@@ -58,6 +58,12 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       Code: hàm ghi SSE dùng chung (header, `event:`/`data:`, đóng khi xong, nghe `close` để hủy); khóa theo buổi trong bộ nhớ
       cho `/opening`, `answers`, chấm ở `/end`; `practice.service` tách `create` (không AI) và `open`; `answer` nhận `onDelta`,
       không còn gọi `finish` khi `CLOSE`; `end` trả kết quả có sẵn khi buổi đã kết thúc.
+      Review T5 (2026-12-15): (1) đọc buổi → lấy khóa → **đọc lại**; `/end` thấy buổi đã kết thúc thì trả kết quả có sẵn,
+      `answers`/`/opening` thấy trạng thái hoặc lượt cuối đã đổi thì 409, không gọi AI; (2) nhánh JSON cũ (TAM-FR07) lấy cùng
+      khóa; (3) ghi header SSE nằm trong `try`, generator luôn được đọc tới hết (khóa luôn được nhả); (5) `answers` trước khi
+      có câu đầu → 409 "Câu hỏi đầu đang được tạo…"; `/end` gặp khóa → thông báo chung (không nói "Đang chấm").
+      **Hạn chế đã biết (lỗi 4, chấp nhận):** `/opening` lỗi trả lượt ngày theo `vnDay(startedAt)`; lượt đã trừ theo `vnDay()`
+      lúc tạo buổi. Buổi tạo sát 0h (giờ VN) có thể trả lượt vào ngày kế bên (lệch tối đa vài mili giây, một lượt).
 
 ## PR C: frontend và tài liệu (nhánh tách từ `main` sau khi PR B merge)
 - [ ] T6. `frontend/src/lib/api.ts`: đọc stream.
@@ -70,6 +76,8 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       buổi 0 lượt thì tự gọi `/opening`; `/opening` lỗi thì báo rõ, "Thử lại" tạo buổi mới cùng thiết lập (có thể 429); 409 thì
       đợi rồi tải lại; `CLOSING` thì tự gọi `/end` rồi sang trang nhận xét; **mở lại trang khi lượt cuối là `CLOSING`, buổi
       `IN_PROGRESS` → tự gọi `/end`**; "Kết thúc" giữa stream hủy stream. Thiết lập buổi: tạo xong chuyển sang phòng luyện.
+      409 ở `answers` khi buổi chưa có câu đầu ("Câu hỏi đầu đang được tạo") → đợi rồi tải lại buổi (không gợi ý "Kết thúc").
+      "Kết thúc" giữa stream: `/end` có thể 409 vì khóa chưa nhả kịp → đợi rồi gọi `/end` lại.
       Playwright API giả: phản hồi SSE giả, ca mở lại trang có `CLOSING` chưa chấm, chụp lại 1366/390, so ảnh Stitch màn 13.
       Playwright backend thật (`luong-chinh.that.ts`) chạy với FakeAi stream.
 - [ ] T7a. Xóa luồng cũ (sau T7, khi giao diện đã chuyển sang stream; trước khi merge PR C).

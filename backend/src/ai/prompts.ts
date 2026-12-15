@@ -20,6 +20,7 @@ function lang(l: 'vi' | 'en'): string {
   return l === 'vi' ? 'tiếng Việt' : 'tiếng Anh';
 }
 
+// TAM-FR07: xóa ở PR C — prompt lượt hỏi JSON cũ (cùng TURN_SCHEMA bên dưới).
 export function buildTurnPrompt(ctx: TurnContext): { system: string; user: string } {
   const system = [
     `Bạn là người phỏng vấn tuyển dụng vị trí ${ctx.trackName}, cấp độ ${ctx.level}. Nói bằng ${lang(ctx.language)}.`,
@@ -94,6 +95,7 @@ export function buildScorePrompt(ctx: ScoreContext): { system: string; user: str
   return { system, user };
 }
 
+// TAM-FR07: xóa ở PR C.
 export const TURN_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {

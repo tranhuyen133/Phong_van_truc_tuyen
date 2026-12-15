@@ -70,6 +70,7 @@ export class AiService {
     private readonly alerts: BudgetAlertService,
   ) {}
 
+  /** TAM-FR07: xóa ở PR C — lượt hỏi JSON cũ (thay bằng streamTurn). */
   nextTurn(ctx: TurnContext, owner: UsageOwner): Promise<TurnResult> {
     const { system, user } = buildTurnPrompt(ctx);
     return this.call(
@@ -116,8 +117,9 @@ export class AiService {
     };
     const onExternal = () => stop('cancel');
     external?.addEventListener('abort', onExternal, { once: true });
-    const firstTokenTimer = setTimeout(() => stop('timeout'), TURN_FIRST_TOKEN_TIMEOUT_MS);
-    const totalTimer = setTimeout(() => stop('timeout'), TURN_TIMEOUT_MS);
+    const limits = this.config.turnTimeouts ?? { firstTokenMs: TURN_FIRST_TOKEN_TIMEOUT_MS, totalMs: TURN_TIMEOUT_MS };
+    const firstTokenTimer = setTimeout(() => stop('timeout'), limits.firstTokenMs);
+    const totalTimer = setTimeout(() => stop('timeout'), limits.totalMs);
     // Không tin nhà cung cấp tự dừng khi bị hủy: mỗi lần chờ mẩu kế đều đua với tín hiệu hủy.
     const aborted = new Promise<never>((_, reject) => {
       const fail = () => reject(new Error('Lời gọi AI đã bị hủy.'));

@@ -583,3 +583,25 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Nhẹ 5: signal đã hủy từ trước → `AiTurnError('CANCELLED')`, không gọi nhà cung cấp, không ghi `ai_usage`.
 - Test: đỏ trước 7 ca (4 Nhẹ 2, 2 Nhẹ 1, 1 Nhẹ 5). Lớp giả `ScriptProvider` thêm cờ `cleaned` (chỉ thêm quan sát).
 - Kiểm tra: typecheck, lint sạch; unit backend 215/215, frontend 207/207; e2e backend 142/142.
+
+## 2026-12-15 — T5 FR-07: API stream + gọi lại an toàn, kèm sửa review T5 (nhánh `feat/fr07-b-stream`)
+- Cách A (giữ main không hỏng tới PR C): `POST /practice-sessions?opening=later` không gọi AI; `POST /:id/opening` (mới) stream
+  câu đầu; `answers` có `Accept: text/event-stream` thì stream, không có thì JSON cũ. Code tạm gắn `TAM-FR07` (10 chỗ, 5 file).
+- `practice/sse.ts` (mới): `writeTurnStream` ghi SSE `delta`/`done`/`error`, luôn đọc generator tới hết (khóa được nhả,
+  `ai_usage` được ghi kể cả khi client ngắt hoặc ghi header lỗi); `abortOnClose`. `practice/session-locks.ts` (mới): khóa
+  theo buổi trong bộ nhớ. `practice/practice.errors.ts` (mới): `TurnDone`, `TurnConflictError` (CONFLICT).
+- `practice.service.ts`: `openingStream` (gọi lại → trả lượt đã có, không gọi AI; lỗi AI → trả lượt ngày, xóa buổi 0 lượt,
+  `ai_usage` bỏ liên kết; hủy → giữ buổi), `answerStream` (danh sách hành động theo lượt; lưu câu trả lời + lượt AI cùng lúc;
+  CLOSE → CLOSING, không chấm), `end` gọi lại an toàn (đã kết thúc → 200 kết quả có sẵn).
+- `AiConfig.turnTimeouts` (không bắt buộc, chỉ e2e đặt 300/800 ms). Gắn `TAM-FR07` cho `nextTurn`, `buildTurnPrompt`,
+  `TURN_SCHEMA`, `parseTurn`.
+- Review T5 (người dùng): lỗi 1 đọc buổi → lấy khóa → đọc lại (`/end` hai lần chỉ chấm một lần; `/end` chen lúc câu trả lời đầu
+  vừa lưu thì chấm, không bỏ dở; `answers`/`/opening` thấy buổi đổi → 409, không gọi AI); lỗi 2 nhánh JSON cũ lấy cùng khóa;
+  lỗi 3 ghi header nằm trong `try`, generator luôn được đọc hết; lỗi 5 thông báo 409 "Câu hỏi đầu đang được tạo" và thông báo
+  chung khi `/end` gặp khóa. Lỗi 4 chấp nhận: trả lượt ngày theo `vnDay(startedAt)`, buổi tạo sát 0h có thể lệch một ngày
+  (ghi trong plan T5). Plan T7: xử lý 409 trước câu đầu và `/end` 409 ngay sau khi hủy stream.
+- Test: e2e `fr07-stream.e2e-spec.ts` 27 test (tester viết; trên HEAD sạch 27/27 đỏ đúng lý do); unit `practice.service.spec.ts`
+  10 (Prisma giả có cổng, đỏ 9/9 trước khi sửa), `sse.spec.ts` 13, `session-locks.spec.ts` 3, `turnTimeouts` 1.
+  Đổi 1 test e2e cũ theo spec Q5 (`/end` trên COMPLETED: 409 → 200).
+- Chưa chạy Playwright backend thật (`test:e2e:that`); giao diện chưa đổi, luồng cũ giữ nguyên.
+- Kiểm tra: typecheck, lint sạch; unit backend 242/242, frontend 207/207; e2e backend 169/169 (17 file).
