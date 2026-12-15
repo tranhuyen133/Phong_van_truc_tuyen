@@ -836,3 +836,7 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Áp lên DB dev bằng `migrate deploy` + seed; `migrate status`: "Database schema is up to date"; số dòng trùng bản thử.
 - Lưu ý: code ở thư mục chính (chưa có gói trả phí) không đọc các bảng mới nên không bị ảnh hưởng.
 
+
+## 2026-12-16 — Spec nháp: trang quản trị đơn và doanh thu
+- `specs/quan-tri-don/spec.md`: giao diện cho API quản trị đơn đã có (T5 gói trả phí): thẻ Doanh thu ở `/quan-tri`, trang
+  `/quan-tri/thanh-toan` (đơn theo tháng, lọc, tìm mã, cấp Pro tay). Không thêm API/DB. 3 câu hỏi mở (lãi/lỗ, sổ cấp Pro, vị trí).
