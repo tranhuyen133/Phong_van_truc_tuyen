@@ -1,4 +1,10 @@
-import { AI_PRICES, aiConfigFromEnv, DEFAULT_MODEL_FEEDBACK, DEFAULT_MODEL_TURN } from './ai-config.js';
+import {
+  AI_PRICES,
+  aiConfigFromEnv,
+  DEFAULT_MODEL_FEEDBACK,
+  DEFAULT_MODEL_TURN,
+  parseMonthlyBudgetUsd,
+} from './ai-config.js';
 
 // FR-07 T1 (spec buoi-luyen-chu, NFR-05): hai biến model thay cho AI_MODEL.
 describe('aiConfigFromEnv', () => {
@@ -32,6 +38,22 @@ describe('aiConfigFromEnv', () => {
 
   it('AI_MONTHLY_BUDGET_USD vẫn đọc như cũ', () => {
     expect(aiConfigFromEnv({ AI_MONTHLY_BUDGET_USD: '5' }).monthlyBudgetUsd).toBe(5);
+  });
+
+  // Review PR A, vấn đề Vừa 1: Number('') = 0 làm mọi lượt 503; Number('20usd') = NaN làm BigInt() ném lỗi.
+  it('AI_MONTHLY_BUDGET_USD rỗng/khoảng trắng → 20 (không phải 0); có khoảng trắng hai đầu vẫn đọc được', () => {
+    expect(aiConfigFromEnv({ AI_MONTHLY_BUDGET_USD: '' }).monthlyBudgetUsd).toBe(20);
+    expect(aiConfigFromEnv({ AI_MONTHLY_BUDGET_USD: '   ' }).monthlyBudgetUsd).toBe(20);
+    expect(aiConfigFromEnv({ AI_MONTHLY_BUDGET_USD: ' 7.5 ' }).monthlyBudgetUsd).toBe(7.5);
+  });
+
+  it('parseMonthlyBudgetUsd: không phải số dương hữu hạn → null; aiConfigFromEnv khi đó dùng 20 (env-check đã chặn ở production)', () => {
+    for (const raw of ['20usd', 'abc', '0', '-1', 'Infinity', 'NaN']) {
+      expect(parseMonthlyBudgetUsd(raw), raw).toBeNull();
+      expect(aiConfigFromEnv({ AI_MONTHLY_BUDGET_USD: raw }).monthlyBudgetUsd, raw).toBe(20);
+    }
+    expect(parseMonthlyBudgetUsd(undefined)).toBe(20);
+    expect(parseMonthlyBudgetUsd('12')).toBe(12);
   });
 
   it('bảng giá có cả hai model mặc định (USD/1M token)', () => {

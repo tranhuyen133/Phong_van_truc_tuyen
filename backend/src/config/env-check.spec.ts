@@ -303,6 +303,37 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
     });
   });
 
+  describe('Review PR A (Vừa 1): AI_MONTHLY_BUDGET_USD phải là số dương', () => {
+    const TRAN_LA = 'AI_MONTHLY_BUDGET_USD (không phải số dương)';
+
+    it('production: không đặt, rỗng, hoặc số dương → không lỗi', () => {
+      for (const v of [undefined, '', '  ', '20', ' 7.5 ']) {
+        expect(checkProductionEnv({ ...valid(), AI_MONTHLY_BUDGET_USD: v }), String(v)).toEqual({
+          missing: [],
+          invalid: [],
+          warnings: [],
+        });
+      }
+    });
+
+    it('production: chữ, 0, số âm → lỗi khởi động nêu tên biến, không in giá trị', () => {
+      for (const v of ['20usd', '0', '-5', 'abc']) {
+        expect(checkProductionEnv({ ...valid(), AI_MONTHLY_BUDGET_USD: v }).invalid, v).toEqual([TRAN_LA]);
+      }
+      const msg = errorOf({ ...valid(), AI_MONTHLY_BUDGET_USD: 'gia-tri-la-987' });
+      expect(msg).toContain(TRAN_LA);
+      expect(msg).not.toContain('gia-tri-la-987');
+    });
+
+    it('development/test: chỉ cảnh báo', () => {
+      expect(checkProductionEnv({ NODE_ENV: 'development', AI_MONTHLY_BUDGET_USD: '20usd' })).toEqual({
+        missing: [],
+        invalid: [],
+        warnings: [TRAN_LA],
+      });
+    });
+  });
+
   it('sai giá trị ở dev không bị kiểm (chỉ production)', () => {
     expect(checkProductionEnv({ NODE_ENV: 'development', JWT_SECRET: 'doi-chuoi-nay', APP_URL: 'http://localhost:3000' })).toEqual({
       missing: [],

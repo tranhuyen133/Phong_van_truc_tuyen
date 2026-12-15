@@ -50,10 +50,24 @@ export function aiModelsFromEnv(env: NodeJS.ProcessEnv): AiModels {
   };
 }
 
+export const DEFAULT_MONTHLY_BUDGET_USD = 20;
+
+/**
+ * Trần chi phí tháng (USD). Không đặt hoặc rỗng → 20; không phải số dương hữu hạn → null.
+ * (Number('') = 0 sẽ chặn mọi lượt; Number('20usd') = NaN làm BigInt() ném lỗi.)
+ */
+export function parseMonthlyBudgetUsd(raw: string | undefined): number | null {
+  const s = raw?.trim();
+  if (!s) return DEFAULT_MONTHLY_BUDGET_USD;
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 export function aiConfigFromEnv(env: NodeJS.ProcessEnv): AiConfig {
   return {
     models: aiModelsFromEnv(env),
-    monthlyBudgetUsd: Number(env.AI_MONTHLY_BUDGET_USD ?? 20),
+    // Giá trị sai: production đã bị env-check chặn lúc khởi động; dev/test có cảnh báo và dùng mặc định.
+    monthlyBudgetUsd: parseMonthlyBudgetUsd(env.AI_MONTHLY_BUDGET_USD) ?? DEFAULT_MONTHLY_BUDGET_USD,
     prices: AI_PRICES,
   };
 }

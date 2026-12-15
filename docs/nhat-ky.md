@@ -514,3 +514,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   `_prisma_migrations` 9 → 10.
 - Plan: câu chữ T1 khớp code (`models.turn`/`models.feedback`). Lộ trình: thêm việc tách DB e2e riêng (`interview_test`), sau FR-07.
 - Kiểm tra: typecheck, lint sạch; unit backend 134/134, frontend 207/207; e2e backend 142/142 (16 file).
+
+## 2026-12-15 — Review PR A (FR-07 T1 + T2), sửa 2 vấn đề Vừa
+- Subagent `reviewer`: không có Nặng; 2 Vừa (đều có từ trước PR); 5 Nhẹ (để lại, xem báo cáo trong hội thoại).
+- Vừa 1, `AI_MONTHLY_BUDGET_USD`: `Number('')` = 0 làm mọi lượt 503; `'20usd'` → NaN làm `BigInt()` ném lỗi. Sửa:
+  `parseMonthlyBudgetUsd` (rỗng → 20, không phải số dương hữu hạn → null); env-check: production lỗi khởi động
+  `AI_MONTHLY_BUDGET_USD (không phải số dương)`, dev/test cảnh báo và dùng 20. Hàm `aiModelProblems` đổi tên `aiCostConfigProblems`.
+- Vừa 2, chi phí theo model API trả về (có thể là model dự phòng) mà không có giá thì ghi 0: nay tính theo giá đắt nhất trong
+  bảng và `log.warn` chỉ nêu tên model.
+- Test viết trước, đỏ 5 đúng lý do (`expected +0 to be 20`, `expected 0n to be 8000n`, env-check chưa báo); sau sửa: typecheck,
+  lint sạch; unit backend 141/141, frontend 207/207; e2e backend 142/142.

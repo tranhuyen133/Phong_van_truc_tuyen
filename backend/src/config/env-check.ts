@@ -10,7 +10,7 @@
  * requiresProductionConfig ở đây. Giá trị NODE_ENV ngoài development/test/production (Production, prod, staging…) là lỗi:
  * gõ sai một chữ không được bỏ qua toàn bộ kiểm tra.
  */
-import { aiModelsFromEnv, isPricedModel } from '../ai/ai-config.js';
+import { aiModelsFromEnv, isPricedModel, parseMonthlyBudgetUsd } from '../ai/ai-config.js';
 
 /** Thứ tự cố định: thông báo lỗi liệt kê theo thứ tự này. */
 export const REQUIRED_IN_PRODUCTION: readonly string[] = [
@@ -99,12 +99,14 @@ function valueOf(env: NodeJS.ProcessEnv, name: string): string | undefined {
   return env[name]?.trim() || undefined;
 }
 
-/** FR-07 T1: AI_MODEL_TURN / AI_MODEL_FEEDBACK (hoặc mặc định) phải có trong bảng giá. Chỉ nêu tên biến, không in tên model. */
-function aiModelProblems(env: NodeJS.ProcessEnv): string[] {
+/** Cấu hình chi phí AI: AI_MODEL_TURN / AI_MODEL_FEEDBACK (hoặc mặc định) có trong bảng giá (FR-07 T1); AI_MONTHLY_BUDGET_USD là số dương. Chỉ nêu tên biến, không in giá trị. */
+function aiCostConfigProblems(env: NodeJS.ProcessEnv): string[] {
   const models = aiModelsFromEnv(env);
   const problems: string[] = [];
   if (!isPricedModel(models.turn)) problems.push('AI_MODEL_TURN (model không có trong bảng giá)');
   if (!isPricedModel(models.feedback)) problems.push('AI_MODEL_FEEDBACK (model không có trong bảng giá)');
+  // Trần sai thì hoặc chặn mọi lượt (0) hoặc làm lỗi mọi lượt (NaN): cùng nhóm "cấu hình chi phí AI".
+  if (parseMonthlyBudgetUsd(env.AI_MONTHLY_BUDGET_USD) === null) problems.push('AI_MONTHLY_BUDGET_USD (không phải số dương)');
   return problems;
 }
 
@@ -126,11 +128,11 @@ export function checkProductionEnv(env: NodeJS.ProcessEnv): EnvCheckResult {
       warnings: [],
     };
   }
-  if (nodeEnv !== 'production') return { missing: [], invalid: [], warnings: aiModelProblems(env).concat(legacyAiModel(env)) };
+  if (nodeEnv !== 'production') return { missing: [], invalid: [], warnings: aiCostConfigProblems(env).concat(legacyAiModel(env)) };
 
   const missing = REQUIRED_IN_PRODUCTION.filter((name) => !valueOf(env, name));
   // Model không có giá → chi phí ghi 0, trần tháng mất tác dụng: production chặn, dev/test chỉ cảnh báo.
-  const invalid: string[] = aiModelProblems(env);
+  const invalid: string[] = aiCostConfigProblems(env);
   const warnings: string[] = legacyAiModel(env);
 
   const jwtSecret = valueOf(env, 'JWT_SECRET');

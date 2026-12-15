@@ -1,7 +1,7 @@
 import { BadGatewayException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { monthRangeVn } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { AiConfig } from './ai-config.js';
+import type { AiConfig, ModelPrice } from './ai-config.js';
 import { AiProvider, type AiRequest } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
 import type { ScoreContext, ScoreResult, TurnContext, TurnResult, UsageOwner } from './ai.types.js';
@@ -80,6 +80,22 @@ export class AiService {
     throw new BadGatewayException('AI trả kết quả không hợp lệ. Bạn thử lại nhé.');
   }
 
+  /**
+   * Giá của model API trả về. Model này có thể khác model đã cấu hình (dự phòng khi bị từ chối), nên env-check không
+   * bảo đảm được. Không có giá thì tính theo giá đắt nhất trong bảng (thà đếm dư còn hơn để trần tháng đếm thiếu) và
+   * cảnh báo, chỉ nêu tên model.
+   */
+  private priceOf(model: string): ModelPrice {
+    const known = this.config.prices[model];
+    if (known) return known;
+    this.log.warn(`Model "${model}" không có trong bảng giá: tính chi phí theo giá đắt nhất`);
+    const all = Object.values(this.config.prices);
+    return {
+      inputPerMTok: Math.max(0, ...all.map((p) => p.inputPerMTok)),
+      outputPerMTok: Math.max(0, ...all.map((p) => p.outputPerMTok)),
+    };
+  }
+
   private async record(
     purpose: 'TURN' | 'FEEDBACK',
     owner: UsageOwner,
@@ -87,7 +103,7 @@ export class AiService {
     inputTokens: number,
     outputTokens: number,
   ): Promise<void> {
-    const price = this.config.prices[model] ?? { inputPerMTok: 0, outputPerMTok: 0 };
+    const price = this.priceOf(model);
     // token × USD/1M token = micro-USD.
     const costUsdMicros = BigInt(Math.round(inputTokens * price.inputPerMTok + outputTokens * price.outputPerMTok));
     await this.prisma.aiUsage.create({
