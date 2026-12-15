@@ -24,6 +24,7 @@ const NAV: NavItem[] = [
   { href: '/trang-chu', label: 'Trang chủ', short: 'Trang chủ', icon: 'home', ready: true },
   { href: '/luyen-tap', label: 'Luyện phỏng vấn', short: 'Luyện tập', icon: 'record_voice_over', ready: true },
   { href: '/tien-bo', label: 'Tiến bộ', short: 'Tiến bộ', icon: 'trending_up', ready: true },
+  { href: '/goi', label: 'Gói', short: 'Gói', icon: 'workspace_premium', ready: true },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
@@ -108,7 +109,7 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
         aria-label="Điều hướng nhanh"
         className={cn(
           'fixed inset-x-0 bottom-0 z-10 grid h-16 border-t border-outline bg-surface-container md:hidden',
-          isAdmin ? 'grid-cols-2' : 'grid-cols-4',
+          isAdmin ? 'grid-cols-2' : 'grid-cols-5',
         )}
       >
         {nav.map((item) => (

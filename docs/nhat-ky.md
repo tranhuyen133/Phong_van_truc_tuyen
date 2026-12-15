@@ -820,3 +820,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Còn chập chờn (không phải code gói trả phí): `fr07-stream` "cả lượt quá giới hạn tổng" đỏ khoảng 1/2 lần chạy cả bộ e2e
   (test đo thời gian của FR-07, nhánh `feat/fr07-b-stream`); chạy riêng luôn xanh.
 - Kiểm: lint, typecheck sạch; unit 287/287; e2e 238/238 (1 trong 3 lần), 2 lần còn lại chỉ đỏ `fr07-stream`.
+- T6: test trước (unit `features/goi` 15, Tài khoản 1, thiết lập buổi 1; đều đỏ) → `billingApi` trong `lib/api.ts`, trang `/goi` (hai
+  thẻ gói, mua/gia hạn, khóa khi chưa mở bán), `/goi/ket-qua` (hỏi trạng thái mỗi 2 giây tới 60 giây; `huy=1` → hủy đơn; lệch tiền,
+  hết hạn), `/goi/thanh-toan-gia` (chỉ dev, gọi `fake/pay`), khối "Gói và thanh toán" ở Tài khoản (chỉ người tìm việc), mục "Gói"
+  trên menu, link "Xem gói Pro" khi hết lượt. Playwright `e2e/goi.e2e.ts` (luồng mua đủ, hủy, thanh dưới 5 mục) ở 1366/390.
+- Sửa khi chạy: test Playwright chập chờn vì backend giả đếm số lần hỏi mà React dev chạy effect hai lần → tính theo thời gian;
+  bảng lịch sử bị cắt cột ở 390px → ẩn cột mã đơn trên điện thoại.
+- Kiểm: lint, typecheck sạch; unit frontend 274/274, backend 287/287; Playwright 58/58; e2e backend 238/238.

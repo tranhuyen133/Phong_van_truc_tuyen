@@ -474,3 +474,61 @@ export const adminApi = {
   usage: (token: string, month?: string) =>
     request<UsageReport>(month ? `/admin/usage?month=${encodeURIComponent(month)}` : '/admin/usage', { token }),
 };
+
+/* ---------- Gói trả phí (khớp backend/src/billing, spec goi-tra-phi) ---------- */
+
+export type PlanCode = 'FREE' | 'PRO_30';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED' | 'FAILED' | 'AMOUNT_MISMATCH';
+
+export interface Plan {
+  code: PlanCode;
+  name: string;
+  priceVnd: number;
+  days: number;
+  /** Số buổi mỗi ngày. */
+  dailyLimit: number;
+}
+
+export interface PlansResponse {
+  /** false: chưa mở bán (production chưa cấu hình payOS). */
+  purchasable: boolean;
+  plans: Plan[];
+}
+
+export interface PaymentOrder {
+  orderCode: number;
+  planCode: PlanCode;
+  amountVnd: number;
+  status: PaymentStatus;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface BillingMe {
+  plan: PlanCode;
+  /** Chỉ có khi đang Pro. */
+  proUntil: string | null;
+  orders: PaymentOrder[];
+}
+
+export interface OrderStatus {
+  orderCode: number;
+  planCode: PlanCode;
+  amountVnd: number;
+  status: PaymentStatus;
+  paidAt: string | null;
+  proUntil: string | null;
+}
+
+export const billingApi = {
+  plans: () => request<PlansResponse>('/billing/plans'),
+  me: (token: string) => request<BillingMe>('/billing/me', { token }),
+  createOrder: (token: string, planCode: PlanCode) =>
+    request<PaymentOrder & { checkoutUrl: string }>('/billing/orders', { method: 'POST', token, body: { planCode } }),
+  order: (token: string, orderCode: string) => request<OrderStatus>(`/billing/orders/${encodeURIComponent(orderCode)}`, { token }),
+  cancel: (token: string, orderCode: string) =>
+    request<OrderStatus>(`/billing/orders/${encodeURIComponent(orderCode)}/cancel`, { method: 'POST', token }),
+  /** Chỉ khi backend dùng nhà cung cấp giả (dev/test). */
+  fakePay: (token: string, orderCode: string) =>
+    request<OrderStatus>(`/billing/fake/pay/${encodeURIComponent(orderCode)}`, { method: 'POST', token }),
+};

@@ -25,7 +25,7 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
       đường mô phỏng của nhà cung cấp giả (e2e).
 - [x] T5. Quản trị: danh sách đơn + doanh thu tháng, cấp Pro thủ công; xóa tài khoản giữ đơn (user_id null); job: đơn PENDING
       > 24 giờ → EXPIRED, email nhắc 3 ngày trước khi hết hạn (e2e).
-- [ ] T6. Frontend: `billingApi`, trang `/goi`, `/goi/ket-qua`, `/goi/thanh-toan-gia`, khối "Gói và thanh toán" ở Tài khoản,
+- [x] T6. Frontend: `billingApi`, trang `/goi`, `/goi/ket-qua`, `/goi/thanh-toan-gia`, khối "Gói và thanh toán" ở Tài khoản,
       mục "Gói" trên thanh điều hướng, nút "Xem gói Pro" khi hết lượt; unit + Playwright 1366/390.
 
 Ghi chú khi làm T3 (quyết định nhỏ của mình):
@@ -50,3 +50,11 @@ Ghi chú khi làm T5:
 - Việc định kỳ chạy bằng `BillingScheduler` riêng (90 giây sau khởi động, rồi 3h giờ VN hằng ngày), không đụng `RetentionScheduler`.
 - Quản trị cấp Pro theo email (quản trị biết email từ yêu cầu hỗ trợ); phản hồi chỉ có `proUntil`. Danh sách đơn không có email/tên.
 - Giao diện quản trị cho đơn và doanh thu: chưa làm (spec chỉ ghi API); để T6 nếu còn gọn, không thì để sau.
+
+Ghi chú khi làm T6:
+- Không có màn Stitch cho gói (quyết định 7): dựng từ `Card`, `Badge`, `Button`, `Alert` và token sẵn có.
+- Trang kết quả không tự bật Pro: chỉ đọc trạng thái đơn (backend đổi khi nhận webhook), hỏi lại mỗi 2 giây, tối đa 60 giây.
+- Chuyển sang trang payOS qua `lib/navigate.ts` (`window.location.assign`) để unit test thay được.
+- Thanh dưới trên điện thoại: 5 mục (thêm "Gói"); Playwright kiểm không tràn chữ ở 390px.
+- Bảng lịch sử thanh toán ở 390px: ẩn cột mã đơn, ghi mã dưới ngày (bản đầu bị cắt cột trạng thái).
+- Giao diện quản trị đơn/doanh thu: vẫn chưa làm (API đã có); để việc sau, quản trị tạm xem qua API.

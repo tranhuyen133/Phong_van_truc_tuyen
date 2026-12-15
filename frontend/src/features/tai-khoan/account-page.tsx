@@ -10,6 +10,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PasswordField, TextField } from '@/components/ui/text-field';
 import { ApiError, authApi, type PublicUser } from '@/lib/api';
+import { BillingSection } from '@/features/goi/billing-section';
 import { clearToken, getToken, replaceToken } from '@/lib/session';
 import { validateName, validateNewPassword, validatePasswordRequired } from '@/lib/validation';
 
@@ -78,6 +79,7 @@ export function AccountPage() {
               user={session.user}
               onSaved={(user) => setSession((s) => (s ? { ...s, user } : s))}
             />
+            {session.user.role === 'JOB_SEEKER' && <BillingSection token={session.token} />}
             <ChangePassword
               token={session.token}
               onTokenChanged={(token) => setSession((s) => (s ? { ...s, token } : s))}

@@ -95,6 +95,8 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     render(<SetupForm />);
     expect(await screen.findByText(/Bạn đã dùng hết 3 buổi hôm nay/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' })).toBeDisabled();
+    // Spec goi-tra-phi: hết lượt thì chỉ đường sang trang Gói.
+    expect(screen.getByRole('link', { name: 'Xem gói Pro' })).toHaveAttribute('href', '/goi');
   });
 
   it('backend báo 429 hoặc 503: hiện câu báo, ở lại trang', async () => {
