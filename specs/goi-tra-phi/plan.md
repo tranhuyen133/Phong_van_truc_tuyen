@@ -17,7 +17,8 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
 - Production thiếu khóa payOS: không chặn khởi động, chỉ tắt mua (`purchasable: false`, tạo đơn 503).
 
 - [x] T1. DB: migration mới `plans`, `payment_orders`, `pro_grants`, `users.pro_until`; seed 2 gói (e2e schema + seed).
-- [ ] T2. Hạn mức theo gói: Pro 10 buổi/ngày, hết hạn về 3; `GET /me/practice-quota` trả thêm `plan` (e2e).
+- [x] T2. Hạn mức theo gói: Pro 10 buổi/ngày, hết hạn về 3 (e2e). `GET /me/practice-quota` giữ nguyên dạng; gói hiện tại
+      trả ở `GET /billing/me` (T3) để không đổi API đang dùng.
 - [ ] T3. `PaymentProvider` (ký/kiểm chữ ký payOS: unit), `GET /billing/plans`, `GET /billing/me`, `POST /billing/orders`
       (giới hạn 5 đơn/giờ), `GET /billing/orders/:orderCode`, `POST …/cancel` (e2e).
 - [ ] T4. `POST /billing/payos/webhook`: chữ ký, số tiền, idempotent (cả đồng thời), đơn hủy/hết hạn vẫn bật Pro, email xác nhận;

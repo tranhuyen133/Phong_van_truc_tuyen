@@ -82,7 +82,7 @@ function makeWorld(turns: Turn[]) {
     scoreSession: vi.fn(async () => scoreResult),
   };
   const locks = new SessionLocks();
-  const service = new PracticeService(prisma as never, ai as never, locks, {} as never);
+  const service = new PracticeService(prisma as never, ai as never, locks, {} as never, { dailyLimitFor: async () => 3 } as never);
   /** Lần findFirst kế tiếp lấy ảnh chụp ngay rồi chờ tới khi gọi hàm trả về. */
   const holdNextLoad = (): (() => void) => {
     let open!: () => void;

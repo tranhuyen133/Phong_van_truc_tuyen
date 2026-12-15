@@ -1,3 +1,4 @@
+import { BillingService } from '../billing/billing.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -162,11 +163,8 @@ export class PracticeService {
     private readonly ai: AiService,
     private readonly locks: SessionLocks,
     private readonly codeRound: CodeRoundService,
+    private readonly billing: BillingService,
   ) {}
-
-  private get dailyLimit(): number {
-    return Number(process.env.PRACTICE_DAILY_LIMIT ?? 3);
-  }
 
   async quota(userId: string): Promise<Quota> {
     const row = await this.prisma.practiceDailyUsage.findUnique({
@@ -174,7 +172,8 @@ export class PracticeService {
       select: { count: true },
     });
     const usedToday = row?.count ?? 0;
-    const limit = this.dailyLimit;
+    // Spec goi-tra-phi: hạn mức theo gói đang hiệu lực.
+    const limit = await this.billing.dailyLimitFor(userId);
     return { limit, usedToday, remaining: Math.max(0, limit - usedToday) };
   }
 
@@ -235,7 +234,7 @@ export class PracticeService {
     if (await this.ai.isOverBudget()) {
       throw new ServiceUnavailableException('Hệ thống tạm ngưng luyện tập vì đã dùng hết ngân sách AI tháng này.');
     }
-    const limit = this.dailyLimit;
+    const limit = await this.billing.dailyLimitFor(userId);
     const day = await this.reserveDailySlot(userId, limit);
     if (!day) {
       throw new HttpException(`Bạn đã dùng hết ${limit} buổi hôm nay. Quay lại sau 0h nhé.`, HttpStatus.TOO_MANY_REQUESTS);

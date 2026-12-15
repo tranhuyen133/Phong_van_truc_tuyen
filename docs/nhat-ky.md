@@ -797,3 +797,6 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - T1: test trước (`goi-tra-phi-schema.e2e-spec.ts`, đỏ 3/3) → migration `20261215200000_goi_tra_phi` (sinh bằng
   `prisma migrate diff`, chỉ thêm: `plans`, `payment_orders`, `pro_grants`, `users.pro_until`) → seed 2 gói (upsert).
 - Kiểm: typecheck sạch; unit backend 275/275; e2e backend 214/214.
+- T2: test trước (`goi-tra-phi-han-muc.e2e-spec.ts`, đỏ 2/3) → `BillingModule`/`BillingService.dailyLimitFor`: Pro còn hạn → lượt của
+  `PRO_30` trong `plans`, ngược lại `PRACTICE_DAILY_LIMIT`. `PracticeService` dùng nó cho `quota` và lúc trừ lượt (câu lệnh nguyên tử
+  giữ nguyên). Unit `practice.service.spec` chỉ thêm tham số hàm dựng. Kiểm: lint, typecheck sạch; unit 275/275; e2e 217/217.
