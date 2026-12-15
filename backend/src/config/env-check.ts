@@ -118,7 +118,12 @@ function legacyAiModel(env: NodeJS.ProcessEnv): string[] {
 export function checkProductionEnv(env: NodeJS.ProcessEnv): EnvCheckResult {
   const nodeEnv = nodeEnvOf(env);
   if (nodeEnv === 'unset') {
-    return { missing: [], invalid: [], warnings: ['NODE_ENV chưa đặt: không kiểm tra biến môi trường production'] };
+    // Review PR A, Nhẹ 6: không kiểm biến production, nhưng vẫn nhắc cấu hình chi phí AI (như development/test).
+    return {
+      missing: [],
+      invalid: [],
+      warnings: ['NODE_ENV chưa đặt: không kiểm tra biến môi trường production', ...aiCostConfigProblems(env), ...legacyAiModel(env)],
+    };
   }
   if (nodeEnv === 'invalid') {
     // Không in giá trị; không kiểm biến khác vì không biết đây là môi trường nào.

@@ -605,3 +605,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Đổi 1 test e2e cũ theo spec Q5 (`/end` trên COMPLETED: 409 → 200).
 - Chưa chạy Playwright backend thật (`test:e2e:that`); giao diện chưa đổi, luồng cũ giữ nguyên.
 - Kiểm tra: typecheck, lint sạch; unit backend 242/242, frontend 207/207; e2e backend 169/169 (17 file).
+
+## 2026-12-15 — Nhẹ 6 (review PR A): cảnh báo cấu hình AI khi chưa đặt NODE_ENV
+- `config/env-check.ts`: nhánh `NODE_ENV` chưa đặt trước đây trả sớm, chỉ có một cảnh báo NODE_ENV, nên máy chạy không đặt
+  NODE_ENV không thấy cảnh báo model không có giá / trần tháng sai / `AI_MODEL` cũ. Nay thêm các cảnh báo đó (giống
+  development/test), vẫn không kiểm biến production, không in giá trị biến.
+- Test (`env-check.spec.ts`): 24b (gộp model + `AI_MODEL` cũ + trần sai, không lộ giá trị), 24c (chỉ model không có giá),
+  24d (trần `abc`, `0`, `-5`). Đỏ 3/3 khi tạm bỏ bản sửa, test cũ 37/37 xanh; test 24 (`{}` → đúng một cảnh báo) không đổi.
+- CI của `7b0e0bb` xanh, gồm Playwright với backend thật (`test:e2e:that`).
+- Kiểm tra: typecheck, lint sạch; unit backend 245/245, frontend 207/207; e2e backend 169/169.
