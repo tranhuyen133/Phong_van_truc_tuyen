@@ -39,7 +39,7 @@ Không đổi.
 | Biến | Nơi đọc | Thiếu thì hiện tại |
 |---|---|---|
 | `AI_API_KEY` | `ai/ai.module.ts` factory `AiProvider` (`process.env.AI_API_KEY`) | Mọi môi trường: WARN + `FakeAiProvider` |
-| `AI_MODEL`, `AI_MONTHLY_BUDGET_USD` | `ai/ai.module.ts` factory `AI_CONFIG` | Mặc định `claude-sonnet-5-5`, `20` |
+| `AI_MODEL_TURN`, `AI_MODEL_FEEDBACK`, `AI_MONTHLY_BUDGET_USD` | `ai/ai-config.ts` `aiConfigFromEnv`, gọi từ factory `AI_CONFIG` | Mặc định `claude-haiku-5-5`, `claude-sonnet-5-5`, `20`; model không có giá hoặc trần không phải số dương: production lỗi khởi động, dev/test cảnh báo (cập nhật 2026-12-15, FR-07 T1; `AI_MODEL` cũ không còn được đọc) |
 | `ADMIN_ALERT_EMAIL` | `ai/budget-alert.service.ts` `budgetAlertConfig(env, …)`, gọi từ `ai.module.ts` với `process.env` | Production: ném lỗi; dev/test: WARN |
 | `SMTP_HOST` | `mail/mail.module.ts` factory `MAIL_TRANSPORT` và `smtpOptions(env)` | Production: ném lỗi; dev/test: in email ra log |
 | `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | `mail/mail.module.ts` `smtpOptions(env)` | `587`; không xác thực |
@@ -70,7 +70,7 @@ biến do môi trường deploy cung cấp). `main.ts` không gọi `dotenv`, n�
 
 Thứ tự trong thông báo theo đúng thứ tự bảng trên (cố định, để test so khớp được).
 
-Không bắt buộc (có mặc định an toàn hoặc không bắt buộc về chức năng): `PORT` (4000), `AI_MODEL` (`claude-sonnet-5-5`),
+Không bắt buộc (có mặc định an toàn hoặc không bắt buộc về chức năng): `PORT` (4000), `AI_MODEL_TURN` (`claude-haiku-5-5`), `AI_MODEL_FEEDBACK` (`claude-sonnet-5-5`),
 `AI_MONTHLY_BUDGET_USD` (20), `PRACTICE_DAILY_LIMIT` (3), `AUTH_RATE_LIMIT` (20), `APP_NAME` (`Luyện phỏng vấn với AI`), `SMTP_PORT`
 (587), `SMTP_USER`/`SMTP_PASS` (máy chủ SMTP không cần xác thực vẫn chạy), `OBSERVE_APP_KEY`/`OBSERVE_APP_SECRET` (không đặt =
 chưa liên kết Observe, xem mục Observe). Ngoài phạm vi: `REDIS_URL`, `LIVEKIT_*` (để spec dọn dẹp hạ tầng hướng cũ quyết).

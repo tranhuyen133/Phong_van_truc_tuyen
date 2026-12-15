@@ -524,3 +524,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   bảng và `log.warn` chỉ nêu tên model.
 - Test viết trước, đỏ 5 đúng lý do (`expected +0 to be 20`, `expected 0n to be 8000n`, env-check chưa báo); sau sửa: typecheck,
   lint sạch; unit backend 141/141, frontend 207/207; e2e backend 142/142.
+
+## 2026-12-15 — PR A đã merge; mở PR B (nhánh `feat/fr07-b-stream`), sửa tài liệu Nhẹ 3, 4
+- PR #11 (PR A) đã merge vào `main` (`c15dc5d`). Nhánh `feat/fr07-b-stream` tách từ `main` mới.
+- Nhẹ 3: `specs/buoi-luyen-chu/spec.md` (bảng giá ở `ai-config.ts`), `specs/kiem-tra-bien-moi-truong/spec.md` (hai biến model
+  thay `AI_MODEL`).
+- Nhẹ 4: thống nhất định nghĩa `latency_first_token_ms` = từ lúc server nhận yêu cầu tới lúc gửi `delta` đầu tiên cho client
+  (spec Q7, NFR-01, chú thích `schema.prisma`); không có `delta` → `null`. Ghi rõ giới hạn 10 giây chờ chữ đầu (Q4a) là giới hạn
+  hủy, đo khác chỉ số này. Chú thích `///` không đổi DB (`migrate diff --exit-code` rỗng).
+- Nhẹ 5 chấp nhận (kiểm tay, có trong nhật ký); Nhẹ 6 sửa trong PR B; Nhẹ 7 làm trong T4. Lộ trình: thêm `AI_ENABLED` (chưa làm).
+- Kiểm tra: typecheck sạch; unit backend 141/141, frontend 207/207.
