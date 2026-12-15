@@ -55,8 +55,7 @@ Mô tả PR và số commit cần thấy ở tab Commits: `docs/thu-tu-merge.md`
 ## 4. Chỗ dừng và việc bạn cần quyết
 Không có điểm dừng bắt buộc nào (không migration xóa dữ liệu, không thêm thư viện, không test đỏ quá 3 lần sửa). Còn các việc
 cần bạn quyết:
-1. **Duyệt spec FR-21** (`specs/quan-tri-cau-hinh/spec.md`), nhất là câu hỏi mở 1: làm ngay hay giữ "chỉ dùng seed" cho bản ra mắt
-   (mình đề xuất giữ seed). Spec có một migration **thêm** cột (không xóa dữ liệu).
+1. ~~Duyệt spec FR-21~~: **đã duyệt theo đề xuất** (2026-12-16). Bản ra mắt giữ seed; làm FR-21 khi cần ngành thứ hai.
 2. **Sửa câu SQL P95 trong spec đã duyệt** `specs/buoi-luyen-chu/spec.md` mục Q7: câu hiện tại nhóm sai ngày, lệch 14 giờ (cột
    `created_at` lưu giờ UTC không kèm múi giờ). Bản đúng đã có ở `docs/deploy.md`. Spec đã duyệt nên mình không tự sửa.
 3. **`AI_ENABLED` làm trước khi PR C vào `main`**: spec R3 ghi "làm sau khi PR C vào main" để tránh xung đột. Mình xếp nhánh này

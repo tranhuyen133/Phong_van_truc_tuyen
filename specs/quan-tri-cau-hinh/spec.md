@@ -1,6 +1,7 @@
 # FR-21 Quản trị cấu hình: ngành, vị trí, tiêu chí chấm
 
-Trạng thái: **Nháp, chờ duyệt** (viết 2026-12-16; chỉ spec, chưa có code)
+Trạng thái: **Đã duyệt** (2026-12-16; người dùng: "Duyệt theo đề xuất"; câu hỏi mở chốt theo đề xuất, xem cuối file).
+**Chưa làm code:** câu hỏi mở 1 chốt giữ seed cho bản ra mắt; làm FR-21 khi cần thêm ngành thứ hai.
 
 ## Mục tiêu
 Quản trị viên (`ADMIN`) thêm vị trí luyện tập mới (ví dụ "Kế toán", "Nhân sự"), sửa tên, cấp độ và tiêu chí chấm, hoặc tạm
@@ -74,7 +75,9 @@ Quy tắc:
 ## Tiêu chí nghiệm thu
 - [ ] E2e: mọi route `/admin/tracks*` — ADMIN thành công; JOB_SEEKER 403; không token 401.
 - [ ] E2e: thêm vị trí → mặc định tắt, không có trong `GET /tracks`; thêm 3 tiêu chí rồi bật → có trong `GET /tracks`, tạo buổi được.
-- [ ] E2e: bật khi < 3 tiêu chí → 400; tắt tiêu chí làm còn < 3 khi đang bật → 400; trùng slug/key → 409; sửa `slug`/`key` → 400.
+- [ ] E2e: bật khi < 3 tiêu chí → 400; tắt tiêu chí làm còn < 3 khi đang bật → 400; thêm/bật tiêu chí thứ 9 → 400; trùng slug/key → 409;
+      sửa `slug`/`key` → 400.
+- [ ] Unit: mỗi lần thêm/sửa/bật/tắt ghi log `admin.config.changed` có id, không có tên hay mô tả tiêu chí.
 - [ ] E2e: tắt vị trí → tạo buổi mới 400/404 như hiện nay, buổi đang dở vẫn trả lời và chấm được.
 - [ ] E2e: đổi tên tiêu chí sau khi chấm → trang nhận xét buổi cũ vẫn hiện tên cũ; tiến bộ vẫn đủ cột.
 - [ ] E2e: tiêu chí đã tắt không có trong `ScoreContext` của buổi chấm sau đó (AI giả ghi lại context).
@@ -82,8 +85,8 @@ Quy tắc:
 - [ ] Unit frontend: mục "Cấu hình" chỉ ADMIN thấy; nút "Bật vị trí" khóa khi < 3 tiêu chí; hiện thông báo 400/409.
 - [ ] Không gọi AI thật ở mọi test.
 
-## Câu hỏi mở (đề xuất của mình trong ngoặc)
-1. Làm FR-21 ngay hay giữ "chỉ dùng seed" cho bản ra mắt? (Đề xuất: giữ seed cho tới khi có ngành thứ hai cần thêm; spec để sẵn.)
-2. Số tiêu chí tối thiểu để bật vị trí: 3? (Đề xuất 3, tối đa 8 để prompt chấm không quá dài.)
-3. Có cần nhật ký ai sửa gì lúc nào? (Đề xuất: chưa; một quản trị viên. Ghi log có cấu trúc `admin.config.changed` với id, không nội dung.)
-4. Cho sửa tiêu chí vòng code (`CODE`) ở đây không? (Đề xuất: có, cùng màn, lọc theo `appliesTo`.)
+## Câu hỏi mở (đã chốt 2026-12-16 theo đề xuất trong ngoặc)
+1. Làm FR-21 ngay hay giữ "chỉ dùng seed" cho bản ra mắt? **Chốt:** giữ seed cho tới khi có ngành thứ hai cần thêm; spec để sẵn.
+2. Số tiêu chí tối thiểu để bật vị trí: 3? **Chốt:** tối thiểu 3, tối đa 8 tiêu chí đang bật mỗi vị trí (thêm hoặc bật tiêu chí thứ 9 → 400).
+3. Có cần nhật ký ai sửa gì lúc nào? **Chốt:** chưa có bảng nhật ký (một quản trị viên); ghi log có cấu trúc `admin.config.changed` với id quản trị, id vị trí/tiêu chí, không ghi nội dung.
+4. Cho sửa tiêu chí vòng code (`CODE`) ở đây không? **Chốt:** có, cùng màn, lọc theo `appliesTo`. Luật tối thiểu 3 / tối đa 8 chỉ tính tiêu chí VERBAL/ALL; tiêu chí CODE không chặn việc bật vị trí.
