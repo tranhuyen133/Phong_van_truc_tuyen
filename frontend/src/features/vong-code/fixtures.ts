@@ -23,6 +23,7 @@ export function problem(over: Partial<CodeProblem> = {}): CodeProblem {
     deadlineAt: new Date(Date.now() + 30 * 60_000).toISOString(),
     submission: null,
     lastRunCode: null,
+    lastRun: null,
     ...over,
   };
 }

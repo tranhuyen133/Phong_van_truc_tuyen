@@ -393,6 +393,8 @@ export interface CodeProblem {
   submission: (RunOutcome & { code: string }) | null;
   /** Code của lần chạy thử gần nhất (khôi phục khi mất bản nháp). */
   lastRunCode: string | null;
+  /** Kết quả lần chạy thử gần nhất (chỉ test công khai), để tải lại trang vẫn thấy. */
+  lastRun: RunOutcome | null;
 }
 
 export const codeApi = {

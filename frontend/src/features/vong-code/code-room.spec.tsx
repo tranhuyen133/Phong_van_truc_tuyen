@@ -190,6 +190,25 @@ describe('Phòng vòng code (/luyen-tap/[id], buổi CODE)', () => {
     expect(await editor()).toHaveValue('print(1)');
   });
 
+  it('tải lại trang: hiện lại kết quả lần chạy thử gần nhất', async () => {
+    vi.spyOn(codeApi, 'problem').mockResolvedValue(problem({ lastRunCode: 'print(1)', runsUsed: 1, lastRun: runOutcome }));
+    render(<PracticeRoom />);
+    const results = await screen.findByRole('region', { name: 'Kết quả' });
+    expect(within(results).getByText('1/2 test đạt')).toBeInTheDocument();
+    expect(within(results).getByText('ValueError: bad input')).toBeInTheDocument();
+  });
+
+  it('buổi đã dừng (bỏ dở): báo rõ, không còn nút chạy hay nộp, có link luyện buổi mới', async () => {
+    vi.spyOn(practiceApi, 'get').mockResolvedValue(codeSession({ status: 'ABANDONED' }));
+    render(<PracticeRoom />);
+    expect(await screen.findByText(/Buổi vòng code này đã dừng/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chạy thử' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nộp bài' })).toBeNull();
+    expect(screen.queryByRole('timer')).toBeNull();
+    expect(screen.getByLabelText('Code của bạn')).toHaveAttribute('readonly');
+    expect(screen.getByRole('link', { name: 'Luyện buổi mới' })).toHaveAttribute('href', '/luyen-tap/thiet-lap');
+  });
+
   it('đồng hồ: hiện thời gian còn lại; 5 phút cuối có nhắc', async () => {
     vi.spyOn(codeApi, 'problem').mockResolvedValue(problem({ deadlineAt: new Date(Date.now() + 4 * 60_000 + 30_000).toISOString() }));
     render(<PracticeRoom />);

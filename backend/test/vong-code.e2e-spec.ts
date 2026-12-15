@@ -179,6 +179,7 @@ describe('Vòng code (e2e)', () => {
         runsLimit: 30,
         submission: null,
         lastRunCode: null,
+        lastRun: null,
       });
       const session = await prisma.practiceSession.findUniqueOrThrow({ where: { id } });
       expect(new Date(res.body.deadlineAt).getTime()).toBe(session.startedAt.getTime() + 45 * 60 * 1000);
@@ -228,6 +229,9 @@ describe('Vòng code (e2e)', () => {
 
       const p = await http().get(`/practice-sessions/${id}/problem`).set(auth(t)).expect(200);
       expect(p.body).toMatchObject({ runsUsed: 3, lastRunCode: 'LOI' });
+      // Tải lại trang vẫn thấy kết quả lần chạy gần nhất (chỉ test công khai, như lúc chạy).
+      expect(p.body.lastRun).toMatchObject({ kind: 'RUN', passed: 0, total: 2 });
+      expect(p.body.lastRun.results[0]).toMatchObject({ hidden: false, status: 'RUNTIME_ERROR', stderr: 'Traceback: loi' });
     });
 
     it('code rỗng hoặc quá 20.000 ký tự → 400, không gọi runner', async () => {

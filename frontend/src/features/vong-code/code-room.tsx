@@ -161,6 +161,7 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
           const start = readDraft(id) ?? p.lastRunCode ?? p.starterCode;
           codeRef.current = start;
           setCode(start);
+          if (p.lastRun) setOutcome(p.lastRun);
         }
       })
       .catch((err: unknown) => !cancelled && setLoadError(messageOf(err)));
@@ -186,10 +187,11 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
 
   const remaining = problem ? new Date(problem.deadlineAt).getTime() - now : Infinity;
   useEffect(() => {
-    if (!problem || submitted || busy || remaining > 0 || autoFired.current) return;
+    // Buổi đã dừng (bỏ dở, đã kết thúc) thì không tự nộp: backend sẽ trả 409.
+    if (!problem || submitted || busy || remaining > 0 || autoFired.current || detail.status !== 'IN_PROGRESS') return;
     autoFired.current = true;
     void submit(true);
-  }, [problem, submitted, busy, remaining, submit]);
+  }, [problem, submitted, busy, remaining, submit, detail.status]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ block: 'end' });
@@ -284,7 +286,7 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
           </p>
         </div>
         <div className="flex items-center gap-gutter-sm">
-          {!submitted && (
+          {!submitted && open && (
             <span
               role="timer"
               aria-label="Thời gian còn lại"
@@ -306,7 +308,15 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
         </div>
       </header>
 
-      {!submitted && remaining > 0 && remaining <= WARN_MS && (
+      {detail.status === 'ABANDONED' && (
+        <Alert tone="warning">
+          Buổi vòng code này đã dừng (kết thúc khi chưa nộp bài, hoặc bỏ dở quá 24 giờ), nên không có nhận xét.{' '}
+          <Link href="/luyen-tap/thiet-lap" className="font-label text-primary-text underline">
+            Luyện buổi mới
+          </Link>
+        </Alert>
+      )}
+      {open && !submitted && remaining > 0 && remaining <= WARN_MS && (
         <Alert tone="warning">Còn dưới 5 phút. Hết giờ, bài sẽ được tự nộp với code đang có.</Alert>
       )}
       {autoSubmitted && <Alert tone="info">Hết giờ, bài đã được tự nộp với code đang có.</Alert>}
@@ -373,21 +383,21 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
               )}
             </div>
             <div className="h-[420px] lg:h-[480px]">
-              <CodeEditor label="Code của bạn" value={code} onChange={changeCode} language={language} readOnly={submitted} />
+              <CodeEditor label="Code của bạn" value={code} onChange={changeCode} language={language} readOnly={submitted || !open} />
             </div>
           </div>
 
-          {!submitted && (
+          {!submitted && open && (
             <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
               <span className="font-body text-body-sm text-on-surface-variant">
                 Đã chạy {runsUsed}/{problem.runsLimit} lần
               </span>
               <div className="flex gap-gutter-sm">
-                <Button variant="secondary" onClick={() => void run()} disabled={busy !== null || outOfRuns || !open}>
+                <Button variant="secondary" onClick={() => void run()} disabled={busy !== null || outOfRuns}>
                   <Icon name="play_arrow" className="text-title-md" />
                   {busy === 'run' ? 'Đang chạy…' : 'Chạy thử'}
                 </Button>
-                <Button onClick={() => setConfirmSubmit(true)} disabled={busy !== null || !open}>
+                <Button onClick={() => setConfirmSubmit(true)} disabled={busy !== null}>
                   <Icon name="task_alt" className="text-title-md" />
                   {busy === 'submit' ? 'Đang nộp…' : 'Nộp bài'}
                 </Button>
@@ -403,9 +413,11 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
               <TestResults passed={outcome.passed} total={outcome.total} results={outcome.results} />
             </section>
           ) : (
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Bấm <strong>Chạy thử</strong> để chạy code với test công khai.
-            </p>
+            open && (
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Bấm <strong>Chạy thử</strong> để chạy code với test công khai.
+              </p>
+            )
           )}
         </div>
 

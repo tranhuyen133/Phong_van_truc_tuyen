@@ -59,6 +59,8 @@ export interface CodeProblem {
   deadlineAt: Date;
   submission: (RunOutcome & { code: string }) | null;
   lastRunCode: string | null;
+  /** Kết quả lần chạy thử gần nhất (chỉ test công khai), để tải lại trang vẫn thấy. */
+  lastRun: RunOutcome | null;
 }
 
 const BUSY = 'Code đang được chạy, đợi lượt trước xong rồi thử lại.';
@@ -115,6 +117,7 @@ export class CodeRoundService {
       deadlineAt: new Date(s.startedAt.getTime() + CODE_ROUND_MINUTES * 60_000),
       submission: submit ? { ...outcomeOf(submit), code: submit.code } : null,
       lastRunCode: lastRun?.code ?? null,
+      lastRun: lastRun ? outcomeOf(lastRun) : null,
     };
   }
 

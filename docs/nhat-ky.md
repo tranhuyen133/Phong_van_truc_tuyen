@@ -775,3 +775,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Seed: 12 đề vòng code, tiêu chí 8 `VERBAL` + 8 `CODE`; 2 buổi cũ là `VERBAL`; 4 người dùng không đổi.
 - Lưu ý: code ở thư mục chính (nhánh chưa có vòng code) không lọc tiêu chí theo `applies_to`, nên trên DB dev nó sẽ thấy cả 8 tiêu
   chí vòng code (hiện ở `/tracks`, chấm buổi hỏi đáp mới theo 16 tiêu chí) cho tới khi nhánh đó có code vòng code.
+
+## 2026-12-15 — Vòng code: hiện lại kết quả chạy thử, phòng code cho buổi đã dừng (nhánh `feat/vong-code`)
+- Test trước (đỏ): `vong-code.e2e-spec` (`/problem` có `lastRun`: null lúc đầu, sau khi chạy là kết quả lần gần nhất, chỉ test
+  công khai), `code-room.spec` (+2: tải lại trang thấy kết quả chạy thử; buổi bỏ dở báo rõ, không còn nút, không đồng hồ, có
+  link luyện buổi mới).
+- Code: `code-round.service.ts` (`lastRun`), `api.ts`, `code-room.tsx` (hiện `lastRun` khi tải; buổi không còn diễn ra thì
+  khóa editor, ẩn nút và đồng hồ, không tự nộp khi hết giờ vì backend sẽ trả 409).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 258/258; e2e backend 211/211; Playwright 52/52.
