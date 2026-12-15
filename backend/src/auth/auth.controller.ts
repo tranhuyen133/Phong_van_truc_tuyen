@@ -1,6 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Ip, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Ip, Patch, Post, UseGuards } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { EmailOnlyDto, LoginDto, PasswordDto, RegisterDto, ResetPasswordDto, TokenDto } from './auth.dto.js';
+import {
+  ChangePasswordDto,
+  EmailOnlyDto,
+  LoginDto,
+  PasswordDto,
+  RegisterDto,
+  ResetPasswordDto,
+  TokenDto,
+  UpdateProfileDto,
+} from './auth.dto.js';
 import { AuthService, type AuthResult, type PublicUser } from './auth.service.js';
 import { CurrentUser, Public } from './decorators.js';
 import type { AuthUser } from './role.js';
@@ -73,5 +82,19 @@ export class AccountController {
   @HttpCode(HttpStatus.NO_CONTENT)
   deleteAccount(@CurrentUser() user: AuthUser, @Body() dto: PasswordDto): Promise<void> {
     return this.auth.deleteAccount(user.id, dto.password);
+  }
+
+  /** spec ho-so-mat-khau: sửa họ tên. */
+  @Patch()
+  updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto): Promise<PublicUser> {
+    return this.auth.updateProfile(user.id, dto.name);
+  }
+
+  /** spec ho-so-mat-khau: đổi mật khẩu, trả token mới; token cũ (thiết bị khác) hết hiệu lực. Giới hạn tần suất chống dò. */
+  @UseGuards(ThrottlerGuard)
+  @Post('password')
+  @HttpCode(HttpStatus.OK)
+  changePassword(@CurrentUser() user: AuthUser, @Body() dto: ChangePasswordDto): Promise<{ accessToken: string }> {
+    return this.auth.changePassword(user.id, dto.currentPassword, dto.newPassword);
   }
 }

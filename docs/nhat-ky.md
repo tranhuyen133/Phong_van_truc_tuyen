@@ -524,3 +524,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   bảng và `log.warn` chỉ nêu tên model.
 - Test viết trước, đỏ 5 đúng lý do (`expected +0 to be 20`, `expected 0n to be 8000n`, env-check chưa báo); sau sửa: typecheck,
   lint sạch; unit backend 141/141, frontend 207/207; e2e backend 142/142.
+
+## 2026-12-15 — Spec + T1 hồ sơ, đổi mật khẩu (nhánh `feat/doi-mat-khau-ho-so`, worktree `../interview-app-ho-so`)
+- Spec `specs/ho-so-mat-khau/spec.md` duyệt: đổi mật khẩu đăng xuất mọi nơi khác; không gửi email báo đổi; sai mật khẩu hiện
+  tại trả 401 như `DELETE /me`. Làm ở worktree riêng vì thư mục chính đang ở nhánh FR-07 của phiên khác.
+- Test viết trước: `test/ho-so-mat-khau.e2e-spec.ts` (10 test) và 1 ca 429 trong `gioi-han.e2e-spec.ts`. Đỏ 11/11 đúng lý do
+  (404, route chưa có).
+- Code: `UpdateProfileDto`, `ChangePasswordDto`; `AuthService.updateProfile`, `changePassword` (kiểm mật khẩu hiện tại, chặn trùng,
+  một transaction ghi hash + `passwordChangedAt` và vô hiệu link đặt lại chưa dùng, ký token mới sau khi ghi);
+  `PATCH /me`, `POST /me/password` (ThrottlerGuard) trong `AccountController`.
+- Test "token cũ hết hiệu lực" đợi sang giây mới trước khi đổi, vì JWT `iat` tính bằng giây (spec mục Giới hạn).
+- Kiểm tra: typecheck, lint sạch; unit backend 141/141; e2e backend 153/153 (17 file).

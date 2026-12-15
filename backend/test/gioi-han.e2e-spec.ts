@@ -60,6 +60,16 @@ describe('Giới hạn tần suất theo IP (e2e)', () => {
     await request(app.getHttpServer()).delete('/me').set('Authorization', `Bearer ${token}`).send({ password: 'sai' }).expect(429);
   });
 
+  it('POST /me/password (sai mật khẩu hiện tại): quá giới hạn → 429 (spec ho-so-mat-khau, chống dò)', async () => {
+    const u = await prisma.user.create({ data: { email: `gioihan-e2e-doi-${Date.now()}@test.vn`, name: 'X', passwordHash: 'x' } });
+    const token = await jwt.signAsync({ sub: u.id, email: u.email });
+    const body = { currentPassword: 'SaiMatKhau@1', newPassword: 'MatKhauMoi@1' };
+    for (let i = 0; i < LIMIT; i++) {
+      await request(app.getHttpServer()).post('/me/password').set('Authorization', `Bearer ${token}`).send(body).expect(401);
+    }
+    await request(app.getHttpServer()).post('/me/password').set('Authorization', `Bearer ${token}`).send(body).expect(429);
+  });
+
   it('GET /auth/me không bị giới hạn theo mức này', async () => {
     for (let i = 0; i < LIMIT + 2; i++) await request(app.getHttpServer()).get('/auth/me').expect(401);
   });
