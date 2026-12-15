@@ -827,3 +827,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa khi chạy: test Playwright chập chờn vì backend giả đếm số lần hỏi mà React dev chạy effect hai lần → tính theo thời gian;
   bảng lịch sử bị cắt cột ở 390px → ẩn cột mã đơn trên điện thoại.
 - Kiểm: lint, typecheck sạch; unit frontend 274/274, backend 287/287; Playwright 58/58; e2e backend 238/238.
+
+## 2026-12-15 — Áp migration gói trả phí lên DB dev (người dùng: "làm toàn bộ dự án")
+- Sao lưu DB dev bằng `pg_dump` (file trong scratchpad của phiên, không commit), nạp vào bản sao `interview_thu`
+  (`pg_restore --clean`); đếm số dòng hai bên khớp (users 4, practice_sessions 2, practice_turns 10, ai_usage 44, …, migrations 11).
+- Chạy thử trên bản sao: `migrate deploy` áp `20261215200000_goi_tra_phi`, `20261215210000_nhac_het_han_pro`; seed 2 lần vẫn 2 gói
+  (FREE, PRO_30 99.000 đ/30 ngày/10 buổi); dữ liệu cũ không đổi; `migrate diff --exit-code` schema ↔ bản sao rỗng.
+- Áp lên DB dev bằng `migrate deploy` + seed; `migrate status`: "Database schema is up to date"; số dòng trùng bản thử.
+- Lưu ý: code ở thư mục chính (chưa có gói trả phí) không đọc các bảng mới nên không bị ảnh hưởng.
+
