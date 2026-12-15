@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { practiceApi, type SessionSummary } from '@/lib/api';
@@ -74,15 +75,16 @@ function List({ session }: { session: AppSession }) {
       {!items ? (
         !error && <Skeleton className="h-64 w-full" />
       ) : items.length === 0 ? (
-        <Card className="flex flex-col items-center gap-gutter-md p-gutter-xl text-center">
-          <Icon name="forum" className="text-display-lg text-primary" />
-          <p className="font-body text-body-md text-on-surface-variant">
-            Bạn chưa có buổi luyện nào. Một buổi khoảng 15–20 phút, có nhận xét ngay sau đó.
-          </p>
-          <Link href="/luyen-tap/thiet-lap" className={`${LINK} bg-primary text-on-primary`}>
-            Bắt đầu buổi đầu tiên
-          </Link>
-        </Card>
+        <EmptyState
+          icon="forum"
+          action={
+            <Link href="/luyen-tap/thiet-lap" className={`${LINK} bg-primary text-on-primary`}>
+              Bắt đầu buổi đầu tiên
+            </Link>
+          }
+        >
+          Bạn chưa có buổi luyện nào. Một buổi khoảng 15–20 phút, có nhận xét ngay sau đó.
+        </EmptyState>
       ) : (
         <Card>
           <ul className="divide-y divide-outline">

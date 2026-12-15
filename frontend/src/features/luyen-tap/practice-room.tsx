@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
 import { ABORTED, ApiError, practiceApi, type CreateSessionInput, type SessionDetail, type Turn, type TurnDone } from '@/lib/api';
+import { OfflineBanner } from '../he-thong/offline-banner';
 import { CodeRoom } from '../vong-code/code-room';
 import { levelLabel, messageOf, setupKey } from './format';
 
@@ -20,7 +21,12 @@ import { levelLabel, messageOf, setupKey } from './format';
 export function PracticeRoom() {
   return (
     <ProtectedPage>
-      {(s) => <Room session={s} />}
+      {(s) => (
+        <>
+          <OfflineBanner />
+          <Room session={s} />
+        </>
+      )}
     </ProtectedPage>
   );
 }
@@ -48,18 +54,44 @@ function readSetup(id: string, d: SessionDetail): CreateSessionInput {
 
 type RoomError = { message: string; retry?: () => void };
 
+/** FR-44: khóa sessionStorage giữ chữ đang gõ của một buổi (mất mạng rồi tải lại trang vẫn còn). */
+export function draftKey(id: string) {
+  return `nhap:${id}`;
+}
+
+function readDraft(id: string): string {
+  try {
+    return sessionStorage.getItem(draftKey(id)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeDraft(id: string, value: string | null) {
+  try {
+    if (value) sessionStorage.setItem(draftKey(id), value);
+    else sessionStorage.removeItem(draftKey(id));
+  } catch {
+    // Trình duyệt chặn lưu trữ: không giữ được bản nháp, không báo lỗi.
+  }
+}
+
 function Room({ session }: { session: AppSession }) {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const token = session.token;
   const [detail, setDetail] = useState<SessionDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => readDraft(id));
   const [pending, setPending] = useState<string | null>(null);
   /** Lượt AI đang hiện dần: null = không có; '' = đang chờ mẩu đầu ("AI đang suy nghĩ"). */
   const [aiText, setAiText] = useState<string | null>(null);
   /** Lượt AI đã lưu (done), hiện tạm tới khi tải lại buổi xong: không nháy mất rồi hiện lại (review PR C lỗi 8). */
   const [finished, setFinished] = useState<Pick<Turn, 'kind' | 'text'> | null>(null);
+  // FR-44: giữ chữ đang gõ. Ô trống vì đang gửi (pending) thì chưa xóa nháp: chỉ xóa khi lượt đã lưu (done).
+  useEffect(() => {
+    if (text || pending === null) writeDraft(id, text || null);
+  }, [id, text, pending]);
   const [error, setError] = useState<RoomError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -317,6 +349,7 @@ function Room({ session }: { session: AppSession }) {
     // Giữ câu trả lời và câu AI trên màn tới khi tải lại xong (afterTurn xóa).
     setAiText(null);
     setFinished({ kind: done.kind, text: done.text });
+    writeDraft(id, null);
     await afterTurn(done);
   }
 

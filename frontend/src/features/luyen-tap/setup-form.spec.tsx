@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authApi, practiceApi } from '@/lib/api';
+import { ApiError, authApi, billingApi, practiceApi } from '@/lib/api';
 import { saveToken } from '@/lib/session';
 import { resetNavigation, router } from '@/test/mocks';
 import { me, session, tracks } from './fixtures';
@@ -185,5 +185,50 @@ describe('SetupForm: vòng code (spec vong-code)', () => {
     await userEvent.click(await screen.findByRole('radio', { name: 'Vòng code' }));
     await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu vòng code' }));
     expect(await screen.findByText('Chưa có đề cho vị trí và cấp độ này')).toBeInTheDocument();
+  });
+
+  it('FR-44: tạo buổi 429, gói miễn phí → hộp thoại hết lượt có "Xem gói Pro" và "Để sau"', async () => {
+    vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(429, ['Bạn đã dùng hết 3 buổi hôm nay']));
+    vi.spyOn(practiceApi, 'quota')
+      .mockResolvedValueOnce({ limit: 3, usedToday: 1, remaining: 2 })
+      .mockResolvedValueOnce({ limit: 3, usedToday: 3, remaining: 0 });
+    vi.spyOn(billingApi, 'me').mockResolvedValue({ plan: 'FREE', proUntil: null, orders: [] });
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Bạn đã dùng hết 3 buổi hôm nay' });
+    expect(within(dialog).getByText(/Nâng cấp Pro để luyện tới 10 buổi mỗi ngày/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Xem gói Pro' })).toHaveAttribute('href', '/goi');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Để sau' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('FR-44: tạo buổi 429, đang Pro → hộp thoại báo lượt mới lúc 0 giờ, không có link gói', async () => {
+    vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(429, ['Bạn đã dùng hết 10 buổi hôm nay']));
+    vi.spyOn(practiceApi, 'quota')
+      .mockResolvedValueOnce({ limit: 10, usedToday: 9, remaining: 1 })
+      .mockResolvedValueOnce({ limit: 10, usedToday: 10, remaining: 0 });
+    const until = new Date(Date.now() + 5 * 86_400_000).toISOString();
+    vi.spyOn(billingApi, 'me').mockResolvedValue({ plan: 'PRO_30', proUntil: until, orders: [] });
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Bạn đã dùng hết 10 buổi hôm nay' });
+    expect(within(dialog).getByText(/Lượt mới mở lúc 0 giờ \(giờ Việt Nam\)/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: 'Xem gói Pro' })).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('FR-44: tạo buổi 429 nhưng gọi lại hạn mức lỗi → vẫn mở hộp với câu của server, không có link gói', async () => {
+    vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(429, ['Bạn đã dùng hết 3 buổi hôm nay']));
+    vi.spyOn(practiceApi, 'quota')
+      .mockResolvedValueOnce({ limit: 3, usedToday: 1, remaining: 2 })
+      .mockRejectedValueOnce(new ApiError(0, ['Lỗi mạng']));
+    vi.spyOn(billingApi, 'me').mockRejectedValue(new ApiError(0, ['Lỗi mạng']));
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Hết lượt hôm nay' });
+    expect(within(dialog).getByText('Bạn đã dùng hết 3 buổi hôm nay')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: 'Xem gói Pro' })).toBeNull();
   });
 });
