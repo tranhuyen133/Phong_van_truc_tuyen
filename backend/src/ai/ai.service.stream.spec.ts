@@ -1,5 +1,5 @@
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
-import { AiProvider, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
+import { AiInvalidOutputError, AiProvider, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import { AiService, AiTurnError, type AiConfig, type StreamTurnResult } from './ai.service.js';
 import type { ScoreContext, TurnContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
@@ -49,6 +49,8 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 /** Nhà cung cấp theo kịch bản. `hang` cố tình không nghe signal: AiService phải tự dừng đúng giờ. */
 class ScriptProvider extends AiProvider {
   readonly calls: { req: AiStreamRequest; signal: AbortSignal }[] = [];
+  /** finally của generator nhà cung cấp đã chạy (Nhẹ 1: AiService phải return() iterator khi dừng). */
+  cleaned = false;
   constructor(
     private readonly steps: Step[],
     private readonly completeModel = 'model-dat',
@@ -69,14 +71,18 @@ class ScriptProvider extends AiProvider {
   }
   async *streamTurn(req: AiStreamRequest, signal: AbortSignal): AsyncGenerator<TurnStreamEvent> {
     this.calls.push({ req, signal });
-    for (const s of this.steps) {
-      if (s instanceof Error) throw s;
-      if ('wait' in s) {
-        await sleep(s.wait, signal);
-        continue;
+    try {
+      for (const s of this.steps) {
+        if (s instanceof Error) throw s;
+        if ('wait' in s) {
+          await sleep(s.wait, signal);
+          continue;
+        }
+        if ('hang' in s) await new Promise<never>(() => undefined);
+        else yield s;
       }
-      if ('hang' in s) await new Promise<never>(() => undefined);
-      else yield s;
+    } finally {
+      this.cleaned = true;
     }
   }
 }
@@ -367,6 +373,68 @@ describe('AiService.streamTurn', () => {
       await gen.return({ action: 'NEXT', text: '' });
       expect(provider.calls[0]!.signal.aborted).toBe(true);
       expect(usageRows(prisma)).toHaveLength(1);
+    });
+  });
+
+  // Review T3+T4: Nhẹ 1 (dọn iterator nhà cung cấp), Nhẹ 4 (các ca còn thiếu), Nhẹ 5 (signal đã hủy thì không gọi).
+  describe('review T3+T4: dọn nhà cung cấp, phân loại lỗi, hủy', () => {
+    it('Nhẹ 1: sai khuôn khi nhà cung cấp đang dừng ở yield → iterator được return(), finally của nó chạy', async () => {
+      const { ai, provider } = build([START, text('Chào!\nACTION: NEXT\n'), text('còn nữa'), usage(5)]);
+      await drain(await ai.streamTurn(ctx, ALLOWED, owner));
+      expect(provider.cleaned).toBe(true);
+    });
+
+    it('Nhẹ 1: bên gọi return() giữa chừng → iterator nhà cung cấp cũng được return()', async () => {
+      const { ai, provider } = build([START, text('ACTION: NEXT\nCâu'), text(' hai'), usage(5)]);
+      const gen = await ai.streamTurn(ctx, ALLOWED, owner);
+      await gen.next();
+      await gen.return({ action: 'NEXT', text: '' });
+      expect(provider.cleaned).toBe(true);
+    });
+
+    it('Nhẹ 4: nhà cung cấp ném AiInvalidOutputError (hết max_tokens) → AI_INVALID', async () => {
+      const { ai } = build([START, text('ACTION: NEXT\nCâu'), usage(1024), new AiInvalidOutputError('bị cắt vì hết max_tokens')]);
+      const { error } = await drain(await ai.streamTurn(ctx, ALLOWED, owner));
+      expect((error as AiTurnError).code).toBe('AI_INVALID');
+    });
+
+    it('Nhẹ 4: nhà cung cấp từ chối (refusal) → AI_UNAVAILABLE', async () => {
+      const { ai } = build([START, text('ACTION: NEXT\nCâu'), usage(7), new Error('AI từ chối yêu cầu (refusal).')]);
+      const { error } = await drain(await ai.streamTurn(ctx, ALLOWED, owner));
+      expect((error as AiTurnError).code).toBe('AI_UNAVAILABLE');
+    });
+
+    it('Nhẹ 4: hủy từ ngoài khi bên gọi đang dừng ở yield, rồi gọi next() → CANCELLED', async () => {
+      const ac = new AbortController();
+      const { ai, provider } = build([START, text('ACTION: NEXT\nCâu'), text(' hai'), usage(5)]);
+      const gen = await ai.streamTurn(ctx, ALLOWED, owner, { signal: ac.signal });
+      expect(await gen.next()).toEqual({ done: false, value: 'Câu' });
+      ac.abort();
+      await expect(gen.next()).rejects.toMatchObject({ code: 'CANCELLED' });
+      expect(provider.calls[0]!.signal.aborted).toBe(true);
+    });
+
+    it('Nhẹ 4: mới có mẩu thô (chưa có delta cho client) thì hết giới hạn 10 giây, chỉ còn 30 giây', async () => {
+      const { ai, prisma } = build([START, text('ACTION: NE'), { hang: true }]);
+      const done = drain(await ai.streamTurn(ctx, ALLOWED, owner));
+      let settled = false;
+      void done.then(() => (settled = true));
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const { error } = await done;
+      expect((error as AiTurnError).code).toBe('AI_UNAVAILABLE');
+      expect(usageRows(prisma)[0]).toMatchObject({ latencyFirstTokenMs: null });
+    });
+
+    it('Nhẹ 5: signal đã hủy từ trước → CANCELLED, không gọi nhà cung cấp, không ghi ai_usage', async () => {
+      const ac = new AbortController();
+      ac.abort();
+      const { ai, provider, prisma } = build([START, text('ACTION: NEXT\nCâu'), usage(1)]);
+      const { error } = await drain(await ai.streamTurn(ctx, ALLOWED, owner, { signal: ac.signal }));
+      expect((error as AiTurnError).code).toBe('CANCELLED');
+      expect(provider.calls).toHaveLength(0);
+      expect(prisma.aiUsage.create).not.toHaveBeenCalled();
     });
   });
 

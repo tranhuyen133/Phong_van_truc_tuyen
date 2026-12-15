@@ -104,6 +104,8 @@ export class AiService {
     receivedAt: number,
     external: AbortSignal | undefined,
   ): AsyncGenerator<string, StreamTurnResult, undefined> {
+    // Client đã ngắt trước khi tới lượt gọi AI: không gọi nhà cung cấp, không có gì để ghi.
+    if (external?.aborted) throw new AiTurnError('CANCELLED');
     // Một bộ hủy cho lời gọi: client ngắt, quá 10 giây chưa có chữ đầu, quá 30 giây cả lượt, sai khuôn, bên gọi dừng đọc.
     const ac = new AbortController();
     let stopReason: 'timeout' | 'cancel' | null = null;
@@ -113,8 +115,7 @@ export class AiService {
       ac.abort();
     };
     const onExternal = () => stop('cancel');
-    if (external?.aborted) stop('cancel');
-    else external?.addEventListener('abort', onExternal, { once: true });
+    external?.addEventListener('abort', onExternal, { once: true });
     const firstTokenTimer = setTimeout(() => stop('timeout'), TURN_FIRST_TOKEN_TIMEOUT_MS);
     const totalTimer = setTimeout(() => stop('timeout'), TURN_TIMEOUT_MS);
     // Không tin nhà cung cấp tự dừng khi bị hủy: mỗi lần chờ mẩu kế đều đua với tín hiệu hủy.
@@ -178,6 +179,8 @@ export class AiService {
       clearTimeout(totalTimer);
       external?.removeEventListener('abort', onExternal);
       ac.abort(); // xong, lỗi hay bên gọi dừng đọc: không để lời gọi chạy tiếp
+      // Cho nhà cung cấp dọn tài nguyên (finally của nó). Không await: nó có thể đang treo ở một await không nghe signal.
+      void events.return?.(undefined)?.catch(() => undefined);
       if (usage && !finalUsage) {
         // Spec Q7: nhà cung cấp thường chỉ báo token ra ở cuối; dừng giữa chừng thì ước lượng, thà đếm dư.
         usage.outputTokens = Math.max(usage.outputTokens, Math.ceil(rawChars / 2));

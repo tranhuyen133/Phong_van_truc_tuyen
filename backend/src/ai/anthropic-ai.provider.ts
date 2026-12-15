@@ -99,6 +99,11 @@ export class AnthropicAiProvider extends AiProvider {
             : { type: 'usage', outputTokens: ev.usage.output_tokens, inputTokens: input };
           if (ev.delta.stop_reason === 'refusal') throw new Error('AI từ chối yêu cầu (refusal).');
           if (ev.delta.stop_reason === 'max_tokens') throw new AiInvalidOutputError('bị cắt vì hết max_tokens');
+          // Chỉ end_turn / stop_sequence (hoặc chưa có) là trọn câu; lý do khác (tràn ngữ cảnh, pause_turn, lý do mới)
+          // có thể để lại nửa câu: coi là sai khuôn, không lưu.
+          if (ev.delta.stop_reason !== null && ev.delta.stop_reason !== 'end_turn' && ev.delta.stop_reason !== 'stop_sequence') {
+            throw new AiInvalidOutputError(`dừng giữa chừng (${ev.delta.stop_reason})`);
+          }
           break;
         }
         default:

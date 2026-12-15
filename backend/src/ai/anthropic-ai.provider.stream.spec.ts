@@ -113,6 +113,23 @@ describe('AnthropicAiProvider.streamTurn', () => {
     expect(error).toBeInstanceOf(AiInvalidOutputError);
   });
 
+  // Review T3+T4 Nhẹ 2: chỉ end_turn / stop_sequence (hoặc chưa có) là kết thúc trọn câu.
+  it.each(['model_context_window_exceeded', 'pause_turn', 'compaction', 'lý do mới chưa biết'])(
+    'stop_reason %s: báo usage rồi ném AiInvalidOutputError (không lưu nửa câu)',
+    async (stop) => {
+      const { provider } = setup([start(), text('ACTION: ASK\nCâu bị cắt'), msgDelta(stop, 30)]);
+      const { events, error } = await collect(provider.streamTurn(req, new AbortController().signal));
+      expect(events.at(-1)).toEqual({ type: 'usage', outputTokens: 30 });
+      expect(error).toBeInstanceOf(AiInvalidOutputError);
+    },
+  );
+
+  it.each(['end_turn', 'stop_sequence', null])('stop_reason %s: kết thúc bình thường, không lỗi', async (stop) => {
+    const { provider } = setup([start(), text('ACTION: ASK\nCâu'), msgDelta(stop, 5)]);
+    const { error } = await collect(provider.streamTurn(req, new AbortController().signal));
+    expect(error).toBeNull();
+  });
+
   it('lỗi khi mở stream (SDK/mạng): ném tiếp, không phát sự kiện', async () => {
     const { provider } = setup(new Error('ECONNRESET'));
     const { events, error } = await collect(provider.streamTurn(req, new AbortController().signal));

@@ -573,3 +573,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   AiService đếm; (6) lỗi lượt hỏi đang ra hai dòng log (warn + JSON), nên gộp `errorName` vào dòng JSON; (8) dòng ACTION đúng
   40 ký tự kèm `\r` mà `\n` rơi sang mẩu sau bị báo sai khuôn; (9) kiểu trả về khiến `return()` phải truyền kết quả giả.
 - Kiểm tra: typecheck, lint sạch; unit backend 201/201, frontend 207/207.
+
+## 2026-12-15 — T5 FR-07 (phần 1): Nhẹ 1, 2, 4, 5 từ review T3+T4 (nhánh `feat/fr07-b-stream`)
+- Nhẹ 1: `AiService.runTurn` gọi `return()` cho iterator nhà cung cấp khi dừng (không await), để `finally` của nhà cung cấp chạy.
+- Nhẹ 2: `AnthropicAiProvider.streamTurn`: `stop_reason` khác `end_turn` / `stop_sequence` / null (và khác `refusal`) → báo usage
+  rồi `AiInvalidOutputError("dừng giữa chừng (<lý do>)")`, không lưu nửa câu.
+- Nhẹ 4: test AiService: `max_tokens` → AI_INVALID, refusal → AI_UNAVAILABLE, hủy khi bên gọi dừng ở `yield` → CANCELLED, mới có
+  mẩu thô thì chỉ còn giới hạn 30 giây (bốn ca này xanh ngay: chốt hành vi đã có).
+- Nhẹ 5: signal đã hủy từ trước → `AiTurnError('CANCELLED')`, không gọi nhà cung cấp, không ghi `ai_usage`.
+- Test: đỏ trước 7 ca (4 Nhẹ 2, 2 Nhẹ 1, 1 Nhẹ 5). Lớp giả `ScriptProvider` thêm cờ `cleaned` (chỉ thêm quan sát).
+- Kiểm tra: typecheck, lint sạch; unit backend 215/215, frontend 207/207; e2e backend 142/142.
