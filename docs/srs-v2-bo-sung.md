@@ -1,6 +1,7 @@
 # SRS v2 — Bổ sung từ các màn Stitch loại A
 
-Trạng thái: **Nháp, chờ duyệt** (2026-12-16). Chưa có dòng code nào cho tài liệu này.
+Trạng thái: **Đã duyệt** (2026-12-16, người dùng: "Duyệt theo đề xuất": FR-37–FR-48, thứ tự mục 3, và D1–D10 theo đề xuất,
+gồm cả ba thư viện mới `unpdf`, `mammoth`, `qrcode`; FR-42 hoãn).
 Nguồn: `docs/thiet-ke/phan-loai-man.md` (màn loại A và A nửa). Đánh số tiếp sau FR-36 của `docs/srs-v2.md`.
 
 Khi duyệt, mục 5 "Ngoài phạm vi" của `docs/srs-v2.md` sẽ đổi:

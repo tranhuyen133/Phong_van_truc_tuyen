@@ -1,6 +1,6 @@
 # Phân loại 35 màn Stitch chưa dựng
 
-Trạng thái: **Nháp, chờ duyệt** (2026-12-16). Số màn theo `docs/thiet-ke/danh-sach.md`.
+Trạng thái: **Đã duyệt** (2026-12-16, "Duyệt theo đề xuất"). Số màn theo `docs/thiet-ke/danh-sach.md`.
 
 Ba loại:
 - **A**: hợp với người tìm việc tự luyện với AI, chuyển sang được.
