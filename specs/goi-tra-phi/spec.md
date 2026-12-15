@@ -1,6 +1,6 @@
 # Gói trả phí và thanh toán (payOS)
-Trạng thái: **Nháp** (2026-12-15). Các chỗ ghi **[cần chốt]** là đề xuất của Claude, chờ bạn quyết; duyệt bằng cách sửa dòng này
-thành `Trạng thái: Đã duyệt` sau khi chốt hết mục "Câu hỏi mở".
+Trạng thái: **Đã duyệt** (2026-12-15, người dùng: "Duyệt theo đề xuất"; các chỗ **[cần chốt]** lấy theo đề xuất, ghi ở mục
+"Quyết định đã chốt" cuối file). Câu hỏi mở 2 và 3 thành điều kiện **trước khi bật bán thật**, không chặn việc code.
 
 ## Mục tiêu
 Mỗi buổi luyện tốn tiền AI thật (≈ 0,03 USD buổi chữ, ≈ 0,28 USD buổi giọng nói, SRS v2 mục 4.2). Gói miễn phí hiện cho 3 buổi/ngày
@@ -15,7 +15,7 @@ Có:
   | Gói | Giá | Lượt/ngày | Ghi chú |
   |---|---|---|---|
   | Miễn phí | 0 | 3 (như hiện nay, `PRACTICE_DAILY_LIMIT`) | Chữ + vòng code |
-  | Pro 30 ngày | **[cần chốt]** đề xuất 99.000 đ | **[cần chốt]** đề xuất 15 | Chữ + vòng code; giọng nói khi tính năng 4 xong |
+  | Pro 30 ngày | 99.000 đ | 10 | Chữ + vòng code; giọng nói khi tính năng 4 xong |
 - Trang **Gói** (`/goi`): bảng so sánh hai gói, gói đang dùng, ngày hết hạn, nút "Mua Pro 30 ngày" / "Gia hạn thêm 30 ngày".
 - Mua bằng **link thanh toán payOS** (QR VietQR, chuyển khoản ngân hàng). Mua một lần cho 30 ngày, **không tự gia hạn**
   (payOS không trừ tiền định kỳ). Mua khi còn hạn thì cộng dồn 30 ngày vào ngày hết hạn hiện tại.
@@ -23,7 +23,7 @@ Có:
   (`returnUrl`) chỉ hiện "Đang xác nhận thanh toán…" và hỏi lại trạng thái đơn, không tự kích hoạt.
 - Hạn mức ngày đọc theo gói đang hiệu lực lúc tạo buổi. Hết Pro → về 3 buổi/ngày, buổi cũ và nhận xét giữ nguyên.
 - Lịch sử thanh toán trong trang Tài khoản: ngày, số tiền, trạng thái, mã đơn.
-- Email xác nhận sau khi thanh toán thành công (dùng `MailService` hiện có) và email nhắc 3 ngày trước khi hết hạn **[cần chốt]**.
+- Email xác nhận sau khi thanh toán thành công (dùng `MailService` hiện có) và email nhắc 3 ngày trước khi hết hạn.
 - Quản trị: xem danh sách đơn, doanh thu theo tháng; cấp Pro thủ công N ngày cho một người (khi hoàn tiền tay hoặc tặng), có ghi lý do.
 - Ghi doanh thu cạnh chi phí AI ở trang quản trị chi phí hiện có (để biết lãi/lỗ theo tháng).
 
@@ -56,13 +56,13 @@ Không:
 | Webhook trùng, đến muộn, đến trước khi người dùng quay về | Idempotent theo `order_code`; trang kết quả chỉ đọc trạng thái |
 | Hai đơn `PENDING` cùng lúc của một người | Cho phép (người dùng mở 2 tab); mỗi đơn trả tiền thì cộng 30 ngày riêng |
 | payOS lỗi khi tạo link | 503 "Cổng thanh toán đang bận, thử lại sau", đơn `FAILED` |
-| Người dùng xóa tài khoản | Xóa dữ liệu luyện tập như hiện có; đơn thanh toán **giữ** để đối soát kế toán nhưng bỏ liên kết người dùng (`user_id` = null) và xóa email trong đơn **[cần chốt: thời gian giữ]** |
+| Người dùng xóa tài khoản | Xóa dữ liệu luyện tập như hiện có; đơn thanh toán và sổ cộng ngày **giữ** 10 năm để đối soát kế toán nhưng bỏ liên kết người dùng (`user_id` = null). Đơn không lưu email hay tên |
 | Đang Pro, hết hạn giữa ngày | Hạn mức tính theo gói lúc tạo buổi; buổi đã tạo không bị ảnh hưởng |
-| Trần ngân sách tháng chạm | Áp dụng cho mọi người kể cả Pro (an toàn chi phí); thông báo riêng cho Pro **[cần chốt]**: đề xuất trần tháng = `AI_MONTHLY_BUDGET_USD` + một phần doanh thu tháng, cấu hình bằng biến môi trường |
+| Trần ngân sách tháng chạm | Áp dụng cho mọi người kể cả Pro, dùng chung trần `AI_MONTHLY_BUDGET_USD` (bản đầu không tăng trần theo doanh thu) |
 
 ## Frontend
-- `/goi`: hai `Card` gói (dùng component `ui/`), gói hiện tại có `Badge`; nút mua là `Button`. Không có màn Stitch cho trang này
-  **[cần chốt: vẽ thêm trên Stitch, hay dựng theo hệ thống thiết kế rồi chụp đối chiếu]**.
+- `/goi`: hai `Card` gói (dùng component `ui/`), gói hiện tại có `Badge`; nút mua là `Button`. Không có màn Stitch cho trang này: dựng
+  theo `docs/he-thong-thiet-ke.md` bằng component `ui/`, chụp Playwright 1366px và 390px, đối chiếu với màn Stitch gần nhất (trang tài khoản).
 - `/goi/ket-qua`: trạng thái chờ / thành công / chưa xác nhận như luồng bước 5.
 - Thanh điều hướng: mục "Gói"; trên đầu trang hiện nhãn "Pro" khi đang Pro.
 - Thông báo hết lượt (429) hiện thêm nút "Xem gói Pro" khi đang dùng gói miễn phí.
@@ -93,8 +93,8 @@ Bảng mới (migration mới, không sửa migration cũ):
 
 Lớp `PaymentProvider` (giống `AiProvider`): `PayosProvider` thật dùng `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`;
 `FakePaymentProvider` cho test và dev khi chưa có khóa. Kiểm biến môi trường lúc khởi động như R1 (thiếu khóa ở production → không
-bật trang mua, không chặn khởi động **[cần chốt]**). Thư viện: SDK `@payos/node` (nhỏ) hoặc tự gọi HTTP + HMAC-SHA256 —
-**[cần chốt]**, CLAUDE.md yêu cầu hỏi trước khi thêm thư viện.
+bật mua: `GET /billing/plans` trả `purchasable: false`, `POST /billing/orders` trả 503; không chặn khởi động). Không thêm thư viện:
+tự gọi HTTP bằng `fetch` và tự ký/kiểm chữ ký HMAC-SHA256 bằng `node:crypto`.
 
 Hạn mức: `PracticeService.dailyLimit` đổi thành theo người dùng: `pro_until > now()` → `daily_limit` của PRO_30, ngược lại của FREE.
 Giữ cách tăng đếm nguyên tử hiện có (`practice_daily_usage`).
@@ -106,7 +106,7 @@ Giữ cách tăng đếm nguyên tử hiện có (`practice_daily_usage`).
 - Webhook phải trả lời < 5 giây; chỉ làm việc DB, gửi email sau (không chặn webhook).
 
 ## Tiêu chí nghiệm thu
-- [ ] `GET /billing/plans` trả hai gói từ seed, giá VND đúng.
+- [ ] `GET /billing/plans` trả hai gói từ seed, giá VND đúng (Pro 99.000 đ, 10 buổi/ngày).
 - [ ] Tạo đơn: số tiền lấy từ `plans`, gửi số tiền khác trong body bị bỏ qua; chưa xác minh email → 403; quá 5 đơn/giờ → 429.
 - [ ] Webhook đúng chữ ký + đúng số tiền → đơn `PAID`, `pro_until` = max(now, pro_until cũ) + 30 ngày, có dòng `pro_grants`.
 - [ ] Webhook gửi hai lần (kể cả đồng thời) → chỉ cộng 30 ngày một lần.
@@ -116,7 +116,7 @@ Giữ cách tăng đếm nguyên tử hiện có (`practice_daily_usage`).
 - [ ] Người dùng Pro tạo được tới `daily_limit` của Pro buổi/ngày; hết hạn → về 3; buổi đã xóa vẫn tính (giữ FR-05).
 - [ ] Trang kết quả chỉ hiện "đã kích hoạt" khi API trả `PAID`; quay về mà chưa có webhook → trạng thái chờ.
 - [ ] Người khác không xem được đơn của mình (404).
-- [ ] Xóa tài khoản → đơn còn, `user_id` null, không còn email.
+- [ ] Xóa tài khoản → đơn và sổ cộng ngày còn, `user_id` null; đơn không có email/tên.
 - [ ] Quản trị cấp Pro thủ công có lý do, ghi `pro_grants`; người không phải ADMIN → 403.
 - [ ] Không có khóa payOS → dev dùng nhà cung cấp giả, đi hết luồng mua trên giao diện được.
 - [ ] Playwright: `/goi` và `/goi/ket-qua` ở 1366px và 390px.
@@ -135,3 +135,14 @@ Giữ cách tăng đếm nguyên tử hiện có (`practice_daily_usage`).
 7. **Giao diện**: vẽ trang Gói trên Stitch trước, hay dựng theo hệ thống thiết kế rồi chụp đối chiếu?
 8. **Thư viện**: dùng SDK `@payos/node` hay tự gọi HTTP + kiểm chữ ký HMAC-SHA256 (không thêm thư viện)? Đề xuất tự gọi: chỉ 2 lời gọi
    và một hàm ký, dễ viết test, không thêm phụ thuộc.
+
+## Quyết định đã chốt (2026-12-15, theo đề xuất)
+1. Pro 30 ngày giá 99.000 đ, **10 buổi/ngày** (chi phí AI tối đa một người dùng hết ≈ 9 USD ≈ 230.000 đ/tháng; trung bình thấp hơn nhiều).
+   Gói miễn phí giữ `PRACTICE_DAILY_LIMIT` (FR-05, mặc định 3); lượt Pro lấy từ `plans.daily_limit` của `PRO_30`.
+2. payOS có nhận tài khoản cá nhân không: **người dùng tự kiểm tra trước khi bật bán**. Code và test bằng nhà cung cấp giả.
+3. Hóa đơn, thuế: **người dùng xác nhận trước khi bật bán**; bản đầu không xuất hóa đơn.
+4. Giữ đơn và sổ cộng ngày 10 năm sau khi xóa tài khoản, đã bỏ liên kết người dùng; đơn không chứa email/tên.
+5. Dùng chung trần chi phí tháng, không tăng theo doanh thu.
+6. Có email nhắc 3 ngày trước khi hết hạn (mỗi lần hết hạn nhắc một lần).
+7. Trang Gói dựng theo hệ thống thiết kế, chụp đối chiếu; không vẽ thêm trên Stitch.
+8. Không thêm thư viện: `fetch` + `node:crypto`.

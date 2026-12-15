@@ -44,10 +44,14 @@ model User {
   emailVerifiedAt   DateTime? @map("email_verified_at")
   /// JWT phát trước mốc này bị từ chối (đặt lại mật khẩu = đăng xuất mọi nơi).
   passwordChangedAt DateTime? @map("password_changed_at")
+  /// Spec goi-tra-phi: Pro còn hiệu lực khi pro_until > now(); null = gói miễn phí.
+  proUntil          DateTime? @map("pro_until")
 
   emailTokens        EmailToken[]
   practiceSessions   PracticeSession[]
   practiceDailyUsage PracticeDailyUsage[]
+  paymentOrders      PaymentOrder[]
+  proGrants          ProGrant[]
 
   @@map("users")
 }
@@ -321,4 +325,74 @@ model EmailToken {
 
   @@index([userId, purpose, createdAt])
   @@map("email_tokens")
+}
+
+// ===== Gói trả phí (spec goi-tra-phi) =====
+
+/// Gói bán. FREE: lượt/ngày lấy từ PRACTICE_DAILY_LIMIT (FR-05) nên daily_limit null. Đổi giá không ảnh hưởng đơn đã tạo.
+model Plan {
+  code       String  @id @db.VarChar(20)
+  name       String  @db.VarChar(60)
+  priceVnd   Int     @map("price_vnd")
+  days       Int
+  dailyLimit Int?    @map("daily_limit")
+  active     Boolean @default(true)
+
+  @@map("plans")
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  CANCELLED
+  EXPIRED
+  FAILED
+  AMOUNT_MISMATCH
+}
+
+/// Một lần mua. Không lưu email, tên, hay tài khoản ngân hàng người chuyển. Xóa tài khoản: giữ đơn (kế toán), user_id = null.
+model PaymentOrder {
+  id            String        @id @default(uuid()) @db.Uuid
+  /// Mã đơn gửi payOS (số nguyên dương < 2^53).
+  orderCode     BigInt        @unique @map("order_code")
+  userId        String?       @map("user_id") @db.Uuid
+  planCode      String        @map("plan_code") @db.VarChar(20)
+  amountVnd     Int           @map("amount_vnd")
+  status        PaymentStatus @default(PENDING)
+  paymentLinkId String?       @map("payment_link_id") @db.VarChar(64)
+  checkoutUrl   String?       @map("checkout_url")
+  paidAt        DateTime?     @map("paid_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  user   User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  grants ProGrant[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("payment_orders")
+}
+
+enum ProGrantSource {
+  ORDER
+  ADMIN
+}
+
+/// Sổ ghi mọi lần cộng ngày Pro (từ đơn đã trả hoặc quản trị cấp tay), để đối soát.
+model ProGrant {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String?        @map("user_id") @db.Uuid
+  days      Int
+  source    ProGrantSource
+  orderId   String?        @map("order_id") @db.Uuid
+  reason    String?        @db.VarChar(300)
+  adminId   String?        @map("admin_id") @db.Uuid
+  /// pro_until sau khi cộng.
+  proUntil  DateTime?      @map("pro_until")
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  user  User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  order PaymentOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("pro_grants")
 }

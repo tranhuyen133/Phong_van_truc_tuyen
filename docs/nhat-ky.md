@@ -789,3 +789,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   khi nhận webhook đúng chữ ký và số tiền, idempotent theo `order_code`; hạn mức ngày theo gói; sổ `pro_grants`; quản trị cấp tay.
 - 8 câu hỏi mở chờ chốt: giá/lượt Pro, payOS có nhận cá nhân không, hóa đơn/thuế, giữ đơn khi xóa tài khoản, trần chi phí cho Pro,
   email nhắc hết hạn, giao diện Stitch, SDK hay tự gọi HTTP. Chưa code.
+
+## 2026-12-15 — Gói trả phí: duyệt spec, plan, T1 DB (nhánh `feat/goi-tra-phi`)
+- Người dùng: "Duyệt theo đề xuất". Spec ghi mục "Quyết định đã chốt": Pro 99.000 đ / 30 ngày / 10 buổi/ngày; không thêm thư viện
+  (`fetch` + `node:crypto`); dùng chung trần tháng; email nhắc hết hạn; giữ đơn 10 năm khi xóa tài khoản; payOS cá nhân và
+  hóa đơn/thuế là điều kiện trước khi bật bán thật. `specs/goi-tra-phi/plan.md`: T1–T6.
+- T1: test trước (`goi-tra-phi-schema.e2e-spec.ts`, đỏ 3/3) → migration `20261215200000_goi_tra_phi` (sinh bằng
+  `prisma migrate diff`, chỉ thêm: `plans`, `payment_orders`, `pro_grants`, `users.pro_until`) → seed 2 gói (upsert).
+- Kiểm: typecheck sạch; unit backend 275/275; e2e backend 214/214.
