@@ -1,5 +1,5 @@
 # Tính năng 5: Vòng code cho IT (FR-34, FR-35, FR-36)
-Trạng thái: **Nháp** (2026-12-15). Chờ người dùng chốt 5 câu hỏi mở ở cuối, rồi mới duyệt.
+Trạng thái: **Đã duyệt** (2026-12-15; người dùng: "Duyệt theo đề xuất": CodeMirror 6, Python + JavaScript, runner riêng, mình soạn 12 đề, tự nộp khi hết 45 phút).
 
 Nguồn: SRS v2 mục 4.2 (FR-34–36), NFR-16, NFR-23, mục 6 (bảng `questions`, `question_templates`, `test_cases` "quyết định tái
 dùng/bỏ khi viết spec vòng code"); `infra/sandbox/{python,node,java}`; màn Stitch 35 "Phòng phỏng vấn trực tiếp"
