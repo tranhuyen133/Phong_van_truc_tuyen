@@ -16,7 +16,7 @@ Quyết định khi lập kế hoạch (của mình, ghi lại để bạn kiể
       `/etc/shadow`, fork bomb, 1 GB RAM, in 10 MB); job CI `sandbox`.
 - [x] T2. DB (migration mới: `mode`, `question_id`, `code_language`, `questions.track_slugs/levels/active`, `code_runs`,
       `rubric_criteria.applies_to`), 12 đề mẫu, `RunnerClient` + `FakeRunner`, API `runs`/`submit`, so sánh output (e2e).
-- [ ] T3. AI hỏi về code sau khi nộp, chấm theo tiêu chí CODE, nhận xét có khối bài nộp; xóa buổi xóa `code_runs` (e2e).
+- [x] T3. AI hỏi về code sau khi nộp, chấm theo tiêu chí CODE, nhận xét có khối bài nộp; xóa buổi xóa `code_runs` (e2e).
 - [ ] T4. Frontend: chọn "Vòng code", phòng code (CodeMirror 6, 3 tab trên điện thoại, đồng hồ 45 phút tự nộp), nhận xét;
       unit + Playwright 1366/390, so ảnh màn 35.
 
@@ -26,3 +26,11 @@ Ghi chú khi làm T2 (quyết định nhỏ của mình):
 - Thêm cột `test_cases.sort_order` (cùng migration): id là uuid nên không giữ được thứ tự test.
 - `RUNNER_SECRET` thành biến bắt buộc ở production (env-check, smoke test), giống `AI_API_KEY`; dev/test thiếu thì runner giả.
 - Chạy và nộp dùng chung khóa buổi với lượt AI: hai lần nộp cùng lúc → một 200, một 409.
+
+Ghi chú khi làm T3 (quyết định nhỏ của mình):
+- Nộp bài trả JSON; phòng code gọi `/opening` ngay sau đó để AI hỏi câu đầu (dùng lại luồng stream sẵn có), thay cho stream
+  ngay trong `/submit`. `/opening` trước khi nộp → 409.
+- `/end` buổi CODE: đã nộp thì chấm (kể cả chưa trả lời AI câu nào; code là bằng chứng chính), chưa nộp thì bỏ dở.
+- AI lỗi ở câu đầu: buổi CODE không bị xóa (đã có bài nộp), gọi lại `/opening` để hỏi lại.
+- Tiêu chí vòng code có khóa riêng (`code_correctness`, `code_problem_solving`, `code_quality`, `code_explanation`).
+  `GET /tracks` và trang tiến bộ chỉ dùng tiêu chí hỏi đáp; tiến bộ chỉ tính buổi hỏi đáp (tiến bộ vòng code để sau).

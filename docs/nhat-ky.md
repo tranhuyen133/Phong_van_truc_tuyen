@@ -722,3 +722,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Kiểm: lint, typecheck sạch; unit 272/272; e2e 203/203 (một lần chạy trước đỏ 2 ca: "Tổng hai số" (đã sửa) và một ca vòng code
   503 khi tạo buổi, cùng nguyên nhân lỗi chập chờn trần ngân sách của `fr07-stream`, sửa ở PR `fix/e2e-tran-ngan-sach`; chạy riêng
   file 6 lần đều 13/13); sandbox 9/9 + 24/24; smoke xanh.
+
+## 2026-12-15 — Vòng code T3: AI hỏi về code sau khi nộp, chấm theo tiêu chí vòng code (nhánh `feat/vong-code`)
+- Test trước (đỏ): `src/ai/prompts.code.spec.ts` (3 ca: prompt có đề/code/kết quả test trong khối dữ liệu, thẻ đóng giả bị vô
+  hiệu; buổi hỏi đáp không nhắc vòng code), `test/vong-code-ai.e2e-spec.ts` (8 ca: `/opening` chưa nộp → 409; ngữ cảnh AI có code
+  và kết quả, không lộ test ẩn hay lời giải; tối đa 1 câu hỏi tiếp; AI lỗi không xóa buổi CODE; `/end` chấm theo tiêu chí
+  CODE + ALL; chưa nộp → bỏ dở; nhận xét có khối bài nộp; `/tracks` và tiến bộ chỉ dùng tiêu chí hỏi đáp).
+- Code: `ai.types.ts` (`CodeContext`), `prompts.ts` (khối code, luật vòng code), `practice.service.ts` (opening/answers/end/
+  finish/feedback theo loại buổi), `tracks.controller.ts`, `progress.service.ts`, seed thêm 4 tiêu chí vòng code mỗi vị trí.
+- Sửa test cũ vì yêu cầu đổi theo spec: `seed.e2e-spec` 8 → 16 tiêu chí và câu log seed; `progress.e2e-spec` lấy tiêu chí
+  hỏi đáp làm mốc. Một kỳ vọng trong test mới của mình sai (tiến bộ không có buổi hỏi đáp nào thì rỗng), sửa lại cho đúng ý.
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 231/231; e2e 211/211.

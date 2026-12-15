@@ -84,21 +84,21 @@ describe('Seed mới (e2e, DB tạm)', () => {
     await quanTri.$disconnect();
   }, GIOI_HAN_MS);
 
-  it('20. chạy hai lần liên tiếp: thoát 0 cả hai, số dòng không đổi (2 vị trí, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo)', async () => {
+  it('20. chạy hai lần liên tiếp: thoát 0 cả hai, số dòng không đổi (2 vị trí, 16 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo)', async () => {
     const lan1 = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
     expect(lan1.maThoat, lan1.stderr).toBe(0);
     const sau1 = await demSeed(dbDev);
     const lan2 = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
     expect(lan2.maThoat, lan2.stderr).toBe(0);
     const sau2 = await demSeed(dbDev);
-    expect(sau1).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 2 });
+    expect(sau1).toEqual({ tracks: 2, criteria: 16, questions: 1, demo: 2 });
     expect(sau2).toEqual(sau1);
     expect(lan2.stdout).toContain(
-      'Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 12 đề vòng code, 2 tài khoản demo (mật khẩu dev Matkhau@123)',
+      'Seed xong: 2 vị trí luyện tập, 16 tiêu chí (8 hỏi đáp, 8 vòng code), 12 đề vòng code, 2 tài khoản demo (mật khẩu dev Matkhau@123)',
     );
   }, GIOI_HAN_MS);
 
-  it('20b. 12 đề vòng code (spec vong-code): đủ intern/fresher/junior, mỗi đề 2 ngôn ngữ, ≥ 3 test công khai, ≥ 5 test ẩn, tiêu chí cũ là VERBAL', async () => {
+  it('20b. 12 đề vòng code (spec vong-code): đủ intern/fresher/junior, mỗi đề 2 ngôn ngữ, ≥ 3 test công khai, ≥ 5 test ẩn, 4 tiêu chí hỏi đáp + 4 tiêu chí vòng code mỗi vị trí', async () => {
     const de = await dbDev.question.findMany({
       where: { active: true, trackSlugs: { hasEvery: ['backend', 'frontend'] } },
       include: { templates: true, testCases: true },
@@ -110,7 +110,12 @@ describe('Seed mới (e2e, DB tạm)', () => {
       expect(q.testCases.filter((t) => !t.isHidden).length).toBeGreaterThanOrEqual(3);
       expect(q.testCases.filter((t) => t.isHidden).length).toBeGreaterThanOrEqual(5);
     }
-    expect(await dbDev.rubricCriterion.count({ where: { appliesTo: { not: 'VERBAL' } } })).toBe(0);
+    for (const slug of ['backend', 'frontend']) {
+      const c = await dbDev.rubricCriterion.findMany({ where: { track: { slug } }, orderBy: { sortOrder: 'asc' } });
+      expect(c.filter((x) => x.appliesTo === 'VERBAL').map((x) => x.key)).toEqual(['problem_solving', 'fundamentals', 'communication', 'experience_depth']);
+      expect(c.filter((x) => x.appliesTo === 'CODE').map((x) => x.key)).toEqual(['code_correctness', 'code_problem_solving', 'code_quality', 'code_explanation']);
+      expect(c).toHaveLength(8);
+    }
   }, GIOI_HAN_MS);
 
   it('21. admin@demo.vn là ADMIN, timviec@demo.vn là JOB_SEEKER; cả hai đã xác minh email, xác nhận tuổi; timviec đã đồng ý dữ liệu', async () => {
@@ -149,7 +154,7 @@ describe('Seed mới (e2e, DB tạm)', () => {
     expect(r.maThoat, r.stderr).toBe(0);
     expect(r.stdout).toContain('Bỏ qua tài khoản demo (NODE_ENV=production)');
     expect(r.stdout).not.toContain('Matkhau@123');
-    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 0 });
+    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 16, questions: 1, demo: 0 });
   }, GIOI_HAN_MS);
 
   // Sau review gộp (người dùng chốt 2026-12-15): chỉ development/test mới tạo tài khoản demo; trống hay giá trị khác thì không.
@@ -165,14 +170,14 @@ describe('Seed mới (e2e, DB tạm)', () => {
     expect(r.maThoat, r.stderr).toBe(0);
     expect(r.stdout).toContain('Bỏ qua tài khoản demo');
     expect(r.stdout).not.toContain('Matkhau@123');
-    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 0 });
+    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 16, questions: 1, demo: 0 });
   }, GIOI_HAN_MS);
 
   it('26. NODE_ENV=test: tạo tài khoản demo (CI đặt NODE_ENV=test cho bước seed)', async () => {
     await dbProd.user.deleteMany({ where: { email: { endsWith: '@demo.vn' } } });
     const r = await chay(['db', 'seed'], { DATABASE_URL: urlProd, NODE_ENV: 'test' });
     expect(r.maThoat, r.stderr).toBe(0);
-    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 2 });
+    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 16, questions: 1, demo: 2 });
     await dbProd.user.deleteMany({ where: { email: { endsWith: '@demo.vn' } } });
   }, GIOI_HAN_MS);
 });

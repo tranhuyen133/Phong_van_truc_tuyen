@@ -7,6 +7,18 @@ export interface TranscriptLine {
   text: string;
 }
 
+/** Vòng code (spec vong-code): bài đã nộp, đưa vào khối dữ liệu của prompt. */
+export interface CodeContext {
+  problemTitle: string;
+  problemBody: string;
+  language: string;
+  code: string;
+  passed: number;
+  total: number;
+  /** Trạng thái các test chưa đạt (không có input hay đáp án của test ẩn). */
+  failedStatuses: string[];
+}
+
 export interface TurnContext {
   language: 'vi' | 'en';
   trackName: string;
@@ -19,6 +31,7 @@ export interface TurnContext {
   /** Nghiệp vụ quyết định hành động nào hợp lệ; AI chỉ được chọn trong số này. */
   allowedActions: TurnAction[];
   transcript: TranscriptLine[];
+  code?: CodeContext;
 }
 
 export interface TurnResult {
@@ -33,6 +46,7 @@ export interface ScoreContext {
   jdText: string | null;
   criteria: { key: string; name: string; description: string }[];
   transcript: TranscriptLine[];
+  code?: CodeContext;
 }
 
 export interface Rating {

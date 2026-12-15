@@ -81,6 +81,17 @@ async function seedConfig() {
     { key: 'experience_depth', nameVi: 'Độ sâu kinh nghiệm', nameEn: 'Depth of experience',
       description: 'Ví dụ cụ thể từ dự án thật, nói được vai trò và kết quả của bản thân.' },
   ];
+  // Spec vong-code: tiêu chí riêng cho buổi CODE (khóa khác tiêu chí hỏi đáp vì khóa duy nhất theo vị trí).
+  const codeCriteria = [
+    { key: 'code_correctness', nameVi: 'Đúng đắn', nameEn: 'Correctness',
+      description: 'Code chạy đúng, qua các test kể cả trường hợp biên; biết vì sao test chưa đạt.' },
+    { key: 'code_problem_solving', nameVi: 'Giải quyết vấn đề', nameEn: 'Problem solving',
+      description: 'Chọn cách giải hợp lý, nói được độ phức tạp thời gian và bộ nhớ, biết cách cải thiện.' },
+    { key: 'code_quality', nameVi: 'Chất lượng code', nameEn: 'Code quality',
+      description: 'Tên biến rõ, cấu trúc gọn, dễ đọc, không lặp thừa.' },
+    { key: 'code_explanation', nameVi: 'Giải thích', nameEn: 'Explanation',
+      description: 'Giải thích cách làm rõ ràng, trả lời đúng trọng tâm câu hỏi về code.' },
+  ];
   for (const t of [
     { slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' },
     { slug: 'frontend', nameVi: 'Lập trình viên Frontend', nameEn: 'Frontend Developer' },
@@ -95,6 +106,14 @@ async function seedConfig() {
         where: { trackId_key: { trackId: track.id, key: c.key } },
         update: { ...c, sortOrder: i, appliesTo: 'VERBAL' },
         create: { trackId: track.id, ...c, sortOrder: i, appliesTo: 'VERBAL' },
+      });
+    }
+    for (const [i, c] of codeCriteria.entries()) {
+      const sortOrder = criteria.length + i;
+      await prisma.rubricCriterion.upsert({
+        where: { trackId_key: { trackId: track.id, key: c.key } },
+        update: { ...c, sortOrder, appliesTo: 'CODE' },
+        create: { trackId: track.id, ...c, sortOrder, appliesTo: 'CODE' },
       });
     }
   }
@@ -132,11 +151,11 @@ async function main() {
         ? 'Bỏ qua tài khoản demo (NODE_ENV=production)'
         : 'Bỏ qua tài khoản demo (NODE_ENV trống hoặc không hợp lệ; đặt NODE_ENV=development để tạo)',
     );
-    console.log('Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 12 đề vòng code');
+    console.log('Seed xong: 2 vị trí luyện tập, 16 tiêu chí (8 hỏi đáp, 8 vòng code), 12 đề vòng code');
     return;
   }
   await seedDemoAccounts();
-  console.log(`Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 12 đề vòng code, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
+  console.log(`Seed xong: 2 vị trí luyện tập, 16 tiêu chí (8 hỏi đáp, 8 vòng code), 12 đề vòng code, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
 }
 
 main()
