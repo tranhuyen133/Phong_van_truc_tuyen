@@ -783,3 +783,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Code: `code-round.service.ts` (`lastRun`), `api.ts`, `code-room.tsx` (hiện `lastRun` khi tải; buổi không còn diễn ra thì
   khóa editor, ẩn nút và đồng hồ, không tự nộp khi hết giờ vì backend sẽ trả 409).
 - Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 258/258; e2e backend 211/211; Playwright 52/52.
+
+## 2026-12-15 — Spec nháp gói trả phí (nhánh `feat/goi-tra-phi`, tách từ `feat/vong-code`)
+- Viết `specs/goi-tra-phi/spec.md` (Nháp): gói Miễn phí / Pro 30 ngày trong bảng `plans`; mua một lần qua link payOS, chỉ bật Pro
+  khi nhận webhook đúng chữ ký và số tiền, idempotent theo `order_code`; hạn mức ngày theo gói; sổ `pro_grants`; quản trị cấp tay.
+- 8 câu hỏi mở chờ chốt: giá/lượt Pro, payOS có nhận cá nhân không, hóa đơn/thuế, giữ đơn khi xóa tài khoản, trần chi phí cho Pro,
+  email nhắc hết hạn, giao diện Stitch, SDK hay tự gọi HTTP. Chưa code.
