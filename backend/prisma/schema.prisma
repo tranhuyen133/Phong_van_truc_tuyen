@@ -232,13 +232,15 @@ enum AiPurpose {
 
 /// Cấu hình vị trí luyện tập; thêm ngành/vị trí bằng dữ liệu, không sửa code.
 model InterviewTrack {
-  id       String   @id @default(uuid()) @db.Uuid
-  industry String   @db.VarChar(40)
-  slug     String   @db.VarChar(60)
-  nameVi   String   @map("name_vi") @db.VarChar(120)
-  nameEn   String   @map("name_en") @db.VarChar(120)
-  levels   String[]
-  active   Boolean  @default(true)
+  id               String   @id @default(uuid()) @db.Uuid
+  industry         String   @db.VarChar(40)
+  slug             String   @db.VarChar(60)
+  nameVi           String   @map("name_vi") @db.VarChar(120)
+  nameEn           String   @map("name_en") @db.VarChar(120)
+  levels           String[]
+  active           Boolean  @default(true)
+  /// FR-48: hướng dẫn riêng cho người phỏng vấn AI (cấu hình, quản trị viên sửa). Null = không dùng.
+  interviewerBrief String?  @map("interviewer_brief")
 
   criteria RubricCriterion[]
   sessions PracticeSession[]

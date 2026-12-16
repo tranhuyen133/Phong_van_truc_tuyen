@@ -61,6 +61,8 @@ export function buildStreamTurnPrompt(ctx: TurnContext, allowed: readonly Stream
     'Không chấm điểm, không nhận xét dài trong lúc hỏi.',
     ...(ctx.code ? [CODE_ROUND_RULE] : []),
     ...(ctx.resumeSnapshot ? [RESUME_RULE] : []),
+    // Hướng dẫn do quản trị viên đặt (tin cậy), nên ở system; nội dung của người tìm việc vẫn chỉ nằm trong <du_lieu>.
+    ...(ctx.trackBrief?.trim() ? [`Hướng dẫn riêng của vị trí này:\n${ctx.trackBrief.trim()}`] : []),
     DATA_RULE,
     'Định dạng trả lời bắt buộc:',
     '- Dòng đầu tiên đúng dạng ACTION: <HÀNH_ĐỘNG>, với HÀNH_ĐỘNG là một trong các hành động được phép. Không viết gì trước dòng này.',
