@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -50,7 +51,9 @@ export function BillingSection({ token }: { token: string }) {
               {pro && me.proUntil && <span className="text-on-surface-variant">Pro đến {vnDate(me.proUntil)}</span>}
             </p>
             {me.orders.length === 0 ? (
-              <p className="font-body text-body-sm text-on-surface-variant">Chưa có thanh toán nào.</p>
+              <EmptyState icon="receipt_long" inline>
+                Chưa có thanh toán nào.
+              </EmptyState>
             ) : (
               <div className="overflow-x-auto">
                 <table aria-label="Lịch sử thanh toán" className="w-full text-left font-body text-body-sm">

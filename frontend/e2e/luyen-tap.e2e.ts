@@ -306,3 +306,19 @@ test('FR-07: mở lại trang khi lượt cuối là CLOSING mà buổi chưa ch
   await expect(page).toHaveURL(/\/luyen-tap\/s1\/nhan-xet$/);
   await expect(page.getByText('2,5')).toBeVisible();
 });
+
+test('FR-44: mất mạng ở phòng luyện → dải báo; có mạng lại → ẩn; chữ đang gõ còn sau khi tải lại trang', async ({ page, context }) => {
+  await page.goto('/luyen-tap/s1');
+  const box = page.getByLabel('Câu trả lời của bạn');
+  await expect(page.getByText(QUESTIONS[0])).toBeVisible();
+  await box.fill('Mình đang trả lời dở thì rớt mạng');
+
+  await context.setOffline(true);
+  await expect(page.getByText(/Mất kết nối/)).toBeVisible();
+  await shot(page, '29-phong-luyen-mat-mang');
+  await context.setOffline(false);
+  await expect(page.getByText(/Mất kết nối/)).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByLabel('Câu trả lời của bạn')).toHaveValue('Mình đang trả lời dở thì rớt mạng');
+});

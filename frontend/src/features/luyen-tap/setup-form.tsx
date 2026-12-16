@@ -24,6 +24,7 @@ import {
 } from '@/lib/api';
 import { ResendVerification } from '../tai-khoan/resend-verification';
 import { levelHint, levelLabel, messageOf, setupKey } from './format';
+import { loadQuotaOut, QuotaDialog, type QuotaOut } from './quota-dialog';
 
 const COUNTS = ['3', '4', '5', '6', '7', '8'] as const;
 type Count = (typeof COUNTS)[number];
@@ -52,6 +53,7 @@ function Setup({ session }: { session: AppSession }) {
   const [loading, setLoading] = useState(false);
   const [askConsent, setAskConsent] = useState(false);
   const [needVerify, setNeedVerify] = useState(false);
+  const [quotaOut, setQuotaOut] = useState<QuotaOut | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +107,13 @@ function Setup({ session }: { session: AppSession }) {
       }
       if (err instanceof ApiError && err.status === 403) {
         setAskConsent(true);
+        return;
+      }
+      if (err instanceof ApiError && err.status === 429) {
+        // FR-44: hết lượt → hộp thoại nói rõ hạn mức và đường đi tiếp (gói Pro hoặc 0 giờ).
+        const { out, quota: fresh } = await loadQuotaOut(session.token, err);
+        if (fresh) setQuota(fresh);
+        setQuotaOut(out);
         return;
       }
       setError(messageOf(err));
@@ -282,6 +291,8 @@ function Setup({ session }: { session: AppSession }) {
           </Link>
         </p>
       </Dialog>
+
+      <QuotaDialog out={quotaOut} onClose={() => setQuotaOut(null)} />
     </div>
   );
 }
