@@ -22,12 +22,17 @@ import {
   type ResumeSummary,
   type UploadedResumeFile,
 } from './resume.service.js';
+import { ResumeReviewService, type CvAiQuota, type ResumeReviewDto } from './resume-review.service.js';
+import { CreateReviewDto } from './review.dto.js';
 
 /** FR-38: CV của người tìm việc. Mọi truy vấn lọc theo người đang đăng nhập (CV người khác → 404). */
 @Roles('JOB_SEEKER')
 @Controller()
 export class ResumeController {
-  constructor(private readonly resumes: ResumeService) {}
+  constructor(
+    private readonly resumes: ResumeService,
+    private readonly reviews: ResumeReviewService,
+  ) {}
 
   /** D8: đồng ý riêng cho việc gửi nội dung CV tới AI. */
   @Post('me/resume-consent')
@@ -65,6 +70,24 @@ export class ResumeController {
     @Body() body: { title?: unknown; extracted?: unknown },
   ): Promise<ResumeDetail> {
     return this.resumes.confirm(user.id, id, body ?? {});
+  }
+
+  /** FR-40: AI góp ý CV (JD tùy chọn). Hạn mức riêng theo ngày (429), AI tắt/chạm trần → 503. */
+  @Post('resumes/:id/reviews')
+  createReview(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CreateReviewDto,
+  ): Promise<ResumeReviewDto> {
+    return this.reviews.create(user.id, id, body.jdText);
+  }
+
+  @Get('resumes/:id/reviews')
+  listReviews(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ items: ResumeReviewDto[]; quota: CvAiQuota }> {
+    return this.reviews.list(user.id, id);
   }
 
   @Delete('resumes/:id')

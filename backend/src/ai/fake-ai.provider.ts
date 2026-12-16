@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
-import type { ResumeContext, ScoreContext } from './ai.types.js';
+import type { ResumeContext, ResumeReviewContext, ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
 import { resumeHighlight } from '../resume/resume-text.js';
 
@@ -130,7 +130,14 @@ export class FakeAiProvider extends AiProvider {
   complete(req: AiRequest): Promise<AiResponse> {
     // Lời gọi JSON: chấm buổi, tách CV (lượt hỏi đi qua streamTurn).
     const c = req.context;
-    const json = 'criteria' in c ? this.score(c) : 'kind' in c && c.kind === 'cv' ? fakeExtract(c) : null;
+    const json =
+      'criteria' in c
+        ? this.score(c)
+        : 'kind' in c && c.kind === 'cv'
+          ? fakeExtract(c)
+          : 'kind' in c && c.kind === 'cv-review'
+            ? fakeReview(c)
+            : null;
     return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
   }
 
@@ -171,4 +178,19 @@ function fakeExtract(ctx: ResumeContext) {
     skills: FAKE_SKILLS.filter((k) => new RegExp(`(^|[^a-z])${k.toLowerCase().replace(/\./g, '\\.')}($|[^a-z])`).test(lower)),
     education: pick(/đại học|cao đẳng|trường|học vấn|university|college/i),
   };
+}
+
+/** FR-40: góp ý mẫu, trích các dòng có thật trong CV (bỏ dòng đầu là họ tên/vị trí). Có JD thì thêm một mục không khớp JD. */
+function fakeReview(ctx: ResumeReviewContext) {
+  const lines = ctx.text.split('\n').map((l) => l.trim()).filter((l) => l.length >= 20 && l.length <= 300).slice(1);
+  const kinds = [
+    { category: 'VAGUE', problem: '(Góp ý mẫu) Câu chưa nói rõ phần việc của bạn.', suggestion: 'Bắt đầu bằng động từ và nêu phần bạn tự làm.' },
+    { category: 'MISSING_METRIC', problem: '(Góp ý mẫu) Chưa có số liệu cho kết quả.', suggestion: 'Thêm con số, ví dụ: giảm [X%] thời gian phản hồi.' },
+    { category: 'TYPO', problem: '(Góp ý mẫu) Kiểm tra lại chính tả và tên công nghệ.', suggestion: 'Viết đúng tên công nghệ, ví dụ: PostgreSQL.' },
+  ];
+  const items = lines.slice(0, 3).map((quote, i) => ({ ...kinds[i], quote }));
+  if (ctx.jdText && lines[0]) {
+    items.push({ category: 'JD_MISMATCH', quote: lines[0], problem: '(Góp ý mẫu) JD có yêu cầu mà CV chưa nhắc tới.', suggestion: 'Thêm kinh nghiệm liên quan tới yêu cầu trong JD nếu bạn có.' });
+  }
+  return { summary: '(Góp ý mẫu của AI giả) CV đọc được, nên thêm số liệu và nói rõ phần việc của bạn.', items };
 }
