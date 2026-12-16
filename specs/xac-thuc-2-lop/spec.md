@@ -69,18 +69,18 @@ Lộ mật khẩu chưa đủ để vào tài khoản: cần thêm mã 6 số t�
   `/tai-khoan/2fa`. Trang này có dòng nhắc "Tài khoản quản trị phải bật xác thực 2 lớp".
 
 ## Tiêu chí nghiệm thu
-- [ ] TOTP đúng vector RFC 6238 (SHA-1) và nhận lệch ±1 chu kỳ, không nhận ±2.
-- [ ] Mã hóa rồi giải mã ra đúng khóa; đổi một byte thì giải mã lỗi; khóa sai định dạng bị từ chối.
-- [ ] Bật 2FA: mã sai → 400, vẫn tắt; mã đúng → bật, trả 10 mã dự phòng; gọi setup lần nữa → 409.
-- [ ] Sau khi bật, không API nào trả khóa; `GET /auth/me` có `twoFactorEnabled: true`.
-- [ ] Đăng nhập khi đã bật: đúng mật khẩu → chỉ có vé, không có `accessToken`; vé dùng làm Bearer → 401.
-- [ ] Mã đúng → JWT dùng được; mã sai → 401; sai 5 lần → 429 kể cả khi sau đó nhập đúng.
-- [ ] Mã vừa dùng không dùng lại được; mã dự phòng dùng một lần, lần hai → 401.
-- [ ] Vé hết hạn (quá 5 phút) → 401; đổi mật khẩu sau khi phát vé → vé hết hiệu lực.
-- [ ] Tắt 2FA cần đúng mật khẩu và đúng mã; xong thì đăng nhập lại chỉ cần mật khẩu.
-- [ ] Đặt lại mật khẩu qua email không tắt 2FA. Xóa tài khoản xóa cả mã dự phòng.
-- [ ] Production thiếu hoặc sai `TOTP_ENC_KEY` → không khởi động.
-- [ ] Giao diện: đăng nhập 2 bước, dùng mã dự phòng, bật 2FA 3 bước, tắt 2FA, quản trị viên chưa bật bị chuyển trang.
+- [x] TOTP đúng vector RFC 6238 (SHA-1) và nhận lệch ±1 chu kỳ, không nhận ±2.
+- [x] Mã hóa rồi giải mã ra đúng khóa; đổi một byte thì giải mã lỗi; khóa sai định dạng bị từ chối.
+- [x] Bật 2FA: mã sai → 400, vẫn tắt; mã đúng → bật, trả 10 mã dự phòng; gọi setup lần nữa → 409.
+- [x] Sau khi bật, không API nào trả khóa; `GET /auth/me` có `twoFactorEnabled: true`.
+- [x] Đăng nhập khi đã bật: đúng mật khẩu → chỉ có vé, không có `accessToken`; vé dùng làm Bearer → 401.
+- [x] Mã đúng → JWT dùng được; mã sai → 401; sai 5 lần → 429 kể cả khi sau đó nhập đúng.
+- [x] Mã vừa dùng không dùng lại được; mã dự phòng dùng một lần, lần hai → 401.
+- [x] Vé hết hạn (quá 5 phút) → 401; đổi mật khẩu sau khi phát vé → vé hết hiệu lực.
+- [x] Tắt 2FA cần đúng mật khẩu và đúng mã; xong thì đăng nhập lại chỉ cần mật khẩu.
+- [x] Đặt lại mật khẩu qua email không tắt 2FA. Xóa tài khoản xóa cả mã dự phòng.
+- [x] Production thiếu hoặc sai `TOTP_ENC_KEY` → không khởi động.
+- [x] Giao diện: đăng nhập 2 bước, dùng mã dự phòng, bật 2FA 3 bước, tắt 2FA, quản trị viên chưa bật bị chuyển trang.
       Playwright chụp 1366px và 390px.
 
 ## Ngoài phạm vi
