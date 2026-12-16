@@ -60,7 +60,7 @@ export function ProtectedPage({ role = 'JOB_SEEKER', children }: { role?: Role; 
   }
 
   return (
-    <AppShell user={session?.user ?? null} onLogout={logout}>
+    <AppShell user={session?.user ?? null} token={session?.token} onLogout={logout}>
       {error && <Alert tone="error">{error}</Alert>}
       {session ? (
         children(session)
