@@ -296,3 +296,24 @@ export const progressApi = {
   },
   activity: (token: string) => request<Activity>('/progress/activity', { token }),
 };
+
+/* ---------- Quản trị (khớp backend/src/admin, spec quan-tri-chi-phi) ---------- */
+
+export interface UsageReport {
+  /** 'YYYY-MM' theo giờ Việt Nam. */
+  month: string;
+  budgetUsd: number;
+  spentUsd: number;
+  /** Phần trăm đã dùng so với trần (1 chữ số thập phân). */
+  percent: number;
+  aiEnabled: boolean;
+  byPurpose: Array<{ purpose: 'TURN' | 'FEEDBACK'; spentUsd: number; calls: number }>;
+  /** Số buổi được tạo mỗi ngày (buổi đã xóa vẫn tính). */
+  sessionsByDay: Array<{ day: string; count: number }>;
+}
+
+export const adminApi = {
+  /** FR-20: chỉ ADMIN; không gửi tháng = tháng hiện tại. */
+  usage: (token: string, month?: string) =>
+    request<UsageReport>(month ? `/admin/usage?month=${encodeURIComponent(month)}` : '/admin/usage', { token }),
+};

@@ -89,8 +89,15 @@ jobs:
         env:
           NODE_ENV: test
 
+      # E2e tự dựng DB ci_test (tạo, migrate, seed) rồi chạy trên đó (R2); DB ci ở trên dùng cho Playwright và smoke test.
       - name: Test e2e backend
         run: pnpm --filter backend test:e2e
+
+      # R4 (specs/chuan-bi-ra-mat): build rồi chạy dist/main.js như production (biến giả hợp lệ, không secret thật),
+      # chờ GET /health trả 200. Bắt lỗi "test xanh nhưng bản build không khởi động được".
+      - name: Smoke test khởi động bản build
+        working-directory: backend
+        run: pnpm build && bash scripts/smoke-khoi-dong.sh
 
       # Playwright với backend thật (frontend/playwright.that.config.ts): luồng chính trên trình duyệt, cùng Postgres ở trên.
       # Backend chạy ở cổng 4100 với AI giả (AI_API_KEY rỗng), frontend next dev ở 3100; cấu hình tự dựng cả hai.

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, authApi } from '@/lib/api';
 import { getToken } from '@/lib/session';
-import { resetNavigation, router } from '@/test/mocks';
+import { resetNavigation, router, setSearchParams } from '@/test/mocks';
 import { LoginForm } from './login-form';
 
 vi.mock('next/navigation', async () => {
@@ -47,6 +47,25 @@ describe('LoginForm', () => {
     expect(login).toHaveBeenCalledWith({ email: 'lan@devmail.vn', password: 'matkhau123' });
     expect(getToken()).toBe('tok');
     expect(router.replace).toHaveBeenCalledWith('/trang-chu');
+  });
+
+  it('ADMIN đăng nhập (không có ?next=) → về /quan-tri (spec quan-tri-chi-phi)', async () => {
+    vi.spyOn(authApi, 'login').mockResolvedValue({ accessToken: 'tok', user: { ...user, role: 'ADMIN' } });
+    render(<LoginForm />);
+    await userEvent.type(screen.getByLabelText('Email'), 'admin@demo.vn');
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'matkhau123');
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    expect(router.replace).toHaveBeenCalledWith('/quan-tri');
+  });
+
+  it('ADMIN có ?next=/tai-khoan → về đúng trang đó', async () => {
+    setSearchParams('next=/tai-khoan');
+    vi.spyOn(authApi, 'login').mockResolvedValue({ accessToken: 'tok', user: { ...user, role: 'ADMIN' } });
+    render(<LoginForm />);
+    await userEvent.type(screen.getByLabelText('Email'), 'admin@demo.vn');
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'matkhau123');
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    expect(router.replace).toHaveBeenCalledWith('/tai-khoan');
   });
 
   it('sai mật khẩu: hiện câu báo của backend, đánh dấu cả hai ô', async () => {

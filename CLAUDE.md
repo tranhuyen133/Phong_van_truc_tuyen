@@ -23,7 +23,8 @@ Chạy từ thư mục gốc, sau khi `cp .env.example .env`:
 - Hạ tầng: `docker compose -f infra/docker-compose.yml up -d`
 - Cài đặt: `pnpm install`
 - Chạy: `pnpm dev:be` (cổng 4000), `pnpm dev:fe` (cổng 3000)
-- Test: `pnpm test`; e2e backend: `pnpm --filter backend test:e2e` (cần DB đã migrate + seed)
+- Test: `pnpm test`; e2e backend: `pnpm --filter backend test:e2e` (tự dựng DB `<tên>_test`: tạo, migrate, seed;
+  không chạy trên DB dev)
 - Lint / typecheck: `pnpm lint && pnpm typecheck`
 - DB: `pnpm --filter backend db:migrate`, `pnpm --filter backend db:seed`
   - Không dùng `prisma migrate dev` trên DB có dữ liệu (`db:migrate` chính là lệnh này; nó có thể đòi reset DB). Sinh SQL bằng

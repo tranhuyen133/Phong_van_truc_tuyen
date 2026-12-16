@@ -637,3 +637,56 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Khác Stitch (màn "Tài khoản của tôi"): không có ảnh đại diện, số điện thoại, chức danh, 2FA, phiên đăng nhập, tài khoản liên kết (ngoài
   phạm vi SRS v2); nút "Lưu hồ sơ" căn trái cho đồng bộ với nút đổi mật khẩu; 3 ô mật khẩu xếp 1 + 2 thay vì 3 cột.
 - Kiểm tra: typecheck, lint sạch; unit frontend 216/216, backend 141/141; Playwright tài khoản 26/26.
+
+## 2026-12-15 — Spec chuẩn bị ra mắt + quản trị chi phí; T1 (R5) cấm `any` (nhánh `feat/chuan-bi-ra-mat`)
+- Duyệt cả hai spec ("Duyệt cả hai"; câu hỏi mở theo đề xuất): `specs/chuan-bi-ra-mat/`, `specs/quan-tri-chi-phi/`.
+- R5, đỏ trước: file tạm `src/thu-any.ts` có `x: any` → oxlint backend không báo (exit 0); eslint frontend đã báo
+  (`@typescript-eslint/no-explicit-any` có sẵn trong cấu hình Next), nên frontend không đổi.
+- Sửa: `backend/.oxlintrc.json` `typescript/no-explicit-any` → `"error"`. File tạm bị báo đúng luật, rồi xóa file tạm.
+  Lint toàn backend sạch (0 chỗ dùng `any`).
+- Kiểm tra: lint, typecheck sạch; unit backend 245/245, frontend 216/216; e2e backend 180/180.
+
+## 2026-12-15 — T2 (R4) smoke test khởi động bản build (nhánh `feat/chuan-bi-ra-mat`)
+- `backend/scripts/smoke-khoi-dong.sh`: chạy `dist/main.js` với `NODE_ENV=production`, môi trường sạch (`env -i`), 7 biến bắt
+  buộc bằng giá trị giả hợp lệ (JWT_SECRET sinh ngẫu nhiên mỗi lần), chờ `GET /health` 200 tối đa 60 giây; thoát sớm hoặc quá
+  hạn → in 50 dòng log cuối, exit 1. `SMOKE_BO_BIEN` để thử bỏ một biến.
+- Đỏ trước: `SMOKE_BO_BIEN=AI_API_KEY` → tiến trình thoát với "Thiếu: AI_API_KEY", script exit 1. Đủ biến → xanh (máy, DB dev).
+- CI: job `e2e-backend` thêm bước "Smoke test khởi động bản build" (`pnpm build && bash scripts/smoke-khoi-dong.sh`), sau e2e.
+- Chưa kiểm trên CI (chưa push).
+
+## 2026-12-15 — T3 (R2) e2e backend chạy trên DB riêng `<tên>_test` (nhánh `feat/chuan-bi-ra-mat`)
+- Test viết trước: `backend/test/db-e2e.spec.ts` (9 unit: đổi tên `interview` → `interview_test`, `ci` → `ci_test`, giữ nguyên
+  tên đã có `_test`, URL sai/không phải Postgres → lỗi, lỗi không lộ mật khẩu; hàm chặn: DB dev, `interview_testing`,
+  `test_interview`, thiếu URL đều bị chặn). Đỏ: chưa có module. Sửa câu thông báo (tên DB đứng trước) để khớp test.
+- Code: `test/db-e2e.ts` (hàm thuần), `test/setup-db-e2e.ts` làm `globalSetup` trong `vitest.config.e2e.ts`: lấy
+  `DATABASE_URL` (env, hoặc chỉ riêng biến này trong `.env`, không nạp khóa AI/SMTP), tạo DB test nếu chưa có, `migrate deploy`,
+  `db seed` với `NODE_ENV=test`, rồi trỏ worker vào DB test. Chỉ in tên DB.
+- Đối chiếu: đếm dòng 14 bảng DB dev `interview` trước/sau e2e: không đổi. Lần 1 tự tạo `interview_test`; lần 2 dùng lại, không xóa.
+- `CLAUDE.md` (mục Lệnh) và chú thích CI cập nhật. Test seed vẫn tự tạo/xóa DB tạm, nay từ DB test.
+- Kiểm tra: lint, typecheck sạch; unit backend 254/254 (thêm 9), frontend 216/216; e2e backend 180/180 (hai lần).
+
+## 2026-12-15 — FR-20 T1 backend `GET /admin/usage` (nhánh `feat/chuan-bi-ra-mat`)
+- Test viết trước: `backend/test/quan-tri.e2e-spec.ts` (9 test; dữ liệu ở tháng 2026-03 để không lẫn file khác). Đỏ 9/9 (404).
+- Code: module `admin` (`@Roles('ADMIN')`): tổng `ai_usage` theo tháng giờ VN (cùng ranh giới với kiểm trần), chia TURN/FEEDBACK
+  kèm số lời gọi, tính cả dòng ẩn danh; `sessionsByDay` từ `practice_daily_usage` (đủ ngày, ngày trống = 0; tháng hiện tại tới
+  hôm nay). Tháng ngoài 2026-01…hiện tại → 400. Không trả email, tên, id. `AiModule` export thêm `AI_CONFIG` (đọc trần).
+  `aiEnabled` luôn `true` tới khi làm R3.
+- Kiểm tra: lint, typecheck sạch; unit backend 254/254; e2e mới 9/9; smoke khởi động xanh.
+- E2e toàn bộ: 188/189. Ca đỏ là `fr07-stream` "cả lượt quá giới hạn tổng" nhận 503 khi tạo buổi: lỗi chập chờn đã biết (main
+  chưa có bản sửa 19345a5, hai test trần vẫn thêm 10.000 USD vào DB chung). Chạy riêng file đó 3 lần: 27/27 cả 3. Ghép main
+  sau khi PR sửa test merge rồi chạy lại.
+
+## 2026-12-15 — FR-20 T2 giao diện `/quan-tri` (nhánh `feat/chuan-bi-ra-mat`)
+- Test viết trước (đỏ đúng lý do: thiếu `adminApi`, thiếu trang, menu và chuyển hướng chưa xét vai trò): `api.spec.ts` (`adminApi`),
+  `app-shell.spec.tsx`, `protected-page.spec.tsx`, `login-form.spec.tsx` (+2), `features/quan-tri/admin-page.spec.tsx` (7).
+  Sửa cách giả lập `mockFetch` (mỗi lần gọi một `Response` mới, vì body chỉ đọc được một lần); điều kiểm không đổi.
+- Code: `adminApi.usage`; `homeFor(role)` trong `session.ts`; đăng nhập: ADMIN không có `?next=` → `/quan-tri`; `ProtectedPage` có
+  `role` (mặc định người tìm việc), sai vai trò → trang chính của vai trò đó; `AppShell` menu quản trị chỉ "Quản trị" + "Tài khoản";
+  trang `/quan-tri`: chọn 12 tháng (mốc theo tháng server trả), thẻ chi phí (thanh đổi màu từ 80% và 100%, chia lượt hỏi/chấm
+  buổi), cột số buổi theo ngày tự vẽ (cuộn ngang trong khung trên điện thoại), trạng thái AI, tải/lỗi + thử lại/trống.
+- Lint bắt `setState` trong effect: chuyển xóa lỗi sang nút thử lại và lúc đổi tháng. Playwright bắt nhãn "Tháng" bọc cả ô chọn
+  (tên truy cập thành "Tháng Tháng 12/2026"): tách nhãn, nối bằng `htmlFor`.
+- Playwright `e2e/quan-tri.e2e.ts` (API giả): 2/2 (1366 và 390px), ảnh 30, 31; tài khoản 26/26 vẫn xanh.
+  Khác màn Stitch "Báo cáo" (hướng doanh nghiệp): chỉ lấy bố cục thẻ số liệu + biểu đồ cột; không có tỷ lệ hire, scorecard,
+  người phỏng vấn, xuất CSV (ngoài phạm vi).
+- Kiểm tra: lint, typecheck sạch; unit backend 254/254, frontend 231/231.
