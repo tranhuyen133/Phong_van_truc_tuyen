@@ -202,4 +202,18 @@ describe('Seed mới (e2e, DB tạm)', () => {
       active: false,
     });
   }, GIOI_HAN_MS);
+
+  it('28. FR-45: 12 đề sẵn có đủ đáp án mẫu (2 ngôn ngữ); đề quản trị đã sửa giữ nguyên khi chạy lại seed; thiếu đáp án thì bổ sung', async () => {
+    expect(await dbDev.questionReference.count()).toBe(24);
+    const q = await dbDev.question.findFirstOrThrow({ where: { title: 'Tổng hai số' }, include: { testCases: true } });
+    await dbDev.question.update({ where: { id: q.id }, data: { bodyMd: 'Đề đã sửa', active: false } });
+    await dbDev.testCase.deleteMany({ where: { questionId: q.id, isHidden: true } });
+    await dbDev.questionReference.deleteMany({ where: { questionId: q.id, language: 'javascript' } });
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    const after = await dbDev.question.findUniqueOrThrow({ where: { id: q.id }, include: { testCases: true, references: true } });
+    expect(after).toMatchObject({ bodyMd: 'Đề đã sửa', active: false });
+    expect(after.testCases.length).toBe(q.testCases.filter((t) => !t.isHidden).length);
+    expect(after.references.map((x) => x.language).sort()).toEqual(['javascript', 'python']);
+  }, GIOI_HAN_MS);
 });

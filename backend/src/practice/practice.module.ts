@@ -19,5 +19,7 @@ import { TracksController } from './tracks.controller.js';
     CodeRoundService,
     { provide: CODE_RUNNER, useFactory: () => createCodeRunner(process.env) },
   ],
+  // FR-45: quản trị đề chạy thử đáp án mẫu bằng cùng runner.
+  exports: [CODE_RUNNER],
 })
 export class PracticeModule {}
