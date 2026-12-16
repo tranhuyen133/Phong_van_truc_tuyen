@@ -44,7 +44,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 8 | `fix/sau-review-c` | `spec/fr21-cau-hinh` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/spec/fr21-cau-hinh...fix/sau-review-c |
 | 9 | `docs/bo-sung-yeu-cau` | `fix/sau-review-c` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/fix/sau-review-c...docs/bo-sung-yeu-cau |
 | 10 | `feat/fr44-trang-thai` | `docs/bo-sung-yeu-cau` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/bo-sung-yeu-cau...feat/fr44-trang-thai |
-| 11 | `feat/fr38-tai-cv` | `feat/fr44-trang-thai` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr44-trang-thai...feat/fr38-tai-cv |
+| 11 | `feat/fr38-tai-cv` | `feat/fr44-trang-thai` | 6 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr44-trang-thai...feat/fr38-tai-cv |
 
 ### Mô tả PR (dán vào ô mô tả)
 
