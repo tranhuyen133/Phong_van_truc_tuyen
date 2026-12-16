@@ -80,6 +80,27 @@ export function parseExtracted(v: unknown): ExtractedResume | null {
   return result;
 }
 
+/**
+ * Kết quả AI: cắt cho vừa khuôn (20 phần tử, 400 ký tự, summary 600), bỏ phần tử rỗng hoặc không phải chuỗi. Chỉ trả null
+ * khi sai khung (thiếu khóa, sai kiểu gốc) để AiService thử lại. Người dùng sửa (PATCH) vẫn dùng parseExtracted chặt.
+ */
+export function normalizeExtracted(v: unknown): ExtractedResume | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.summary !== 'string') return null;
+  const result: ExtractedResume = { summary: o.summary.trim().slice(0, MAX_SUMMARY), experience: [], projects: [], skills: [], education: [] };
+  for (const key of LIST_KEYS) {
+    const raw = o[key];
+    if (!Array.isArray(raw)) return null;
+    result[key] = raw
+      .filter((x): x is string => typeof x === 'string')
+      .map((x) => x.trim().slice(0, MAX_ITEM_LEN))
+      .filter(Boolean)
+      .slice(0, MAX_ITEMS);
+  }
+  return result;
+}
+
 /** JSON Schema gửi cho AI (ép khuôn trả về). */
 export const EXTRACT_SCHEMA = {
   type: 'object',

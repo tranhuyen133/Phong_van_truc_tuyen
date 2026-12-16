@@ -68,3 +68,25 @@ describe('parseExtracted', () => {
     expect(parseExtracted(v)).toBeNull();
   });
 });
+
+describe('normalizeExtracted (kết quả AI: cắt cho vừa khuôn, không bỏ cả CV)', () => {
+  it('cắt còn 20 phần tử, mỗi phần tử 400 ký tự, summary 600; bỏ phần tử rỗng/không phải chuỗi', async () => {
+    const { normalizeExtracted } = await import('./resume-text.js');
+    const out = normalizeExtracted({
+      summary: 's'.repeat(700),
+      experience: ['a'.repeat(450), '  ', 3, 'Thực tập'],
+      projects: [],
+      skills: Array.from({ length: 25 }, (_, i) => `k${i}`),
+      education: ['ĐH'],
+    });
+    expect(out?.summary).toHaveLength(600);
+    expect(out?.experience).toEqual(['a'.repeat(400), 'Thực tập']);
+    expect(out?.skills).toHaveLength(20);
+  });
+  it('thiếu khóa hoặc sai kiểu gốc → null (để thử lại)', async () => {
+    const { normalizeExtracted } = await import('./resume-text.js');
+    expect(normalizeExtracted({ summary: 'x', experience: [], projects: [], skills: [] })).toBeNull();
+    expect(normalizeExtracted({ summary: 1, experience: [], projects: [], skills: [], education: [] })).toBeNull();
+    expect(normalizeExtracted(null)).toBeNull();
+  });
+});

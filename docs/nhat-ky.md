@@ -938,3 +938,10 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - không có điểm ATS, JD, "Tạo từ đầu", "Từ GitHub/LinkedIn", tải ảnh chụp (ngoài phạm vi D1/D2, FR-40/42);
   - phần AI tách là các dòng chữ tự do, không chia ô công ty/vị trí/thời gian (giữ khuôn đơn giản của SRS);
   - không tô vàng "vùng cần kiểm tra lại" (AI không trả độ tin cậy từng mục).
+- Tự review FR-38, sửa 4 điểm (test viết trước, đỏ rồi xanh):
+  - Kết quả AI lố khuôn (vd. 25 kỹ năng) trước đây sẽ sai khuôn → thử lại → 502, người dùng mất CV mà vẫn tốn hai lần gọi
+    AI. Nay `normalizeExtracted` cắt cho vừa; PATCH của người dùng vẫn kiểm chặt.
+  - PATCH CV vừa bị xóa trả 500. Nay dùng `updateMany` lọc theo `userId`, trả 404.
+  - Đọc PDF/DOCX có hạn 10 giây (`withTimeout`). PDF dị dạng không làm treo request; quá hạn thì trả 422.
+  - Tên file tiếng Việt: multer dùng `defParamCharset: 'utf8'`, bỏ cách đổi latin1 bằng tay. Có test e2e giữ dấu.
+  - Kiểm lại: backend unit 325/325, e2e 258/258, lint/typecheck sạch.

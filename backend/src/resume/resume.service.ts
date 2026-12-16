@@ -52,8 +52,7 @@ function toDetail(row: Omit<ResumeDetail, 'extracted'> & { extracted: Prisma.Jso
 
 /** Tên CV từ trường title, hoặc tên file bỏ đuôi; rỗng thì "CV của tôi". */
 function titleOf(title: string | undefined, filename: string): string {
-  // multer đọc tên file theo latin1; đổi lại UTF-8 để tên tiếng Việt không vỡ.
-  const fromFile = Buffer.from(filename, 'latin1').toString('utf8').replace(/\.[^.]+$/, '');
+  const fromFile = filename.replace(/\.[^.]+$/, '');
   const t = (title?.trim() || fromFile.trim()).slice(0, MAX_TITLE);
   return t || 'CV của tôi';
 }
@@ -151,13 +150,13 @@ export class ResumeService {
       }
       title = body.title.trim();
     }
-    await this.get(userId, id);
-    const row = await this.prisma.resume.update({
-      where: { id },
+    // Lọc cả userId khi cập nhật: CV người khác hoặc vừa bị xóa → 0 dòng → 404 (không 500 vì update không thấy dòng).
+    const { count } = await this.prisma.resume.updateMany({
+      where: { id, userId },
       data: { extracted: { ...extracted }, confirmedAt: new Date(), ...(title ? { title } : {}) },
-      select: DETAIL_SELECT,
     });
-    return toDetail(row);
+    if (count === 0) throw new NotFoundException('Không tìm thấy CV.');
+    return this.get(userId, id);
   }
 
   async remove(userId: string, id: string): Promise<void> {

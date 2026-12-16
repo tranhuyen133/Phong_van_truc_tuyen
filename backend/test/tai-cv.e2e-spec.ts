@@ -91,6 +91,12 @@ describe('Tải CV (e2e)', () => {
       expect(row.text).not.toContain('@');
     });
 
+    it('tên file tiếng Việt giữ nguyên dấu làm tên CV', async () => {
+      const u = await newUser('tenViet');
+      const res = await upload(u.token, PDF, 'CV Trần Thị Lan – Backend.pdf').expect(201);
+      expect(res.body.title).toBe('CV Trần Thị Lan – Backend');
+    });
+
     it('DOCX tiếng Việt → 201, có trường title tùy chọn', async () => {
       const u = await newUser('docx');
       const res = await http()
@@ -165,6 +171,14 @@ describe('Tải CV (e2e)', () => {
       const saved = await http().patch(`/resumes/${id}`).set(auth(u.token)).send({ title: 'CV chính', extracted }).expect(200);
       expect(saved.body).toMatchObject({ title: 'CV chính', extracted: { summary: 'Đã sửa.', skills: ['TypeScript', 'Go'] } });
       expect(typeof saved.body.confirmedAt).toBe('string');
+    });
+
+    it('PATCH CV vừa bị xóa → 404 (không 500)', async () => {
+      const u = await newUser('suaDaXoa');
+      const id = (await upload(u.token, PDF, 'cv.pdf').expect(201)).body.id as string;
+      await prisma.resume.delete({ where: { id } });
+      const ok = { summary: '', experience: [], projects: [], skills: [], education: [] };
+      await http().patch(`/resumes/${id}`).set(auth(u.token)).send({ extracted: ok }).expect(404);
     });
 
     it('PATCH sai khuôn → 400, không đổi', async () => {

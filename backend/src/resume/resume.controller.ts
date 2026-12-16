@@ -38,7 +38,8 @@ export class ResumeController {
 
   /** multipart: trường `file` (PDF/DOCX ≤ 2 MB), `title` tùy chọn. File chỉ nằm trong bộ nhớ, không lưu (D1). */
   @Post('resumes')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES, files: 1 } }))
+  // defParamCharset utf8: tên file tiếng Việt (trình duyệt gửi UTF-8 thô) không bị đọc thành latin1.
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES, files: 1 }, defParamCharset: 'utf8' }))
   upload(
     @CurrentUser() user: AuthUser,
     @UploadedFile() file: UploadedResumeFile | undefined,

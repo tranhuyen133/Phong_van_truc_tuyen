@@ -69,6 +69,14 @@ describe('AiService.extractResume (FR-38)', () => {
     });
   });
 
+  it('AI trả lố khuôn (25 kỹ năng) → cắt còn 20, không thử lại', async () => {
+    const many = { ...good, skills: Array.from({ length: 25 }, (_, i) => `k${i}`) };
+    const { ai, provider } = make([many]);
+    const out = await ai.extractResume(CV, { userId: 'u1', sessionId: null });
+    expect(out.skills).toHaveLength(20);
+    expect(provider.calls).toHaveLength(1);
+  });
+
   it('sai khuôn hai lần → 502, ghi chi phí cả hai lần', async () => {
     const { ai, prisma } = make([{ summary: 1 }, { nope: true }]);
     await expect(ai.extractResume(CV, { userId: 'u1', sessionId: null })).rejects.toBeInstanceOf(BadGatewayException);

@@ -6,7 +6,7 @@ import { AiInvalidOutputError, AiProvider, type AiRequest, type AiStreamRequest,
 import { BudgetAlertService } from './budget-alert.service.js';
 import type { AiPurposeName, ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
 import { buildExtractResumePrompt, buildScorePrompt, buildStreamTurnPrompt, SCORE_SCHEMA } from './prompts.js';
-import { EXTRACT_SCHEMA, parseExtracted, type ExtractedResume } from '../resume/resume-text.js';
+import { EXTRACT_SCHEMA, normalizeExtracted, type ExtractedResume } from '../resume/resume-text.js';
 import { ActionLineParser, type StreamAction } from './turn-protocol.js';
 import { parseScore } from './validate.js';
 
@@ -227,13 +227,13 @@ export class AiService {
     );
   }
 
-  /** FR-38: tách CV thành mục (model nhẹ). Sai khuôn thử lại 1 lần rồi 502; AI tắt hoặc chạm trần → 503. */
+  /** FR-38: tách CV thành mục (model nhẹ). Lố khuôn thì cắt bớt; sai khung thử lại 1 lần rồi 502; AI tắt hoặc chạm trần → 503. */
   extractResume(text: string, owner: UsageOwner): Promise<ExtractedResume> {
     const { system, user } = buildExtractResumePrompt(text);
     return this.call(
       { purpose: 'CV_EXTRACT', system, user, schema: EXTRACT_SCHEMA, maxTokens: 1500, context: { kind: 'cv', text } },
       owner,
-      parseExtracted,
+      normalizeExtracted,
     );
   }
 
