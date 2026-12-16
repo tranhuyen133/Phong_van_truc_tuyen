@@ -29,7 +29,8 @@ Chạy từ thư mục gốc, sau khi `cp .env.example .env`:
 - DB: `pnpm --filter backend db:migrate`, `pnpm --filter backend db:seed`
   - Không dùng `prisma migrate dev` trên DB có dữ liệu (`db:migrate` chính là lệnh này; nó có thể đòi reset DB). Sinh SQL bằng
     `prisma migrate diff`, chạy thử trên bản sao, rồi áp bằng `prisma migrate deploy`.
-- Chưa có: `pnpm dev:runner` (script `runner:dev` chưa tồn tại trong backend).
+- Runner chạy code (vòng code): `bash backend/scripts/dung-sandbox.sh` (dựng image, một lần), rồi `pnpm dev:runner`
+  (cần `RUNNER_SECRET`, cổng 4300); test sandbox thật trên Docker: `pnpm --filter backend test:sandbox`.
 
 # Quy trình bắt buộc
 1. Không code khi chưa có specs/<tinh-nang>/spec.md được mình duyệt.

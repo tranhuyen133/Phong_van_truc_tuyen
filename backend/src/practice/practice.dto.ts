@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -24,6 +24,16 @@ export class CreateSessionDto {
   @IsString()
   @MaxLength(8000, { message: 'Mô tả công việc tối đa 8.000 ký tự' })
   jdText?: string;
+
+  /** Spec vong-code: không gửi = buổi hỏi đáp. */
+  @IsOptional()
+  @IsIn(['VERBAL', 'CODE'], { message: 'Loại buổi không hợp lệ' })
+  mode?: 'VERBAL' | 'CODE';
+
+  /** Bắt buộc khi mode = CODE. */
+  @ValidateIf((o: CreateSessionDto) => o.mode === 'CODE')
+  @IsIn(['python', 'javascript'], { message: 'Ngôn ngữ lập trình chỉ có Python hoặc JavaScript' })
+  codeLanguage?: 'python' | 'javascript';
 }
 
 export class AnswerDto {
@@ -32,4 +42,12 @@ export class AnswerDto {
   @MinLength(1, { message: 'Câu trả lời không được để trống' })
   @MaxLength(4000, { message: 'Câu trả lời tối đa 4.000 ký tự' })
   text: string;
+}
+
+/** Code gửi đi chạy thử hoặc nộp (spec vong-code: tối đa 20.000 ký tự). */
+export class CodeDto {
+  @IsString()
+  @MinLength(1, { message: 'Code không được để trống' })
+  @MaxLength(20_000, { message: 'Code tối đa 20.000 ký tự' })
+  code: string;
 }

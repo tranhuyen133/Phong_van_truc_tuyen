@@ -29,6 +29,8 @@ export class TracksController {
         nameEn: true,
         levels: true,
         criteria: {
+          // Tiêu chí vòng code chỉ dùng khi chấm buổi CODE; màn chọn buổi hiện tiêu chí của buổi hỏi đáp.
+          where: { appliesTo: { in: ['ALL', 'VERBAL'] } },
           orderBy: { sortOrder: 'asc' },
           select: { key: true, nameVi: true, nameEn: true, description: true },
         },

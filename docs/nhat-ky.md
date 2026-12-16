@@ -690,3 +690,96 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Khác màn Stitch "Báo cáo" (hướng doanh nghiệp): chỉ lấy bố cục thẻ số liệu + biểu đồ cột; không có tỷ lệ hire, scorecard,
   người phỏng vấn, xuất CSV (ngoài phạm vi).
 - Kiểm tra: lint, typecheck sạch; unit backend 254/254, frontend 231/231.
+## 2026-12-15 — Vòng code T1: runner + sandbox (nhánh `docs/spec-vong-code`)
+- Spec `specs/vong-code/` duyệt ("Duyệt theo đề xuất"): CodeMirror 6, Python + JavaScript, runner riêng, 12 đề mẫu, tự nộp hết 45 phút.
+- Test trước (đỏ: thiếu module): `sandbox-args.spec.ts` (rào chắn docker run), `run-queue.spec.ts` (2 lượt cùng lúc, chờ quá hạn
+  → bận, lỗi vẫn trả chỗ), `runner-server.spec.ts` (khóa sai → 401, đầu vào sai → 400, bận → 503, lỗi Docker → 500 không lộ chi tiết);
+  `test/runner.sandbox-spec.ts` chạy thật trên Docker (9 ca: stdin/stdout, lỗi chạy, vòng lặp vô hạn, mạng, ghi ngoài /tmp,
+  /etc/shadow, uid 1000, fork bomb, 1 GB RAM, in 10 MB).
+- Code: `backend/src/runner/` (tiến trình riêng `runner-main.ts`, không import vào AppModule; `node:http` nghe 127.0.0.1:4300),
+  `scripts/dung-sandbox.sh`, `vitest.config.sandbox.ts`, script `test:sandbox`/`runner:dev`/`runner:start`, job CI `sandbox`,
+  `.env.example` (`RUNNER_SECRET`, `RUNNER_PORT`).
+- Lỗi bắt được: `infra/sandbox/node/Dockerfile` cũ không dựng được (`node:20-alpine` đã có user `node` uid 1000, `adduser -u 1000`
+  lỗi) → dùng `USER node`. Đổi cổng mặc định runner sang 4300 (4100 là backend thật của Playwright trong CI).
+- Kiểm: unit 12/12, sandbox thật 9/9 (không còn container `runner-*` sót), chạy thử bản build: đúng khóa → kết quả, sai → 401,
+  `RUNNER_SECRET` ngắn → thoát mã 1. Toàn bộ: backend 257/257, frontend 216/216; lint, typecheck sạch.
+
+## 2026-12-15 — Vòng code T2: DB, 12 đề mẫu, API chạy thử/nộp bài (nhánh `feat/vong-code`)
+- Đổi gốc nhánh sang `feat/chuan-bi-ra-mat` (cần e2e chạy DB `_test` riêng để thử migration, không đụng DB dev dùng chung);
+  đổi tên nhánh `docs/spec-vong-code` → `feat/vong-code`. Gỡ xung đột `docs/nhat-ky.md` (giữ cả hai phần).
+- Test trước (đỏ): `output-compare.spec.ts`, `code-runner.spec.ts`, `env-check.spec.ts` (+RUNNER_SECRET), `test/vong-code.e2e-spec.ts`
+  (13 ca: tạo buổi CODE/400/422 không trừ lượt, đề không lộ test ẩn và lời giải, chạy Đạt/Sai/Lỗi, 400, lần 31 → 429, máy chấm bận
+  → 503, nộp chỉ trả trạng thái test ẩn, nộp lại/chạy sau nộp → 409, nộp đồng thời chỉ lưu một, xóa buổi xóa lần chạy),
+  `seed.e2e-spec.ts` (20b: 12 đề, đủ 3 cấp, 2 ngôn ngữ, ≥ 3 công khai, ≥ 5 ẩn; tiêu chí cũ VERBAL).
+- Migration `20261215170000_vong_code` (sinh bằng `prisma migrate diff`, thử trên DB `interview_test`, chưa áp lên DB dev):
+  `practice_sessions.mode/question_id/code_language`, `questions.track_slugs/levels/active`, `test_cases.sort_order`, bảng
+  `code_runs`, `rubric_criteria.applies_to` (tiêu chí cũ → VERBAL). Đã xóa và dựng lại DB `interview_test` một lần (DB test riêng
+  của e2e, setup tự tạo lại) vì sửa migration chưa ra ngoài nhánh.
+- 12 đề: `scripts/sinh-de-mau.py` sinh `prisma/de-mau.json` (đáp án = output lời giải mẫu Python); `test/de-mau.sandbox-spec.ts`
+  chạy lời giải mẫu Python và JavaScript qua cả 96 test trong sandbox thật: 24/24. Thu nhỏ 2 test lớn vượt 64 KB input.
+- Sửa test cũ vì dữ liệu đổi theo spec: `schema-don-dep` "Tổng hai số" có 3 test → ít nhất 3 (giờ 8); `env-check.spec` danh sách
+  7 → 8 biến; `practice.service.spec` thêm tham số hàm dựng.
+- Kiểm: lint, typecheck sạch; unit 272/272; e2e 203/203 (một lần chạy trước đỏ 2 ca: "Tổng hai số" (đã sửa) và một ca vòng code
+  503 khi tạo buổi, cùng nguyên nhân lỗi chập chờn trần ngân sách của `fr07-stream`, sửa ở PR `fix/e2e-tran-ngan-sach`; chạy riêng
+  file 6 lần đều 13/13); sandbox 9/9 + 24/24; smoke xanh.
+
+## 2026-12-15 — Vòng code T3: AI hỏi về code sau khi nộp, chấm theo tiêu chí vòng code (nhánh `feat/vong-code`)
+- Test trước (đỏ): `src/ai/prompts.code.spec.ts` (3 ca: prompt có đề/code/kết quả test trong khối dữ liệu, thẻ đóng giả bị vô
+  hiệu; buổi hỏi đáp không nhắc vòng code), `test/vong-code-ai.e2e-spec.ts` (8 ca: `/opening` chưa nộp → 409; ngữ cảnh AI có code
+  và kết quả, không lộ test ẩn hay lời giải; tối đa 1 câu hỏi tiếp; AI lỗi không xóa buổi CODE; `/end` chấm theo tiêu chí
+  CODE + ALL; chưa nộp → bỏ dở; nhận xét có khối bài nộp; `/tracks` và tiến bộ chỉ dùng tiêu chí hỏi đáp).
+- Code: `ai.types.ts` (`CodeContext`), `prompts.ts` (khối code, luật vòng code), `practice.service.ts` (opening/answers/end/
+  finish/feedback theo loại buổi), `tracks.controller.ts`, `progress.service.ts`, seed thêm 4 tiêu chí vòng code mỗi vị trí.
+- Sửa test cũ vì yêu cầu đổi theo spec: `seed.e2e-spec` 8 → 16 tiêu chí và câu log seed; `progress.e2e-spec` lấy tiêu chí
+  hỏi đáp làm mốc. Một kỳ vọng trong test mới của mình sai (tiến bộ không có buổi hỏi đáp nào thì rỗng), sửa lại cho đúng ý.
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 231/231; e2e 211/211.
+
+## 2026-12-15 — Vòng code T4: giao diện phòng code, thiết lập, nhận xét (nhánh `feat/vong-code`)
+- Thêm thư viện (đã duyệt ở spec Q1): `codemirror`, `@codemirror/{state,view,language,lang-python,lang-javascript}`,
+  `@lezer/highlight`. Nạp bằng `import()` khi editor hiện lần đầu nên chỉ phòng code tải.
+- Test trước (đỏ): `api.spec` (+6: route chạy/nộp/đề, đọc SSE kể cả sự kiện bị cắt giữa hai mẩu, sự kiện `error`, lỗi JSON
+  trước stream, stream đứt), `vong-code/code-room.spec` (14), `setup-form.spec` (+2), `feedback-view.spec` (+2),
+  `session-list.spec` (+1).
+- Code: `lib/api.ts` (kiểu vòng code, `codeApi`, `practiceApi.opening/answerStream` đọc SSE), `features/vong-code/`
+  (`code-room`, `code-editor`, `test-results`), `practice-room` chuyển buổi CODE sang phòng code, `setup-form` thêm "Loại buổi"
+  và "Ngôn ngữ lập trình", `feedback-view` thêm khối "Bài nộp", `session-list` thêm nhãn "Vòng code".
+- Quyết định nhỏ: frontend nhánh này chưa có phần đọc stream (thuộc PR C của FR-07) nên viết `streamTurn` gọn trong `api.ts`;
+  khi gộp với PR C thì giữ một bản. Phòng code dùng stream cho cả `/opening` và `/answers`.
+- Playwright `e2e/vong-code.e2e.ts` (CodeMirror thật, backend giả trả SSE), ảnh 40–47 ở 1366px và 390px. So với Stitch màn 35:
+  cùng bố cục 3 cột; bỏ video, ghi chú riêng, tín hiệu gian lận, "Đổi đề", "Khóa editor" (theo spec); thêm khung trao đổi AI ở
+  cột phải thay cho video; nút "Chạy"/"Chạy test" gộp thành "Chạy thử" + "Nộp bài"; bảng màu cú pháp theo token (bảng mặc định của
+  CodeMirror cho nền sáng, đọc không được trên nền tối). Ảnh chụp tắt hiệu ứng chuyển màu (Chrome chạy ngầm chụp giữa hiệu ứng).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 256/256; Playwright 50/50; `next build` qua.
+
+## 2026-12-15 — Vòng code: chạy thật trên bản sao DB, sửa 2 lỗi giao diện (nhánh `feat/vong-code`)
+- Bản sao DB dev `interview_vong_code` (pg_dump → DB mới, DB dev không đổi): `prisma migrate deploy` áp `20261215170000_vong_code`
+  sạch; 2 buổi cũ thành `VERBAL`; seed 2 lần vẫn 12 đề, 96 test, 16 tiêu chí (không nhân đôi).
+- Chạy thật runner (Docker) + backend + frontend trên bản sao, đi hết luồng trên trình duyệt: code sai thụt dòng → "Lỗi" kèm
+  `IndentationError`; thiếu nhánh FizzBuzz → 2/3, test 2 "Sai"; tải lại trang còn nháp; nộp → 8/8, test ẩn chỉ trạng thái;
+  nộp lần hai → 409; AI hỏi và trả lời qua stream (AI giả, máy không có khóa); kết thúc → nhận xét có "Bài nộp" và 4 tiêu chí
+  vòng code; danh sách có nhãn "Vòng code". Sandbox Node: vòng lặp vô hạn → TIMEOUT ~5 s; in 30 MB → OUTPUT_LIMIT, cắt 2 KB;
+  không có mạng (`ENETUNREACH`).
+- Lỗi tìm thấy và sửa (test trước, thấy đỏ):
+  - Khổ 784px: "Kết thúc buổi" xuống 3 dòng, tràn khỏi nút (nút cao cố định nên đo chiều cao không bắt được; test so
+    `scrollHeight` với `clientHeight`). Sửa: hàng tiêu đề chỉ chia ngang từ `lg`, nút và đồng hồ không ngắt dòng.
+  - Trang Tiến bộ báo "chưa có buổi luyện nào được chấm" dù vừa chấm xong buổi vòng code (trang chỉ tính buổi hỏi đáp, chốt ở
+    T3). Đổi câu chữ: "chưa có buổi hỏi đáp nào", kèm chỉ chỗ xem kết quả vòng code. Sửa kỳ vọng ở `progress-page.spec`,
+    `e2e/tien-bo` vì yêu cầu đổi theo spec vòng code.
+- Còn để ý (chưa sửa): kết quả lần chạy thử gần nhất không hiện lại sau khi tải trang (code vẫn còn).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 256/256; Playwright 52/52. Đã dừng runner, backend, frontend tạm.
+
+## 2026-12-15 — Áp migration vòng code lên DB dev (người dùng: "Áp migration DB dev")
+- Trước khi áp: danh sách migration của DB dev khớp bản sao đã chạy thử; sao lưu DB dev bằng `pg_dump` (file trong scratchpad
+  của phiên, không commit).
+- `prisma migrate deploy` áp `20261215170000_vong_code`; `prisma migrate status`: "Database schema is up to date".
+- Seed: 12 đề vòng code, tiêu chí 8 `VERBAL` + 8 `CODE`; 2 buổi cũ là `VERBAL`; 4 người dùng không đổi.
+- Lưu ý: code ở thư mục chính (nhánh chưa có vòng code) không lọc tiêu chí theo `applies_to`, nên trên DB dev nó sẽ thấy cả 8 tiêu
+  chí vòng code (hiện ở `/tracks`, chấm buổi hỏi đáp mới theo 16 tiêu chí) cho tới khi nhánh đó có code vòng code.
+
+## 2026-12-15 — Vòng code: hiện lại kết quả chạy thử, phòng code cho buổi đã dừng (nhánh `feat/vong-code`)
+- Test trước (đỏ): `vong-code.e2e-spec` (`/problem` có `lastRun`: null lúc đầu, sau khi chạy là kết quả lần gần nhất, chỉ test
+  công khai), `code-room.spec` (+2: tải lại trang thấy kết quả chạy thử; buổi bỏ dở báo rõ, không còn nút, không đồng hồ, có
+  link luyện buổi mới).
+- Code: `code-round.service.ts` (`lastRun`), `api.ts`, `code-room.tsx` (hiện `lastRun` khi tải; buổi không còn diễn ra thì
+  khóa editor, ẩn nút và đồng hồ, không tự nộp khi hết giờ vì backend sẽ trả 409).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 258/258; e2e backend 211/211; Playwright 52/52.

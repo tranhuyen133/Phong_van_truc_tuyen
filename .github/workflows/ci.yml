@@ -114,3 +114,27 @@ jobs:
           name: playwright-that
           path: frontend/e2e/.ket-qua-that/
           retention-days: 7
+
+  # Sandbox vòng code (spec vong-code): chạy code thật trong Docker, kiểm các rào chắn (quá giờ, mạng, ghi file, fork bomb,
+  # RAM, output lớn). Máy CI của GitHub có sẵn Docker.
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 12.28.0 }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+
+      - name: Cài thư viện
+        run: pnpm install --frozen-lockfile
+
+      - name: Dựng image sandbox
+        working-directory: backend
+        run: bash scripts/dung-sandbox.sh
+
+      - name: Test sandbox
+        run: pnpm --filter backend test:sandbox
