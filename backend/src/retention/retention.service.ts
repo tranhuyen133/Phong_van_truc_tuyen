@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { vnDay } from '../common/vn-time.js';
+import { notifyMany } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** FR-15: dữ liệu luyện tập giữ 180 ngày (tính từ ended_at, hoặc started_at nếu chưa kết thúc). */
@@ -148,12 +149,10 @@ export class RetentionService {
       UPDATE practice_sessions SET status = 'ABANDONED'
       WHERE id = ANY(${ids}::uuid[]) AND status = 'IN_PROGRESS'
       RETURNING id, user_id`;
-    if (changed.length) {
-      await this.prisma.notification.createMany({
-        data: changed.map((r) => ({ userId: r.user_id, type: 'SESSION_ABANDONED' as const, targetId: r.id })),
-        skipDuplicates: true,
-      });
-    }
+    await notifyMany(
+      this.prisma,
+      changed.map((r) => ({ userId: r.user_id, type: 'SESSION_ABANDONED' as const, targetId: r.id })),
+    );
     const count = changed.length;
     if (count) this.logger.log(`Buổi bỏ dở: ${count} buổi chuyển ABANDONED`);
     return count;

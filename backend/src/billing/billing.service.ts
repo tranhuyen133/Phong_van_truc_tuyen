@@ -13,7 +13,7 @@ import type { PaymentOrder, PaymentStatus } from '@prisma/client';
 import { nextMonthKey, vnDay } from '../common/vn-time.js';
 import { requiresProductionConfig } from '../config/env-check.js';
 import { MailService } from '../mail/mail.service.js';
-import { notificationWrite } from '../notifications/notifications.service.js';
+import { notificationWrite, notifyMany } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 
@@ -354,7 +354,7 @@ export class BillingService {
       ...due.map((u) => ({ userId: u.id, type: 'PRO_EXPIRING' as const, targetId: u.pro_until.toISOString() })),
       ...lapsed.map((u) => ({ userId: u.id, type: 'PRO_EXPIRED' as const, targetId: u.proUntil!.toISOString() })),
     ];
-    if (notices.length) await this.prisma.notification.createMany({ data: notices, skipDuplicates: true });
+    await notifyMany(this.prisma, notices);
     for (const u of due) {
       try {
         await this.mail.sendProExpiring(u.email, u.name, u.pro_until);

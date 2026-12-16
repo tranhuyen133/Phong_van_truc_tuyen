@@ -202,4 +202,10 @@ describe('Thông báo (e2e)', () => {
     expect((await mine(u.id)).map((n) => n.type)).toEqual(['PRO_EXPIRED']);
   });
 
+  it('xóa tài khoản → mất hết thông báo (khóa ngoại cascade)', async () => {
+    const u = await newUser('xoa-tk');
+    await prisma.notification.create({ data: { userId: u.id, type: 'PRO_EXPIRED', targetId: 'z' } });
+    await http().delete('/me').set(auth(u.token)).send({ password: 'Matkhau@123' }).expect(204);
+    expect(await prisma.notification.count({ where: { userId: u.id } })).toBe(0);
+  });
 });

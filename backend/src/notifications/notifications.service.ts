@@ -18,6 +18,37 @@ export interface NotificationDto {
 
 type Db = Pick<Prisma.TransactionClient, 'notification'>;
 
+export interface NotificationRow {
+  userId: string;
+  type: NotificationType;
+  targetId: string;
+}
+
+const isForeignKeyError = (e: unknown): boolean =>
+  typeof e === 'object' && e !== null && 'code' in e && (e as { code: unknown }).code === 'P2003';
+
+/**
+ * Ghi nhiều thông báo cho job hằng ngày (không nhân đôi). Người dùng có thể vừa xóa tài khoản giữa lúc job chọn và lúc ghi:
+ * khi đó lệnh gộp lỗi khóa ngoại, nên ghi lại từng dòng và bỏ qua dòng của tài khoản đã xóa. Trả số dòng ghi được.
+ */
+export async function notifyMany(db: Db, rows: NotificationRow[]): Promise<number> {
+  if (rows.length === 0) return 0;
+  try {
+    return (await db.notification.createMany({ data: rows, skipDuplicates: true })).count;
+  } catch (e) {
+    if (!isForeignKeyError(e)) throw e;
+  }
+  let count = 0;
+  for (const row of rows) {
+    try {
+      count += (await db.notification.createMany({ data: [row], skipDuplicates: true })).count;
+    } catch (e) {
+      if (!isForeignKeyError(e)) throw e;
+    }
+  }
+  return count;
+}
+
 /** Câu ghi thông báo (không nhân đôi). Dùng được trong `$transaction([...])` dạng mảng. */
 export function notificationWrite(db: Db, userId: string, type: NotificationType, targetId: string) {
   return db.notification.createMany({ data: [{ userId, type, targetId }], skipDuplicates: true });
