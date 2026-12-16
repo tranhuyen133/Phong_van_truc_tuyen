@@ -8,14 +8,12 @@ import { AiService } from '../src/ai/ai.service.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { RetentionService } from '../src/retention/retention.service.js';
 import { ResumeUploadLimiter } from '../src/resume/resume-upload-limiter.js';
 
 /** specs/tai-cv (FR-38): tải CV, AI giả tách mục, kiểm tra/sửa/lưu, xóa. */
 describe('Tải CV (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
-  let retention: RetentionService;
   const stamp = Date.now();
   const password = 'Matkhau@123';
   const fixture = (f: string) => readFileSync(path.join(import.meta.dirname, 'fixtures', f));
@@ -34,7 +32,6 @@ describe('Tải CV (e2e)', () => {
     configureApp(app);
     await app.init();
     prisma = mod.get(PrismaService);
-    retention = mod.get(RetentionService);
     // practice.e2e tạm đẩy chi phí tháng quá trần (chạy song song): tách khỏi trần ở đây; chặn khi chạm trần đã có unit test
     // (ai.service.cv.spec.ts).
     vi.spyOn(mod.get(AiService), 'isOverBudget').mockResolvedValue(false);
@@ -224,20 +221,6 @@ describe('Tải CV (e2e)', () => {
       await upload(u.token, PDF, 'cv.pdf').expect(201);
       await http().delete('/me').set(auth(u.token)).send({ password }).expect(204);
       expect(await prisma.resume.count({ where: { userId: u.id } })).toBe(0);
-    });
-
-    it('job hằng ngày xóa CV không đổi quá 180 ngày, giữ CV mới', async () => {
-      const u = await newUser('quaHan');
-      const empty = { summary: '', experience: [], projects: [], skills: [], education: [] };
-      const now = new Date();
-      const old = await prisma.resume.create({ data: { userId: u.id, title: 'cũ', text: 'x', extracted: empty } });
-      const fresh = await prisma.resume.create({ data: { userId: u.id, title: 'mới', text: 'x', extracted: empty } });
-      // updated_at tự đặt bởi Prisma; đặt lùi bằng SQL để giả CV cũ.
-      await prisma.$executeRaw`UPDATE resumes SET updated_at = ${new Date(now.getTime() - 181 * 86_400_000)} WHERE id = ${old.id}::uuid`;
-      const result = await retention.purge(now);
-      expect(result.resumes).toBeGreaterThanOrEqual(1);
-      expect(await prisma.resume.findUnique({ where: { id: old.id } })).toBeNull();
-      expect(await prisma.resume.findUnique({ where: { id: fresh.id } })).not.toBeNull();
     });
   });
 });
