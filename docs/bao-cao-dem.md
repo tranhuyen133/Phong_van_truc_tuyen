@@ -1,4 +1,4 @@
-# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40
+# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46
 
 **Tóm tắt:** bạn đã duyệt "theo đề xuất". Hai yêu cầu đầu tiên trong thứ tự đã xong, mỗi cái một nhánh đã push:
 - `feat/fr44-trang-thai` (FR-44, chỉ frontend):
@@ -32,7 +32,15 @@
   - Hạn mức riêng: miễn phí 2, Pro 10 lần/ngày; hết lượt → báo lỗi, giữ kết quả cũ. FR-41 (thư xin việc) sẽ dùng chung.
   - **Có migration** (2 bảng mới), làm đúng quy trình sao lưu và chạy thử.
   - Mình tự chốt: đường dẫn `/gop-y` thay cho `/cham` của Stitch (không chấm điểm); hạn mức là hằng số trong code.
-- Kiểm (sau FR-40): backend unit 373, e2e 289; frontend unit 406, Playwright 78 (2 cỡ màn). Lint/typecheck sạch.
+- `feat/fr46-nhat-ky-admin` (FR-46): trang "Nhật ký thao tác" (`/quan-tri/nhat-ky`, mục "Nhật ký" trong menu quản trị).
+  - Ghi ai làm, loại thao tác, mã đối tượng, lúc nào. Không email, không lý do, không nội dung. Không ai sửa/xóa được qua API;
+    job tự xóa dòng quá 12 tháng.
+  - Hiện chỉ "cấp Pro thủ công" là thao tác ghi của quản trị; FR-21 và FR-45 sẽ gọi cùng hàm ghi (loại đã khai báo sẵn).
+  - **Có migration** (bảng `admin_audit_logs`), làm đúng quy trình sao lưu và chạy thử.
+  - Mình tự chốt: bỏ "Xuất CSV" và cột "Địa chỉ IP" của Stitch (IP là dữ liệu cá nhân, SRS không yêu cầu); xóa tài khoản
+    quản trị viên thì dòng nhật ký còn, hiện "Tài khoản đã xóa".
+  - Sửa kèm: thanh dưới của quản trị viên trên điện thoại bị xuống dòng khi có 4 mục.
+- Kiểm (sau FR-46): backend unit 373, e2e 294; frontend unit 416, Playwright 80 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
 ý chính vào một tờ phiếu, bạn sửa tờ phiếu đó, còn bản CV gốc thì không giữ lại.
@@ -40,7 +48,7 @@
 **Một chỗ mình tự chốt (bạn đổi được):** thanh dưới trên điện thoại chỉ đủ chỗ 5 mục nên có "CV", bỏ "Gói". "Gói" vẫn có ở
 menu máy tính, trang Tài khoản và hộp hết lượt.
 
-**Còn lại theo thứ tự:** FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47.
+**Còn lại theo thứ tự:** FR-21 UI, FR-45, FR-48, FR-41, FR-47.
 
 **Bạn cần làm:**
 - Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–14).

@@ -1038,3 +1038,24 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   một dev server mỗi thư mục nên mình dùng lại máy chủ đó (API đều giả trong trình duyệt), không tắt nó.
 - Biết trước: CV đọc từ PDF có dấu dạng tổ hợp (NFD) thì câu khớp sau khi chuẩn hóa không tô màu được trên trang (thẻ góp ý
   vẫn hiện đủ).
+
+## 2026-12-16 (khuya) — FR-46 Nhật ký thao tác quản trị (nhánh `feat/fr46-nhat-ky-admin`, chồng trên `feat/fr40-gop-y-cv`)
+- Spec `specs/nhat-ky-quan-tri/spec.md`. Mình chốt:
+  - ghi bằng hàm thuần `recordAdminAction(tx, …)` trong transaction của thao tác (không đổi constructor `BillingService`);
+  - enum khai báo sẵn loại của FR-21, FR-45; `actor_id` ON DELETE SET NULL;
+  - mặc định 30 ngày, tối đa 366 ngày, 50 dòng/trang, con trỏ là id dòng cuối;
+  - bỏ "Xuất CSV", cột IP, lọc theo người, menu "Cài đặt" của Stitch màn 45.
+- Migration `20261216210000_nhat_ky_quan_tri`:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR46-20261216-140156.dump` (283.317 B);
+  - chạy thử trên `interview_thu`: số dòng giữ nguyên, schema khớp; SQL không có DELETE/DROP/TRUNCATE;
+  - áp lên `interview` và `interview_test`.
+- TDD backend: test đỏ trước `nhat-ky-quan-tri.e2e-spec` (5), thêm 1 test xóa 365 ngày vào `xoa-du-lieu-qua-han`. Đổi 3 test
+  cũ vì kết quả job có thêm `auditLogs` (bảng trong commit 26312cb). Lỗi trong chính test mới (lý do 1 ký tự bị chặn 400)
+  sửa trước khi test từng xanh.
+- TDD frontend: `nhat-ky-format.spec` (4), `audit-log-page.spec` (5), thêm 1 test menu vào `app-shell.spec`. Playwright
+  `nhat-ky-quan-tri.e2e.ts` (ảnh 70). Lint bắt lỗi gọi setState đồng bộ trong effect; sửa bằng kết quả gắn khóa bộ lọc.
+- Lỗi thật tìm thấy: thanh dưới của quản trị viên cố định 3 cột, thêm mục thứ 4 thì xuống dòng. Thêm kiểm tra Playwright
+  (đỏ), sửa thành 4 cột (xanh).
+- Kiểm: backend unit 373/373, e2e 294/294; frontend unit 416/416, Playwright 80/80; lint, typecheck sạch.
+- Biết trước: ô chọn ngày là ô gốc của trình duyệt, hiện theo ngôn ngữ máy (Playwright tiếng Anh hiện mm/dd/yyyy).
+  Test cấp Pro cũ (`goi-tra-phi-quan-tri`) giờ để lại dòng nhật ký với actor null trong `interview_test`; job xóa sau 365 ngày.

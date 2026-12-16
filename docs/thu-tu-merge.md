@@ -49,6 +49,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 13 | `feat/fr43-thong-bao` | `feat/fr39-hoi-theo-cv` | 5 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr39-hoi-theo-cv...feat/fr43-thong-bao |
 | 14 | `feat/fr37-2fa` | `feat/fr43-thong-bao` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr43-thong-bao...feat/fr37-2fa |
 | 15 | `feat/fr40-gop-y-cv` | `feat/fr37-2fa` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr37-2fa...feat/fr40-gop-y-cv |
+| 16 | `feat/fr46-nhat-ky-admin` | `feat/fr40-gop-y-cv` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr40-gop-y-cv...feat/fr46-nhat-ky-admin |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -87,6 +88,10 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
     không khớp JD), mỗi góp ý trích đúng một câu có thật trong CV và gợi ý viết lại; không chấm điểm. Hạn mức riêng: miễn phí
     2, Pro 10 lần/ngày (giờ VN), dùng chung với FR-41. **Có migration** `20261216200000_gop_y_cv` (bảng `resume_reviews`,
     `resume_ai_daily_usage`). Mỗi lần gọi AI ≈ 0,028 USD (Sonnet, D4).
+16. **feat/fr46-nhat-ky-admin**: FR-46 nhật ký thao tác quản trị (`/quan-tri/nhat-ky`): ghi ai làm gì, đối tượng nào (chỉ id),
+    lúc nào; lọc theo loại và khoảng ngày; không có API sửa/xóa; tự xóa sau 365 ngày. Cấp Pro thủ công đã ghi nhật ký.
+    **Có migration** `20261216210000_nhat_ky_quan_tri` (bảng `admin_audit_logs`, 2 enum). Sửa kèm thanh dưới của quản trị
+    viên trên điện thoại (4 cột). Đổi 3 test cũ của job xóa dữ liệu (bảng trong commit 26312cb).
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.
