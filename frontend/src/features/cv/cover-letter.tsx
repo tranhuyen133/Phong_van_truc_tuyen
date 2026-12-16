@@ -66,6 +66,7 @@ export function CoverLetter({ token }: { token: string }) {
   const [error, setError] = useState<string | null>(null);
   const [letter, setLetter] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
   const selectId = useId();
 
   useEffect(() => {
@@ -109,8 +110,15 @@ export function CoverLetter({ token }: { token: string }) {
 
   async function copy() {
     if (letter === null) return;
-    await navigator.clipboard?.writeText(letter);
-    setCopied(true);
+    setCopyError(false);
+    try {
+      if (!navigator.clipboard) throw new Error('no clipboard');
+      await navigator.clipboard.writeText(letter);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      setCopyError(true);
+    }
   }
 
   const back = (
@@ -242,6 +250,7 @@ export function CoverLetter({ token }: { token: string }) {
                     setCopied(false);
                   }}
                 />
+                {copyError && <Alert tone="error">Không chép được tự động. Bạn bôi đen thư rồi chép tay nhé.</Alert>}
                 {copied && (
                   <p role="status" className="font-body text-body-sm text-success">
                     Đã chép

@@ -84,3 +84,16 @@ describe('CoverLetter (/cv/thu-xin-viec)', () => {
     expect(wordCount('   ')).toBe(0);
   });
 });
+
+describe('CoverLetter: chép thất bại', () => {
+  it('trình duyệt từ chối chép: báo chép tay, không báo "Đã chép"', async () => {
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    vi.spyOn(resumeApi, 'coverLetter').mockResolvedValue({ letter: LETTER, quota: { limit: 2, usedToday: 1, remaining: 1 } });
+    render(<CoverLetter token="tok" />);
+    await userEvent.type(await screen.findByLabelText('Mô tả công việc (JD)'), 'JD');
+    await userEvent.click(screen.getByRole('button', { name: /Tạo thư/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Sao chép/ }));
+    expect(await screen.findByText(/Không chép được/)).toBeInTheDocument();
+    expect(screen.queryByText('Đã chép')).toBeNull();
+  });
+});
