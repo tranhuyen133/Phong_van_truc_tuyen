@@ -109,7 +109,7 @@ Trường hợp lỗi:
 | FR-18 | Biểu đồ tiến bộ theo tiêu chí trên giao diện | Nên có | tien-bo |
 | FR-19 | Giao diện web đi hết một buổi: đăng nhập → đồng ý → tạo buổi → phòng luyện → nhận xét → lịch sử; xử lý trạng thái chờ AI, lỗi thử lại, hết hạn mức, tạm ngưng | Bắt buộc | buoi-luyen-chu |
 | FR-20 | `ADMIN` xem tổng chi phí AI tháng hiện tại và số buổi theo ngày (không xem nội dung buổi) | Nên có | chưa có |
-| FR-21 | `ADMIN` thêm/sửa/tắt ngành, vị trí, tiêu chí qua API; bản đầu có thể chỉ dùng seed | Nên có | chưa có |
+| FR-21 | `ADMIN` thêm/sửa/tắt ngành, vị trí, tiêu chí qua API; bản đầu có thể chỉ dùng seed | Nên có | quan-tri-cau-hinh (spec đã duyệt 2026-12-16; bản ra mắt chỉ dùng seed) |
 | FR-22 | Xóa tài khoản (`DELETE /me`, nhập lại mật khẩu): xóa thật tài khoản và mọi dữ liệu luyện tập; dòng `ai_usage` giữ lại ẩn danh (`user_id` = null) | Bắt buộc | tai-khoan |
 | FR-23 | Khi tổng chi phí tháng chạm 80% trần, gửi một email cảnh báo cho quản trị (mỗi tháng tối đa 1 lần) | Bắt buộc | buoi-luyen-chu |
 
