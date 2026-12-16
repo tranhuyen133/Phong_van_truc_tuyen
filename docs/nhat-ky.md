@@ -1207,3 +1207,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   `interview_test`.
 - Lần migration sau: tạo lại bản sao trước bước `pg_restore`, bằng
   `docker exec infra-postgres-1 createdb -U app interview_thu`. Các file sao lưu trong `~/sao-luu-interview` giữ nguyên.
+
+## 2026-12-16 (khuya) — cài gh, tạo 21 PR (bạn yêu cầu)
+- Cài GitHub CLI `gh` 2.106.1 bằng Homebrew. Bạn tự đăng nhập (mình không nhập mã hay token).
+- Kiểm trước: 21 nhánh đã push, khớp `origin`; GitHub chưa có PR nào cho các nhánh này.
+- Tạo PR #14–#34 theo `docs/thu-tu-merge.md`, base là nhánh ngay trên (PR 1 base `main`). Tiêu đề `[N/21] …`, nội dung lấy
+  từ mô tả trong `thu-tu-merge.md`.
+- **Không merge.** Merge xong một PR thì đổi base PR kế tiếp sang `main`.
+- Sửa số commit dòng 20 trong bảng: 3 → 4 (thêm commit sửa lỗi clipboard).
+
