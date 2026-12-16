@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Logo } from '@/components/ui/logo';
 import type { Role } from '@/lib/api';
 import { homeFor } from '@/lib/session';
+import { NotificationBell } from '@/features/thong-bao/notification-bell';
 
 interface NavItem {
   href: string;
@@ -61,7 +62,18 @@ export interface AppShellUser {
  * Khung ứng dụng: thanh bên trên desktop; dưới 768px thay bằng thanh trên 56px + thanh dưới cố định (L10, spec D31).
  * Mục đang chọn: nền vàng, viền đậm (L3).
  */
-export function AppShell({ user, onLogout, children }: { user: AppShellUser | null; onLogout: () => void; children: ReactNode }) {
+export function AppShell({
+  user,
+  token,
+  onLogout,
+  children,
+}: {
+  user: AppShellUser | null;
+  /** Có token thì người tìm việc thấy chuông thông báo (FR-43). */
+  token?: string;
+  onLogout: () => void;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const initial = user?.name.trim().charAt(0).toUpperCase() ?? '';
   const isAdmin = user?.role === 'ADMIN';
@@ -101,6 +113,7 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
           </div>
           {user && (
             <div className="flex items-center gap-3">
+              {token && !isAdmin && <NotificationBell token={token} />}
               <div className="hidden text-right sm:block">
                 <p className="font-label text-label-lg text-on-surface">{user.name}</p>
                 <p className="font-body text-body-sm text-on-surface-variant">{user.email}</p>

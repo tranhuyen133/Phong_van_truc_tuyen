@@ -13,6 +13,7 @@ import type { PaymentOrder, PaymentStatus } from '@prisma/client';
 import { nextMonthKey, vnDay } from '../common/vn-time.js';
 import { requiresProductionConfig } from '../config/env-check.js';
 import { MailService } from '../mail/mail.service.js';
+import { notificationWrite, notifyMany } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 
@@ -23,6 +24,8 @@ const LINK_TTL_SECONDS = 15 * 60;
 const ORDERS_PER_HOUR = 5;
 /** Nhắc khi Pro còn ≤ 3 ngày (việc định kỳ chạy mỗi ngày nên mỗi mốc hết hạn nhắc một lần). */
 const REMIND_BEFORE_MS = 3 * 24 * 60 * 60 * 1000;
+/** FR-43: báo "Pro đã hết hạn" cho mốc hết hạn trong 7 ngày qua (job lỡ vài ngày vẫn báo, mốc cũ hơn thì thôi). */
+const EXPIRED_NOTICE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 /** Tháng sớm nhất xem được ở trang quản trị. */
 const FIRST_MONTH = '2026-01';
 
@@ -306,6 +309,8 @@ export class BillingService {
       await tx.proGrant.create({
         data: { userId: fresh.userId, days, source: 'ORDER', orderId: order.id, proUntil: u.pro_until },
       });
+      // FR-43: chỉ khi đơn vừa chuyển sang PAID (webhook lặp lại đã thoát ở trên).
+      await notificationWrite(tx, fresh.userId, 'PAYMENT_SUCCEEDED', order.id);
       return u;
     });
     if (!result) return;
@@ -336,10 +341,20 @@ export class BillingService {
       data: { status: 'EXPIRED' },
     });
     const soon = new Date(now.getTime() + REMIND_BEFORE_MS);
-    const due = await this.prisma.$queryRaw<{ email: string; name: string; pro_until: Date }[]>`
+    const due = await this.prisma.$queryRaw<{ id: string; email: string; name: string; pro_until: Date }[]>`
       UPDATE users SET pro_reminded_until = pro_until
       WHERE pro_until > ${now} AND pro_until <= ${soon} AND pro_reminded_until IS DISTINCT FROM pro_until
-      RETURNING email, name, pro_until`;
+      RETURNING id, email, name, pro_until`;
+    // FR-43: thông báo trong ứng dụng. Mốc pro_until là đối tượng: mỗi kỳ Pro một thông báo, chạy lại không nhân đôi.
+    const lapsed = await this.prisma.user.findMany({
+      where: { proUntil: { lte: now, gt: new Date(now.getTime() - EXPIRED_NOTICE_WINDOW_MS) } },
+      select: { id: true, proUntil: true },
+    });
+    const notices = [
+      ...due.map((u) => ({ userId: u.id, type: 'PRO_EXPIRING' as const, targetId: u.pro_until.toISOString() })),
+      ...lapsed.map((u) => ({ userId: u.id, type: 'PRO_EXPIRED' as const, targetId: u.proUntil!.toISOString() })),
+    ];
+    await notifyMany(this.prisma, notices);
     for (const u of due) {
       try {
         await this.mail.sendProExpiring(u.email, u.name, u.pro_until);

@@ -61,7 +61,7 @@ export function AccountPage() {
   }
 
   return (
-    <AppShell user={session?.user ?? null} onLogout={logout}>
+    <AppShell user={session?.user ?? null} token={session?.token} onLogout={logout}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-gutter-lg">
         <div className="flex flex-col gap-1">
           <h1 className="font-headline text-headline-lg text-on-surface">Tài khoản của tôi</h1>

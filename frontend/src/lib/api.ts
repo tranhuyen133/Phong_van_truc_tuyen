@@ -627,3 +627,25 @@ export const resumeApi = {
     request<ResumeDetail>(`/resumes/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
   remove: (token: string, id: string) => request<void>(`/resumes/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
 };
+
+// ===== Thông báo (FR-43, specs/thong-bao) =====
+
+export type NotificationType = 'FEEDBACK_READY' | 'SESSION_ABANDONED' | 'PAYMENT_SUCCEEDED' | 'PRO_EXPIRING' | 'PRO_EXPIRED';
+
+/** Thông báo chỉ có loại và id đối tượng; chữ hiển thị do frontend dựng (features/thong-bao/format.ts). */
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  targetId: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export const notificationsApi = {
+  list: (token: string, filter: 'all' | 'unread' = 'all') =>
+    request<{ items: AppNotification[]; unreadCount: number }>(`/notifications?filter=${filter}`, { token }),
+  unreadCount: (token: string) => request<{ count: number }>('/notifications/unread-count', { token }),
+  markRead: (token: string, id: string) =>
+    request<void>(`/notifications/${encodeURIComponent(id)}/read`, { method: 'POST', token }),
+  markAllRead: (token: string) => request<{ count: number }>('/notifications/read-all', { method: 'POST', token }),
+};
