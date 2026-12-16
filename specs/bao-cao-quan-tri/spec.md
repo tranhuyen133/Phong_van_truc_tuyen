@@ -39,7 +39,7 @@ Có:
   - nút "Xuất CSV".
 - **[mình chốt]** CSV dựng ở trình duyệt từ chính số liệu API trả, không thêm API.
   - Tên file `bao-cao-<from>-<to>.csv`, mã UTF-8 có BOM để Excel đọc đúng tiếng Việt.
-  - Cột: `Ngày,Số buổi,Hoàn thành,Chi phí AI (USD),Người hoạt động`, dòng cuối "Tổng".
+  - Cột: `Ngày,Số buổi,Hoàn thành,Tỷ lệ hoàn thành (%),Chi phí AI (USD),Người hoạt động`, dòng cuối "Tổng".
   - Không có email hay nội dung buổi, vì API không trả.
 - "Hôm nay" cho các nút chọn nhanh: ngày giờ VN theo đồng hồ trình duyệt. Server vẫn chặn `to` quá hôm nay.
 
