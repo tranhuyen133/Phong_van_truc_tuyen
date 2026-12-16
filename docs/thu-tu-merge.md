@@ -52,6 +52,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 16 | `feat/fr46-nhat-ky-admin` | `feat/fr40-gop-y-cv` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr40-gop-y-cv...feat/fr46-nhat-ky-admin |
 | 17 | `feat/fr21-cau-hinh` | `feat/fr46-nhat-ky-admin` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr46-nhat-ky-admin...feat/fr21-cau-hinh |
 | 18 | `feat/fr45-de-code` | `feat/fr21-cau-hinh` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr21-cau-hinh...feat/fr45-de-code |
+| 19 | `feat/fr48-thiet-ke-he-thong` | `feat/fr45-de-code` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr45-de-code...feat/fr48-thiet-ke-he-thong |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -105,6 +106,12 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
     thì không sửa được nội dung nhưng vẫn tắt được. Ghi nhật ký FR-46. **Có migration** `20261216230000_de_vong_code`
     (bảng `question_references`, cột `questions.updated_at`, `verified_at`). **Seed chỉ tạo đề chưa có** và bổ sung đáp án
     mẫu (xem `docs/deploy.md`). Không đổi test cũ.
+19. **feat/fr48-thiet-ke-he-thong**: FR-48 buổi "Thiết kế hệ thống (Backend)" (Junior) bằng dữ liệu cấu hình: 4 tiêu chí riêng
+    và hướng dẫn cho người phỏng vấn AI (seed). **Có migration** `20261217000000_huong_dan_vi_tri` (cột
+    `interview_tracks.interviewer_brief`; lệch SRS "chỉ thêm dữ liệu", lý do trong spec). Quản trị viên sửa hướng dẫn ở trang
+    Cấu hình vị trí. `GET /tracks` có `codeRound`: trang chọn buổi chỉ hiện "Vòng code" khi vị trí có đề code. Đổi số đếm ở
+    4 test seed cũ (bảng trong commit 54217a5) và dữ liệu giả `codeRound` ở 3 file Playwright, 1 fixture (bảng trong commit
+    frontend).
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.

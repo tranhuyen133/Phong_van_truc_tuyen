@@ -58,15 +58,15 @@ Không:
 - DB dev chỉ có vị trí mới sau khi chạy seed (`pnpm --filter backend db:seed`).
 
 ## Tiêu chí nghiệm thu
-- [ ] Seed tạo vị trí `thiet-ke-he-thong` (junior) với đúng 4 tiêu chí theo thứ tự, có hướng dẫn. Chạy lại seed không ghi
+- [x] Seed tạo vị trí `thiet-ke-he-thong` (junior) với đúng 4 tiêu chí theo thứ tự, có hướng dẫn. Chạy lại seed không ghi
       đè chỉnh sửa của quản trị viên.
-- [ ] Unit: lời nhắc lượt hỏi có hướng dẫn khi `trackBrief` có giá trị; không có thì system giống hệt trước.
-- [ ] E2e: buổi hỏi đáp của vị trí mới chạy trọn luồng sẵn có (FakeAi). Lời nhắc gửi AI chứa hướng dẫn. Nhận xét có
+- [x] Unit: lời nhắc lượt hỏi có hướng dẫn khi `trackBrief` có giá trị; không có thì system giống hệt trước.
+- [x] E2e: buổi hỏi đáp của vị trí mới chạy trọn luồng sẵn có (FakeAi). Lời nhắc gửi AI chứa hướng dẫn. Nhận xét có
       đúng 4 tiêu chí mới, đúng thứ tự.
-- [ ] E2e: `GET /tracks` trả `codeRound` (backend true, vị trí mới false). Tạo buổi CODE cho vị trí mới → 422 (như cũ).
-- [ ] E2e: quản trị viên sửa và xóa hướng dẫn (null); quá 2.000 ký tự → 400; có dòng nhật ký TRACK_UPDATE.
-- [ ] Unit frontend: không hiện "Vòng code" khi `codeRound` false. Trang sửa vị trí lưu được hướng dẫn và xóa được.
-- [ ] Không gọi AI thật.
+- [x] E2e: `GET /tracks` trả `codeRound` (backend true, vị trí mới false). Tạo buổi CODE cho vị trí mới → 422 (như cũ).
+- [x] E2e: quản trị viên sửa và xóa hướng dẫn (null); quá 2.000 ký tự → 400; có dòng nhật ký TRACK_UPDATE.
+- [x] Unit frontend: không hiện "Vòng code" khi `codeRound` false. Trang sửa vị trí lưu được hướng dẫn và xóa được.
+- [x] Không gọi AI thật.
 
 ## Câu hỏi mở
 - Không có. Hai chỗ [mình chốt] ở trên bạn đổi được.
