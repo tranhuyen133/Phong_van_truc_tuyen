@@ -895,3 +895,9 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Kiểm (máy đã hết tải): lint, typecheck sạch; unit frontend 313, backend 292; e2e 242/242; Playwright 64/64; luồng chính 1/1.
 - Còn bị chặn, cần người dùng: giọng nói (bài đo cần khóa thật + ghi âm; spec chỉ duyệt sau bài đo), mentor (chưa chốt có làm),
   merge 8 PR, sửa câu SQL P95 trong spec đã duyệt, dọn worktree/DB tạm.
+
+## 2026-12-16 — "Lấy hết giao diện": phân loại màn và yêu cầu bổ sung (nhánh `docs/bo-sung-yeu-cau`)
+- Đọc nội dung 35 màn Stitch chưa dựng; phân loại vào `docs/thiet-ke/phan-loai-man.md` (A 6, A nửa 12, B 17).
+- Viết `docs/srs-v2-bo-sung.md`: FR-37–FR-48 kèm tiêu chí chấp nhận, DB, chi phí AI (đơn giá NFR-09), ưu tiên, công, thứ tự,
+  10 câu cần quyết (D1–D10). Chưa code; dừng chờ duyệt theo yêu cầu.
+- Chỉ đổi tài liệu, không chạy test (không có code thay đổi).
