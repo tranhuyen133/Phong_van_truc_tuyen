@@ -9,7 +9,7 @@ import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 /**
- * Gói trả phí T2: hạn mức ngày theo gói đang hiệu lực lúc tạo buổi. Tạo buổi bằng `?opening=later` nên không gọi AI.
+ * Gói trả phí T2: hạn mức ngày theo gói đang hiệu lực lúc tạo buổi. Tạo buổi không gọi AI (FR-07).
  * AiService giả "chưa chạm trần": file cảnh báo chi phí chạy song song có lúc đẩy chi phí tháng quá trần (tạo buổi → 503).
  */
 describe('Gói trả phí: hạn mức ngày theo gói (e2e)', () => {
@@ -51,7 +51,7 @@ describe('Gói trả phí: hạn mức ngày theo gói (e2e)', () => {
 
   const create = (u: { token: string; trackId: string }) =>
     http()
-      .post('/practice-sessions?opening=later')
+      .post('/practice-sessions')
       .set(auth(u.token))
       .send({ trackId: u.trackId, level: 'fresher', language: 'vi', mainQuestionCount: 3 });
 

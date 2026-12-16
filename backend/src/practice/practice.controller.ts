@@ -3,14 +3,12 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   Logger,
   Param,
   ParseUUIDPipe,
   Post,
-  Query,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -34,14 +32,10 @@ export class PracticeController {
 
   constructor(private readonly practice: PracticeService) {}
 
-  /** `?opening=later` (FR-07): không gọi AI, phòng luyện gọi `/opening`. TAM-FR07: xóa ở PR C — tham số và luồng cũ. */
+  /** FR-07: tạo buổi không gọi AI; câu hỏi đầu lấy bằng `/opening`. */
   @Post('practice-sessions')
-  create(
-    @CurrentUser() user: AuthUser,
-    @Body() dto: CreateSessionDto,
-    @Query('opening') opening?: string,
-  ): Promise<SessionDetail> {
-    return this.practice.create(user.id, dto, { deferOpening: opening === 'later' });
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateSessionDto): Promise<SessionDetail> {
+    return this.practice.create(user.id, dto);
   }
 
   /**
@@ -70,24 +64,15 @@ export class PracticeController {
     return this.practice.detail(user.id, id);
   }
 
-  /**
-   * FR-07: `Accept: text/event-stream` → stream lượt AI tiếp theo (SSE); không có → JSON như cũ.
-   * TAM-FR07: xóa ở PR C — nhánh JSON (giao diện cũ) và việc phân nhánh theo `Accept`.
-   */
+  /** FR-07: trả lời, stream lượt AI tiếp theo (SSE). Lỗi trước stream (400, 404, 409, 503) trả JSON. */
   @Post('practice-sessions/:id/answers')
   async answer(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AnswerDto,
-    @Headers('accept') accept: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
     const receivedAt = Date.now();
-    if (!accept?.includes('text/event-stream')) {
-      // TAM-FR07: xóa ở PR C.
-      res.status(HttpStatus.OK).json(await this.practice.answer(user.id, id, dto));
-      return;
-    }
     const signal = abortOnClose(res);
     const turn = await this.practice.answerStream(user.id, id, dto, { signal, receivedAt });
     await writeTurnStream(res, turn, this.log);

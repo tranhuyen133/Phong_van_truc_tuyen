@@ -135,7 +135,7 @@ describe('Vòng code (e2e)', () => {
     it('buổi hỏi đáp không gửi mode vẫn là VERBAL', async () => {
       const t = await user('verbal');
       const res = await http()
-        .post('/practice-sessions?opening=later')
+        .post('/practice-sessions')
         .set(auth(t))
         .send({ trackId, level: 'intern', language: 'vi', mainQuestionCount: 3 })
         .expect(201);
@@ -191,7 +191,7 @@ describe('Vòng code (e2e)', () => {
     it('buổi hỏi đáp → 409; buổi người khác → 404', async () => {
       const t = await user('de-verbal');
       const verbal = await http()
-        .post('/practice-sessions?opening=later')
+        .post('/practice-sessions')
         .set(auth(t))
         .send({ trackId, level: 'intern', language: 'vi', mainQuestionCount: 3 })
         .expect(201);

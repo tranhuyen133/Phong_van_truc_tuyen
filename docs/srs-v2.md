@@ -261,7 +261,8 @@ Lượt AI dạng stream (đề xuất SSE, `Content-Type: text/event-stream`):
 
 ## 9. Việc kéo theo
 
-1. **Cập nhật `specs/buoi-luyen-chu/spec.md`** (không sửa trong lần này):
+1. **Cập nhật `specs/buoi-luyen-chu/spec.md`** — **đã làm** (spec FR-07 stream, duyệt 2026-12-15; code xong 2026-12-16: PR A, PR B,
+   PR C nhánh `feat/fr07-c-giao-dien`; giao thức chọn: dòng đầu `ACTION: …` rồi chữ thuần, mục Q1 của spec):
    - `POST /practice-sessions/:id/answers` từ "trả trọn lượt AI" sang stream (mục 7); lượt đầu cũng stream.
    - `nextTurn` hiện trả JSON `{ action, text }` một lần — không stream được nguyên dạng. Cần cách cho biết `action` mà vẫn stream `text`
      (ví dụ quyết định action trước hoặc tách theo sự kiện); chọn ở spec.
