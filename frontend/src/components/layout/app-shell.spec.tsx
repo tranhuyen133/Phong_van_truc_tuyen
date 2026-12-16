@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AppShell } from './app-shell';
 
@@ -14,6 +14,14 @@ describe('AppShell: điều hướng theo vai trò (spec quan-tri-chi-phi)', () 
     expect(nav).toHaveTextContent('Tài khoản');
     expect(nav).not.toHaveTextContent('Luyện phỏng vấn');
     expect(nav).not.toHaveTextContent('Tiến bộ');
+  });
+
+  it('người tìm việc: có mục "CV của tôi" (FR-38) trỏ /cv, ở cả thanh dưới trên điện thoại', () => {
+    render(<AppShell user={{ ...base, role: 'JOB_SEEKER' }} onLogout={() => {}}>x</AppShell>);
+    const main = screen.getByRole('navigation', { name: 'Điều hướng chính' });
+    expect(within(main).getByRole('link', { name: /CV của tôi/ })).toHaveAttribute('href', '/cv');
+    const quick = screen.getByRole('navigation', { name: 'Điều hướng nhanh' });
+    expect(within(quick).getByRole('link', { name: /CV/ })).toHaveAttribute('href', '/cv');
   });
 
   it('người tìm việc: không có mục "Quản trị"', () => {

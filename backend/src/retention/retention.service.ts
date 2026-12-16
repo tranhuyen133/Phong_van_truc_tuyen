@@ -19,6 +19,8 @@ export interface PurgeResult {
   aiUsage: number;
   dailyUsage: number;
   emailTokens: number;
+  /** FR-38: CV không sửa quá 180 ngày. */
+  resumes: number;
 }
 
 /** Một lô: số khóa đã chọn (để biết còn lô sau không) và số dòng thực sự xóa (lần chạy song song có thể xóa 0). */
@@ -45,11 +47,12 @@ export class RetentionService {
       aiUsage: await this.inBatches('ai_usage', batch, () => this.aiUsageBatch(now, batch)),
       dailyUsage: await this.inBatches('practice_daily_usage', batch, () => this.dailyUsageBatch(now, batch)),
       emailTokens: await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch)),
+      resumes: await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch)),
     };
     // Chỉ số đếm, không email, id hay nội dung (NFR-22).
     this.logger.log(
       `Xóa dữ liệu quá hạn: ${result.sessions} buổi, ${result.aiUsage} dòng ai_usage, ` +
-        `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email (${Date.now() - started} ms)`,
+        `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email, ${result.resumes} CV (${Date.now() - started} ms)`,
     );
     return result;
   }
@@ -111,6 +114,20 @@ export class RetentionService {
     const { count } = await this.prisma.practiceDailyUsage.deleteMany({
       where: { OR: rows.map((r) => ({ userId: r.userId, day: r.day })) },
     });
+    return { found: rows.length, deleted: count };
+  }
+
+  /** FR-38: CV có updated_at quá RETENTION_DAYS (sửa hoặc lưu lại thì tính lại từ đầu). */
+  private async resumeBatch(now: Date, batch: number): Promise<BatchStep> {
+    const cutoff = new Date(now.getTime() - RETENTION_DAYS * DAY_MS);
+    const rows = await this.prisma.resume.findMany({
+      where: { updatedAt: { lt: cutoff } },
+      select: { id: true },
+      take: batch,
+      orderBy: { id: 'asc' },
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.resume.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
     return { found: rows.length, deleted: count };
   }
 
