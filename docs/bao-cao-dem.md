@@ -1,4 +1,4 @@
-# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44 và FR-38
+# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39
 
 **Tóm tắt:** bạn đã duyệt "theo đề xuất". Hai yêu cầu đầu tiên trong thứ tự đã xong, mỗi cái một nhánh đã push:
 - `feat/fr44-trang-thai` (FR-44, chỉ frontend):
@@ -10,7 +10,11 @@
   - Tải PDF/DOCX; email và số điện thoại được ẩn trước khi gửi AI; không lưu file gốc.
   - AI tách thành mục; bạn kiểm tra, sửa rồi lưu. Có nút xóa; CV tự xóa sau 180 ngày không sửa.
   - **Có migration** (bảng `resumes`). Đã sao lưu và chạy thử trên `interview_thu` trước khi áp DB dev.
-- Kiểm: backend unit 325, e2e 258; frontend unit 343, Playwright 68 (2 cỡ màn). Lint/typecheck sạch.
+- `feat/fr39-hoi-theo-cv` (FR-39): trang thiết lập có mục "Dùng CV"; AI hỏi về dự án trong CV.
+  - Buổi giữ bản chép tóm tắt CV, sửa hay xóa CV sau đó không đổi buổi cũ. Nhận xét cuối buổi không chấm CV.
+  - **Có migration** (chỉ thêm cột `resume_snapshot`), làm đúng quy trình sao lưu và chạy thử.
+  - Sửa luôn một test chập chờn do FR-38 gây ra (job xóa CV chạy với giờ thật làm hỏng test xóa dữ liệu quá hạn).
+- Kiểm: backend unit 334, e2e 262; frontend unit 348, Playwright 68 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
 ý chính vào một tờ phiếu, bạn sửa tờ phiếu đó, còn bản CV gốc thì không giữ lại.
@@ -18,11 +22,11 @@
 **Một chỗ mình tự chốt (bạn đổi được):** thanh dưới trên điện thoại chỉ đủ chỗ 5 mục nên có "CV", bỏ "Gói". "Gói" vẫn có ở
 menu máy tính, trang Tài khoản và hộp hết lượt.
 
-**Còn lại theo thứ tự:** FR-39 (AI hỏi theo CV), FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47.
+**Còn lại theo thứ tự:** FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47.
 
 **Bạn cần làm:**
-- Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–11).
-- Tài khoản demo `timviec@demo.vn` trên DB `interview_test` đã bấm đồng ý CV khi mình thử; CV thử đã xóa.
+- Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–12).
+- Tài khoản demo `timviec@demo.vn` trên DB `interview_test` đã bấm đồng ý CV khi mình thử; CV thử đã xóa; có thêm 1 buổi luyện thử (dùng CV) trên tài khoản đó.
 
 ---
 
