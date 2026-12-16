@@ -54,7 +54,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 18 | `feat/fr45-de-code` | `feat/fr21-cau-hinh` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr21-cau-hinh...feat/fr45-de-code |
 | 19 | `feat/fr48-thiet-ke-he-thong` | `feat/fr45-de-code` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr45-de-code...feat/fr48-thiet-ke-he-thong |
 | 20 | `feat/fr41-thu-xin-viec` | `feat/fr48-thiet-ke-he-thong` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr48-thiet-ke-he-thong...feat/fr41-thu-xin-viec |
-| 21 | `feat/fr47-bao-cao` | `feat/fr41-thu-xin-viec` | 6 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr41-thu-xin-viec...feat/fr47-bao-cao |
+| 21 | `feat/fr47-bao-cao` | `feat/fr41-thu-xin-viec` | 8 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr41-thu-xin-viec...feat/fr47-bao-cao |
 
 ### Mô tả PR (dán vào ô mô tả)
 
