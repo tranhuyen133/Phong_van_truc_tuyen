@@ -1180,3 +1180,20 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - `practice_sessions` không có chỉ mục riêng cho `started_at`, nên khoảng 366 ngày quét cả bảng. Ổn ở quy mô nhỏ;
     thêm chỉ mục khi dữ liệu lớn;
   - buổi của tài khoản đã xóa, hoặc buổi người dùng tự xóa, không còn trong báo cáo quá khứ; chi phí AI thì vẫn còn.
+
+## 2026-12-16 (khuya) — "làm đầy đủ hết": phần mình làm được trong quy tắc
+- Sửa câu SQL P95 trong spec đã duyệt `buoi-luyen-chu` mục Q7 (đổi giờ hai bước, như `docs/deploy.md`); chạy thử trên
+  `interview_test` được.
+- Migration `20261218000000_chi_muc_bao_cao` (chỉ mục `practice_sessions(started_at)` cho FR-47):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR47-20261216-194747.dump` (288.316 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 3 buổi, 46 ai_usage), migrations 22 → 23, diff exit 0;
+  - SQL chỉ `CREATE INDEX`; áp lên `interview` và `interview_test`.
+- Seed DB dev `interview`: trước 2 vị trí, 16 tiêu chí, 0 đáp án mẫu; sau 3 vị trí, 20 tiêu chí, 24 đáp án mẫu. Người dùng
+  (4) và buổi (3) giữ nguyên. Tài khoản demo bỏ qua (seed chỉ tạo khi NODE_ENV=development; tài khoản đã có sẵn).
+- Kiểm: backend unit 379/379, e2e 323/323.
+- Không làm, vì đụng quy tắc hoặc cần bạn:
+  - merge vào `main` (cả `fix/e2e-tran-ngan-sach`);
+  - xóa worktree và DB tạm;
+  - tạo PR: máy chưa có `gh`, cài thêm cần duyệt;
+  - `TOTP_ENC_KEY`, khóa giọng nói, đo AI thật (`.env`, khóa bí mật, tiền thật);
+  - nối NestJS Observe (cần bạn duyệt mã trên trình duyệt).

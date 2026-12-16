@@ -65,7 +65,11 @@
 - `feat/fr47-bao-cao` (FR-47): trang "Báo cáo theo khoảng ngày" (`/quan-tri/bao-cao`, link ở trang Quản trị).
   - Chọn 7 ngày, 30 ngày, tháng này hoặc tự chọn (tối đa 366 ngày); ngày tính theo giờ Việt Nam.
   - Số buổi theo ngày, tỷ lệ hoàn thành, chi phí AI theo ngày, số người hoạt động; nút "Xuất CSV" chỉ có số.
-  - Không có migration, không cần seed. Mình tự chốt: trang riêng thay vì nhét vào `/quan-tri` (trang đó lọc theo tháng).
+  - Có migration nhỏ: chỉ thêm chỉ mục `practice_sessions(started_at)` cho truy vấn theo khoảng ngày.
+  - Mình tự chốt: trang riêng thay vì nhét vào `/quan-tri` (trang đó lọc theo tháng).
+- Đã làm thêm theo yêu cầu "làm đầy đủ hết":
+  - sửa câu SQL P95 trong spec `buoi-luyen-chu` mục Q7 (lệch 14 giờ), đã chạy thử;
+  - chạy migrate và seed trên DB dev `interview` (có sao lưu): DB dev đã có vị trí "Thiết kế hệ thống" và đáp án mẫu đề code.
 - Kiểm (sau FR-47): backend unit 379, e2e 323; frontend unit 461, Playwright 96 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
