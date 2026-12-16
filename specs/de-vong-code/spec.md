@@ -91,14 +91,14 @@ Quy tắc:
 - Mỗi lần chạy thử tốn một lượt runner cho mỗi ngôn ngữ (không tốn tiền AI).
 
 ## Tiêu chí nghiệm thu
-- [ ] E2e: mọi route `/admin/questions*` — ADMIN được; JOB_SEEKER 403; không token 401.
-- [ ] E2e: tạo đề → tắt, chưa kiểm; bật → 400; chạy thử với runner giả cho đúng → `verifiedAt` có; bật → 200; buổi mới bốc được đề.
-- [ ] E2e: chạy thử có test sai → không kiểm, trả input/mong đợi/thực tế của test sai; sửa nội dung sau khi kiểm → mất kiểm.
-- [ ] E2e: đề có buổi đang làm → PUT 409; PATCH tắt vẫn 200; buổi đang làm vẫn chạy/nộp được; buổi cũ xem lại được.
-- [ ] E2e: tắt đề → `pickQuestion` không bốc đề đó.
-- [ ] E2e: validate (0 test, không test công khai, 21 test, trùng ngôn ngữ, slug vị trí lạ, cấp độ lạ) → 400.
-- [ ] E2e: người tìm việc không bao giờ nhận đáp án mẫu (`GET /practice-sessions/:id/problem` không chứa đáp án mẫu).
-- [ ] E2e: nhật ký FR-46 ghi đúng loại cho tạo, sửa, bật/tắt, chạy thử thành công; không ghi khi lỗi.
-- [ ] Seed chạy lại không ghi đè đề đã sửa; đề sẵn có có đáp án mẫu.
-- [ ] Unit frontend: lọc, nút "Bật đề" khóa kèm lý do, tab xem trước, thêm/xóa test, hiện kết quả chạy thử và lỗi server.
-- [ ] Không gọi AI thật; e2e dùng runner giả.
+- [x] E2e: mọi route `/admin/questions*` — ADMIN được; JOB_SEEKER 403; không token 401.
+- [x] E2e: tạo đề → tắt, chưa kiểm; bật → 400; chạy thử với runner giả cho đúng → `verifiedAt` có; bật → 200; buổi mới bốc được đề.
+- [x] E2e: chạy thử có test sai → không kiểm, trả input/mong đợi/thực tế của test sai; sửa nội dung sau khi kiểm → mất kiểm.
+- [x] E2e: đề có buổi đang làm → PUT 409; PATCH tắt vẫn 200; buổi đang làm vẫn chạy/nộp được; buổi cũ xem lại được.
+- [x] E2e: tắt đề → `pickQuestion` không bốc đề đó.
+- [x] E2e: validate (0 test, không test công khai, 21 test, trùng ngôn ngữ, slug vị trí lạ, cấp độ lạ) → 400.
+- [x] E2e: người tìm việc không bao giờ nhận đáp án mẫu (`GET /practice-sessions/:id/problem` không chứa đáp án mẫu).
+- [x] E2e: nhật ký FR-46 ghi đúng loại cho tạo, sửa, bật/tắt, chạy thử thành công; không ghi khi lỗi.
+- [x] Seed chạy lại không ghi đè đề đã sửa; đề sẵn có có đáp án mẫu.
+- [x] Unit frontend: lọc, nút "Bật đề" khóa kèm lý do, tab xem trước, thêm/xóa test, hiện kết quả chạy thử và lỗi server.
+- [x] Không gọi AI thật; e2e dùng runner giả.

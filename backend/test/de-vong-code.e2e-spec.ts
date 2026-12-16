@@ -231,6 +231,11 @@ describe('Quản trị đề vòng code (e2e)', () => {
     await as().patch(`/admin/questions/${q.id}/active`, { active: false }).expect(200);
     await as(s.token).post(`/practice-sessions/${s.res.body.id}/runs`, { code: 'ECHO' }).expect(200);
     await as(s.token).get(`/practice-sessions/${s.res.body.id}/problem`).expect(200);
+    // Buổi đang làm vẫn nộp được (chấm theo test hiện có) và xem lại được sau khi đề đã tắt.
+    const submit = await as(s.token).post(`/practice-sessions/${s.res.body.id}/submit`, { code: 'ECHO' }).expect(200);
+    expect(submit.body.total).toBeGreaterThan(0);
+    expect(submit.body.passed).toBe(submit.body.total);
+    await as(s.token).get(`/practice-sessions/${s.res.body.id}`).expect(200);
     const other = await codeSession('sau-khi-tat');
     expect(other.res.status).toBe(422);
   });
