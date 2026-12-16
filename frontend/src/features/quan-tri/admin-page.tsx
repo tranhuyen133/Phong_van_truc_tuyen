@@ -8,8 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/components/ui/cn';
 import { Skeleton } from '@/components/ui/skeleton';
-import { adminApi, type UsageReport } from '@/lib/api';
+import { adminApi, type AdminOrdersReport, type UsageReport } from '@/lib/api';
 import { messageOf } from '../luyen-tap/format';
+import { RevenueCard } from './revenue-card';
+import { last12Months, monthLabel } from './thang';
 
 const PURPOSE_LABEL = { TURN: 'Lượt hỏi', FEEDBACK: 'Chấm buổi' } as const;
 /** Cùng mốc với email cảnh báo FR-23. */
@@ -18,16 +20,6 @@ const MOC_CANH_BAO = 80;
 const money = (usd: number, minDigits: number) =>
   usd.toLocaleString('vi-VN', { minimumFractionDigits: minDigits, maximumFractionDigits: 2 });
 
-/** 'YYYY-MM' và 11 tháng trước đó (ai_usage cũ hơn 12 tháng đã bị xóa theo FR-15). */
-function last12Months(month: string): string[] {
-  const [y, m] = month.split('-').map(Number);
-  return Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(Date.UTC(y, m - 1 - i, 1));
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-  });
-}
-
-const monthLabel = (month: string) => `Tháng ${Number(month.slice(5, 7))}/${month.slice(0, 4)}`;
 
 /** /quan-tri — FR-20: chi phí AI tháng so với trần và số buổi mỗi ngày (spec quan-tri-chi-phi). Chỉ ADMIN. */
 export function AdminPage() {
@@ -41,7 +33,20 @@ function View({ session }: { session: AppSession }) {
   const [data, setData] = useState<UsageReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** Doanh thu là phần phụ: lỗi thì ẩn thẻ, không chặn phần chi phí. */
+  const [revenue, setRevenue] = useState<AdminOrdersReport | null>(null);
   const monthId = useId();
+
+  useEffect(() => {
+    let cancelled = false;
+    adminApi
+      .orders(session.token, month)
+      .then((r) => !cancelled && setRevenue(r))
+      .catch(() => !cancelled && setRevenue(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [session.token, month, attempt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,6 +120,7 @@ function View({ session }: { session: AppSession }) {
       {data && (
         <>
           <CostCard data={data} />
+          {revenue && revenue.month === data.month && <RevenueCard data={revenue} />}
           <SessionsCard data={data} />
         </>
       )}

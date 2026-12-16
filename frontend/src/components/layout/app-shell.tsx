@@ -24,18 +24,27 @@ const NAV: NavItem[] = [
   { href: '/trang-chu', label: 'Trang chủ', short: 'Trang chủ', icon: 'home', ready: true },
   { href: '/luyen-tap', label: 'Luyện phỏng vấn', short: 'Luyện tập', icon: 'record_voice_over', ready: true },
   { href: '/tien-bo', label: 'Tiến bộ', short: 'Tiến bộ', icon: 'trending_up', ready: true },
+  { href: '/goi', label: 'Gói', short: 'Gói', icon: 'workspace_premium', ready: true },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
 /** Menu quản trị (spec quan-tri-chi-phi): không có các mục luyện tập. */
 const NAV_ADMIN: NavItem[] = [
   { href: '/quan-tri', label: 'Quản trị', short: 'Quản trị', icon: 'monitoring', ready: true },
+  { href: '/quan-tri/thanh-toan', label: 'Thanh toán', short: 'Thanh toán', icon: 'payments', ready: true },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
-/** Mục menu sáng khi đang ở đúng trang hoặc trang con (/luyen-tap/abc thuộc Luyện phỏng vấn). */
-function isActive(pathname: string, href: string): boolean {
+/** Trang hiện tại thuộc mục khi đúng trang hoặc trang con (/luyen-tap/abc thuộc Luyện phỏng vấn). */
+function matches(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Mục đang sáng: mục khớp dài nhất, để /quan-tri/thanh-toan chỉ sáng "Thanh toán", không sáng cả "Quản trị". */
+function activeHref(pathname: string, items: NavItem[]): string | undefined {
+  return items
+    .filter((i) => matches(pathname, i.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
 export interface AppShellUser {
@@ -55,6 +64,7 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
   const isAdmin = user?.role === 'ADMIN';
   const nav = isAdmin ? NAV_ADMIN : NAV;
   const home = homeFor(isAdmin ? 'ADMIN' : 'JOB_SEEKER');
+  const current = activeHref(pathname, nav);
 
   return (
     <div className="flex min-h-screen w-full">
@@ -65,7 +75,7 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
           </div>
           <nav aria-label="Điều hướng chính" className="flex flex-col gap-1 p-gutter-md">
             {nav.map((item) => (
-              <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+              <NavLink key={item.href} item={item} active={item.href === current} />
             ))}
           </nav>
         </div>
@@ -108,11 +118,11 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
         aria-label="Điều hướng nhanh"
         className={cn(
           'fixed inset-x-0 bottom-0 z-10 grid h-16 border-t border-outline bg-surface-container md:hidden',
-          isAdmin ? 'grid-cols-2' : 'grid-cols-4',
+          isAdmin ? 'grid-cols-3' : 'grid-cols-5',
         )}
       >
         {nav.map((item) => (
-          <MobileNavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+          <MobileNavLink key={item.href} item={item} active={item.href === current} />
         ))}
       </nav>
     </div>

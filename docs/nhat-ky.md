@@ -783,3 +783,83 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Code: `code-round.service.ts` (`lastRun`), `api.ts`, `code-room.tsx` (hiện `lastRun` khi tải; buổi không còn diễn ra thì
   khóa editor, ẩn nút và đồng hồ, không tự nộp khi hết giờ vì backend sẽ trả 409).
 - Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 258/258; e2e backend 211/211; Playwright 52/52.
+
+## 2026-12-15 — Spec nháp gói trả phí (nhánh `feat/goi-tra-phi`, tách từ `feat/vong-code`)
+- Viết `specs/goi-tra-phi/spec.md` (Nháp): gói Miễn phí / Pro 30 ngày trong bảng `plans`; mua một lần qua link payOS, chỉ bật Pro
+  khi nhận webhook đúng chữ ký và số tiền, idempotent theo `order_code`; hạn mức ngày theo gói; sổ `pro_grants`; quản trị cấp tay.
+- 8 câu hỏi mở chờ chốt: giá/lượt Pro, payOS có nhận cá nhân không, hóa đơn/thuế, giữ đơn khi xóa tài khoản, trần chi phí cho Pro,
+  email nhắc hết hạn, giao diện Stitch, SDK hay tự gọi HTTP. Chưa code.
+
+## 2026-12-15 — Gói trả phí: duyệt spec, plan, T1 DB (nhánh `feat/goi-tra-phi`)
+- Người dùng: "Duyệt theo đề xuất". Spec ghi mục "Quyết định đã chốt": Pro 99.000 đ / 30 ngày / 10 buổi/ngày; không thêm thư viện
+  (`fetch` + `node:crypto`); dùng chung trần tháng; email nhắc hết hạn; giữ đơn 10 năm khi xóa tài khoản; payOS cá nhân và
+  hóa đơn/thuế là điều kiện trước khi bật bán thật. `specs/goi-tra-phi/plan.md`: T1–T6.
+- T1: test trước (`goi-tra-phi-schema.e2e-spec.ts`, đỏ 3/3) → migration `20261215200000_goi_tra_phi` (sinh bằng
+  `prisma migrate diff`, chỉ thêm: `plans`, `payment_orders`, `pro_grants`, `users.pro_until`) → seed 2 gói (upsert).
+- Kiểm: typecheck sạch; unit backend 275/275; e2e backend 214/214.
+- T2: test trước (`goi-tra-phi-han-muc.e2e-spec.ts`, đỏ 2/3) → `BillingModule`/`BillingService.dailyLimitFor`: Pro còn hạn → lượt của
+  `PRO_30` trong `plans`, ngược lại `PRACTICE_DAILY_LIMIT`. `PracticeService` dùng nó cho `quota` và lúc trừ lượt (câu lệnh nguyên tử
+  giữ nguyên). Unit `practice.service.spec` chỉ thêm tham số hàm dựng. Kiểm: lint, typecheck sạch; unit 275/275; e2e 217/217.
+- T3: test trước (unit chữ ký payOS 3, nhà cung cấp 7; e2e `goi-tra-phi-don` 8, đều đỏ) → `payos-signature.ts` (HMAC-SHA256,
+  `timingSafeEqual`), `payment-provider.ts` (payOS thật qua `fetch`, giả cho dev/test, tắt mua khi production thiếu khóa),
+  `BillingController`: `GET /billing/plans` (công khai), `GET /billing/me`, `POST /billing/orders` (xác minh email, 5 đơn/giờ,
+  payOS lỗi → 503 + FAILED), `GET /billing/orders/:mã`, `POST …/cancel`. Không thêm thư viện.
+- Kiểm: lint, typecheck sạch; unit backend 285/285; e2e 224/225 lần đầu: `fr07-stream` "cả lượt quá giới hạn tổng" đỏ một lần
+  (test đo thời gian của FR-07, không đụng tới), chạy lại riêng 3 lần đều 27/27.
+- T4: test trước (`goi-tra-phi-webhook.e2e-spec.ts`, đỏ 9/9) → `POST /billing/payos/webhook` (công khai, kiểm chữ ký), lệch tiền →
+  `AMOUNT_MISMATCH` + email quản trị, đã trả → `PAID` + cộng 30 ngày + `pro_grants` + email xác nhận (idempotent kể cả 5 webhook
+  cùng lúc), đơn đã hủy vẫn ghi nhận, người mua đã xóa tài khoản: đơn PAID không cộng cho ai; `POST /billing/fake/pay/:mã` chỉ có
+  với nhà cung cấp giả. Sửa lần đầu: `make_interval` cần ép `::int`; `pro_until` không múi giờ nên so với `now() AT TIME ZONE 'UTC'`.
+- Kiểm: lint, typecheck sạch; unit 285/285; e2e 234/234.
+- T5: test trước (`goi-tra-phi-quan-tri.e2e-spec.ts` 4, `billing.scheduler.spec.ts` 2, đỏ) → `GET /admin/billing/orders` (tháng giờ VN,
+  doanh thu theo `paid_at`, không email/tên), `POST /admin/billing/grants` (theo email, 1–365 ngày, lý do bắt buộc, sổ ADMIN),
+  `BillingService.housekeeping` (PENDING > 24 giờ → EXPIRED; nhắc một lần khi Pro còn ≤ 3 ngày, giành quyền bằng UPDATE … RETURNING),
+  `BillingScheduler`; migration mới `20261215210000_nhac_het_han_pro`.
+- Sửa test của mình khi chạy cả bộ: dọn dẹp của test quản trị xóa nhầm đơn của file khác (lọc theo mã ≥ 9e11) → chỉ xóa mã tự tạo;
+  test T2 đôi khi 503 vì file cảnh báo chi phí chạy song song đẩy chi phí tháng quá trần → AiService giả "chưa chạm trần".
+- Còn chập chờn (không phải code gói trả phí): `fr07-stream` "cả lượt quá giới hạn tổng" đỏ khoảng 1/2 lần chạy cả bộ e2e
+  (test đo thời gian của FR-07, nhánh `feat/fr07-b-stream`); chạy riêng luôn xanh.
+- Kiểm: lint, typecheck sạch; unit 287/287; e2e 238/238 (1 trong 3 lần), 2 lần còn lại chỉ đỏ `fr07-stream`.
+- T6: test trước (unit `features/goi` 15, Tài khoản 1, thiết lập buổi 1; đều đỏ) → `billingApi` trong `lib/api.ts`, trang `/goi` (hai
+  thẻ gói, mua/gia hạn, khóa khi chưa mở bán), `/goi/ket-qua` (hỏi trạng thái mỗi 2 giây tới 60 giây; `huy=1` → hủy đơn; lệch tiền,
+  hết hạn), `/goi/thanh-toan-gia` (chỉ dev, gọi `fake/pay`), khối "Gói và thanh toán" ở Tài khoản (chỉ người tìm việc), mục "Gói"
+  trên menu, link "Xem gói Pro" khi hết lượt. Playwright `e2e/goi.e2e.ts` (luồng mua đủ, hủy, thanh dưới 5 mục) ở 1366/390.
+- Sửa khi chạy: test Playwright chập chờn vì backend giả đếm số lần hỏi mà React dev chạy effect hai lần → tính theo thời gian;
+  bảng lịch sử bị cắt cột ở 390px → ẩn cột mã đơn trên điện thoại.
+- Kiểm: lint, typecheck sạch; unit frontend 274/274, backend 287/287; Playwright 58/58; e2e backend 238/238.
+
+## 2026-12-15 — Áp migration gói trả phí lên DB dev (người dùng: "làm toàn bộ dự án")
+- Sao lưu DB dev bằng `pg_dump` (file trong scratchpad của phiên, không commit), nạp vào bản sao `interview_thu`
+  (`pg_restore --clean`); đếm số dòng hai bên khớp (users 4, practice_sessions 2, practice_turns 10, ai_usage 44, …, migrations 11).
+- Chạy thử trên bản sao: `migrate deploy` áp `20261215200000_goi_tra_phi`, `20261215210000_nhac_het_han_pro`; seed 2 lần vẫn 2 gói
+  (FREE, PRO_30 99.000 đ/30 ngày/10 buổi); dữ liệu cũ không đổi; `migrate diff --exit-code` schema ↔ bản sao rỗng.
+- Áp lên DB dev bằng `migrate deploy` + seed; `migrate status`: "Database schema is up to date"; số dòng trùng bản thử.
+- Lưu ý: code ở thư mục chính (chưa có gói trả phí) không đọc các bảng mới nên không bị ảnh hưởng.
+
+
+## 2026-12-16 — Spec nháp: trang quản trị đơn và doanh thu
+- `specs/quan-tri-don/spec.md`: giao diện cho API quản trị đơn đã có (T5 gói trả phí): thẻ Doanh thu ở `/quan-tri`, trang
+  `/quan-tri/thanh-toan` (đơn theo tháng, lọc, tìm mã, cấp Pro tay). Không thêm API/DB. 3 câu hỏi mở (lãi/lỗ, sổ cấp Pro, vị trí).
+
+## 2026-12-16 — Trang quản trị đơn và doanh thu (spec `quan-tri-don`, duyệt "Duyệt theo đề xuất")
+- Spec chốt: không quy đổi tỷ giá, chưa làm sổ cấp Pro, trang riêng + thẻ tóm tắt. Sửa bảng API spec `goi-tra-phi`: cấp Pro nhận email.
+- Test trước (đỏ): `billing-admin-page.spec` 11, `admin-page.spec` +2 (thẻ Doanh thu; lỗi thì ẩn thẻ).
+- Code (chỉ frontend, không thêm API/DB): `adminApi.orders`/`grantPro`; `RevenueCard` ở `/quan-tri`; trang `/quan-tri/thanh-toan`
+  (tóm tắt, đếm theo trạng thái, lọc/tìm mã ở trình duyệt, lệch tiền "Cần xử lý tay", cảnh báo 500 đơn, `?thang=`, form cấp Pro có
+  hộp thoại xác nhận); `thang.ts` dùng chung; menu quản trị "Thanh toán", sáng theo mục khớp dài nhất.
+- Playwright `e2e/quan-tri-thanh-toan.e2e.ts` 1366/390 (ảnh 60–62), không cuộn ngang, console sạch.
+- Sửa test chập chờn `result-page.spec` (T6 gói trả phí): tua đồng hồ trước khi lần hỏi đầu xong; giờ chờ từng lần rồi mới tua.
+- Kiểm: lint, typecheck sạch; unit frontend 287/287, backend 287/287; Playwright 62/62; e2e backend 238/238.
+
+
+## 2026-12-16 — Đối chiếu toàn bộ màn Stitch, bổ sung màn 21 và 23
+- Người dùng: "xem giao diện đã làm xong hết chưa nếu chưa làm đầy đủ". Đối chiếu 51 màn (bản xuất Stitch trong Downloads, khớp
+  `docs/thiet-ke/`) với route hiện có; điền cột "Đã dựng" cho mọi màn ở `docs/thiet-ke/danh-sach.md` kèm lý do.
+- Phát hiện: spec `goi-tra-phi` ghi nhầm "không có màn Stitch" cho trang Gói, nên T6 chưa đối chiếu màn 21, 23. Đã sửa spec.
+- Test trước (đỏ 2): trang Gói có số buổi còn lại hôm nay, bảng so sánh chi tiết, câu hỏi thường gặp; trang kết quả có khối chi tiết
+  thanh toán và hai nút "Bắt đầu buổi luyện mới", "Về trang chủ" (đổi tên nút cũ "Bắt đầu luyện" theo Stitch).
+- Code: `plans-page.tsx` (`Comparison`, `Faq` bằng thẻ details, số buổi từ `practiceApi.quota`, lỗi thì ẩn), `result-page.tsx` (`Detail`).
+- Ngoài phạm vi, không dựng: 2FA, CV, hướng doanh nghiệp cũ, thông báo (SRS v2 mục 5). Còn thiếu trong phạm vi: phòng luyện giọng nói
+  (màn 13), chờ bài đo.
+- Kiểm: lint, typecheck sạch; unit frontend 289/289, backend 287/287; Playwright 62/62; e2e 238/238 (lần đầu 237/238: `fr07-stream`
+  chập chờn đã biết, nhánh FR-07; chạy lại xanh).

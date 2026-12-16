@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authApi } from '@/lib/api';
+import { ApiError, authApi, billingApi } from '@/lib/api';
 import { getToken, saveToken } from '@/lib/session';
 import { resetNavigation, router } from '@/test/mocks';
 import { AccountPage } from './account-page';
@@ -21,6 +21,24 @@ beforeEach(() => {
 });
 
 describe('AccountPage', () => {
+  it('người tìm việc: có khối "Gói và thanh toán"; quản trị thì không (spec goi-tra-phi)', async () => {
+    saveToken('tok');
+    vi.spyOn(billingApi, 'me').mockResolvedValue({ plan: 'FREE', proUntil: null, orders: [] });
+    vi.spyOn(authApi, 'me').mockResolvedValue(user);
+    const { unmount } = render(<AccountPage />);
+    expect(await screen.findByRole('region', { name: 'Gói và thanh toán' })).toBeInTheDocument();
+    unmount();
+
+    const me = vi.spyOn(billingApi, 'me');
+    me.mockClear();
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, role: 'ADMIN' });
+    render(<AccountPage />);
+    expect(await screen.findByRole('heading', { name: 'Tài khoản của tôi' })).toBeInTheDocument();
+    await screen.findByDisplayValue('Nguyễn Lan');
+    expect(screen.queryByRole('region', { name: 'Gói và thanh toán' })).toBeNull();
+    expect(me).not.toHaveBeenCalled();
+  });
+
   it('chưa đăng nhập: chuyển về trang đăng nhập', async () => {
     render(<AccountPage />);
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/dang-nhap'));

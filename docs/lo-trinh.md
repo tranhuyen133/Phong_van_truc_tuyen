@@ -10,7 +10,7 @@ Thứ tự chọn để có thứ dùng được sớm nhất, rẻ nhất, rồ
 | 3 | Lịch sử và tiến bộ qua các buổi | `specs/tien-bo/` | Lý do để quay lại | Xong (2026-12-12) |
 | 4 | Giọng nói: AI hỏi bằng giọng, nghe câu trả lời, chấm cách nói | `specs/giong-noi/` | Đắt và khó hơn; làm khi chữ đã ổn | Spec nháp; chờ bài đo `spikes/voice` (cần khóa Google/ElevenLabs và ghi âm) |
 | 5 | Vòng code cho IT (editor + sandbox) | `specs/vong-code/` | Dùng lại sandbox có sẵn | Xong (2026-12-15, nhánh `feat/vong-code`, chờ merge); AI hỏi xoáy vào code cần `AI_API_KEY` |
-| 6 | Gói trả phí, thanh toán (payOS) | `specs/goi-tra-phi/` | Khi đã có người dùng thật | |
+| 6 | Gói trả phí, thanh toán (payOS) | `specs/goi-tra-phi/` | Khi đã có người dùng thật | Xong (2026-12-15, nhánh `feat/goi-tra-phi`, chờ merge; đã áp DB dev). Bán thật cần: payOS nhận tài khoản, hóa đơn/thuế, thử chữ ký và webhook với payOS thật. Trang quản trị đơn và doanh thu xong 2026-12-16 (`specs/quan-tri-don/`) |
 | 7 | Đặt lịch mentor | `specs/mentor/` | **Chưa chốt**: CLAUDE.md hiện không nhắc mentor | |
 
 Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của doanh nghiệp) làm thành một spec riêng sau tính năng 1,
