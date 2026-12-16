@@ -664,7 +664,47 @@ export const resumeApi = {
   save: (token: string, id: string, input: { title: string; extracted: ExtractedResume }) =>
     request<ResumeDetail>(`/resumes/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
   remove: (token: string, id: string) => request<void>(`/resumes/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  /** FR-40: các lần góp ý (mới nhất trước) và lượt AI cho CV còn lại hôm nay. */
+  reviews: (token: string, id: string) => request<ResumeReviewList>(`/resumes/${encodeURIComponent(id)}/reviews`, { token }),
+  /** FR-40: nhờ AI góp ý; JD rỗng thì không gửi. */
+  createReview: (token: string, id: string, jdText?: string) =>
+    request<ResumeReview>(`/resumes/${encodeURIComponent(id)}/reviews`, {
+      method: 'POST',
+      token,
+      body: jdText?.trim() ? { jdText: jdText.trim() } : {},
+    }),
 };
+
+/* ---------- Góp ý CV (FR-40, specs/gop-y-cv). Không có trường điểm nào. ---------- */
+
+export type ReviewCategory = 'VAGUE' | 'TYPO' | 'MISSING_METRIC' | 'JD_MISMATCH';
+
+export interface ReviewItem {
+  category: ReviewCategory;
+  /** Đoạn có thật trong chữ CV (backend đã lọc). */
+  quote: string;
+  problem: string;
+  suggestion: string;
+}
+
+export interface ResumeReview {
+  id: string;
+  jdText: string | null;
+  createdAt: string;
+  summary: string;
+  items: ReviewItem[];
+}
+
+export interface CvAiQuota {
+  limit: number;
+  usedToday: number;
+  remaining: number;
+}
+
+export interface ResumeReviewList {
+  items: ResumeReview[];
+  quota: CvAiQuota;
+}
 
 // ===== Thông báo (FR-43, specs/thong-bao) =====
 

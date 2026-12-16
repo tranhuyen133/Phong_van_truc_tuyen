@@ -181,6 +181,14 @@ export function ResumeList({ token }: { token: string }) {
                     >
                       {r.confirmedAt ? 'Sửa' : 'Kiểm tra'}
                     </Link>
+                    <Link
+                      href={`/cv/${r.id}/gop-y`}
+                      aria-label={`Góp ý ${r.title}`}
+                      className="inline-flex h-8 items-center gap-1 rounded-sm border border-outline px-3 font-label text-label-sm text-on-surface"
+                    >
+                      <Icon name="rate_review" className="text-title-md" />
+                      Góp ý
+                    </Link>
                     <Button size="sm" variant="ghost" aria-label={`Xóa ${r.title}`} onClick={() => setToDelete(r)}>
                       <Icon name="delete" />
                     </Button>

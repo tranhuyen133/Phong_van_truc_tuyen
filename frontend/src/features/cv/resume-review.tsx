@@ -138,6 +138,13 @@ export function ResumeReview({ token, id }: { token: string; id: string }) {
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <h1 className="font-headline text-headline-lg text-on-surface">Kiểm tra thông tin AI tách từ CV</h1>
           <Badge tone={resume.confirmedAt ? 'success' : 'accent'}>{resume.confirmedAt ? 'Đã lưu' : 'Chưa kiểm tra'}</Badge>
+          <Link
+            href={`/cv/${encodeURIComponent(id)}/gop-y`}
+            className="ml-auto inline-flex h-10 items-center gap-1 rounded-md border border-outline px-4 font-label text-label-lg text-primary-text hover:bg-surface-container-low"
+          >
+            <Icon name="rate_review" className="text-title-md" />
+            Góp ý CV
+          </Link>
         </div>
         <p className="font-body text-body-md text-on-surface-variant">
           Đối chiếu chữ trong CV với phần AI tách. Sửa chỗ sai, thêm chỗ thiếu rồi bấm Lưu CV.
