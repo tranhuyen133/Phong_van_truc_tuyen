@@ -54,6 +54,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 18 | `feat/fr45-de-code` | `feat/fr21-cau-hinh` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr21-cau-hinh...feat/fr45-de-code |
 | 19 | `feat/fr48-thiet-ke-he-thong` | `feat/fr45-de-code` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr45-de-code...feat/fr48-thiet-ke-he-thong |
 | 20 | `feat/fr41-thu-xin-viec` | `feat/fr48-thiet-ke-he-thong` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr48-thiet-ke-he-thong...feat/fr41-thu-xin-viec |
+| 21 | `feat/fr47-bao-cao` | `feat/fr41-thu-xin-viec` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr41-thu-xin-viec...feat/fr47-bao-cao |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -117,6 +118,9 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
     gửi AI bản chép từ phần đã tách, không có họ tên, liên hệ; thư dùng chỗ trống `[Họ và tên]`. Lời nhắc cấm bịa. Thư
     không lưu. Hạn mức dùng chung với góp ý CV (tách `CvAiQuotaService`, hành vi FR-40 không đổi); `GET /me/cv-ai-quota`.
     **Không có migration, không cần seed.** Không đổi test cũ.
+21. **feat/fr47-bao-cao**: FR-47 báo cáo quản trị theo khoảng ngày (`/quan-tri/bao-cao`, link ở `/quan-tri`).
+    `GET /admin/report?from&to`: số buổi, hoàn thành, tỷ lệ, chi phí AI, người hoạt động theo ngày giờ VN, tối đa 366
+    ngày, chỉ số tổng. "Xuất CSV" dựng ở trình duyệt. **Không có migration, không cần seed.** Không đổi test cũ.
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.

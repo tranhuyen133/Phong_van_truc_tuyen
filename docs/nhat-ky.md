@@ -1149,3 +1149,34 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Biết trước:
   - chưa đo bằng AI thật việc AI có bịa hay không (chỉ có luật trong lời nhắc và test lời nhắc);
   - không có "viết lại đoạn này" và "tải DOCX" (Stitch có): cần lượt AI riêng và thư viện mới.
+
+## 2026-12-16 (khuya) — FR-47 báo cáo quản trị theo khoảng ngày (nhánh `feat/fr47-bao-cao`, chồng trên `feat/fr41-thu-xin-viec`)
+- Spec mới `specs/bao-cao-quan-tri/spec.md`. Mình chốt hai chỗ:
+  - trang riêng `/quan-tri/bao-cao` (link ở `/quan-tri`): trang `/quan-tri` lọc theo tháng gắn trần ngân sách, thêm bộ lọc
+    khoảng ngày lên cùng trang thì hai bộ lọc chọi nhau;
+  - CSV dựng ở trình duyệt từ số liệu API trả (API không có email, nội dung buổi nên CSV cũng không).
+- Stitch màn 41 là hướng cũ (tỷ lệ tuyển, người phỏng vấn): chỉ mượn bố cục.
+- Không có migration.
+- Backend (TDD, đỏ trước): `test/bao-cao-quan-tri.e2e-spec.ts` (4).
+  - Dữ liệu dựng ở 42–45 ngày trước: ngoài cửa sổ quét buổi bỏ dở (30 ngày), trong hạn giữ dữ liệu (180 ngày).
+    Test dọn buổi và chi phí trong khoảng đó trên DB test trước khi chạy, để số liệu chính xác.
+  - SQL gom theo `(cột + 7 giờ)::date`; ca 23:30 và 00:30 giờ VN rơi đúng ngày.
+- Frontend (TDD, đỏ trước): `bao-cao-format.spec` (6), `report-page.spec` (5), `admin-page.spec` (+1); Playwright
+  `bao-cao-quan-tri.e2e.ts` (ảnh 77, có kiểm file CSV tải về).
+  - Ba chỗ sai trong test mới, sửa trước khi từng xanh:
+    - "Số buổi" trùng chữ giữa ô số và cột bảng;
+    - Playwright giả định gọi API 1 lần, bản dev StrictMode gọi 2 lần;
+    - kiểu tham số trong test e2e backend.
+  - Lint: không đặt state đồng bộ trong `useEffect` → xóa lỗi lúc đổi khoảng.
+- Review tự làm:
+  - màu "chưa hoàn thành" quá nhạt → đổi sang cam `accent`;
+  - bảng gãy chữ trên điện thoại → `whitespace-nowrap`, cuộn trong khung;
+  - cột biểu đồ dồn trái ở khoảng ngắn → giãn đều;
+  - thu hồi link tải ở nhịp sau để trình duyệt không hủy lượt tải.
+- Kiểm: backend unit 379/379, e2e 323/323; frontend unit 461/461, Playwright 96/96; lint, typecheck sạch.
+  - Lần chạy e2e đầu có `vong-code-ai` "sau khi nộp: AI hỏi câu đầu…" và `fr07-stream` hỏng một lần khi chạy song song.
+    Chạy riêng qua, chạy lại cả bộ qua; test đó không đụng báo cáo. Ghi để theo dõi.
+- Biết trước:
+  - `practice_sessions` không có chỉ mục riêng cho `started_at`, nên khoảng 366 ngày quét cả bảng. Ổn ở quy mô nhỏ;
+    thêm chỉ mục khi dữ liệu lớn;
+  - buổi của tài khoản đã xóa, hoặc buổi người dùng tự xóa, không còn trong báo cáo quá khứ; chi phí AI thì vẫn còn.

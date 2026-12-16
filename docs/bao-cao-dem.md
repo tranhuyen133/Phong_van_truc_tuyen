@@ -1,4 +1,4 @@
-# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41
+# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47
 
 **Tóm tắt:** bạn đã duyệt "theo đề xuất". Hai yêu cầu đầu tiên trong thứ tự đã xong, mỗi cái một nhánh đã push:
 - `feat/fr44-trang-thai` (FR-44, chỉ frontend):
@@ -62,7 +62,11 @@
   - AI chỉ được dùng điều có trong CV. Không gửi họ tên, email, số điện thoại: thư để chỗ trống `[Họ và tên]`.
   - Thư không lưu ở đâu cả. Dùng chung lượt với góp ý CV (miễn phí 2, Pro 10 lần/ngày).
   - Không có migration, không cần seed. Mình tự chốt: bỏ "Viết lại đoạn này", "Tải DOCX" của Stitch màn 20.
-- Kiểm (sau FR-41): backend unit 379, e2e 319; frontend unit 450, Playwright 94 (2 cỡ màn). Lint/typecheck sạch.
+- `feat/fr47-bao-cao` (FR-47): trang "Báo cáo theo khoảng ngày" (`/quan-tri/bao-cao`, link ở trang Quản trị).
+  - Chọn 7 ngày, 30 ngày, tháng này hoặc tự chọn (tối đa 366 ngày); ngày tính theo giờ Việt Nam.
+  - Số buổi theo ngày, tỷ lệ hoàn thành, chi phí AI theo ngày, số người hoạt động; nút "Xuất CSV" chỉ có số.
+  - Không có migration, không cần seed. Mình tự chốt: trang riêng thay vì nhét vào `/quan-tri` (trang đó lọc theo tháng).
+- Kiểm (sau FR-47): backend unit 379, e2e 323; frontend unit 461, Playwright 96 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
 ý chính vào một tờ phiếu, bạn sửa tờ phiếu đó, còn bản CV gốc thì không giữ lại.
@@ -70,7 +74,7 @@
 **Một chỗ mình tự chốt (bạn đổi được):** thanh dưới trên điện thoại chỉ đủ chỗ 5 mục nên có "CV", bỏ "Gói". "Gói" vẫn có ở
 menu máy tính, trang Tài khoản và hộp hết lượt.
 
-**Còn lại theo thứ tự:** FR-47.
+**Còn lại theo thứ tự:** hết danh sách FR-37–FR-48 (FR-42 soạn CV đã hoãn).
 
 **Bạn cần làm:**
 - Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–19).

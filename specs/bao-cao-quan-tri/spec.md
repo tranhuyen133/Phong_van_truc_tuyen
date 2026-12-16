@@ -56,21 +56,21 @@ Stitch có các mục này nhưng SRS không yêu cầu.
 - Không có migration (truy vấn bảng có sẵn).
 
 ## Tiêu chí nghiệm thu
-- [ ] E2e: khoảng có dữ liệu cố định, ra đúng các số.
+- [x] E2e: khoảng có dữ liệu cố định, ra đúng các số.
   - Buổi lúc 23:30 giờ VN rơi vào đúng ngày đó; buổi lúc 00:30 giờ VN rơi vào ngày sau.
   - Đúng số hoàn thành và tỷ lệ; đúng chi phí theo ngày.
   - Người hoạt động: cột ngày và tổng khoảng không trùng người.
   - Ngày trống là 0.
-- [ ] E2e: thiếu `from`/`to`, sai dạng, ngày không có thật, `from` > `to`, `to` quá hôm nay, khoảng 367 ngày → 400;
+- [x] E2e: thiếu `from`/`to`, sai dạng, ngày không có thật, `from` > `to`, `to` quá hôm nay, khoảng 367 ngày → 400;
       đúng 366 ngày → 200.
-- [ ] E2e: kết quả không có email, tên, id; người tìm việc 403; không token 401.
-- [ ] Unit frontend:
+- [x] E2e: kết quả không có email, tên, id; người tìm việc 403; không token 401.
+- [x] Unit frontend:
   - các khoảng chọn nhanh ra đúng `from`/`to`;
   - CSV đúng cột, đúng dòng tổng, có BOM, dấu phẩy và dấu ngoặc trong chữ được bọc;
   - trang gọi API với khoảng đã chọn, hiện 4 ô số;
   - "Tự chọn" quá 366 ngày báo lỗi, không gọi API;
   - lỗi API hiện câu của server.
-- [ ] Playwright: `/quan-tri` → "Báo cáo theo khoảng ngày" → đổi khoảng → "Xuất CSV" tải được file. Chụp ảnh 1366px và 390px.
+- [x] Playwright: `/quan-tri` → "Báo cáo theo khoảng ngày" → đổi khoảng → "Xuất CSV" tải được file. Chụp ảnh 1366px và 390px.
 
 ## Câu hỏi mở
 - Không có. Hai chỗ [mình chốt] ở trên bạn đổi được.
