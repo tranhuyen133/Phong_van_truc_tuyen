@@ -19,6 +19,11 @@ export interface AiConfig {
   models: AiModels;
   monthlyBudgetUsd: number;
   prices: Record<string, ModelPrice>;
+  /**
+   * R3 (specs/chuan-bi-ra-mat): công tắc AI_ENABLED. false → mọi lời gọi AI trả 503 AI_DISABLED trước khi gọi nhà cung cấp.
+   * Không đặt (cấu hình dựng tay trong test) = bật.
+   */
+  enabled?: boolean;
   /** Chỉ để test e2e đặt giới hạn ngắn; không đọc từ biến môi trường. Mặc định 10 giây chữ đầu, 30 giây cả lượt. */
   turnTimeouts?: { firstTokenMs: number; totalMs: number };
 }
@@ -69,8 +74,20 @@ export function parseMonthlyBudgetUsd(raw: string | undefined): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/**
+ * AI_ENABLED: không đặt, rỗng hoặc "true" → bật; "false" → tắt; giá trị khác → null (không hợp lệ). Chỉ nhận đúng hai chữ
+ * thường (bỏ khoảng trắng hai đầu): "False", "0", "no" là lỗi cấu hình, không đoán ý.
+ */
+export function parseAiEnabled(raw: string | undefined): boolean | null {
+  const s = raw?.trim();
+  if (!s || s === 'true') return true;
+  return s === 'false' ? false : null;
+}
+
 export function aiConfigFromEnv(env: NodeJS.ProcessEnv): AiConfig {
   return {
+    // Giá trị sai: production bị env-check chặn; dev/test có cảnh báo và coi như bật.
+    enabled: parseAiEnabled(env.AI_ENABLED) ?? true,
     models: aiModelsFromEnv(env),
     // Giá trị sai: production đã bị env-check chặn lúc khởi động; dev/test có cảnh báo và dùng mặc định.
     monthlyBudgetUsd: parseMonthlyBudgetUsd(env.AI_MONTHLY_BUDGET_USD) ?? DEFAULT_MONTHLY_BUDGET_USD,

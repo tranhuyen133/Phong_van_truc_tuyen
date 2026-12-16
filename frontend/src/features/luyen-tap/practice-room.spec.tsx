@@ -418,6 +418,26 @@ describe('PracticeRoom (/luyen-tap/[id])', () => {
     expect(screen.getByLabelText('Câu trả lời của bạn')).toHaveValue('Trả lời dở');
   });
 
+  it('R3: AI đang tắt → /opening 503 AI_DISABLED: hiện câu của server; trả lời 503 AI_DISABLED: giữ câu trong ô', async () => {
+    const off = new ApiError(503, ['Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.'], 'AI_DISABLED');
+    vi.spyOn(practiceApi, 'answerStream').mockRejectedValue(off);
+    render(<PracticeRoom />);
+    await typeAndSend('Trả lời khi AI tắt');
+    expect(await screen.findByText('Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Câu trả lời của bạn')).toHaveValue('Trả lời khi AI tắt');
+  });
+
+  it('R3: AI đang tắt khi mở buổi 0 lượt → báo câu của server, không tạo buổi mới', async () => {
+    vi.mocked(practiceApi.get).mockResolvedValue(session({ turns: [], currentQuestion: 0 }));
+    vi.spyOn(practiceApi, 'opening').mockRejectedValue(
+      new ApiError(503, ['Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.'], 'AI_DISABLED'),
+    );
+    const create = vi.spyOn(practiceApi, 'create');
+    render(<PracticeRoom />);
+    expect(await screen.findByText(/Hệ thống đang tạm dừng luyện tập/)).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('kết thúc sớm: hỏi xác nhận, chấm điểm rồi chuyển sang nhận xét', async () => {
     const end = vi.spyOn(practiceApi, 'end').mockResolvedValue(session({ status: 'COMPLETED' }));
     render(<PracticeRoom />);

@@ -863,3 +863,23 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   (màn 13), chờ bài đo.
 - Kiểm: lint, typecheck sạch; unit frontend 289/289, backend 287/287; Playwright 62/62; e2e 238/238 (lần đầu 237/238: `fr07-stream`
   chập chờn đã biết, nhánh FR-07; chạy lại xanh).
+
+
+## 2026-12-16 — Lượt chạy theo docs/srs-v2.md (phần còn lại)
+- Bước 0: PR B (`feat/fr07-b-stream`, PR 12) đã vào main. Kiểm main ở worktree tạm `main-kiem`, DB riêng `interview_kiem_main`:
+  typecheck, lint sạch; unit backend 245, frontend 216; e2e 180/180 (lần đầu đỏ 4 vì seed thiếu `NODE_ENV`, seed lại thì xanh).
+  Commit 1e325cc (sửa test trần ngân sách) push sau khi merge nên chưa có trong main.
+- Bước 1: 51/51 màn Stitch giống hệt `docs/thiet-ke/` (băm SHA-256), không màn mới hay đổi; không có `docs/ui/`.
+  Bảng ở `docs/thiet-ke/doi-chieu-stitch.md` (nhánh `docs/doi-chieu-stitch`).
+- FR-07 PR C (`feat/fr07-c-giao-dien`): T6 đọc stream + hủy bằng AbortSignal; T7 phòng luyện hiện dần lượt AI; T7a xóa luồng JSON
+  cũ (`grep TAM-FR07` = 0); T8 câu SQL P95 vào `docs/deploy.md`. Review tìm 2 lỗi nặng ("Thử lại" gửi câu trả lời lần hai khi tải
+  lại lỗi; "Thử lại" câu đầu tạo buổi mới làm mất lượt) và các lỗi vừa: đã sửa, có test trước. Kiểm: unit frontend 309, backend 283;
+  e2e 236/236; Playwright 64/64; luồng chính backend thật 1/1.
+- Câu SQL P95 trong spec `buoi-luyen-chu` mục Q7 nhóm sai ngày (`created_at` là UTC không múi giờ, lệch 14 giờ): bản đúng ở
+  `docs/deploy.md`; spec đã duyệt chưa sửa, chờ bạn.
+- R3 `AI_ENABLED` (`feat/ai-enabled`): test trước (đỏ: 5 unit cấu hình/env-check, 4 unit AiService, 5 e2e `ai-tat`), rồi code:
+  `parseAiEnabled`, env-check (production chặn giá trị sai), `AiService.assertEnabled` trước kiểm trần ở tạo buổi, lượt hỏi stream,
+  lời gọi JSON (chấm), log khởi động một dòng, quản trị `aiEnabled` theo công tắc, `.env.example`. Frontend không đổi code (chỗ hiện
+  503 đã có), thêm 3 test khóa hành vi. Hai file e2e thay AiService bằng bản giả phải thêm `assertEnabled` vào bản giả.
+- Máy rất tải (load ~20, do tiến trình hệ thống contactsd và các ứng dụng khác) nên e2e song song bị quá giờ hoặc không khởi động
+  được worker; chạy tuần tự (`--no-file-parallelism`) thì xanh.

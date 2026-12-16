@@ -21,7 +21,7 @@ describe('Gói trả phí: hạn mức ngày theo gói (e2e)', () => {
   beforeAll(async () => {
     const mod = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AiService)
-      .useValue({ isOverBudget: async () => false })
+      .useValue({ assertEnabled: () => undefined, isOverBudget: async () => false })
       .compile();
     app = mod.createNestApplication();
     configureApp(app);

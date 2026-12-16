@@ -79,8 +79,8 @@ export class AdminService {
       budgetUsd,
       spentUsd: usd(spentMicros),
       percent: budgetUsd > 0 ? Math.round((usd(spentMicros) / budgetUsd) * 1000) / 10 : 0,
-      // Công tắc AI_ENABLED (specs/chuan-bi-ra-mat R3) chưa làm: AI luôn bật.
-      aiEnabled: true,
+      // R3: công tắc AI_ENABLED (không đặt = bật).
+      aiEnabled: this.config.enabled !== false,
       byPurpose,
       sessionsByDay,
     };
