@@ -194,6 +194,8 @@ export interface SessionDetail {
   language: PracticeLanguage;
   mainQuestionCount: number;
   hasJd: boolean;
+  /** FR-39: buổi có dùng CV. */
+  hasResume: boolean;
   status: PracticeStatus;
   currentQuestion: number;
   startedAt: string;
@@ -242,6 +244,8 @@ export interface CreateSessionInput {
   language: PracticeLanguage;
   mainQuestionCount: number;
   jdText?: string;
+  /** FR-39: CV đã lưu dùng cho buổi hỏi đáp. */
+  resumeId?: string;
   mode?: PracticeMode;
   /** Bắt buộc khi `mode` là CODE. */
   codeLanguage?: CodeLanguage;

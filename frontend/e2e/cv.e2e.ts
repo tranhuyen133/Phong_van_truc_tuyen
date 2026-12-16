@@ -13,11 +13,26 @@ const TEXT = [
   'Kỹ năng: TypeScript, Docker, Git.',
 ].join('\n');
 
+const TRACKS = [
+  {
+    id: 't-be',
+    industry: 'it',
+    slug: 'backend',
+    nameVi: 'Lập trình viên Backend',
+    nameEn: 'Backend Developer',
+    levels: ['intern', 'fresher', 'junior'],
+    criteria: [],
+  },
+];
+/** Thân các yêu cầu POST /practice-sessions (FR-39). */
+const created: unknown[] = [];
+
 function backend() {
   const s = {
     consent: false,
     resumes: [] as { id: string; title: string; confirmedAt: string | null; createdAt: string; updatedAt: string; text: string; extracted: unknown }[],
     saved: null as unknown,
+    created: null as unknown,
   };
   return async (route: Route) => {
     const req = route.request();
@@ -31,7 +46,19 @@ function backend() {
       s.consent = true;
       return json(200, { resumeConsentAt: T0 });
     }
-    if (path === '/resumes' && m === 'GET') return json(200, s.resumes.map(({ text: _t, extracted: _e, ...r }) => r));
+    if (path === '/resumes' && m === 'GET') {
+      return json(
+        200,
+        s.resumes.map((r) => ({ id: r.id, title: r.title, confirmedAt: r.confirmedAt, createdAt: r.createdAt, updatedAt: r.updatedAt })),
+      );
+    }
+    if (path === '/tracks') return json(200, TRACKS);
+    if (path === '/me/practice-quota') return json(200, { limit: 3, usedToday: 0, remaining: 3 });
+    if (path === '/practice-sessions' && m === 'POST') {
+      created.push(req.postDataJSON());
+      // Dừng ở đây: chỉ cần kiểm thân yêu cầu; phòng luyện đã có test riêng.
+      return json(422, { statusCode: 422, message: 'Dừng thử ở bước tạo buổi.' });
+    }
     if (path === '/resumes' && m === 'POST') {
       if (!s.consent) return json(403, { statusCode: 403, code: 'RESUME_CONSENT_REQUIRED', message: 'Bạn cần đồng ý.' });
       await new Promise((r) => setTimeout(r, 300));
@@ -68,6 +95,7 @@ const errors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
   errors.length = 0;
+  created.length = 0;
   page.on('console', (msg) => {
     if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) errors.push(msg.text());
   });
@@ -118,4 +146,16 @@ test('Tải CV → đồng ý → kiểm tra, sửa → lưu → danh sách th�
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await expect(list).toContainText('Đã lưu');
   await shot(page, '62-cv-danh-sach');
+
+  // FR-39: CV đã lưu xuất hiện ở trang thiết lập; chọn rồi bắt đầu thì gửi resumeId.
+  await page.goto('/luyen-tap/thiet-lap');
+  const pick = page.getByRole('group', { name: 'Dùng CV (không bắt buộc)' });
+  await expect(pick.getByRole('radio', { name: 'Không dùng CV' })).toBeChecked();
+  await pick.getByText('CV Lan', { exact: true }).click();
+  await expect(pick.getByRole('radio', { name: 'CV Lan' })).toBeChecked();
+  await page.waitForTimeout(400); // chờ hiệu ứng đổi màu thẻ xong rồi mới chụp
+  await shot(page, '63-thiet-lap-chon-cv');
+  await page.getByRole('button', { name: 'Bắt đầu buổi luyện' }).click();
+  await expect(page.getByText('Dừng thử ở bước tạo buổi.')).toBeVisible();
+  expect(created).toEqual([expect.objectContaining({ resumeId: 'r1', trackId: 't-be' })]);
 });

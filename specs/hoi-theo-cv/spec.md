@@ -53,24 +53,24 @@ mất cùng buổi (FR-13, FR-14, job 180 ngày). Không có DELETE trong migrat
 Không thêm lời gọi AI. Mỗi lượt hỏi dài thêm tối đa ≈1.200 token đầu vào (≈ +0,004 USD/buổi, theo SRS bổ sung).
 
 ## Tiêu chí nghiệm thu
-- [ ] Unit:
+- [x] Unit:
   - `resumeSnapshot(extracted)` đúng thứ tự, bỏ mục rỗng, cắt 3.600 ký tự;
   - prompt lượt hỏi có khối CV đã vô hiệu thẻ và quy tắc hỏi xoáy;
   - prompt chấm không có CV;
   - AI giả nhắc dự án ở câu 2.
-- [ ] e2e:
+- [x] e2e:
   - tạo buổi với CV đã lưu → 201, `hasResume`, DB có bản chép;
   - CV người khác → 404, chưa lưu → 409, vòng code kèm CV → 400; cả ba không trừ lượt;
   - sửa và xóa CV sau đó không đổi bản chép;
   - lượt mở đầu (AI giả) chạy bình thường.
-- [ ] Frontend unit:
+- [x] Frontend unit:
   - chỉ hiện CV đã lưu;
   - gửi `resumeId`;
   - không có CV thì có link `/cv`;
   - danh sách lỗi thì ẩn mục;
   - vòng code không hiện mục.
-- [ ] Playwright (mock): chọn CV ở thiết lập → POST có `resumeId`.
-- [ ] Toàn bộ test, lint, typecheck xanh. Migration theo quy trình.
+- [x] Playwright (mock): chọn CV ở thiết lập → POST có `resumeId`.
+- [x] Toàn bộ test, lint, typecheck xanh. Migration theo quy trình.
 
 ## Câu hỏi mở
 Không.

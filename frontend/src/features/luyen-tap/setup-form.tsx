@@ -15,11 +15,13 @@ import { TextArea } from '@/components/ui/text-area';
 import {
   ApiError,
   practiceApi,
+  resumeApi,
   type CodeLanguage,
   type CreateSessionInput,
   type PracticeLanguage,
   type PracticeMode,
   type Quota,
+  type ResumeSummary,
   type Track,
 } from '@/lib/api';
 import { ResendVerification } from '../tai-khoan/resend-verification';
@@ -54,6 +56,22 @@ function Setup({ session }: { session: AppSession }) {
   const [askConsent, setAskConsent] = useState(false);
   const [needVerify, setNeedVerify] = useState(false);
   const [quotaOut, setQuotaOut] = useState<QuotaOut | null>(null);
+  /** FR-39: CV đã lưu; null = chưa tải hoặc tải lỗi (khi đó ẩn mục CV, không chặn tạo buổi). */
+  const [resumes, setResumes] = useState<ResumeSummary[] | null>(null);
+  const [resumeId, setResumeId] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    resumeApi
+      .list(session.token)
+      .then((list) => {
+        if (!cancelled) setResumes(list.filter((r) => r.confirmedAt !== null));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [session.token]);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,6 +104,7 @@ function Setup({ session }: { session: AppSession }) {
       ? { trackId, level, language, mainQuestionCount: 3, mode: 'CODE', codeLanguage }
       : { trackId, level, language, mainQuestionCount: Number(count) };
     if (!isCode && jd.trim()) input.jdText = jd.trim();
+    if (!isCode && resumeId) input.resumeId = resumeId;
     setLoading(true);
     setError(null);
     setNeedVerify(false);
@@ -241,6 +260,28 @@ function Setup({ session }: { session: AppSession }) {
                   value={jd}
                   onChange={(e) => setJd(e.target.value)}
                 />
+                {resumes && resumes.length > 0 && (
+                  <ChoiceGroup<string>
+                    legend="Dùng CV (không bắt buộc)"
+                    name="resume"
+                    columns="two"
+                    value={resumeId}
+                    onChange={setResumeId}
+                    choices={[
+                      { value: '', label: 'Không dùng CV' },
+                      ...resumes.map((r) => ({ value: r.id, label: r.title })),
+                    ]}
+                  />
+                )}
+                {resumes && resumes.length === 0 && (
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    <span>Bạn chưa có CV đã lưu.</span>{' '}
+                    <Link href="/cv" className="font-label text-label-lg text-primary-text underline">
+                      Tải CV
+                    </Link>{' '}
+                    để AI hỏi về dự án của bạn.
+                  </p>
+                )}
               </>
             )}
           </Card>

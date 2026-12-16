@@ -945,3 +945,23 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Đọc PDF/DOCX có hạn 10 giây (`withTimeout`). PDF dị dạng không làm treo request; quá hạn thì trả 422.
   - Tên file tiếng Việt: multer dùng `defParamCharset: 'utf8'`, bỏ cách đổi latin1 bằng tay. Có test e2e giữ dấu.
   - Kiểm lại: backend unit 325/325, e2e 258/258, lint/typecheck sạch.
+
+## 2026-12-16 (khuya) — FR-39 AI hỏi theo CV (nhánh `feat/fr39-hoi-theo-cv`, chồng trên `feat/fr38-tai-cv`)
+- Spec `specs/hoi-theo-cv/spec.md` (cụ thể hóa FR-39 đã duyệt). Mình chốt: vòng code kèm CV → 400; bản chép dựng từ phần đã
+  tách (không dùng chữ CV thô) và cắt ở 3.600 ký tự.
+- Migration `20261216150000_hoi_theo_cv` (chỉ `ADD COLUMN resume_snapshot TEXT`) theo quy trình:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR39-20261216-070607.dump` (274.357 B);
+  - nạp vào `interview_thu`, số dòng khớp DB dev; `migrate deploy` trên bản sao, số dòng giữ nguyên, schema khớp;
+  - SQL không có DELETE/DROP/TRUNCATE; áp lên `interview` và `interview_test`.
+- TDD backend:
+  - test đỏ trước: `resume-snapshot.spec` (4), `prompts.cv.spec` (5), `hoi-theo-cv.e2e-spec` (4).
+  - Prompt lượt hỏi có khối "Tóm tắt CV của ứng viên" (đã vô hiệu thẻ) và quy tắc hỏi xoáy; prompt chấm không có CV.
+  - AI giả: có CV thì câu chính số 2 nhắc dự án đầu tiên.
+- Sửa lỗi test chập chờn: test "job xóa CV quá 180 ngày" (FR-38) gọi purge với giờ thật. Khi chạy song song, nó xóa luôn dữ
+  liệu năm 2001 của `xoa-du-lieu-qua-han`, làm test #25 đỏ. Đã chuyển test này vào `xoa-du-lieu-qua-han` (dùng NOW giả),
+  điều kiểm giữ nguyên; bảng ghi trong commit 955e863.
+- TDD frontend: test đỏ trước `setup-form.cv.spec` (5): chỉ CV đã lưu, gửi `resumeId`, link `/cv`, lỗi thì ẩn, vòng code ẩn.
+  Playwright `cv.e2e.ts` thêm bước chọn CV ở thiết lập (ảnh 63); sửa 2 cảnh báo lint cũ trong file này.
+- Kiểm: backend unit 334/334, e2e 262/262 (cả bộ 3 lần liền); frontend unit 348/348, Playwright 68/68; lint, typecheck sạch.
+- So với Stitch màn 12: Stitch chọn CV bằng ô thả xuống kèm điểm ATS; bản này dùng thẻ lựa chọn như các mục khác của form và
+  không có điểm ATS (FR-40 chưa làm).
