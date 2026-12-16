@@ -6,12 +6,13 @@ import type { RetentionService } from './retention.service.js';
 // Spec don-dep-huong-cu T9 (tiêu chí 37, 38, 39, 47): hẹn giờ bằng setTimeout tự viết, kiểm bằng fake timers.
 const PHUT = 60_000;
 const GIO = 60 * PHUT;
-const ZERO = { sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0 };
+const ZERO = { sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0, notifications: 0 };
 
 function dung(env: NodeJS.ProcessEnv) {
   const purge = vi.fn().mockResolvedValue(ZERO);
-  const scheduler = new RetentionScheduler({ purge } as unknown as RetentionService, env);
-  return { purge, scheduler };
+  const sweepAbandoned = vi.fn().mockResolvedValue(0);
+  const scheduler = new RetentionScheduler({ purge, sweepAbandoned } as unknown as RetentionService, env);
+  return { purge, sweepAbandoned, scheduler };
 }
 
 describe('RetentionScheduler', () => {
@@ -51,6 +52,16 @@ describe('RetentionScheduler', () => {
     expect(purge).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(24 * GIO);
     expect(purge).toHaveBeenCalledTimes(3);
+    scheduler.onModuleDestroy();
+  });
+
+  it('FR-43: mỗi lần chạy, sau purge thì quét buổi bỏ dở (cùng "bây giờ")', async () => {
+    const { purge, sweepAbandoned, scheduler } = dung({ NODE_ENV: 'development' });
+    scheduler.onApplicationBootstrap();
+    await vi.advanceTimersByTimeAsync(PHUT);
+    expect(sweepAbandoned).toHaveBeenCalledTimes(1);
+    expect(sweepAbandoned.mock.calls[0][0]).toEqual(purge.mock.calls[0][0]);
+    expect(purge.mock.invocationCallOrder[0]).toBeLessThan(sweepAbandoned.mock.invocationCallOrder[0]);
     scheduler.onModuleDestroy();
   });
 

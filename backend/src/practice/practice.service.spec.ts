@@ -62,6 +62,7 @@ function makeWorld(turns: Turn[]) {
       }),
     },
     practiceFeedback: { create: vi.fn(async () => ({})) },
+    notification: { createMany: vi.fn(async () => ({ count: 1 })) },
     practiceTurn: {
       createMany: vi.fn(async ({ data }: { data: Omit<Turn, 'id' | 'createdAt'>[] }) => {
         for (const d of data) state.turns.push({ ...d, id: `t${d.seq}`, createdAt: new Date() });

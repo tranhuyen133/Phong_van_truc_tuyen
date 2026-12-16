@@ -9,6 +9,12 @@ export const AI_USAGE_RETENTION_DAYS = 365;
 /** Token email đã hết hạn quá 1 ngày thì xóa (đã chốt 7). */
 export const EMAIL_TOKEN_GRACE_DAYS = 1;
 export const DEFAULT_BATCH = 500;
+/** FR-43: thông báo giữ 90 ngày. */
+export const NOTIFICATION_RETENTION_DAYS = 90;
+/** FR-43: buổi IN_PROGRESS quá chừng này coi là bỏ dở (cùng luật effectiveStatus của PracticeService). */
+export const ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;
+/** FR-43: chỉ quét buổi bắt đầu trong 30 ngày gần đây; buổi cũ hơn không đáng báo nữa (và job 180 ngày sẽ xóa). */
+export const SWEEP_WINDOW_DAYS = 30;
 /** Giới hạn an toàn mỗi bảng mỗi lần chạy; còn thì lần sau xóa tiếp. */
 export const MAX_BATCHES = 200;
 
@@ -21,6 +27,8 @@ export interface PurgeResult {
   emailTokens: number;
   /** FR-38: CV không sửa quá 180 ngày. */
   resumes: number;
+  /** FR-43: thông báo quá 90 ngày. */
+  notifications: number;
 }
 
 /** Một lô: số khóa đã chọn (để biết còn lô sau không) và số dòng thực sự xóa (lần chạy song song có thể xóa 0). */
@@ -48,11 +56,12 @@ export class RetentionService {
       dailyUsage: await this.inBatches('practice_daily_usage', batch, () => this.dailyUsageBatch(now, batch)),
       emailTokens: await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch)),
       resumes: await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch)),
+      notifications: await this.inBatches('notifications', batch, () => this.notificationBatch(now, batch)),
     };
     // Chỉ số đếm, không email, id hay nội dung (NFR-22).
     this.logger.log(
       `Xóa dữ liệu quá hạn: ${result.sessions} buổi, ${result.aiUsage} dòng ai_usage, ` +
-        `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email, ${result.resumes} CV (${Date.now() - started} ms)`,
+        `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email, ${result.resumes} CV, ${result.notifications} thông báo (${Date.now() - started} ms)`,
     );
     return result;
   }
@@ -118,6 +127,51 @@ export class RetentionService {
   }
 
   /** FR-38: CV có updated_at quá RETENTION_DAYS (sửa hoặc lưu lại thì tính lại từ đầu). */
+  /**
+   * FR-43: buổi IN_PROGRESS bắt đầu quá 24 giờ (trong cửa sổ 30 ngày) → ABANDONED, kèm thông báo. Một lô tối đa `batch`.
+   * Chạy song song an toàn: UPDATE có điều kiện status = IN_PROGRESS; thông báo trùng thì bỏ qua (khóa duy nhất).
+   */
+  async sweepAbandoned(now: Date, batch = DEFAULT_BATCH): Promise<number> {
+    const rows = await this.prisma.practiceSession.findMany({
+      where: {
+        status: 'IN_PROGRESS',
+        startedAt: { lt: new Date(now.getTime() - ABANDON_AFTER_MS), gte: new Date(now.getTime() - SWEEP_WINDOW_DAYS * DAY_MS) },
+      },
+      select: { id: true },
+      take: batch,
+      orderBy: { startedAt: 'asc' },
+    });
+    if (rows.length === 0) return 0;
+    // UPDATE có điều kiện + RETURNING: chỉ báo cho buổi thực sự vừa đổi (buổi vừa được chấm xong ở chỗ khác thì bỏ qua).
+    const ids = rows.map((r) => r.id);
+    const changed = await this.prisma.$queryRaw<{ id: string; user_id: string }[]>`
+      UPDATE practice_sessions SET status = 'ABANDONED'
+      WHERE id = ANY(${ids}::uuid[]) AND status = 'IN_PROGRESS'
+      RETURNING id, user_id`;
+    if (changed.length) {
+      await this.prisma.notification.createMany({
+        data: changed.map((r) => ({ userId: r.user_id, type: 'SESSION_ABANDONED' as const, targetId: r.id })),
+        skipDuplicates: true,
+      });
+    }
+    const count = changed.length;
+    if (count) this.logger.log(`Buổi bỏ dở: ${count} buổi chuyển ABANDONED`);
+    return count;
+  }
+
+  private async notificationBatch(now: Date, batch: number): Promise<BatchStep> {
+    const cutoff = new Date(now.getTime() - NOTIFICATION_RETENTION_DAYS * DAY_MS);
+    const rows = await this.prisma.notification.findMany({
+      where: { createdAt: { lt: cutoff } },
+      select: { id: true },
+      take: batch,
+      orderBy: { id: 'asc' },
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.notification.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+    return { found: rows.length, deleted: count };
+  }
+
   private async resumeBatch(now: Date, batch: number): Promise<BatchStep> {
     const cutoff = new Date(now.getTime() - RETENTION_DAYS * DAY_MS);
     const rows = await this.prisma.resume.findMany({

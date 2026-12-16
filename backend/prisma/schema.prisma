@@ -57,6 +57,7 @@ model User {
   paymentOrders      PaymentOrder[]
   proGrants          ProGrant[]
   resumes            Resume[]
+  notifications      Notification[]
 
   @@map("users")
 }
@@ -428,4 +429,29 @@ model ProGrant {
 
   @@index([userId])
   @@map("pro_grants")
+}
+
+/// FR-43: thông báo trong ứng dụng. Chỉ có loại và id đối tượng; chữ hiển thị do frontend dựng.
+enum NotificationType {
+  FEEDBACK_READY
+  SESSION_ABANDONED
+  PAYMENT_SUCCEEDED
+  PRO_EXPIRING
+  PRO_EXPIRED
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  /// id buổi, id đơn, hoặc mốc pro_until (ISO) cho thông báo về Pro.
+  targetId  String           @map("target_id") @db.VarChar(64)
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, targetId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("notifications")
 }
