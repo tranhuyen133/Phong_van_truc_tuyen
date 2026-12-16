@@ -45,6 +45,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 9 | `docs/bo-sung-yeu-cau` | `fix/sau-review-c` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/fix/sau-review-c...docs/bo-sung-yeu-cau |
 | 10 | `feat/fr44-trang-thai` | `docs/bo-sung-yeu-cau` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/bo-sung-yeu-cau...feat/fr44-trang-thai |
 | 11 | `feat/fr38-tai-cv` | `feat/fr44-trang-thai` | 6 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr44-trang-thai...feat/fr38-tai-cv |
+| 12 | `feat/fr39-hoi-theo-cv` | `feat/fr38-tai-cv` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr38-tai-cv...feat/fr39-hoi-theo-cv |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -69,6 +70,9 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 11. **feat/fr38-tai-cv**: FR-38 tải CV (PDF/DOCX ≤ 2 MB): ẩn email và số điện thoại trước khi gửi AI, AI tách mục, màn kiểm
     tra/sửa/lưu, xóa; menu "CV của tôi". Thư viện mới `unpdf`, `mammoth` (đã duyệt D3). **Có migration** `20261216120000_tai_cv`
     (bảng `resumes`, cột `users.resume_consent_at`, thêm giá trị enum `AiPurpose`; đã áp DB dev theo quy trình sao lưu).
+12. **feat/fr39-hoi-theo-cv**: FR-39 AI hỏi theo CV: chọn CV đã lưu ở trang thiết lập; buổi giữ bản chép tóm tắt CV
+    (≤ 3.600 ký tự, sửa/xóa CV không đổi buổi cũ); prompt lượt hỏi có khối CV, prompt chấm không có. **Có migration**
+    `20261216150000_hoi_theo_cv` (chỉ thêm cột `practice_sessions.resume_snapshot`; đã áp DB dev theo quy trình sao lưu).
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.

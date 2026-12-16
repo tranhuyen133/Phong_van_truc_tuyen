@@ -2,6 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import type { ResumeContext, ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
+import { resumeHighlight } from '../resume/resume-text.js';
 
 const QUESTIONS = {
   vi: [
@@ -106,6 +107,16 @@ export class FakeAiProvider extends AiProvider {
     }
     const ask = a.includes('ASK') ? 'ASK' : a.includes('NEXT') ? 'NEXT' : null;
     if (ask) {
+      // FR-39: có CV thì câu chính số 2 hỏi về một dòng trong CV (để thử bằng tay thấy được).
+      const highlight = ask === 'NEXT' && ctx.questionIndex === 1 && ctx.resumeSnapshot ? resumeHighlight(ctx.resumeSnapshot) : null;
+      if (highlight) {
+        return {
+          action: ask,
+          text: vi
+            ? `Trong CV bạn có ghi: "${highlight}". Bạn kể cụ thể vai trò của bạn và một khó khăn đã gặp nhé.`
+            : `Your CV mentions: "${highlight}". Tell me your role there and one problem you solved.`,
+        };
+      }
       const q = QUESTIONS[ctx.language][ctx.questionIndex % QUESTIONS.vi.length];
       const hello = ctx.questionIndex === 0 ? (vi ? 'Chào bạn, mình bắt đầu nhé. ' : "Hi, let's begin. ") : '';
       return { action: ask, text: hello + q };

@@ -33,6 +33,7 @@ export function session(over: Partial<SessionDetail> = {}): SessionDetail {
     language: 'vi',
     mainQuestionCount: 3,
     hasJd: false,
+    hasResume: false,
     status: 'IN_PROGRESS',
     currentQuestion: 1,
     startedAt: '2026-12-12T03:00:00.000Z',

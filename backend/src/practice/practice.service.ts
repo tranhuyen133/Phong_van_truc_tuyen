@@ -20,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { AnswerDto, CreateSessionDto } from './practice.dto.js';
 import { TurnConflictError, type TurnDone } from './practice.errors.js';
 import { SessionLocks } from './session-locks.js';
+import { EMPTY_EXTRACTED, parseExtracted, resumeSnapshot } from '../resume/resume-text.js';
 
 /** Một lượt AI stream: các mẩu chữ, kết thúc bằng lượt đã lưu. Bên gọi phải đọc tới hết (writeTurnStream). */
 export type TurnStream = AsyncGenerator<string, TurnDone, undefined>;
@@ -96,6 +97,8 @@ export interface SessionDetail {
   language: 'vi' | 'en';
   mainQuestionCount: number;
   hasJd: boolean;
+  /** FR-39: buổi có bản chép CV (nội dung không trả về client). */
+  hasResume: boolean;
   status: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
   currentQuestion: number;
   startedAt: Date;
@@ -225,6 +228,8 @@ export class PracticeService {
     if (!track.levels.includes(dto.level)) throw new BadRequestException('Cấp độ không hợp lệ cho vị trí này');
     // Spec vong-code: chọn đề trước khi trừ lượt (vị trí chưa có đề → 422, không mất lượt).
     const isCode = dto.mode === 'CODE';
+    // FR-39: kiểm CV trước khi trừ lượt (lỗi không làm mất lượt).
+    const resumeSnapshotText = dto.resumeId ? await this.resumeSnapshotFor(userId, dto.resumeId, isCode) : null;
     const questionId = isCode ? await this.codeRound.pickQuestion(track.slug, dto.level, dto.codeLanguage ?? '') : null;
 
     // R3: AI tắt → 503 AI_DISABLED, không trừ lượt (cùng lý do với kiểm trần ngay dưới).
@@ -251,6 +256,8 @@ export class PracticeService {
           language: dto.language,
           mainQuestionCount: isCode ? CODE_MAIN_QUESTIONS : dto.mainQuestionCount,
           jdText: dto.jdText || null,
+          // CV đã lưu mà trống hết thì coi như không dùng CV.
+          resumeSnapshot: resumeSnapshotText || null,
           ...(isCode ? { mode: 'CODE' as const, questionId, codeLanguage: dto.codeLanguage } : {}),
         },
       });
@@ -453,6 +460,7 @@ export class PracticeService {
       trackName: s.language === 'vi' ? s.track.nameVi : s.track.nameEn,
       level: s.level,
       jdText: s.jdText,
+      resumeSnapshot: s.resumeSnapshot,
       mainQuestionCount: s.mainQuestionCount,
       questionIndex,
       followUpsOnCurrent: followUps,
@@ -543,6 +551,15 @@ export class PracticeService {
 
   // ===== nội bộ =====
 
+  /** FR-39: bản chép từ CV đã lưu của chính người dùng. Người khác → 404, chưa lưu → 409, vòng code → 400. */
+  private async resumeSnapshotFor(userId: string, resumeId: string, isCode: boolean): Promise<string> {
+    if (isCode) throw new BadRequestException('CV chỉ dùng cho buổi hỏi đáp.');
+    const cv = await this.prisma.resume.findFirst({ where: { id: resumeId, userId }, select: { extracted: true, confirmedAt: true } });
+    if (!cv) throw new NotFoundException('Không tìm thấy CV.');
+    if (!cv.confirmedAt) throw new ConflictException('Bạn cần kiểm tra và lưu CV trước khi dùng để luyện.');
+    return resumeSnapshot(parseExtracted(cv.extracted) ?? EMPTY_EXTRACTED);
+  }
+
   private async finish(userId: string, id: string): Promise<void> {
     const mode = (await this.prisma.practiceSession.findFirstOrThrow({ where: { id, userId }, select: { mode: true } })).mode;
     const s = await this.prisma.practiceSession.findFirstOrThrow({
@@ -612,6 +629,7 @@ export class PracticeService {
       language: s.language,
       mainQuestionCount: s.mainQuestionCount,
       hasJd: s.jdText !== null,
+      hasResume: s.resumeSnapshot !== null,
       status: s.status,
       currentQuestion: lastAi?.questionIndex ?? 0,
       startedAt: s.startedAt,

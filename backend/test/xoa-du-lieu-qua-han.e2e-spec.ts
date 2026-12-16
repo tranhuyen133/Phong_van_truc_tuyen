@@ -216,6 +216,21 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
     expect(await retention.purge(NOW)).toEqual({ sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0 });
   });
 
+  it('FR-38: CV không sửa quá 180 ngày bị xóa, CV mới giữ lại', async () => {
+    const u = await newUser('cv');
+    const empty = { summary: '', experience: [], projects: [], skills: [], education: [] };
+    const old = await prisma.resume.create({ data: { userId: u, title: 'cũ', text: 'x', extracted: empty } });
+    const fresh = await prisma.resume.create({ data: { userId: u, title: 'mới', text: 'x', extracted: empty } });
+    // updated_at do Prisma tự đặt; lùi bằng SQL để giả CV cũ.
+    await prisma.$executeRaw`UPDATE resumes SET updated_at = ${truoc(181)} WHERE id = ${old.id}::uuid`;
+
+    const r = await retention.purge(NOW);
+
+    expect(r.resumes).toBe(1);
+    expect(await prisma.resume.findUnique({ where: { id: old.id } })).toBeNull();
+    expect(await prisma.resume.findUnique({ where: { id: fresh.id } })).not.toBeNull();
+  });
+
   it('39. NODE_ENV=development: dựng module rồi close() không để lại timer nào, không chạy purge', async () => {
     // Timer đã unref() không hiện trong process.getActiveResourcesInfo(), nên theo dõi setTimeout/clearTimeout:
     // mọi timer bộ hẹn giờ tạo lúc init (lần sau khởi động 60 giây + lần 03:00) phải bị hủy khi close().

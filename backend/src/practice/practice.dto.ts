@@ -25,6 +25,11 @@ export class CreateSessionDto {
   @MaxLength(8000, { message: 'Mô tả công việc tối đa 8.000 ký tự' })
   jdText?: string;
 
+  /** FR-39: CV đã lưu dùng cho buổi (tùy chọn); chỉ buổi hỏi đáp. */
+  @IsOptional()
+  @IsUUID('all', { message: 'Mã CV không hợp lệ' })
+  resumeId?: string;
+
   /** Spec vong-code: không gửi = buổi hỏi đáp. */
   @IsOptional()
   @IsIn(['VERBAL', 'CODE'], { message: 'Loại buổi không hợp lệ' })

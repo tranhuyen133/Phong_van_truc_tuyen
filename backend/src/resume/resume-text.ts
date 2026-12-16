@@ -52,6 +52,8 @@ export interface ExtractedResume {
 
 export const LIST_KEYS = ['experience', 'projects', 'skills', 'education'] as const;
 
+export const EMPTY_EXTRACTED: ExtractedResume = { summary: '', experience: [], projects: [], skills: [], education: [] };
+
 function list(v: unknown): string[] | null {
   if (!Array.isArray(v) || v.length > MAX_ITEMS) return null;
   const out: string[] = [];
@@ -111,3 +113,35 @@ export const EXTRACT_SCHEMA = {
     ...Object.fromEntries(LIST_KEYS.map((k) => [k, { type: 'array', items: { type: 'string' } }])),
   },
 } as const;
+
+/** FR-39: bản chép CV trong buổi, tối đa chừng này ký tự (≈ 1.200 token; tiếng Việt ~3 ký tự/token). */
+export const MAX_SNAPSHOT = 3_600;
+
+const SNAPSHOT_SECTIONS: { key: (typeof LIST_KEYS)[number]; label: string }[] = [
+  { key: 'experience', label: 'Kinh nghiệm' },
+  { key: 'projects', label: 'Dự án' },
+  { key: 'skills', label: 'Kỹ năng' },
+  { key: 'education', label: 'Học vấn' },
+];
+
+/** Dựng bản chép từ phần đã tách (không dùng chữ CV thô): gọn hơn và chắc chắn không có liên hệ. */
+export function resumeSnapshot(e: ExtractedResume): string {
+  const lines: string[] = [];
+  if (e.summary.trim()) lines.push(`Tóm tắt: ${e.summary.trim()}`);
+  for (const { key, label } of SNAPSHOT_SECTIONS) {
+    if (e[key].length === 0) continue;
+    lines.push(`${label}:`, ...e[key].map((x) => `- ${x}`));
+  }
+  return lines.join('\n').slice(0, MAX_SNAPSHOT);
+}
+
+/** Dòng đáng hỏi nhất trong bản chép: dự án đầu tiên, không có thì kinh nghiệm đầu tiên (AI giả dùng). */
+export function resumeHighlight(snapshot: string): string | null {
+  const lines = snapshot.split('\n');
+  for (const label of ['Dự án:', 'Kinh nghiệm:']) {
+    const i = lines.indexOf(label);
+    const next = i >= 0 ? lines[i + 1] : undefined;
+    if (next?.startsWith('- ')) return next.slice(2);
+  }
+  return null;
+}
