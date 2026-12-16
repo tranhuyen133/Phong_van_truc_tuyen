@@ -210,6 +210,8 @@ export interface Track {
   nameVi: string;
   nameEn: string;
   levels: string[];
+  /** FR-48: có đề vòng code cho vị trí này; false thì màn chọn buổi không hiện "Vòng code". */
+  codeRound: boolean;
   criteria: { key: string; nameVi: string; nameEn: string; description: string }[];
 }
 
@@ -719,6 +721,8 @@ export interface AdminTrack {
   nameEn: string;
   levels: string[];
   active: boolean;
+  /** FR-48: hướng dẫn riêng cho người phỏng vấn AI; null = không dùng. */
+  interviewerBrief: string | null;
   sessionCount: number;
   criteria: AdminCriterion[];
 }
@@ -736,6 +740,8 @@ export interface UpdateTrackInput {
   nameEn?: string;
   levels?: TrackLevel[];
   active?: boolean;
+  /** null hoặc chuỗi trống: xóa hướng dẫn. */
+  interviewerBrief?: string | null;
 }
 
 export interface CreateCriterionInput {
