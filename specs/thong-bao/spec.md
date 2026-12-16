@@ -79,8 +79,8 @@ Không làm bảng nổi riêng cho desktop. Trang này dựng theo màn 46/50:
 - Không có "Cài đặt thông báo" (không có tùy chọn nào để cài).
 
 ## Tiêu chí nghiệm thu
-- [ ] Unit: `NotificationsService` không nhân đôi; câu, link và thời gian tương đối dựng đúng cho 5 loại.
-- [ ] e2e:
+- [x] Unit: `NotificationsService` không nhân đôi; câu, link và thời gian tương đối dựng đúng cho 5 loại.
+- [x] e2e:
   - Chấm xong buổi → đúng 1 `FEEDBACK_READY`. Gọi `/end` lại không thêm.
   - Kết thúc buổi chưa trả lời → `SESSION_ABANDONED`.
   - Việc quét chuyển buổi quá 24 giờ và tạo thông báo; chạy lại không nhân đôi.
@@ -89,9 +89,9 @@ Không làm bảng nổi riêng cho desktop. Trang này dựng theo màn 46/50:
   - Danh sách và `unreadCount` đúng; lọc chưa đọc đúng.
   - Đọc thông báo của người khác → 404; read-all chỉ đổi của mình.
   - Job 90 ngày xóa thông báo cũ, giữ thông báo mới; xóa dữ liệu luyện tập thì mất thông báo về buổi.
-- [ ] Frontend unit: chuông hiện số, hỏi lại theo chu kỳ khi tab hiện; trang có 2 tab; đánh dấu một/tất cả; trạng thái trống.
-- [ ] Playwright (mock): chuông → trang → tab Chưa đọc → bấm dòng → đi đúng trang; ảnh 1366 và 390.
-- [ ] Toàn bộ test, lint, typecheck xanh. Migration theo quy trình.
+- [x] Frontend unit: chuông hiện số, hỏi lại theo chu kỳ khi tab hiện; trang có 2 tab; đánh dấu một/tất cả; trạng thái trống.
+- [x] Playwright (mock): chuông → trang → tab Chưa đọc → bấm dòng → đi đúng trang; ảnh 1366 và 390.
+- [x] Toàn bộ test, lint, typecheck xanh. Migration theo quy trình.
 
 ## Câu hỏi mở
 Không.

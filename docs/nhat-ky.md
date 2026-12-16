@@ -965,3 +965,30 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Kiểm: backend unit 334/334, e2e 262/262 (cả bộ 3 lần liền); frontend unit 348/348, Playwright 68/68; lint, typecheck sạch.
 - So với Stitch màn 12: Stitch chọn CV bằng ô thả xuống kèm điểm ATS; bản này dùng thẻ lựa chọn như các mục khác của form và
   không có điểm ATS (FR-40 chưa làm).
+
+## 2026-12-16 (khuya) — FR-43 Thông báo trong ứng dụng (nhánh `feat/fr43-thong-bao`, chồng trên `feat/fr39-hoi-theo-cv`)
+- Spec `specs/thong-bao/spec.md`. Mình chốt:
+  - chuông là link tới trang `/thong-bao` ở mọi cỡ màn, không làm bảng nổi riêng;
+  - `target_id` là chữ: id buổi, id đơn, hoặc mốc `pro_until` (mỗi kỳ Pro một thông báo);
+  - việc quét buổi bỏ dở chạy cùng job 03:00, chỉ xét buổi bắt đầu trong 30 ngày;
+  - không có "Cài đặt thông báo".
+- Migration `20261216170000_thong_bao` (CREATE TYPE, CREATE TABLE, chỉ mục, khóa ngoại) theo quy trình:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR43-20261216-072100.dump` (274.499 B);
+  - chạy thử trên `interview_thu`, số dòng giữ nguyên, schema khớp; không có DELETE/DROP/TRUNCATE;
+  - áp lên `interview` và `interview_test`.
+- TDD backend:
+  - test đỏ trước: `thong-bao.e2e-spec` (8), `notifications.service.spec` (4), quét trong `retention.scheduler.spec` (1),
+    xóa 90 ngày trong `xoa-du-lieu-qua-han` (1);
+  - đổi 4 test cũ vì kết quả/log job xóa có thêm số thông báo và mock cần bảng mới; bảng trong commit ab1dbb9.
+- Lỗi thật tìm thấy khi chạy e2e cả bộ:
+  - `housekeeping` chọn người dùng rồi mới ghi thông báo; tài khoản bị xóa giữa hai bước → lỗi khóa ngoại, cả job dừng,
+    email nhắc hết hạn không gửi.
+  - Sửa bằng `notifyMany`: gặp P2003 thì ghi từng dòng, bỏ qua tài khoản đã xóa. Test đơn vị viết trước, đỏ rồi xanh.
+- Một lần chạy cả bộ, test "thanh toán thành công" của file mới đỏ một lần (196 ms) mà mình không giữ được log. 5 lần chạy
+  sau đều xanh. Còn ca `fr07-stream` "cả lượt quá giới hạn tổng" là lỗi chập chờn cũ (nhánh `fix/e2e-tran-ngan-sach`).
+- TDD frontend: test đỏ trước `format.spec` (12), `notification-bell.spec` (6), `notifications-page.spec` (7),
+  `app-shell.bell.spec` (2). Playwright `thong-bao.e2e.ts` (ảnh 64).
+- Kiểm: backend unit 339/339, e2e 271/271 (4/5 lần, lần đỏ là ca fr07 cũ); frontend unit 374/374, Playwright 70/70;
+  lint, typecheck sạch.
+- So với Stitch màn 46/50: không có "Cài đặt thông báo"; các loại thông báo kiểu doanh nghiệp (phòng chờ, scorecard) thay
+  bằng 5 loại của người tìm việc; máy tính mở trang riêng thay cho bảng nổi.
