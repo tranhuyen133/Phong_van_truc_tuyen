@@ -438,6 +438,23 @@ describe('PracticeRoom (/luyen-tap/[id])', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('review PR C lỗi 8: sau done, lúc đang tải lại buổi, câu trả lời và câu AI vẫn hiện (không nháy), không còn aria-busy', async () => {
+    const s = controlledStream();
+    vi.spyOn(practiceApi, 'answerStream').mockImplementation(s.impl);
+    render(<PracticeRoom />);
+    await typeAndSend('Là kiểu thiết kế API');
+    await s.delta('Cho ví dụ?');
+    let finishLoad: (v: ReturnType<typeof session>) => void = () => {};
+    vi.mocked(practiceApi.get).mockImplementationOnce(() => new Promise((r) => (finishLoad = r)));
+    await s.done(doneOf());
+    expect(screen.getByText('Là kiểu thiết kế API')).toBeInTheDocument();
+    expect(screen.getByText('Cho ví dụ?')).toBeInTheDocument();
+    expect(screen.queryByTestId('ai-dang-viet')).toBeNull();
+    await act(async () => finishLoad(afterAnswer));
+    expect(screen.getAllByText('Cho ví dụ?')).toHaveLength(1);
+    expect(screen.getAllByText('Là kiểu thiết kế API')).toHaveLength(1);
+  });
+
   it('kết thúc sớm: hỏi xác nhận, chấm điểm rồi chuyển sang nhận xét', async () => {
     const end = vi.spyOn(practiceApi, 'end').mockResolvedValue(session({ status: 'COMPLETED' }));
     render(<PracticeRoom />);

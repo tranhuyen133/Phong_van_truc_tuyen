@@ -12,7 +12,6 @@ const ctx: TurnContext = {
   mainQuestionCount: 2,
   questionIndex: 0,
   followUpsOnCurrent: 0,
-  allowedActions: [],
   transcript: [],
 };
 const req = (over: Partial<AiStreamRequest> = {}): AiStreamRequest => ({

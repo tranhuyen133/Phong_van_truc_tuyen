@@ -31,7 +31,8 @@ Review tìm ra 2 lỗi nặng, đã sửa và có test:
 2. Câu hỏi đầu lỗi vì mạng hoặc vì chạm trần thì "Thử lại" tạo buổi mới, **mất thêm một lượt ngày**. Giờ nó kiểm tra trước: buổi
    còn thì hỏi lại trên buổi đó.
 Cũng đã sửa: rời trang giữa lúc AI đang viết thì hủy luôn (không trả tiền cho chữ không ai đọc); JD không còn nằm lại trong trình duyệt.
-Chưa sửa (nhỏ, chỉ là hiển thị): bong bóng chat nháy một nhịp sau khi AI trả lời xong.
+Lỗi nhỏ còn lại (bong bóng chat nháy một nhịp sau khi AI trả lời xong; trường chết `allowedActions`) đã sửa ở nhánh
+`fix/sau-review-c` (PR 8).
 
 ## 2. CI có xanh không
 - Máy này **không cài `gh`**, nên mình không xem được kết quả CI trên GitHub. Bạn mở tab "Actions" hoặc phần cuối PR để xem.
@@ -49,6 +50,7 @@ Chưa sửa (nhỏ, chỉ là hiển thị): bong bóng chat nháy một nhịp 
 5. https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr07-c-giao-dien...docs/doi-chieu-stitch
 6. https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/doi-chieu-stitch...feat/ai-enabled
 7. https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/ai-enabled...spec/fr21-cau-hinh
+8. https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/spec/fr21-cau-hinh...fix/sau-review-c
 
 Mô tả PR và số commit cần thấy ở tab Commits: `docs/thu-tu-merge.md`.
 

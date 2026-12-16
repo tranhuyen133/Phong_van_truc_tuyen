@@ -19,7 +19,6 @@ const turn: TurnContext = {
   mainQuestionCount: 3,
   questionIndex: 0,
   followUpsOnCurrent: 0,
-  allowedActions: [],
   transcript: [],
   code,
 };
