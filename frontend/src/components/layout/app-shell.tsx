@@ -36,6 +36,7 @@ const NAV: NavItem[] = [
 const NAV_ADMIN: NavItem[] = [
   { href: '/quan-tri', label: 'Quản trị', short: 'Quản trị', icon: 'monitoring', ready: true },
   { href: '/quan-tri/thanh-toan', label: 'Thanh toán', short: 'Thanh toán', icon: 'payments', ready: true },
+  { href: '/quan-tri/cau-hinh', label: 'Cấu hình', short: 'Cấu hình', icon: 'tune', ready: true },
   { href: '/quan-tri/nhat-ky', label: 'Nhật ký', short: 'Nhật ký', icon: 'history', ready: true },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
@@ -134,8 +135,8 @@ export function AppShell({
       <nav
         aria-label="Điều hướng nhanh"
         className={cn(
-          'fixed inset-x-0 bottom-0 z-10 grid h-16 border-t border-outline bg-surface-container md:hidden',
-          isAdmin ? 'grid-cols-4' : 'grid-cols-5',
+          // Cả hai vai trò hiện có 5 mục ở thanh dưới (quản trị thêm "Cấu hình" từ FR-21).
+          'fixed inset-x-0 bottom-0 z-10 grid h-16 grid-cols-5 border-t border-outline bg-surface-container md:hidden',
         )}
       >
         {nav.filter((item) => item.quick !== false).map((item) => (
