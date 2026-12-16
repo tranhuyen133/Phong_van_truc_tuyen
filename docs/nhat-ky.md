@@ -1197,3 +1197,13 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - tạo PR: máy chưa có `gh`, cài thêm cần duyệt;
   - `TOTP_ENC_KEY`, khóa giọng nói, đo AI thật (`.env`, khóa bí mật, tiền thật);
   - nối NestJS Observe (cần bạn duyệt mã trên trình duyệt).
+
+## 2026-12-16 (khuya) — dọn đồ tạm (bạn đồng ý: "Xóa đồ tạm")
+- Kiểm trước khi xóa:
+  - worktree `main-kiem` ở commit `60878ab` của `main` (detached), không có thay đổi chưa lưu;
+  - 3 DB không có kết nối nào.
+- Gỡ worktree bằng `git worktree remove` (không `--force`, không `rm -rf`). Worktree `../interview-app` của dự án khác giữ nguyên.
+- `dropdb`: `interview_kiem_main` (8,7 MB), `interview_vong_code` (9,4 MB), `interview_thu` (9,9 MB). Còn `interview` và
+  `interview_test`.
+- Lần migration sau: tạo lại bản sao trước bước `pg_restore`, bằng
+  `docker exec infra-postgres-1 createdb -U app interview_thu`. Các file sao lưu trong `~/sao-luu-interview` giữ nguyên.

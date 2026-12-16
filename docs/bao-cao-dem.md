@@ -172,7 +172,7 @@ cần bạn quyết:
 3. **`AI_ENABLED` làm trước khi PR C vào `main`**: spec R3 ghi "làm sau khi PR C vào main" để tránh xung đột. Mình xếp nhánh này
    chồng lên PR C nên không có xung đột, nhưng nếu bạn muốn đúng từng chữ thì chỉ merge PR 6 sau PR 4.
 4. **Commit 1e325cc** (sửa test trần ngân sách) chưa có trong `main`; nó nằm ở nhánh `fix/e2e-tran-ngan-sach` của phiên khác.
-5. **Dọn đồ tạm của lần kiểm main** (cần bạn đồng ý mới xóa): worktree
+5. ~~**Dọn đồ tạm của lần kiểm main**~~ **đã xóa** (bạn đồng ý 2026-12-16): worktree
    `/private/tmp/claude-501/s/726255035516/scratchpad/main-kiem` và DB `interview_kiem_main`; DB cũ `interview_vong_code`,
    `interview_thu` cũng còn.
 
