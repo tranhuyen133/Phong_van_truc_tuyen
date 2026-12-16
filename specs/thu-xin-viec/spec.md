@@ -52,19 +52,19 @@ Không (Stitch có, mình bỏ):
 - Dòng "Còn x/y lượt góp ý hôm nay" của FR-40 giữ nguyên chữ; hai trang đọc chung một bộ đếm.
 
 ## Tiêu chí nghiệm thu
-- [ ] Unit: lời nhắc có luật cấm bịa, có chỗ trống `[Họ và tên]`; bọc `<cv>`, `<jd>` và thoát ký tự; đúng ngôn ngữ, giọng
+- [x] Unit: lời nhắc có luật cấm bịa, có chỗ trống `[Họ và tên]`; bọc `<cv>`, `<jd>` và thoát ký tự; đúng ngôn ngữ, giọng
       văn, độ dài.
-- [ ] Unit: chuẩn hóa kết quả: không phải object, thiếu `letter`, chuỗi rỗng hoặc quá dài → null (thử lại).
-- [ ] E2e: tạo thư 200 (AI giả): có `letter`, `quota` giảm. `ai_usage` có dòng COVER_LETTER. Không có bảng hay dòng nào
+- [x] Unit: chuẩn hóa kết quả: không phải object, thiếu `letter`, chuỗi rỗng hoặc quá dài → null (thử lại).
+- [x] E2e: tạo thư 200 (AI giả): có `letter`, `quota` giảm. `ai_usage` có dòng COVER_LETTER. Không có bảng hay dòng nào
       lưu thư. Bản chép CV (không phải chữ thô) và JD được gửi AI.
-- [ ] E2e: CV người khác 404; CV chưa lưu 409; thiếu JD hoặc JD > 5.000, `language`/`tone`/`length` lạ → 400. Các lỗi này
+- [x] E2e: CV người khác 404; CV chưa lưu 409; thiếu JD hoặc JD > 5.000, `language`/`tone`/`length` lạ → 400. Các lỗi này
       không trừ lượt.
-- [ ] E2e: hạn mức chung: 1 lần góp ý CV + 1 lần thư rồi lần thư thứ 3 trong ngày → 429. AI lỗi → 502 và không mất lượt.
+- [x] E2e: hạn mức chung: 1 lần góp ý CV + 1 lần thư rồi lần thư thứ 3 trong ngày → 429. AI lỗi → 502 và không mất lượt.
       `GET /me/cv-ai-quota` đúng số.
-- [ ] E2e: người tìm việc khác vai trò (ADMIN) → 403; không token → 401.
-- [ ] Unit frontend: chỉ liệt kê CV đã lưu; thiếu JD báo lỗi không gọi API; tạo thư hiện thư, số từ và lượt còn lại;
+- [x] E2e: người tìm việc khác vai trò (ADMIN) → 403; không token → 401.
+- [x] Unit frontend: chỉ liệt kê CV đã lưu; thiếu JD báo lỗi không gọi API; tạo thư hiện thư, số từ và lượt còn lại;
       sửa được; "Sao chép" chép đúng nội dung đang sửa; 429 hiện câu của server.
-- [ ] Không gọi AI thật.
+- [x] Không gọi AI thật.
 
 ## Câu hỏi mở
 - Không có. Hai chỗ [mình chốt] ở trên bạn đổi được.
