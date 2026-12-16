@@ -94,11 +94,34 @@ export interface PublicUser {
   role: Role;
   /** FR-01b: chưa xác minh thì không tạo được buổi luyện. */
   emailVerified: boolean;
+  /** FR-37: đã bật xác thực 2 lớp. Backend luôn gửi; thiếu (bản cũ) thì coi như không biết. */
+  twoFactorEnabled?: boolean;
 }
 
 export interface AuthResult {
   accessToken: string;
   user: PublicUser;
+}
+
+/** FR-37: mật khẩu đúng nhưng tài khoản đã bật 2FA: cần bước 2 với vé (hạn 5 phút). */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  ticket: string;
+  email: string;
+}
+
+export type LoginResult = AuthResult | TwoFactorChallenge;
+
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return 'twoFactorRequired' in result && result.twoFactorRequired === true;
+}
+
+/** Bước 2 của đăng nhập: đúng một trong hai loại mã. */
+export type LoginTwoFactorInput = { ticket: string } & ({ code: string } | { backupCode: string });
+
+export interface TwoFactorSetup {
+  secret: string;
+  otpauthUrl: string;
 }
 
 export interface LoginInput {
@@ -133,7 +156,10 @@ export interface DeleteAccountInput {
 }
 
 export const authApi = {
-  login: (input: LoginInput) => request<AuthResult>('/auth/login', { method: 'POST', body: input }),
+  /** FR-37: tài khoản đã bật 2FA thì nhận TwoFactorChallenge thay cho token. */
+  login: (input: LoginInput) => request<LoginResult>('/auth/login', { method: 'POST', body: input }),
+  /** FR-37: vé + mã 6 số hoặc mã dự phòng. Sai → 401; sai 5 lần → 429; vé hết hạn → 401. */
+  loginTwoFactor: (input: LoginTwoFactorInput) => request<AuthResult>('/auth/login/2fa', { method: 'POST', body: input }),
   register: (input: RegisterInput) => request<AuthResult>('/auth/register', { method: 'POST', body: input }),
   me: (token: string) => request<PublicUser>('/auth/me', { token }),
   /** FR-01b: bấm link trong email. */
@@ -154,6 +180,18 @@ export const authApi = {
   deleteAccount: (token: string, input: DeleteAccountInput) => request<void>('/me', { method: 'DELETE', body: input, token }),
   /** DELETE /me/practice-data (FR-14) */
   deletePracticeData: (token: string) => request<void>('/me/practice-data', { method: 'DELETE', token }),
+};
+
+/** FR-37: bật/tắt xác thực 2 lớp (specs/xac-thuc-2-lop). */
+export const twoFactorApi = {
+  /** Khóa mới (lần duy nhất khóa được trả ra). Đã bật → 409. */
+  setup: (token: string) => request<TwoFactorSetup>('/me/2fa/setup', { method: 'POST', token }),
+  /** Mã đúng → bật, trả 10 mã dự phòng (hiện một lần). Mã sai → 400. */
+  enable: (token: string, code: string) =>
+    request<{ backupCodes: string[] }>('/me/2fa/enable', { method: 'POST', body: { code }, token }),
+  /** Mật khẩu + mã 6 số hoặc mã dự phòng. Sai → 401. */
+  disable: (token: string, input: { password: string; code: string }) =>
+    request<void>('/me/2fa/disable', { method: 'POST', body: input, token }),
 };
 
 /* ---------- Luyện phỏng vấn (khớp backend/src/practice) ---------- */

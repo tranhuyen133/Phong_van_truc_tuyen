@@ -7,9 +7,10 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PasswordField, TextField } from '@/components/ui/text-field';
-import { ApiError, authApi } from '@/lib/api';
+import { ApiError, authApi, isTwoFactorChallenge, type AuthResult, type TwoFactorChallenge } from '@/lib/api';
 import { getToken, homeFor, safeNext, saveToken } from '@/lib/session';
 import { validateEmail, validatePasswordRequired } from '@/lib/validation';
+import { TwoFactorStep } from './two-factor-step';
 
 interface Errors {
   email?: string;
@@ -27,6 +28,8 @@ export function LoginForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [apiError, setApiError] = useState<ApiError | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  /** FR-37: mật khẩu đúng nhưng còn bước nhập mã. Vé chỉ giữ trong bộ nhớ của form. */
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
 
   // Đã đăng nhập thì không cần ở trang này.
   useEffect(() => {
@@ -43,17 +46,31 @@ export function LoginForm() {
 
     setSubmitting(true);
     try {
-      const { accessToken, user } = await authApi.login({ email: email.trim(), password });
-      saveToken(accessToken, remember);
-      // Có ?next= thì về đúng trang đó; không có thì về trang chính theo vai trò (quản trị: /quan-tri).
-      router.replace(searchParams.get('next') ? next : homeFor(user.role));
+      const result = await authApi.login({ email: email.trim(), password });
+      if (isTwoFactorChallenge(result)) {
+        setChallenge(result);
+        setPassword('');
+        setSubmitting(false);
+        return;
+      }
+      finish(result);
     } catch (err) {
       setApiError(err instanceof ApiError ? err : new ApiError(0, ['Không kết nối được máy chủ. Vui lòng thử lại.']));
       setSubmitting(false);
     }
   }
 
+  function finish({ accessToken, user }: AuthResult) {
+    saveToken(accessToken, remember);
+    // Có ?next= thì về đúng trang đó; không có thì về trang chính theo vai trò (quản trị: /quan-tri).
+    router.replace(searchParams.get('next') ? next : homeFor(user.role));
+  }
+
   const wrongCredentials = apiError?.status === 401;
+
+  if (challenge) {
+    return <TwoFactorStep ticket={challenge.ticket} email={challenge.email} onDone={finish} onBack={() => setChallenge(null)} />;
+  }
 
   return (
     <div className="flex flex-col gap-gutter-lg">
