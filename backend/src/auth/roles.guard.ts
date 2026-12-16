@@ -26,12 +26,14 @@ export class RolesGuard implements CanActivate {
     const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
     if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Chưa đăng nhập');
 
-    let payload: JwtPayload & { iat?: number };
+    let payload: JwtPayload & { iat?: number; purpose?: string };
     try {
-      payload = await this.jwt.verifyAsync<JwtPayload & { iat?: number }>(token);
+      payload = await this.jwt.verifyAsync<JwtPayload & { iat?: number; purpose?: string }>(token);
     } catch {
       throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
     }
+    // FR-37: token mang mục đích riêng (vé chờ 2FA) không phải token đăng nhập. Vé đã ký bằng khóa khác; đây là lớp thứ hai.
+    if (payload.purpose !== undefined) throw new UnauthorizedException('Token không hợp lệ hoặc đã hết hạn');
     // (vai-tro-cu) Vai trò lấy từ DB, không từ token (cách C): token cũ còn role CANDIDATE vẫn dùng được, cấp/thu hồi ADMIN có hiệu lực ngay.
     const role = await this.sessionRole(payload);
     req.user = { id: payload.sub, email: payload.email, role };
