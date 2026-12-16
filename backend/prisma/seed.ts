@@ -113,13 +113,14 @@ async function seedConfig() {
   ]) {
     const track = await prisma.interviewTrack.upsert({
       where: { industry_slug: { industry: 'it', slug: t.slug } },
-      update: { nameVi: t.nameVi, nameEn: t.nameEn },
+      // FR-21: chỉ tạo khi chưa có; không ghi đè chỉnh sửa của quản trị viên.
+      update: {},
       create: { industry: 'it', ...t, levels: ['intern', 'fresher', 'junior'] },
     });
     for (const [i, c] of criteria.entries()) {
       await prisma.rubricCriterion.upsert({
         where: { trackId_key: { trackId: track.id, key: c.key } },
-        update: { ...c, sortOrder: i, appliesTo: 'VERBAL' },
+        update: {},
         create: { trackId: track.id, ...c, sortOrder: i, appliesTo: 'VERBAL' },
       });
     }
@@ -127,7 +128,7 @@ async function seedConfig() {
       const sortOrder = criteria.length + i;
       await prisma.rubricCriterion.upsert({
         where: { trackId_key: { trackId: track.id, key: c.key } },
-        update: { ...c, sortOrder, appliesTo: 'CODE' },
+        update: {},
         create: { trackId: track.id, ...c, sortOrder, appliesTo: 'CODE' },
       });
     }

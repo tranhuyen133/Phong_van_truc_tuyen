@@ -1,7 +1,7 @@
 # FR-21 Quản trị cấu hình: ngành, vị trí, tiêu chí chấm
 
 Trạng thái: **Đã duyệt** (2026-12-16; người dùng: "Duyệt theo đề xuất"; câu hỏi mở chốt theo đề xuất, xem cuối file).
-**Chưa làm code:** câu hỏi mở 1 chốt giữ seed cho bản ra mắt; làm FR-21 khi cần thêm ngành thứ hai.
+Làm code từ 2026-12-16 theo thứ tự đã duyệt ở `docs/srs-v2-bo-sung.md` (mục 8 "Giao diện FR-21"). Xem "Bổ sung 2026-12-16".
 
 ## Mục tiêu
 Quản trị viên (`ADMIN`) thêm vị trí luyện tập mới (ví dụ "Kế toán", "Nhân sự"), sửa tên, cấp độ và tiêu chí chấm, hoặc tạm
@@ -77,7 +77,7 @@ Quy tắc:
 - [ ] E2e: thêm vị trí → mặc định tắt, không có trong `GET /tracks`; thêm 3 tiêu chí rồi bật → có trong `GET /tracks`, tạo buổi được.
 - [ ] E2e: bật khi < 3 tiêu chí → 400; tắt tiêu chí làm còn < 3 khi đang bật → 400; thêm/bật tiêu chí thứ 9 → 400; trùng slug/key → 409;
       sửa `slug`/`key` → 400.
-- [ ] Unit: mỗi lần thêm/sửa/bật/tắt ghi log `admin.config.changed` có id, không có tên hay mô tả tiêu chí.
+- [ ] E2e: mỗi lần thêm/sửa/bật/tắt/đổi thứ tự ghi đúng 1 dòng `admin_audit_logs` (FR-46) có id, không có tên hay mô tả.
 - [ ] E2e: tắt vị trí → tạo buổi mới 400/404 như hiện nay, buổi đang dở vẫn trả lời và chấm được.
 - [ ] E2e: đổi tên tiêu chí sau khi chấm → trang nhận xét buổi cũ vẫn hiện tên cũ; tiến bộ vẫn đủ cột.
 - [ ] E2e: tiêu chí đã tắt không có trong `ScoreContext` của buổi chấm sau đó (AI giả ghi lại context).
@@ -89,4 +89,15 @@ Quy tắc:
 1. Làm FR-21 ngay hay giữ "chỉ dùng seed" cho bản ra mắt? **Chốt:** giữ seed cho tới khi có ngành thứ hai cần thêm; spec để sẵn.
 2. Số tiêu chí tối thiểu để bật vị trí: 3? **Chốt:** tối thiểu 3, tối đa 8 tiêu chí đang bật mỗi vị trí (thêm hoặc bật tiêu chí thứ 9 → 400).
 3. Có cần nhật ký ai sửa gì lúc nào? **Chốt:** chưa có bảng nhật ký (một quản trị viên); ghi log có cấu trúc `admin.config.changed` với id quản trị, id vị trí/tiêu chí, không ghi nội dung.
+   **Thay bằng (2026-12-16):** FR-46 đã có bảng `admin_audit_logs`; ghi vào đó, xem mục "Bổ sung".
 4. Cho sửa tiêu chí vòng code (`CODE`) ở đây không? **Chốt:** có, cùng màn, lọc theo `appliesTo`. Luật tối thiểu 3 / tối đa 8 chỉ tính tiêu chí VERBAL/ALL; tiêu chí CODE không chặn việc bật vị trí.
+
+## Bổ sung 2026-12-16 (khi làm code, sau FR-46)
+- Nhật ký: mỗi thao tác ghi một dòng `admin_audit_logs` trong cùng transaction (`recordAdminAction`), loại
+  `TRACK_CREATE`, `TRACK_UPDATE` (cả bật/tắt), `CRITERION_CREATE`, `CRITERION_UPDATE` (cả bật/tắt), `CRITERIA_REORDER`
+  (đối tượng là vị trí). Không ghi tên hay mô tả. Thay cho log `admin.config.changed`.
+- **[mình chốt]** Giới hạn ô nhập: `industry`, `slug` chỉ a-z, số, gạch ngang (industry ≤ 40, slug ≤ 60); tên ≤ 120;
+  mô tả ≤ 1000. `PATCH` gửi trường không cho sửa (`industry`, `slug`, `key`, `appliesTo`) → 400 (ValidationPipe chặn trường lạ).
+- **[mình chốt]** Tiến bộ vẫn hiện cột của tiêu chí đã tắt (buổi cũ có điểm); chỉ chấm buổi mới và `GET /tracks` bỏ tiêu chí tắt.
+- **[mình chốt]** Giao diện theo bố cục màn 44 (danh sách bên trái, sửa bên phải trên máy tính), nhưng bỏ "Nhân bản mẫu", mô tả
+  4 mức cho từng tiêu chí (hệ thống dùng một mô tả chung), công tắc "Bắt buộc", kéo thả.
