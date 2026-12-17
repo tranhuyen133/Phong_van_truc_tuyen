@@ -72,11 +72,11 @@ test('Nhật ký thao tác: xem 30 ngày, xem thêm, lọc theo loại; không c
   await expect(table).not.toContainText('@');
   await shot(page, '70-nhat-ky-quan-tri');
 
-  // Điện thoại: 4 mục quản trị của thanh dưới nằm cùng một hàng.
+  // Điện thoại: 5 mục quản trị của thanh dưới (thêm "Cấu hình" từ FR-21) nằm cùng một hàng.
   const quick = page.getByRole('navigation', { name: 'Điều hướng nhanh' });
   if (await quick.isVisible()) {
     const links = quick.getByRole('link');
-    await expect(links).toHaveCount(4);
+    await expect(links).toHaveCount(5);
     const ys = await links.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
     expect(new Set(ys).size, 'các mục thanh dưới cùng một hàng').toBe(1);
   }
