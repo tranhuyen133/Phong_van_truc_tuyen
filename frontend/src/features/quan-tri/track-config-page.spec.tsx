@@ -27,6 +27,7 @@ function track(over: Partial<AdminTrack> = {}): AdminTrack {
     nameEn: 'Backend Developer',
     levels: ['intern', 'fresher'],
     active: true,
+    interviewerBrief: null,
     sessionCount: 12,
     criteria: [crit(1), crit(2), crit(3), crit(4, { appliesTo: 'CODE' })],
     ...over,
@@ -159,6 +160,33 @@ describe('TrackEditView (/quan-tri/cau-hinh/[id], FR-21)', () => {
       appliesTo: 'VERBAL',
     });
     expect(await screen.findByText('Làm việc nhóm')).toBeInTheDocument();
+  });
+
+  it('FR-48: hướng dẫn cho người phỏng vấn AI: hiện giá trị đang có, lưu cùng thông tin vị trí; xóa trắng → gửi null', async () => {
+    vi.spyOn(adminApi, 'tracks').mockResolvedValue([track({ interviewerBrief: 'Đưa một bài thiết kế.' })]);
+    const update = vi
+      .spyOn(adminApi, 'updateTrack')
+      .mockResolvedValueOnce(track({ interviewerBrief: 'Hỏi về rút gọn link.' }))
+      .mockResolvedValueOnce(track({ interviewerBrief: null }));
+    render(<TrackEditView token="tok" trackId="t1" />);
+    const form = await screen.findByRole('form', { name: 'Thông tin vị trí' });
+    const brief = within(form).getByLabelText('Hướng dẫn cho người phỏng vấn AI');
+    expect(brief).toHaveValue('Đưa một bài thiết kế.');
+    await userEvent.clear(brief);
+    await userEvent.type(brief, '  Hỏi về rút gọn link.  ');
+    await userEvent.click(within(form).getByRole('button', { name: 'Lưu thông tin' }));
+    expect(update).toHaveBeenLastCalledWith('tok', 't1', {
+      nameVi: 'Lập trình viên Backend',
+      nameEn: 'Backend Developer',
+      levels: ['intern', 'fresher'],
+      interviewerBrief: 'Hỏi về rút gọn link.',
+    });
+    expect(await screen.findByText('Đã lưu thông tin vị trí.')).toBeInTheDocument();
+    const again = within(await screen.findByRole('form', { name: 'Thông tin vị trí' })).getByLabelText('Hướng dẫn cho người phỏng vấn AI');
+    expect(again).toHaveValue('Hỏi về rút gọn link.');
+    await userEvent.clear(again);
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu thông tin' }));
+    expect(update).toHaveBeenLastCalledWith('tok', 't1', expect.objectContaining({ interviewerBrief: null }));
   });
 
   it('không tìm thấy vị trí → thông báo', async () => {

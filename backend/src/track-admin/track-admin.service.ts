@@ -28,6 +28,7 @@ export interface AdminTrackDto {
   nameEn: string;
   levels: string[];
   active: boolean;
+  interviewerBrief: string | null;
   sessionCount: number;
   criteria: AdminCriterionDto[];
 }
@@ -72,7 +73,15 @@ export class TrackAdminService {
       return await this.prisma.$transaction(async (tx) => {
         // Mặc định tắt cho tới khi có đủ tiêu chí.
         const t = await tx.interviewTrack.create({
-          data: { industry: dto.industry, slug: dto.slug, nameVi: dto.nameVi, nameEn: dto.nameEn, levels: dto.levels, active: false },
+          data: {
+            industry: dto.industry,
+            slug: dto.slug,
+            nameVi: dto.nameVi,
+            nameEn: dto.nameEn,
+            levels: dto.levels,
+            interviewerBrief: dto.interviewerBrief ?? null,
+            active: false,
+          },
         });
         await recordAdminAction(tx, { actorId: adminId, action: 'TRACK_CREATE', targetType: 'TRACK', targetId: t.id });
         return this.detail(tx, t.id);

@@ -1109,3 +1109,23 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - buổi cũ xem lại thấy nội dung đề hiện tại (không lưu bản đề theo buổi);
   - DB dev chưa có đáp án mẫu cho 12 đề cũ tới khi chạy seed;
   - tắt hết tiêu chí vòng code của một vị trí vẫn chưa chặn (ghi từ FR-21).
+
+## 2026-12-16 (khuya) — FR-48 buổi thiết kế hệ thống (nhánh `feat/fr48-thiet-ke-he-thong`, chồng trên `feat/fr45-de-code`)
+- Spec mới `specs/thiet-ke-he-thong/spec.md`. Mình chốt hai chỗ:
+  - cột cấu hình `interviewer_brief` cho vị trí. Lời nhắc lượt hỏi chỉ biết tên vị trí, nên AI không chắc đưa một bài thiết
+    kế. Lệch SRS "chỉ thêm dữ liệu"; vị trí cũ để null nên lời nhắc giữ nguyên từng chữ;
+  - `GET /tracks` có `codeRound`, nên trang chọn buổi không hiện "Vòng code" cho vị trí không có đề (trước: mọi vị trí IT).
+- Migration `20261217000000_huong_dan_vi_tri` (chỉ `ADD COLUMN ... TEXT`):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR48-20261216-183620.dump` (288.171 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 2 vị trí, 16 tiêu chí, 12 đề), migrations 21 → 22, diff exit 0;
+  - áp lên `interview` và `interview_test`.
+- Backend (TDD, đỏ trước): `thiet-ke-he-thong.e2e-spec` (4), seed #29, `prompts.stream.spec` (+1).
+  - Đổi 4 test seed cũ vì có thêm 1 vị trí và 4 tiêu chí (bảng trong 54217a5). Lần chạy đầu sót #26 (cùng số đếm), sửa ngay.
+  - `fr07-stream` "cả lượt quá giới hạn tổng" lại chập chờn một lần, chạy lại qua.
+- Frontend (TDD, đỏ trước): `setup-form.spec` (+1), `track-config-page.spec` (+1); Playwright `thiet-ke-he-thong.e2e.ts`
+  (ảnh 75). Dữ liệu giả của test cũ thêm `codeRound: true` (fixture luyện tập, 3 file Playwright) cho khớp API mới.
+- Kiểm: backend unit 374/374, e2e 315/315; frontend unit 442/442, Playwright 92/92; lint, typecheck sạch.
+- Biết trước:
+  - DB dev chưa có vị trí mới tới khi chạy seed;
+  - hướng dẫn đọc ở mỗi lượt, nên sửa giữa buổi thì áp ngay lượt sau;
+  - chưa đo chất lượng câu hỏi của AI thật (chỉ FakeAi).

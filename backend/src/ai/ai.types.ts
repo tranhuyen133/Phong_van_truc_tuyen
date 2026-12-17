@@ -25,6 +25,8 @@ export interface TurnContext {
   jdText: string | null;
   /** FR-39: bản chép tóm tắt CV của buổi; không có = buổi không dùng CV. */
   resumeSnapshot?: string | null;
+  /** FR-48: hướng dẫn riêng của vị trí (cấu hình do quản trị viên đặt); không có = lời nhắc như cũ. */
+  trackBrief?: string | null;
   mainQuestionCount: number;
   /** Câu chính hiện tại, đếm từ 1 (0 khi chưa hỏi câu nào). */
   questionIndex: number;

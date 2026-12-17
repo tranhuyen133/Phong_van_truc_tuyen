@@ -52,3 +52,8 @@ Từ FR-21, `prisma db seed` chỉ **tạo** vị trí và tiêu chí khi chưa 
 giữ nguyên khi chạy lại seed. Seed chỉ bổ sung đáp án mẫu (`question_references`) còn thiếu cho 12 đề mẫu.
 Sau khi deploy FR-45, 12 đề mẫu vẫn bật nhưng ở trạng thái "chưa kiểm": nếu tắt rồi muốn bật lại, bấm "Chạy thử đáp án"
 trước (cần runner chạy thật).
+
+## Vị trí "Thiết kế hệ thống" (FR-48)
+Sau `prisma migrate deploy` (thêm cột `interview_tracks.interviewer_brief`), chạy `prisma db seed` để tạo vị trí
+`it/thiet-ke-he-thong` (cấp Junior, 4 tiêu chí, có hướng dẫn cho người phỏng vấn AI). Seed chỉ tạo khi chưa có; sửa hướng
+dẫn ở trang `/quan-tri/cau-hinh/[id]`, chạy lại seed không ghi đè.

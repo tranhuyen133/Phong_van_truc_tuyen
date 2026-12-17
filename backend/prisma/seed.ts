@@ -140,6 +140,52 @@ async function seedConfig() {
       });
     }
   }
+  await seedSystemDesign();
+}
+
+/**
+ * FR-48 (specs/thiet-ke-he-thong): buổi thiết kế hệ thống chỉ là dữ liệu cấu hình: một vị trí, 4 tiêu chí hỏi đáp riêng và
+ * hướng dẫn cho người phỏng vấn AI. Không có đề code nên màn chọn buổi không hiện "Vòng code". Chỉ tạo khi chưa có (FR-21).
+ */
+const SYSTEM_DESIGN_BRIEF = [
+  'Đây là buổi thiết kế hệ thống, không có bảng vẽ: ứng viên mô tả bằng lời.',
+  'Ở câu chính đầu tiên, đưa một bài thiết kế vừa sức Junior (ví dụ: dịch vụ rút gọn link, hệ thống đặt vé xem phim, '
+    + 'bảng tin của mạng xã hội nhỏ). Nói đề trong hai, ba câu và mời ứng viên hỏi lại những gì còn chưa rõ.',
+  'Cả buổi xoay quanh đúng bài đó. Mỗi câu chính đi sâu một khía cạnh, lần lượt: làm rõ yêu cầu; ước lượng quy mô '
+    + '(số người dùng, số yêu cầu mỗi giây, dung lượng); chọn thành phần và đánh đổi; điểm nghẽn và cách xử lý.',
+  'Khi ứng viên nói chung chung, hỏi tiếp bằng con số hoặc tình huống cụ thể. Không đưa lời giải mẫu trong lúc hỏi.',
+].join('\n');
+
+async function seedSystemDesign() {
+  const track = await prisma.interviewTrack.upsert({
+    where: { industry_slug: { industry: 'it', slug: 'thiet-ke-he-thong' } },
+    update: {},
+    create: {
+      industry: 'it',
+      slug: 'thiet-ke-he-thong',
+      nameVi: 'Thiết kế hệ thống (Backend)',
+      nameEn: 'System Design (Backend)',
+      levels: ['junior'],
+      interviewerBrief: SYSTEM_DESIGN_BRIEF,
+    },
+  });
+  const criteria = [
+    { key: 'sd_requirements', nameVi: 'Làm rõ yêu cầu', nameEn: 'Clarifying requirements',
+      description: 'Hỏi lại để chốt yêu cầu chức năng và phi chức năng, nói rõ giả định trước khi thiết kế.' },
+    { key: 'sd_estimation', nameVi: 'Ước lượng quy mô', nameEn: 'Capacity estimation',
+      description: 'Ước lượng số người dùng, số yêu cầu mỗi giây, dung lượng lưu trữ bằng con số hợp lý và dùng chúng để chọn thiết kế.' },
+    { key: 'sd_components', nameVi: 'Chọn thành phần và đánh đổi', nameEn: 'Components and trade-offs',
+      description: 'Chọn thành phần (API, cơ sở dữ liệu, cache, hàng đợi) phù hợp yêu cầu, nói được vì sao và đánh đổi so với phương án khác.' },
+    { key: 'sd_bottlenecks', nameVi: 'Xử lý điểm nghẽn', nameEn: 'Handling bottlenecks',
+      description: 'Chỉ ra điểm nghẽn và điểm lỗi đơn lẻ, đề xuất cách mở rộng, nhân bản, chịu lỗi khi tải tăng.' },
+  ];
+  for (const [i, c] of criteria.entries()) {
+    await prisma.rubricCriterion.upsert({
+      where: { trackId_key: { trackId: track.id, key: c.key } },
+      update: {},
+      create: { trackId: track.id, ...c, sortOrder: i, appliesTo: 'VERBAL' },
+    });
+  }
 }
 
 async function seedDemoAccounts() {
@@ -174,11 +220,11 @@ async function main() {
         ? 'Bỏ qua tài khoản demo (NODE_ENV=production)'
         : 'Bỏ qua tài khoản demo (NODE_ENV trống hoặc không hợp lệ; đặt NODE_ENV=development để tạo)',
     );
-    console.log('Seed xong: 2 vị trí luyện tập, 16 tiêu chí (8 hỏi đáp, 8 vòng code), 12 đề vòng code');
+    console.log('Seed xong: 3 vị trí luyện tập, 20 tiêu chí (12 hỏi đáp, 8 vòng code), 12 đề vòng code');
     return;
   }
   await seedDemoAccounts();
-  console.log(`Seed xong: 2 vị trí luyện tập, 16 tiêu chí (8 hỏi đáp, 8 vòng code), 12 đề vòng code, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
+  console.log(`Seed xong: 3 vị trí luyện tập, 20 tiêu chí (12 hỏi đáp, 8 vòng code), 12 đề vòng code, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
 }
 
 main()

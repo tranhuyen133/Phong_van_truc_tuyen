@@ -141,7 +141,7 @@ export interface Quota {
 }
 
 const sessionInclude = {
-  track: { select: { id: true, slug: true, nameVi: true, nameEn: true } },
+  track: { select: { id: true, slug: true, nameVi: true, nameEn: true, interviewerBrief: true } },
   turns: { orderBy: { seq: 'asc' } },
 } as const satisfies Prisma.PracticeSessionInclude;
 type SessionRow = Prisma.PracticeSessionGetPayload<{ include: typeof sessionInclude }>;
@@ -462,6 +462,7 @@ export class PracticeService {
       level: s.level,
       jdText: s.jdText,
       resumeSnapshot: s.resumeSnapshot,
+      trackBrief: s.track.interviewerBrief,
       mainQuestionCount: s.mainQuestionCount,
       questionIndex,
       followUpsOnCurrent: followUps,
