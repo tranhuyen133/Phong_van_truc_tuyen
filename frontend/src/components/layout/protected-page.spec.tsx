@@ -42,3 +42,33 @@ describe('ProtectedPage: đúng vai trò mới xem được (spec quan-tri-chi-p
     expect(router.replace).not.toHaveBeenCalled();
   });
 });
+
+describe('ProtectedPage: quản trị viên bắt buộc bật 2FA (FR-37, D6)', () => {
+  it('ADMIN chưa bật 2FA → chuyển tới /tai-khoan/2fa, không hiện nội dung', async () => {
+    saveToken('tok');
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...admin, twoFactorEnabled: false });
+    const { queryByText } = render(<ProtectedPage role="ADMIN">{() => 'noi dung'}</ProtectedPage>);
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/tai-khoan/2fa'));
+    expect(queryByText('noi dung')).toBeNull();
+  });
+
+  it('ADMIN đã bật 2FA → vào bình thường; người tìm việc chưa bật cũng vào bình thường', async () => {
+    saveToken('tok');
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...admin, twoFactorEnabled: true });
+    const a = render(<ProtectedPage role="ADMIN">{() => 'trang quan tri'}</ProtectedPage>);
+    await a.findByText('trang quan tri');
+    a.unmount();
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...seeker, twoFactorEnabled: false });
+    const b = render(<ProtectedPage>{() => 'trang chu'}</ProtectedPage>);
+    await b.findByText('trang chu');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('role="ANY": mọi vai trò đều vào, kể cả ADMIN chưa bật 2FA (trang bật 2FA dùng cách này)', async () => {
+    saveToken('tok');
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...admin, twoFactorEnabled: false });
+    const { findByText } = render(<ProtectedPage role="ANY">{() => 'bat 2fa'}</ProtectedPage>);
+    await findByText('bat 2fa');
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+});

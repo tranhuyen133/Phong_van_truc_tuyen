@@ -10,9 +10,10 @@ import {
   TokenDto,
   UpdateProfileDto,
 } from './auth.dto.js';
-import { AuthService, type AuthResult, type PublicUser } from './auth.service.js';
+import { AuthService, type AuthResult, type PublicUser, type TwoFactorChallenge } from './auth.service.js';
 import { CurrentUser, Public } from './decorators.js';
 import type { AuthUser } from './role.js';
+import { LoginTwoFactorDto } from './two-factor/two-factor.dto.js';
 
 /** Các route có ThrottlerGuard: giới hạn số request mỗi IP (NFR-15, cấu hình ở AuthModule). */
 @Controller('auth')
@@ -30,8 +31,17 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(@Body() dto: LoginDto, @Ip() ip: string): Promise<AuthResult> {
+  login(@Body() dto: LoginDto, @Ip() ip: string): Promise<AuthResult | TwoFactorChallenge> {
     return this.auth.login(dto, ip);
+  }
+
+  /** FR-37: bước 2 của đăng nhập khi đã bật 2FA. */
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Post('login/2fa')
+  @HttpCode(HttpStatus.OK)
+  loginTwoFactor(@Body() dto: LoginTwoFactorDto): Promise<AuthResult> {
+    return this.auth.loginTwoFactor(dto.ticket, { code: dto.code, backupCode: dto.backupCode });
   }
 
   @Get('me')

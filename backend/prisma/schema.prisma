@@ -50,6 +50,12 @@ model User {
   proRemindedUntil  DateTime? @map("pro_reminded_until")
   /// FR-38 (D8): lúc đồng ý gửi CV tới nhà cung cấp AI; null = chưa đồng ý, chưa tải CV được.
   resumeConsentAt   DateTime? @map("resume_consent_at")
+  /// FR-37: khóa TOTP đã mã hóa AES-256-GCM (TOTP_ENC_KEY). Có khóa mà totp_enabled_at null = đang bật dở.
+  totpSecretEnc     String?   @map("totp_secret_enc")
+  /// FR-37: khác null là đã bật 2FA.
+  totpEnabledAt     DateTime? @map("totp_enabled_at")
+  /// FR-37: chu kỳ 30 giây của mã đã dùng gần nhất; mã của chu kỳ ≤ số này không nhận (chống dùng lại).
+  totpLastStep      Int?      @map("totp_last_step")
 
   emailTokens        EmailToken[]
   practiceSessions   PracticeSession[]
@@ -58,6 +64,7 @@ model User {
   proGrants          ProGrant[]
   resumes            Resume[]
   notifications      Notification[]
+  totpBackupCodes    TotpBackupCode[]
 
   @@map("users")
 }
@@ -454,4 +461,17 @@ model Notification {
   @@index([userId, createdAt])
   @@index([createdAt])
   @@map("notifications")
+}
+
+/// FR-37: mã dự phòng 2FA, mỗi mã dùng một lần. Chỉ lưu SHA-256 của mã đã chuẩn hóa.
+model TotpBackupCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash") @db.VarChar(64)
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("totp_backup_codes")
 }

@@ -35,7 +35,7 @@ describe('Auth (e2e)', () => {
         .send({ email: `  ${email.toUpperCase()} `, name: 'Người E2E', password, ageConfirmed: true })
         .expect(201);
       expect(res.body.accessToken).toEqual(expect.any(String));
-      expect(res.body.user).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'JOB_SEEKER', emailVerified: false });
+      expect(res.body.user).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'JOB_SEEKER', emailVerified: false, twoFactorEnabled: false });
       expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|password_hash/);
 
       const saved = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -114,7 +114,7 @@ describe('Auth (e2e)', () => {
     it('trả thông tin người dùng hiện tại khi có token', async () => {
       const login = await http().post('/auth/login').send({ email, password }).expect(200);
       const res = await http().get('/auth/me').set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
-      expect(res.body).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'JOB_SEEKER', emailVerified: false });
+      expect(res.body).toEqual({ id: expect.any(String), email, name: 'Người E2E', role: 'JOB_SEEKER', emailVerified: false, twoFactorEnabled: false });
     });
 
     // Tiêu chí 4 (phần còn lại, T7): tài khoản demo của seed mới đăng nhập và /auth/me trả đúng vai trò.

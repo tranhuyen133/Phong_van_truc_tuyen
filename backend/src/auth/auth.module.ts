@@ -6,6 +6,8 @@ import { AccountController, AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { EmailTokenService } from './email-token.service.js';
 import { RolesGuard } from './roles.guard.js';
+import { TwoFactorController } from './two-factor/two-factor.controller.js';
+import { TwoFactorService } from './two-factor/two-factor.service.js';
 
 @Module({
   imports: [
@@ -26,7 +28,7 @@ import { RolesGuard } from './roles.guard.js';
       }),
     }),
   ],
-  controllers: [AuthController, AccountController],
-  providers: [AuthService, EmailTokenService, { provide: APP_GUARD, useClass: RolesGuard }],
+  controllers: [AuthController, AccountController, TwoFactorController],
+  providers: [AuthService, EmailTokenService, TwoFactorService, { provide: APP_GUARD, useClass: RolesGuard }],
 })
 export class AuthModule {}
