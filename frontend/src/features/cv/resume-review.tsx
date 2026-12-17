@@ -15,7 +15,9 @@ import { TextField } from '@/components/ui/text-field';
 import { resumeApi, type ExtractedResume, type ResumeDetail } from '@/lib/api';
 import { messageOf } from '../luyen-tap/format';
 
-type ListKey = 'experience' | 'projects' | 'skills' | 'education';
+type ListKey = 'experience' | 'projects' | 'skills' | 'education' | 'languages';
+/** Bản nháp luôn đủ 8 ô (CV lưu trước đây thiếu họ tên, vị trí, ngoại ngữ thì điền rỗng). */
+type Draft = Required<ExtractedResume>;
 
 /** Các mục danh sách: tên nhóm, tên một dòng (viết thường, cho nút "Thêm …"). */
 const SECTIONS: { key: ListKey; label: string; one: string; icon: string }[] = [
@@ -23,6 +25,7 @@ const SECTIONS: { key: ListKey; label: string; one: string; icon: string }[] = [
   { key: 'projects', label: 'Dự án', one: 'dự án', icon: 'folder_code' },
   { key: 'skills', label: 'Kỹ năng', one: 'kỹ năng', icon: 'code' },
   { key: 'education', label: 'Học vấn', one: 'học vấn', icon: 'school' },
+  { key: 'languages', label: 'Ngoại ngữ', one: 'ngoại ngữ', icon: 'translate' },
 ];
 
 const MAX_ITEMS = 20;
@@ -35,15 +38,22 @@ export function ResumeReviewPage() {
   return <ProtectedPage>{(s) => <ResumeReview token={s.token} id={id} />}</ProtectedPage>;
 }
 
+function withDefaults(e: ExtractedResume): Draft {
+  return { ...e, fullName: e.fullName ?? '', targetRole: e.targetRole ?? '', languages: e.languages ?? [] };
+}
+
 /** Bỏ khoảng trắng hai đầu, bỏ dòng trống. */
-function clean(e: ExtractedResume): ExtractedResume {
+function clean(e: Draft): Draft {
   const list = (v: string[]) => v.map((x) => x.trim()).filter(Boolean);
   return {
+    fullName: e.fullName.trim(),
+    targetRole: e.targetRole.trim(),
     summary: e.summary.trim(),
     experience: list(e.experience),
     projects: list(e.projects),
     skills: list(e.skills),
     education: list(e.education),
+    languages: list(e.languages),
   };
 }
 
@@ -51,7 +61,7 @@ export function ResumeReview({ token, id }: { token: string; id: string }) {
   const [resume, setResume] = useState<ResumeDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [draft, setDraft] = useState<ExtractedResume | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -65,7 +75,7 @@ export function ResumeReview({ token, id }: { token: string; id: string }) {
         if (cancelled) return;
         setResume(r);
         setTitle(r.title);
-        setDraft(r.extracted);
+        setDraft(withDefaults(r.extracted));
       })
       .catch((e: unknown) => !cancelled && setLoadError(messageOf(e)));
     return () => {
@@ -73,7 +83,7 @@ export function ResumeReview({ token, id }: { token: string; id: string }) {
     };
   }, [token, id]);
 
-  function change(next: ExtractedResume) {
+  function change(next: Draft) {
     setDraft(next);
     setSaved(false);
   }
@@ -98,7 +108,7 @@ export function ResumeReview({ token, id }: { token: string; id: string }) {
       const r = await resumeApi.save(token, id, { title: t, extracted: clean(draft) });
       setResume(r);
       setTitle(r.title);
-      setDraft(r.extracted);
+      setDraft(withDefaults(r.extracted));
       setSaved(true);
     } catch (err) {
       setError(messageOf(err));
@@ -175,6 +185,18 @@ export function ResumeReview({ token, id }: { token: string; id: string }) {
                 setTitle(e.target.value);
                 setSaved(false);
               }}
+            />
+            <TextField
+              label="Họ tên"
+              value={draft.fullName}
+              maxLength={120}
+              onChange={(e) => change({ ...draft, fullName: e.target.value })}
+            />
+            <TextField
+              label="Vị trí ứng tuyển"
+              value={draft.targetRole}
+              maxLength={120}
+              onChange={(e) => change({ ...draft, targetRole: e.target.value })}
             />
             <TextArea
               label="Tóm tắt"

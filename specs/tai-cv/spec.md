@@ -38,7 +38,7 @@ Thứ tự kiểm tra khi `POST /resumes`:
 lại không bị giới hạn 5 CV, nên cần chặn việc đốt chi phí AI (NFR-07).
 
 `extracted` hợp lệ khi:
-- có đủ 5 khóa;
+- có đủ 5 khóa (`fullName`, `targetRole`, `languages` tùy chọn, xem mục "Sửa lỗi tách CV 2 cột");
 - `summary` ≤ 600 ký tự;
 - mỗi mảng ≤ 20 phần tử, mỗi phần tử là chuỗi 1–400 ký tự;
 - `title` 1–120 ký tự.
@@ -106,6 +106,40 @@ Cô lập: mọi truy vấn lọc `user_id` từ JWT; CV của người khác �
   (giống luồng đồng ý của buổi luyện).
 - e2e CV tách khỏi trần tháng (`isOverBudget` giả `false`). Lý do: `practice.e2e` tạm đẩy chi phí quá trần khi các file chạy
   song song. Việc chặn khi chạm trần đã có unit test.
+
+## Sửa lỗi tách CV 2 cột (2026-12-17, bạn duyệt: "Duyệt theo đề xuất")
+Lỗi: CV mẫu PDF 2 cột (cột phụ bên trái: ngày sinh, liên hệ, học vấn, ngoại ngữ, điểm mạnh; cột chính bên phải: họ tên,
+vị trí, mục tiêu, dự án) bị đọc cột phụ trước. Đoạn văn bị ngắt theo dòng hiển thị. AI giả (dev/test) lấy dòng đầu làm tóm
+tắt và lấy mọi dòng có chữ "kinh nghiệm" làm kinh nghiệm.
+
+1. **Trích chữ PDF**
+   - Có 2 cột thì cột có nhiều chữ hơn là cột chính, đọc trước. Các dòng của cột phụ nằm trước tiêu đề mục đầu tiên của nó
+     (ngày sinh, liên hệ, nơi ở) được đặt ngay sau phần đầu của cột chính (họ tên, vị trí), trước tiêu đề mục đầu tiên.
+     Phần còn lại của cột phụ đọc sau cột chính.
+   - Dòng bắt đầu bằng chữ thường là phần tiếp của dòng trên (bị ngắt khi hiển thị): nối lại bằng một dấu cách.
+   - Tiêu đề mục (Mục tiêu nghề nghiệp, Giới thiệu, Kinh nghiệm, Dự án, Kỹ năng, Kiến thức nền tảng, Điểm mạnh, Học vấn,
+     Ngoại ngữ, Chứng chỉ; bản tiếng Anh; viết hoa hay không dấu đều nhận) luôn nằm trên dòng riêng. Danh sách tiêu đề dùng
+     chung cho bước trích chữ và AI giả.
+2. **Thêm 3 ô** vào `extracted`: `fullName` (họ tên), `targetRole` (vị trí ứng tuyển), mỗi ô chuỗi 0–120 ký tự;
+   `languages` (ngoại ngữ), mảng như các mục khác. Ba ô này **tùy chọn** khi PATCH và với CV đã lưu trước đây: thiếu thì
+   coi là rỗng, nên **không cần migration** (cột JSONB). Schema gửi AI đòi đủ 8 khóa; AI thiếu 3 khóa mới thì cũng coi là rỗng.
+   - Bản chép cho buổi luyện (FR-39) thêm "Vị trí ứng tuyển" và "Ngoại ngữ"; **không** đưa họ tên (AI hỏi không cần).
+   - Trang `/cv/[id]` thêm ô Họ tên, Vị trí ứng tuyển, mục Ngoại ngữ.
+3. **Prompt và kiểm khuôn**
+   - Prompt: tóm tắt lấy từ Mục tiêu nghề nghiệp / Giới thiệu, không có thì để rỗng; không đưa ngày sinh, liên hệ, địa chỉ
+     vào bất kỳ ô nào trừ khi đúng mục; CV ghi chưa có kinh nghiệm thì `experience` rỗng; mục CV không có thì để rỗng.
+   - Kết quả AI lố độ dài thì cắt ở ranh giới câu, không có thì ranh giới từ (đã có từ commit `d7c0fec`).
+4. **AI giả** đổi thành bộ tách theo tiêu đề mục (không gọi mạng): phần đầu → họ tên, vị trí; Mục tiêu/Giới thiệu → tóm tắt;
+   mỗi dòng trong mục là một phần tử (dòng gạch đầu dòng nối vào phần tử trước); không lấy dòng tiêu đề; mục Kinh nghiệm chỉ
+   ghi "chưa có kinh nghiệm" thì rỗng. Nhận cả tiêu đề kèm nội dung trên cùng dòng ("Học vấn: …").
+
+Tiêu chí nghiệm thu thêm:
+- [ ] Fixture giả `cv-2-cot.pdf` (2 cột giống bố cục CV mẫu, dữ liệu bịa), `cv-1-cot.pdf`, `cv-1-cot.docx` (DOCX thường 1 cột), có script sinh lại.
+- [ ] Đọc `cv-2-cot.pdf`: họ tên đứng đầu, liên hệ ngay sau vị trí, mục tiêu là một đoạn liền.
+- [ ] Tách (AI giả) `cv-2-cot.pdf`: họ tên "Trần Thị Khánh Huyền", vị trí "Fresher Tester / Business Analyst", tóm tắt chứa
+      nội dung mục tiêu và không chứa ngày sinh, kinh nghiệm rỗng, dự án có GymFlow, học vấn, kỹ năng, ngoại ngữ đúng, không ô
+      nào kết thúc bằng từ cắt dở; email/số điện thoại vẫn là `[đã ẩn]`.
+- [ ] CV 1 cột và DOCX vẫn tách đúng như trước.
 
 ## Câu hỏi mở
 Không.
