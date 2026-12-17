@@ -1216,3 +1216,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - **Không merge.** Merge xong một PR thì đổi base PR kế tiếp sang `main`.
 - Sửa số commit dòng 20 trong bảng: 3 → 4 (thêm commit sửa lỗi clipboard).
 
+
+## 2026-12-17 — sửa CI đỏ (bạn đồng ý: "Sửa theo đề xuất")
+- CI: 8 PR đỏ (từ `feat/fr37-2fa` tới `feat/fr47-bao-cao`), đều ở job `e2e-backend`. Hai nguyên nhân:
+  1. Bước smoke test: `Thiếu: TOTP_ENC_KEY`. FR-37 bắt buộc biến này khi production, nhưng `scripts/smoke-khoi-dong.sh`
+     chưa có giá trị giả. Sửa trên `feat/fr37-2fa` (thêm khóa base64 32 byte ngẫu nhiên mỗi lần chạy).
+     Ở máy: trước đỏ đúng thông báo CI, sau xanh, `SMOKE_BO_BIEN=TOTP_ENC_KEY` vẫn đỏ.
+     Merge thường (không rebase, không force) lần lượt lên 7 nhánh sau trong chuỗi.
+  2. `fr07-stream.e2e-spec.ts:541` thỉnh thoảng nhận 503: test trần ngân sách ghi tạm 10.000 USD vào DB chung. Bản sửa có
+     sẵn ở `fix/e2e-tran-ngan-sach` (`19345a5`), chưa vào nhánh nào: tạo PR vào `main`, bạn merge trước chuỗi 21 PR.
