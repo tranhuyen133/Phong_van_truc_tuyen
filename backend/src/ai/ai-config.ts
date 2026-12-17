@@ -41,6 +41,8 @@ export const AI_PRICES: Record<string, ModelPrice> = {
   'claude-sonnet-5': { inputPerMTok: 2, outputPerMTok: 10 },
   'claude-haiku-5-5': { inputPerMTok: 0.1, outputPerMTok: 0.5 },
   'claude-opus-5-5': { inputPerMTok: 4, outputPerMTok: 20 },
+  'gemini-3.5-flash-lite': { inputPerMTok: 0, outputPerMTok: 0 },
+  'gemini-flash-lite-latest': { inputPerMTok: 0, outputPerMTok: 0 },
   [FAKE_MODEL]: { inputPerMTok: 0, outputPerMTok: 0 },
 };
 
