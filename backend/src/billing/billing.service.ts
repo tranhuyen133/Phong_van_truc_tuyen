@@ -15,6 +15,7 @@ import { requiresProductionConfig } from '../config/env-check.js';
 import { MailService } from '../mail/mail.service.js';
 import { notificationWrite, notifyMany } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { recordAdminAction } from '../audit/audit-log.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 
 export const PRO_PLAN = 'PRO_30';
@@ -415,6 +416,8 @@ export class BillingService {
         RETURNING pro_until`;
       const until = rows[0].pro_until;
       await tx.proGrant.create({ data: { userId: user.id, days, source: 'ADMIN', adminId, reason, proUntil: until } });
+      // FR-46: lý do chỉ ở pro_grants; nhật ký chỉ có id.
+      await recordAdminAction(tx, { actorId: adminId, action: 'PRO_GRANT', targetType: 'USER', targetId: user.id });
       return until;
     });
     this.log.log(`Quản trị ${adminId} cấp Pro ${days} ngày`);

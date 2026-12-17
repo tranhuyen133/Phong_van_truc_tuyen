@@ -567,7 +567,50 @@ export const adminApi = {
   /** Cấp Pro tay, cộng dồn như mua; ghi sổ ADMIN kèm lý do. */
   grantPro: (token: string, input: GrantProInput) =>
     request<{ proUntil: string }>('/admin/billing/grants', { method: 'POST', token, body: input }),
+  /** FR-46: nhật ký thao tác quản trị, mới nhất trước, 50 dòng một trang. */
+  auditLogs: (token: string, q: AuditLogQuery) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+    const qs = params.toString();
+    return request<AuditLogPage>(`/admin/audit-logs${qs ? `?${qs}` : ''}`, { token });
+  },
 };
+
+/* ---------- Nhật ký quản trị (FR-46, specs/nhat-ky-quan-tri). Không có email. ---------- */
+
+export type AdminAction =
+  | 'PRO_GRANT'
+  | 'TRACK_CREATE'
+  | 'TRACK_UPDATE'
+  | 'CRITERION_CREATE'
+  | 'CRITERION_UPDATE'
+  | 'CRITERIA_REORDER'
+  | 'QUESTION_CREATE'
+  | 'QUESTION_UPDATE';
+export type AdminTargetType = 'USER' | 'TRACK' | 'CRITERION' | 'QUESTION';
+
+export interface AuditLogEntry {
+  id: string;
+  action: AdminAction;
+  targetType: AdminTargetType;
+  targetId: string;
+  createdAt: string;
+  /** null khi tài khoản người làm đã bị xóa. */
+  actor: { id: string; name: string } | null;
+}
+
+export interface AuditLogPage {
+  items: AuditLogEntry[];
+  nextCursor: string | null;
+}
+
+export interface AuditLogQuery {
+  action?: AdminAction;
+  /** 'YYYY-MM-DD' giờ VN, tính cả hai đầu. */
+  from?: string;
+  to?: string;
+  cursor?: string;
+}
 
 /* ---------- Gói trả phí (khớp backend/src/billing, spec goi-tra-phi) ---------- */
 

@@ -16,6 +16,12 @@ describe('AppShell: điều hướng theo vai trò (spec quan-tri-chi-phi)', () 
     expect(nav).not.toHaveTextContent('Tiến bộ');
   });
 
+  it('ADMIN: có mục "Nhật ký" (FR-46) trỏ /quan-tri/nhat-ky', () => {
+    render(<AppShell user={{ ...base, role: 'ADMIN' }} onLogout={() => {}}>x</AppShell>);
+    const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' });
+    expect(within(nav).getByRole('link', { name: /Nhật ký/ })).toHaveAttribute('href', '/quan-tri/nhat-ky');
+  });
+
   it('người tìm việc: có mục "CV của tôi" (FR-38) trỏ /cv, ở cả thanh dưới trên điện thoại', () => {
     render(<AppShell user={{ ...base, role: 'JOB_SEEKER' }} onLogout={() => {}}>x</AppShell>);
     const main = screen.getByRole('navigation', { name: 'Điều hướng chính' });

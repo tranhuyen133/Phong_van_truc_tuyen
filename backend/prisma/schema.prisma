@@ -67,6 +67,7 @@ model User {
   totpBackupCodes    TotpBackupCode[]
   resumeReviews      ResumeReview[]
   resumeAiDailyUsage ResumeAiDailyUsage[]
+  adminAuditLogs     AdminAuditLog[]
 
   @@map("users")
 }
@@ -504,4 +505,39 @@ model ResumeAiDailyUsage {
 
   @@id([userId, day])
   @@map("resume_ai_daily_usage")
+}
+
+/// FR-46: loại thao tác ghi của ADMIN. Khai báo sẵn loại của FR-21 và FR-45.
+enum AdminAction {
+  PRO_GRANT
+  TRACK_CREATE
+  TRACK_UPDATE
+  CRITERION_CREATE
+  CRITERION_UPDATE
+  CRITERIA_REORDER
+  QUESTION_CREATE
+  QUESTION_UPDATE
+}
+
+enum AdminTargetType {
+  USER
+  TRACK
+  CRITERION
+  QUESTION
+}
+
+/// FR-46: nhật ký thao tác của ADMIN, chỉ thêm. Không nội dung, không email, không lý do tự do. Job xóa dòng quá 365 ngày.
+/// Xóa tài khoản người làm: dòng còn, actor_id = null.
+model AdminAuditLog {
+  id         String          @id @default(uuid()) @db.Uuid
+  actorId    String?         @map("actor_id") @db.Uuid
+  action     AdminAction
+  targetType AdminTargetType @map("target_type")
+  targetId   String          @map("target_id") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at")
+  actor      User?           @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@map("admin_audit_logs")
 }
