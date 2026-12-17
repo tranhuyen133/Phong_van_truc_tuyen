@@ -1149,3 +1149,79 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Biết trước:
   - chưa đo bằng AI thật việc AI có bịa hay không (chỉ có luật trong lời nhắc và test lời nhắc);
   - không có "viết lại đoạn này" và "tải DOCX" (Stitch có): cần lượt AI riêng và thư viện mới.
+
+## 2026-12-16 (khuya) — FR-47 báo cáo quản trị theo khoảng ngày (nhánh `feat/fr47-bao-cao`, chồng trên `feat/fr41-thu-xin-viec`)
+- Spec mới `specs/bao-cao-quan-tri/spec.md`. Mình chốt hai chỗ:
+  - trang riêng `/quan-tri/bao-cao` (link ở `/quan-tri`): trang `/quan-tri` lọc theo tháng gắn trần ngân sách, thêm bộ lọc
+    khoảng ngày lên cùng trang thì hai bộ lọc chọi nhau;
+  - CSV dựng ở trình duyệt từ số liệu API trả (API không có email, nội dung buổi nên CSV cũng không).
+- Stitch màn 41 là hướng cũ (tỷ lệ tuyển, người phỏng vấn): chỉ mượn bố cục.
+- Không có migration.
+- Backend (TDD, đỏ trước): `test/bao-cao-quan-tri.e2e-spec.ts` (4).
+  - Dữ liệu dựng ở 42–45 ngày trước: ngoài cửa sổ quét buổi bỏ dở (30 ngày), trong hạn giữ dữ liệu (180 ngày).
+    Test dọn buổi và chi phí trong khoảng đó trên DB test trước khi chạy, để số liệu chính xác.
+  - SQL gom theo `(cột + 7 giờ)::date`; ca 23:30 và 00:30 giờ VN rơi đúng ngày.
+- Frontend (TDD, đỏ trước): `bao-cao-format.spec` (6), `report-page.spec` (5), `admin-page.spec` (+1); Playwright
+  `bao-cao-quan-tri.e2e.ts` (ảnh 77, có kiểm file CSV tải về).
+  - Ba chỗ sai trong test mới, sửa trước khi từng xanh:
+    - "Số buổi" trùng chữ giữa ô số và cột bảng;
+    - Playwright giả định gọi API 1 lần, bản dev StrictMode gọi 2 lần;
+    - kiểu tham số trong test e2e backend.
+  - Lint: không đặt state đồng bộ trong `useEffect` → xóa lỗi lúc đổi khoảng.
+- Review tự làm:
+  - màu "chưa hoàn thành" quá nhạt → đổi sang cam `accent`;
+  - bảng gãy chữ trên điện thoại → `whitespace-nowrap`, cuộn trong khung;
+  - cột biểu đồ dồn trái ở khoảng ngắn → giãn đều;
+  - thu hồi link tải ở nhịp sau để trình duyệt không hủy lượt tải.
+- Kiểm: backend unit 379/379, e2e 323/323; frontend unit 461/461, Playwright 96/96; lint, typecheck sạch.
+  - Lần chạy e2e đầu có `vong-code-ai` "sau khi nộp: AI hỏi câu đầu…" và `fr07-stream` hỏng một lần khi chạy song song.
+    Chạy riêng qua, chạy lại cả bộ qua; test đó không đụng báo cáo. Ghi để theo dõi.
+- Biết trước:
+  - `practice_sessions` không có chỉ mục riêng cho `started_at`, nên khoảng 366 ngày quét cả bảng. Ổn ở quy mô nhỏ;
+    thêm chỉ mục khi dữ liệu lớn;
+  - buổi của tài khoản đã xóa, hoặc buổi người dùng tự xóa, không còn trong báo cáo quá khứ; chi phí AI thì vẫn còn.
+
+## 2026-12-16 (khuya) — "làm đầy đủ hết": phần mình làm được trong quy tắc
+- Sửa câu SQL P95 trong spec đã duyệt `buoi-luyen-chu` mục Q7 (đổi giờ hai bước, như `docs/deploy.md`); chạy thử trên
+  `interview_test` được.
+- Migration `20261218000000_chi_muc_bao_cao` (chỉ mục `practice_sessions(started_at)` cho FR-47):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR47-20261216-194747.dump` (288.316 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 3 buổi, 46 ai_usage), migrations 22 → 23, diff exit 0;
+  - SQL chỉ `CREATE INDEX`; áp lên `interview` và `interview_test`.
+- Seed DB dev `interview`: trước 2 vị trí, 16 tiêu chí, 0 đáp án mẫu; sau 3 vị trí, 20 tiêu chí, 24 đáp án mẫu. Người dùng
+  (4) và buổi (3) giữ nguyên. Tài khoản demo bỏ qua (seed chỉ tạo khi NODE_ENV=development; tài khoản đã có sẵn).
+- Kiểm: backend unit 379/379, e2e 323/323.
+- Không làm, vì đụng quy tắc hoặc cần bạn:
+  - merge vào `main` (cả `fix/e2e-tran-ngan-sach`);
+  - xóa worktree và DB tạm;
+  - tạo PR: máy chưa có `gh`, cài thêm cần duyệt;
+  - `TOTP_ENC_KEY`, khóa giọng nói, đo AI thật (`.env`, khóa bí mật, tiền thật);
+  - nối NestJS Observe (cần bạn duyệt mã trên trình duyệt).
+
+## 2026-12-16 (khuya) — dọn đồ tạm (bạn đồng ý: "Xóa đồ tạm")
+- Kiểm trước khi xóa:
+  - worktree `main-kiem` ở commit `60878ab` của `main` (detached), không có thay đổi chưa lưu;
+  - 3 DB không có kết nối nào.
+- Gỡ worktree bằng `git worktree remove` (không `--force`, không `rm -rf`). Worktree `../interview-app` của dự án khác giữ nguyên.
+- `dropdb`: `interview_kiem_main` (8,7 MB), `interview_vong_code` (9,4 MB), `interview_thu` (9,9 MB). Còn `interview` và
+  `interview_test`.
+- Lần migration sau: tạo lại bản sao trước bước `pg_restore`, bằng
+  `docker exec infra-postgres-1 createdb -U app interview_thu`. Các file sao lưu trong `~/sao-luu-interview` giữ nguyên.
+
+## 2026-12-16 (khuya) — cài gh, tạo 21 PR (bạn yêu cầu)
+- Cài GitHub CLI `gh` 2.106.1 bằng Homebrew. Bạn tự đăng nhập (mình không nhập mã hay token).
+- Kiểm trước: 21 nhánh đã push, khớp `origin`; GitHub chưa có PR nào cho các nhánh này.
+- Tạo PR #14–#34 theo `docs/thu-tu-merge.md`, base là nhánh ngay trên (PR 1 base `main`). Tiêu đề `[N/21] …`, nội dung lấy
+  từ mô tả trong `thu-tu-merge.md`.
+- **Không merge.** Merge xong một PR thì đổi base PR kế tiếp sang `main`.
+- Sửa số commit dòng 20 trong bảng: 3 → 4 (thêm commit sửa lỗi clipboard).
+
+
+## 2026-12-17 — sửa CI đỏ (bạn đồng ý: "Sửa theo đề xuất")
+- CI: 8 PR đỏ (từ `feat/fr37-2fa` tới `feat/fr47-bao-cao`), đều ở job `e2e-backend`. Hai nguyên nhân:
+  1. Bước smoke test: `Thiếu: TOTP_ENC_KEY`. FR-37 bắt buộc biến này khi production, nhưng `scripts/smoke-khoi-dong.sh`
+     chưa có giá trị giả. Sửa trên `feat/fr37-2fa` (thêm khóa base64 32 byte ngẫu nhiên mỗi lần chạy).
+     Ở máy: trước đỏ đúng thông báo CI, sau xanh, `SMOKE_BO_BIEN=TOTP_ENC_KEY` vẫn đỏ.
+     Merge thường (không rebase, không force) lần lượt lên 7 nhánh sau trong chuỗi.
+  2. `fr07-stream.e2e-spec.ts:541` thỉnh thoảng nhận 503: test trần ngân sách ghi tạm 10.000 USD vào DB chung. Bản sửa có
+     sẵn ở `fix/e2e-tran-ngan-sach` (`19345a5`), chưa vào nhánh nào: tạo PR vào `main`, bạn merge trước chuỗi 21 PR.

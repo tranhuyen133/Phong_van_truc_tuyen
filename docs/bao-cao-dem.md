@@ -1,4 +1,4 @@
-# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41
+# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47
 
 **Tóm tắt:** bạn đã duyệt "theo đề xuất". Hai yêu cầu đầu tiên trong thứ tự đã xong, mỗi cái một nhánh đã push:
 - `feat/fr44-trang-thai` (FR-44, chỉ frontend):
@@ -62,7 +62,15 @@
   - AI chỉ được dùng điều có trong CV. Không gửi họ tên, email, số điện thoại: thư để chỗ trống `[Họ và tên]`.
   - Thư không lưu ở đâu cả. Dùng chung lượt với góp ý CV (miễn phí 2, Pro 10 lần/ngày).
   - Không có migration, không cần seed. Mình tự chốt: bỏ "Viết lại đoạn này", "Tải DOCX" của Stitch màn 20.
-- Kiểm (sau FR-41): backend unit 379, e2e 319; frontend unit 450, Playwright 94 (2 cỡ màn). Lint/typecheck sạch.
+- `feat/fr47-bao-cao` (FR-47): trang "Báo cáo theo khoảng ngày" (`/quan-tri/bao-cao`, link ở trang Quản trị).
+  - Chọn 7 ngày, 30 ngày, tháng này hoặc tự chọn (tối đa 366 ngày); ngày tính theo giờ Việt Nam.
+  - Số buổi theo ngày, tỷ lệ hoàn thành, chi phí AI theo ngày, số người hoạt động; nút "Xuất CSV" chỉ có số.
+  - Có migration nhỏ: chỉ thêm chỉ mục `practice_sessions(started_at)` cho truy vấn theo khoảng ngày.
+  - Mình tự chốt: trang riêng thay vì nhét vào `/quan-tri` (trang đó lọc theo tháng).
+- Đã làm thêm theo yêu cầu "làm đầy đủ hết":
+  - sửa câu SQL P95 trong spec `buoi-luyen-chu` mục Q7 (lệch 14 giờ), đã chạy thử;
+  - chạy migrate và seed trên DB dev `interview` (có sao lưu): DB dev đã có vị trí "Thiết kế hệ thống" và đáp án mẫu đề code.
+- Kiểm (sau FR-47): backend unit 379, e2e 323; frontend unit 461, Playwright 96 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
 ý chính vào một tờ phiếu, bạn sửa tờ phiếu đó, còn bản CV gốc thì không giữ lại.
@@ -70,7 +78,7 @@
 **Một chỗ mình tự chốt (bạn đổi được):** thanh dưới trên điện thoại chỉ đủ chỗ 5 mục nên có "CV", bỏ "Gói". "Gói" vẫn có ở
 menu máy tính, trang Tài khoản và hộp hết lượt.
 
-**Còn lại theo thứ tự:** FR-47.
+**Còn lại theo thứ tự:** hết danh sách FR-37–FR-48 (FR-42 soạn CV đã hoãn).
 
 **Bạn cần làm:**
 - Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–19).
@@ -164,7 +172,7 @@ cần bạn quyết:
 3. **`AI_ENABLED` làm trước khi PR C vào `main`**: spec R3 ghi "làm sau khi PR C vào main" để tránh xung đột. Mình xếp nhánh này
    chồng lên PR C nên không có xung đột, nhưng nếu bạn muốn đúng từng chữ thì chỉ merge PR 6 sau PR 4.
 4. **Commit 1e325cc** (sửa test trần ngân sách) chưa có trong `main`; nó nằm ở nhánh `fix/e2e-tran-ngan-sach` của phiên khác.
-5. **Dọn đồ tạm của lần kiểm main** (cần bạn đồng ý mới xóa): worktree
+5. ~~**Dọn đồ tạm của lần kiểm main**~~ **đã xóa** (bạn đồng ý 2026-12-16): worktree
    `/private/tmp/claude-501/s/726255035516/scratchpad/main-kiem` và DB `interview_kiem_main`; DB cũ `interview_vong_code`,
    `interview_thu` cũng còn.
 

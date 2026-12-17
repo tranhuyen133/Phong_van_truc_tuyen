@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
@@ -75,6 +76,9 @@ function View({ session }: { session: AppSession }) {
         <div className="flex flex-col gap-1">
           <h1 className="font-headline text-headline-lg text-on-surface">Quản trị</h1>
           <p className="font-body text-body-md text-on-surface-variant">Chi phí AI và số buổi luyện. Không có nội dung buổi của ai.</p>
+          <Link href="/quan-tri/bao-cao" className="font-label text-label-lg text-primary-text hover:underline">
+            Báo cáo theo khoảng ngày
+          </Link>
         </div>
         {currentMonth && (
           <div className="flex flex-col gap-1">

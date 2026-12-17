@@ -82,21 +82,43 @@ export function parseExtracted(v: unknown): ExtractedResume | null {
   return result;
 }
 
+/** Cắt chuỗi ở ranh giới câu hoặc từ, tránh cắt giữa một từ. */
+export function truncateAtBoundary(text: string, maxLen: number): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxLen) return trimmed;
+  const slice = trimmed.slice(0, maxLen);
+  const sentenceEnd = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
+  if (sentenceEnd >= Math.floor(maxLen * 0.5)) {
+    return slice.slice(0, sentenceEnd + 1).trim();
+  }
+  const lastSpace = slice.lastIndexOf(' ');
+  if (lastSpace > 0) {
+    return slice.slice(0, lastSpace).trim();
+  }
+  return slice;
+}
+
 /**
- * Kết quả AI: cắt cho vừa khuôn (20 phần tử, 400 ký tự, summary 600), bỏ phần tử rỗng hoặc không phải chuỗi. Chỉ trả null
- * khi sai khung (thiếu khóa, sai kiểu gốc) để AiService thử lại. Người dùng sửa (PATCH) vẫn dùng parseExtracted chặt.
+ * Kết quả AI: cắt cho vừa khuôn (20 phần tử, 400 ký tự, summary 600) tại ranh giới câu/từ, bỏ phần tử rỗng hoặc không phải chuỗi.
+ * Chỉ trả null khi sai khung (thiếu khóa, sai kiểu gốc) để AiService thử lại. Người dùng sửa (PATCH) vẫn dùng parseExtracted chặt.
  */
 export function normalizeExtracted(v: unknown): ExtractedResume | null {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
   if (typeof o.summary !== 'string') return null;
-  const result: ExtractedResume = { summary: o.summary.trim().slice(0, MAX_SUMMARY), experience: [], projects: [], skills: [], education: [] };
+  const result: ExtractedResume = {
+    summary: truncateAtBoundary(o.summary, MAX_SUMMARY),
+    experience: [],
+    projects: [],
+    skills: [],
+    education: [],
+  };
   for (const key of LIST_KEYS) {
     const raw = o[key];
     if (!Array.isArray(raw)) return null;
     result[key] = raw
       .filter((x): x is string => typeof x === 'string')
-      .map((x) => x.trim().slice(0, MAX_ITEM_LEN))
+      .map((x) => truncateAtBoundary(x, MAX_ITEM_LEN))
       .filter(Boolean)
       .slice(0, MAX_ITEMS);
   }

@@ -520,6 +520,23 @@ export const progressApi = {
 
 /* ---------- Quản trị (khớp backend/src/admin, spec quan-tri-chi-phi) ---------- */
 
+/** FR-47 (specs/bao-cao-quan-tri): chỉ số tổng, không có thông tin cá nhân. */
+export interface AdminReportDay {
+  day: string;
+  sessions: number;
+  completed: number;
+  aiCostUsd: number;
+  activeUsers: number;
+}
+
+export interface AdminReport {
+  from: string;
+  to: string;
+  /** completionRate: phần trăm, 1 chữ số thập phân. activeUsers: người khác nhau trong cả khoảng. */
+  totals: { sessions: number; completed: number; completionRate: number; aiCostUsd: number; activeUsers: number };
+  days: AdminReportDay[];
+}
+
 export interface UsageReport {
   /** 'YYYY-MM' theo giờ Việt Nam. */
   month: string;
@@ -560,6 +577,9 @@ export interface GrantProInput {
 }
 
 export const adminApi = {
+  /** FR-47: báo cáo theo khoảng ngày giờ VN (hai đầu đều tính, tối đa 366 ngày). */
+  report: (token: string, from: string, to: string) =>
+    request<AdminReport>(`/admin/report?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { token }),
   /** FR-20: chỉ ADMIN; không gửi tháng = tháng hiện tại. */
   usage: (token: string, month?: string) =>
     request<UsageReport>(month ? `/admin/usage?month=${encodeURIComponent(month)}` : '/admin/usage', { token }),

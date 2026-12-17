@@ -27,33 +27,34 @@ Lưu ý khi merge PR có migration (PR 2): DB dev đã áp M2/M3 (xem `docs/nhat
 
 ## Đợt 2026-12-16: các nhánh chờ merge (xếp chồng, merge từ trên xuống)
 
-`main` hiện có PR B của FR-07. Các nhánh dưới đây nối tiếp nhau: mỗi nhánh tách từ nhánh ngay trên nó. Tạo PR theo đúng
-thứ tự, **base của PR là nhánh ngay trên**; merge xong một PR thì đổi base của PR kế tiếp sang `main` (nút "Edit" cạnh tiêu đề
+`main` hiện có PR B của FR-07. Các nhánh dưới đây nối tiếp nhau: mỗi nhánh tách từ nhánh ngay trên nó. **Đã tạo đủ 21 PR
+(#14–#34) ngày 2026-12-16, chưa merge.** Base của mỗi PR là nhánh ngay trên; merge xong một PR thì đổi base của PR kế tiếp sang `main` (nút "Edit" cạnh tiêu đề
 PR, hoặc GitHub tự đổi khi bạn xóa nhánh đã merge). Không rebase, không `--force`. Cột "Số commit" là số commit bạn sẽ thấy ở
 tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count <base>..<nhánh>`).
 
-| Thứ tự | Nhánh | Base khi tạo PR | Số commit | Link tạo PR |
+| Thứ tự | Nhánh | Base của PR | Số commit | PR |
 |---|---|---|---|---|
-| 1 | `feat/chuan-bi-ra-mat` | `main` | 6 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/main...feat/chuan-bi-ra-mat |
-| 2 | `feat/vong-code` | `feat/chuan-bi-ra-mat` | 10 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/chuan-bi-ra-mat...feat/vong-code |
-| 3 | `feat/goi-tra-phi` | `feat/vong-code` | 12 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/vong-code...feat/goi-tra-phi |
-| 4 | `feat/fr07-c-giao-dien` | `feat/goi-tra-phi` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/goi-tra-phi...feat/fr07-c-giao-dien |
-| 5 | `docs/doi-chieu-stitch` | `feat/fr07-c-giao-dien` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr07-c-giao-dien...docs/doi-chieu-stitch |
-| 6 | `feat/ai-enabled` | `docs/doi-chieu-stitch` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/doi-chieu-stitch...feat/ai-enabled |
-| 7 | `spec/fr21-cau-hinh` | `feat/ai-enabled` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/ai-enabled...spec/fr21-cau-hinh |
-| 8 | `fix/sau-review-c` | `spec/fr21-cau-hinh` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/spec/fr21-cau-hinh...fix/sau-review-c |
-| 9 | `docs/bo-sung-yeu-cau` | `fix/sau-review-c` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/fix/sau-review-c...docs/bo-sung-yeu-cau |
-| 10 | `feat/fr44-trang-thai` | `docs/bo-sung-yeu-cau` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/bo-sung-yeu-cau...feat/fr44-trang-thai |
-| 11 | `feat/fr38-tai-cv` | `feat/fr44-trang-thai` | 6 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr44-trang-thai...feat/fr38-tai-cv |
-| 12 | `feat/fr39-hoi-theo-cv` | `feat/fr38-tai-cv` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr38-tai-cv...feat/fr39-hoi-theo-cv |
-| 13 | `feat/fr43-thong-bao` | `feat/fr39-hoi-theo-cv` | 5 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr39-hoi-theo-cv...feat/fr43-thong-bao |
-| 14 | `feat/fr37-2fa` | `feat/fr43-thong-bao` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr43-thong-bao...feat/fr37-2fa |
-| 15 | `feat/fr40-gop-y-cv` | `feat/fr37-2fa` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr37-2fa...feat/fr40-gop-y-cv |
-| 16 | `feat/fr46-nhat-ky-admin` | `feat/fr40-gop-y-cv` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr40-gop-y-cv...feat/fr46-nhat-ky-admin |
-| 17 | `feat/fr21-cau-hinh` | `feat/fr46-nhat-ky-admin` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr46-nhat-ky-admin...feat/fr21-cau-hinh |
-| 18 | `feat/fr45-de-code` | `feat/fr21-cau-hinh` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr21-cau-hinh...feat/fr45-de-code |
-| 19 | `feat/fr48-thiet-ke-he-thong` | `feat/fr45-de-code` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr45-de-code...feat/fr48-thiet-ke-he-thong |
-| 20 | `feat/fr41-thu-xin-viec` | `feat/fr48-thiet-ke-he-thong` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr48-thiet-ke-he-thong...feat/fr41-thu-xin-viec |
+| 1 | `feat/chuan-bi-ra-mat` | `main` | 6 | [#14](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/14) |
+| 2 | `feat/vong-code` | `feat/chuan-bi-ra-mat` | 10 | [#15](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/15) |
+| 3 | `feat/goi-tra-phi` | `feat/vong-code` | 12 | [#16](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/16) |
+| 4 | `feat/fr07-c-giao-dien` | `feat/goi-tra-phi` | 4 | [#17](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/17) |
+| 5 | `docs/doi-chieu-stitch` | `feat/fr07-c-giao-dien` | 1 | [#18](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/18) |
+| 6 | `feat/ai-enabled` | `docs/doi-chieu-stitch` | 1 | [#19](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/19) |
+| 7 | `spec/fr21-cau-hinh` | `feat/ai-enabled` | 4 | [#20](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/20) |
+| 8 | `fix/sau-review-c` | `spec/fr21-cau-hinh` | 2 | [#21](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/21) |
+| 9 | `docs/bo-sung-yeu-cau` | `fix/sau-review-c` | 2 | [#22](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/22) |
+| 10 | `feat/fr44-trang-thai` | `docs/bo-sung-yeu-cau` | 1 | [#23](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/23) |
+| 11 | `feat/fr38-tai-cv` | `feat/fr44-trang-thai` | 6 | [#24](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/24) |
+| 12 | `feat/fr39-hoi-theo-cv` | `feat/fr38-tai-cv` | 4 | [#25](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/25) |
+| 13 | `feat/fr43-thong-bao` | `feat/fr39-hoi-theo-cv` | 5 | [#26](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/26) |
+| 14 | `feat/fr37-2fa` | `feat/fr43-thong-bao` | 3 | [#27](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/27) |
+| 15 | `feat/fr40-gop-y-cv` | `feat/fr37-2fa` | 3 | [#28](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/28) |
+| 16 | `feat/fr46-nhat-ky-admin` | `feat/fr40-gop-y-cv` | 3 | [#29](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/29) |
+| 17 | `feat/fr21-cau-hinh` | `feat/fr46-nhat-ky-admin` | 3 | [#30](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/30) |
+| 18 | `feat/fr45-de-code` | `feat/fr21-cau-hinh` | 3 | [#31](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/31) |
+| 19 | `feat/fr48-thiet-ke-he-thong` | `feat/fr45-de-code` | 3 | [#32](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/32) |
+| 20 | `feat/fr41-thu-xin-viec` | `feat/fr48-thiet-ke-he-thong` | 4 | [#33](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/33) |
+| 21 | `feat/fr47-bao-cao` | `feat/fr41-thu-xin-viec` | 8 | [#34](https://github.com/tranhuyen133/Phong_van_truc_tuyen/pull/34) |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -117,6 +118,10 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
     gửi AI bản chép từ phần đã tách, không có họ tên, liên hệ; thư dùng chỗ trống `[Họ và tên]`. Lời nhắc cấm bịa. Thư
     không lưu. Hạn mức dùng chung với góp ý CV (tách `CvAiQuotaService`, hành vi FR-40 không đổi); `GET /me/cv-ai-quota`.
     **Không có migration, không cần seed.** Không đổi test cũ.
+21. **feat/fr47-bao-cao**: FR-47 báo cáo quản trị theo khoảng ngày (`/quan-tri/bao-cao`, link ở `/quan-tri`).
+    `GET /admin/report?from&to`: số buổi, hoàn thành, tỷ lệ, chi phí AI, người hoạt động theo ngày giờ VN, tối đa 366
+    ngày, chỉ số tổng. "Xuất CSV" dựng ở trình duyệt. **Có migration** `20261218000000_chi_muc_bao_cao` (chỉ thêm chỉ mục
+    `practice_sessions(started_at)`). Kèm sửa câu SQL P95 trong spec `buoi-luyen-chu` mục Q7 (lệch 14 giờ). Không đổi test cũ.
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.
