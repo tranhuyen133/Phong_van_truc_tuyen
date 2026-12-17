@@ -13,6 +13,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { AiService } from '../ai/ai.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { readPdfWithGemini } from '../ai/gemini-ai.provider.js';
 import { readResumeText } from './resume-reader.js';
 import { EMPTY_EXTRACTED, parseExtracted, redactContacts, sniffKind, usableText, type ExtractedResume } from './resume-text.js';
 import { ResumeUploadLimiter } from './resume-upload-limiter.js';
@@ -107,7 +108,8 @@ export class ResumeService {
 
     let raw: string;
     try {
-      raw = await readResumeText(kind, file.buffer);
+      const geminiText = kind === 'pdf' ? await readPdfWithGemini(file.buffer) : null;
+      raw = geminiText ?? (await readResumeText(kind, file.buffer));
     } catch (e) {
       // Không ghi nội dung file vào log (NFR-22).
       this.log.warn(`Không đọc được CV ${kind}: ${e instanceof Error ? e.name : 'unknown'}`);
