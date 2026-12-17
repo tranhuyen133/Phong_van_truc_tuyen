@@ -51,16 +51,17 @@ describe('CV 2 cột & tách trường (F09)', () => {
     ]);
 
     const text = await readResumeText('pdf', pdf);
-    // Cột trái phải đi liền với cột trái, cột phải đi liền với cột phải (không bị xen kẽ từng dòng)
+    // Không xen kẽ từng dòng giữa hai cột. Cột chính (bên phải, nhiều chữ hơn) đọc trước; dòng đầu cột phụ (ngày sinh,
+    // liên hệ, trước tiêu đề mục đầu tiên) đặt sau họ tên/vị trí; phần còn lại của cột phụ (học vấn) đọc sau cột chính.
     const idxDob = text.indexOf('NGAY SINH: 13/03/2005');
     const idxEdu = text.indexOf('HOC VAN: Dai hoc Bach Khoa');
     const idxName = text.indexOf('TRAN THI KHANH HUYEN');
     const idxProject = text.indexOf('DU AN: GymFlow (Scrum)');
 
-    expect(idxDob).toBeGreaterThanOrEqual(0);
-    expect(idxEdu).toBeGreaterThan(idxDob);
-    expect(idxName).toBeGreaterThan(idxEdu);
-    expect(idxProject).toBeGreaterThan(idxName);
+    expect(idxName).toBe(0);
+    expect(idxDob).toBeGreaterThan(idxName);
+    expect(idxProject).toBeGreaterThan(idxDob);
+    expect(idxEdu).toBeGreaterThan(idxProject);
   });
 
   it('đọc PDF 1 cột bình thường', async () => {

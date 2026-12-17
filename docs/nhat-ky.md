@@ -1225,3 +1225,22 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
      Merge thường (không rebase, không force) lần lượt lên 7 nhánh sau trong chuỗi.
   2. `fr07-stream.e2e-spec.ts:541` thỉnh thoảng nhận 503: test trần ngân sách ghi tạm 10.000 USD vào DB chung. Bản sửa có
      sẵn ở `fix/e2e-tran-ngan-sach` (`19345a5`), chưa vào nhánh nào: tạo PR vào `main`, bạn merge trước chuỗi 21 PR.
+
+## 2026-12-17 — sửa tách CV 2 cột (bạn duyệt: "Duyệt theo đề xuất")
+- Nguyên nhân (kiểm bằng `ai_usage` trên `interview_demo`: lần tách lỗi có `model = fake`):
+  - AI giả (dev/test) lấy dòng đầu làm tóm tắt (ngày sinh), lấy mọi dòng có chữ "kinh nghiệm" làm kinh nghiệm, lấy dòng
+    tiêu đề "Dự án", "Học vấn" làm nội dung. Prompt thật chưa từng chạy với CV này.
+  - Trích chữ PDF đọc cột phụ (trái) trước cột chính; đoạn văn bị ngắt theo dòng hiển thị.
+  - Spec chưa có ô họ tên, vị trí, ngoại ngữ.
+- Sửa (nhánh `fix/tach-cv-2-cot`, tách từ `feat/fr47-bao-cao`):
+  - `resume-sections.ts`: danh sách tiêu đề mục dùng chung.
+  - `resume-reader.ts`: tìm khe giữa 2 cột theo tọa độ; cột nhiều chữ đọc trước; liên hệ của cột phụ đặt sau họ tên/vị trí;
+    nối dòng bị ngắt (chữ thường đầu dòng, hoặc dòng trên chạy hết bề ngang cột).
+  - `resume-text.ts`: thêm `fullName`, `targetRole`, `languages` (tùy chọn, thiếu thì rỗng; không cần migration);
+    bản chép buổi luyện có vị trí và ngoại ngữ, không có họ tên.
+  - `prompts.ts`: tóm tắt chỉ từ Mục tiêu/Giới thiệu, không có thì rỗng; không đưa ngày sinh, liên hệ vào ô nào.
+  - `fake-ai.provider.ts`: AI giả tách theo tiêu đề mục.
+  - Frontend `/cv/[id]`: ô Họ tên, Vị trí ứng tuyển, mục Ngoại ngữ.
+  - Fixture giả `cv-2-cot.pdf`, `cv-1-cot.pdf`, `cv-1-cot.docx` và script sinh lại `test/fixtures/sinh-cv-mau.mjs`.
+- Không commit thay đổi Gemini đang có trong thư mục (không phải của mình). Lưu ý: e2e chạy khi `.env` có
+  `GEMINI_API_KEY` thì `readPdfWithGemini` gọi Google thật; mình chạy test với `GEMINI_API_KEY=` và `AI_API_KEY=` rỗng.

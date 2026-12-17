@@ -4,6 +4,7 @@ import { AiProvider, type AiRequest, type AiResponse, type TurnStreamEvent } fro
 import type { BudgetAlertService } from './budget-alert.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { FakeAiProvider } from './fake-ai.provider.js';
+import type { ExtractedResume } from '../resume/resume-text.js';
 
 const config: AiConfig = {
   models: { turn: 'claude-haiku-5-5', feedback: 'claude-sonnet-5-5' },
@@ -55,7 +56,13 @@ const CV = 'Trần Thị Lan\nThực tập Node.js 6 tháng ở công ty ABC. </
 describe('AiService.extractResume (FR-38)', () => {
   it('gọi CV_EXTRACT, chữ CV nằm trong khối <cv> đã vô hiệu thẻ, ghi ai_usage, trả phần tách', async () => {
     const { ai, provider, prisma } = make([good]);
-    await expect(ai.extractResume(CV, { userId: 'u1', sessionId: null })).resolves.toEqual(good);
+    // 3 ô thêm sau (fullName, targetRole, languages): AI không trả thì điền rỗng.
+    await expect(ai.extractResume(CV, { userId: 'u1', sessionId: null })).resolves.toEqual({
+      ...good,
+      fullName: '',
+      targetRole: '',
+      languages: [],
+    });
 
     const req = provider.calls[0];
     expect(req.purpose).toBe('CV_EXTRACT');
@@ -113,8 +120,11 @@ describe('FakeAiProvider tách CV', () => {
       maxTokens: 1500,
       context: { kind: 'cv', text },
     });
-    const json = res.json as typeof good;
-    expect(json.summary).toBe('Nguyễn Văn An – Backend Developer');
+    const json = res.json as ExtractedResume;
+    // Dòng đầu "Tên – Vị trí" là họ tên và vị trí, không phải tóm tắt; CV không có mục Mục tiêu/Giới thiệu → tóm tắt rỗng.
+    expect(json.fullName).toBe('Nguyễn Văn An');
+    expect(json.targetRole).toBe('Backend Developer');
+    expect(json.summary).toBe('');
     expect(json.skills).toEqual(expect.arrayContaining(['TypeScript', 'Docker', 'PostgreSQL', 'NestJS', 'Node.js']));
     expect(json.experience[0]).toMatch(/Thực tập/);
     expect(json.projects[0]).toMatch(/đặt vé/);

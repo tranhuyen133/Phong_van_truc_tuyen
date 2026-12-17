@@ -38,15 +38,58 @@ describe('ResumeReview (/cv/[id], FR-38 màn 19)', () => {
     expect(save).toHaveBeenCalledWith('tok', 'r1', {
       title: 'CV Backend',
       extracted: {
+        // CV lưu trước khi có 3 ô mới: gửi kèm 3 ô rỗng.
+        fullName: '',
+        targetRole: '',
         summary: 'Backend fresher, 6 tháng thực tập.',
         experience: ['Thực tập Node.js 6 tháng'],
         projects: ['API đặt hàng'],
         skills: ['TypeScript', 'Go', 'Redis'],
         education: ['ĐH Bách khoa'],
+        languages: [],
       },
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Đã lưu CV');
     expect(screen.getByText('Đã lưu')).toBeInTheDocument();
+  });
+
+  it('họ tên, vị trí ứng tuyển, ngoại ngữ (specs/tai-cv, "Sửa lỗi tách CV 2 cột"): hiện, sửa được, gửi khi lưu', async () => {
+    const base = detail();
+    vi.spyOn(resumeApi, 'get').mockResolvedValue(
+      detail({
+        extracted: { ...base.extracted, fullName: 'Trần Thị Mẫu', targetRole: 'Fresher Tester', languages: ['Tiếng Anh: cơ bản'] },
+      }),
+    );
+    const save = vi.spyOn(resumeApi, 'save').mockImplementation(async (_t, _id, input) => detail(input));
+    render(<ResumeReview token="tok" id="r1" />);
+    expect(await screen.findByLabelText('Họ tên')).toHaveValue('Trần Thị Mẫu');
+    expect(screen.getByLabelText('Vị trí ứng tuyển')).toHaveValue('Fresher Tester');
+    expect(screen.getByLabelText('Ngoại ngữ 1')).toHaveValue('Tiếng Anh: cơ bản');
+    await userEvent.clear(screen.getByLabelText('Vị trí ứng tuyển'));
+    await userEvent.type(screen.getByLabelText('Vị trí ứng tuyển'), 'Business Analyst');
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm ngoại ngữ' }));
+    await userEvent.type(screen.getByLabelText('Ngoại ngữ 2'), 'Tiếng Nhật: N4');
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu CV' }));
+    expect(save).toHaveBeenCalledWith(
+      'tok',
+      'r1',
+      expect.objectContaining({
+        extracted: expect.objectContaining({
+          fullName: 'Trần Thị Mẫu',
+          targetRole: 'Business Analyst',
+          languages: ['Tiếng Anh: cơ bản', 'Tiếng Nhật: N4'],
+        }),
+      }),
+    );
+  });
+
+  it('CV lưu trước đây (chưa có 3 ô mới): ô Họ tên, Vị trí trống; Ngoại ngữ báo chưa thấy', async () => {
+    vi.spyOn(resumeApi, 'get').mockResolvedValue(detail());
+    render(<ResumeReview token="tok" id="r1" />);
+    expect(await screen.findByLabelText('Họ tên')).toHaveValue('');
+    expect(screen.getByLabelText('Vị trí ứng tuyển')).toHaveValue('');
+    const lang = screen.getByRole('group', { name: 'Ngoại ngữ' });
+    expect(within(lang).getByText('AI không thấy mục này trong CV.')).toBeInTheDocument();
   });
 
   it('FR-40: có link "Góp ý CV" tới /cv/[id]/gop-y', async () => {

@@ -876,11 +876,15 @@ export const billingApi = {
 /* ---------- CV (khớp backend/src/resume, spec tai-cv) ---------- */
 
 export interface ExtractedResume {
+  /** Ba ô thêm sau (spec tai-cv, "Sửa lỗi tách CV 2 cột"): CV lưu trước đó có thể không có. */
+  fullName?: string;
+  targetRole?: string;
   summary: string;
   experience: string[];
   projects: string[];
   skills: string[];
   education: string[];
+  languages?: string[];
 }
 
 export interface ResumeSummary {
