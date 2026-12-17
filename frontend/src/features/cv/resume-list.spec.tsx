@@ -38,6 +38,12 @@ describe('ResumeList (/cv, FR-38)', () => {
     expect(within(items[1]).getByRole('link', { name: 'CV Frontend' })).toHaveAttribute('href', '/cv/r2');
   });
 
+  it('FR-40: mỗi CV có link "Góp ý" tới /cv/[id]/gop-y', async () => {
+    vi.spyOn(resumeApi, 'list').mockResolvedValue([summary()]);
+    render(<ResumeList token="tok" />);
+    expect(await screen.findByRole('link', { name: 'Góp ý CV Backend' })).toHaveAttribute('href', '/cv/r1/gop-y');
+  });
+
   it('tải lên lần đầu: 403 RESUME_CONSENT_REQUIRED → hộp đồng ý → đồng ý thì tải lại và sang trang kiểm tra', async () => {
     vi.spyOn(resumeApi, 'list').mockResolvedValue([]);
     const upload = vi

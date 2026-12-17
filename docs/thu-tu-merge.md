@@ -48,6 +48,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 12 | `feat/fr39-hoi-theo-cv` | `feat/fr38-tai-cv` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr38-tai-cv...feat/fr39-hoi-theo-cv |
 | 13 | `feat/fr43-thong-bao` | `feat/fr39-hoi-theo-cv` | 5 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr39-hoi-theo-cv...feat/fr43-thong-bao |
 | 14 | `feat/fr37-2fa` | `feat/fr43-thong-bao` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr43-thong-bao...feat/fr37-2fa |
+| 15 | `feat/fr40-gop-y-cv` | `feat/fr37-2fa` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr37-2fa...feat/fr40-gop-y-cv |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -82,6 +83,10 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
     phòng), đăng nhập 2 bước, tắt ở trang Tài khoản; quản trị viên chưa bật bị chuyển tới trang bật.
     **Có migration** `20261216190000_xac_thuc_2_lop` (3 cột `users.totp_*`, bảng `totp_backup_codes`).
     **Biến môi trường mới bắt buộc ở production:** `TOTP_ENC_KEY` (`openssl rand -base64 32`). Thư viện mới `qrcode` (đã duyệt).
+15. **feat/fr40-gop-y-cv**: FR-40 AI góp ý CV (`/cv/[id]/gop-y`): góp ý theo 4 loại (câu mơ hồ, lỗi chính tả, thiếu số liệu,
+    không khớp JD), mỗi góp ý trích đúng một câu có thật trong CV và gợi ý viết lại; không chấm điểm. Hạn mức riêng: miễn phí
+    2, Pro 10 lần/ngày (giờ VN), dùng chung với FR-41. **Có migration** `20261216200000_gop_y_cv` (bảng `resume_reviews`,
+    `resume_ai_daily_usage`). Mỗi lần gọi AI ≈ 0,028 USD (Sonnet, D4).
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.
