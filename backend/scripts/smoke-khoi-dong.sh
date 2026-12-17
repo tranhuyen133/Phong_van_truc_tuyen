@@ -37,6 +37,8 @@ BIEN=(
   "APP_URL=https://example.com"
   "ADMIN_ALERT_EMAIL=admin@example.com"
   "RUNNER_SECRET=smoke-khong-phai-khoa-runner"
+  # FR-37: bắt buộc khi production, base64 của 32 byte ngẫu nhiên (khóa dùng một lần, không lưu ở đâu).
+  "TOTP_ENC_KEY=$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
 )
 if [ -n "${SMOKE_BO_BIEN:-}" ]; then
   LOC=()
