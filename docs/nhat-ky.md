@@ -1082,3 +1082,30 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Kiểm: backend unit 373/373, e2e 302/302; frontend unit 430/430, Playwright 84/84; lint, typecheck sạch.
 - Biết trước: tắt hết tiêu chí vòng code của một vị trí thì buổi CODE chấm với danh sách tiêu chí rỗng (luật 3/8 chỉ tính
   tiêu chí hỏi đáp, theo câu hỏi mở 4). Chưa chặn; ghi để xem lại khi làm FR-45.
+
+## 2026-12-16 (khuya) — FR-45 quản trị đề vòng code (nhánh `feat/fr45-de-code`, chồng trên `feat/fr21-cau-hinh`)
+- Spec mới `specs/de-vong-code/spec.md` (theo thứ tự đã duyệt). Mình chốt:
+  - "đang dùng" = buổi IN_PROGRESS bắt đầu trong 24 giờ;
+  - xem trước là chữ thường giữ xuống dòng, không thêm thư viện markdown;
+  - `updated_at` đặt tay, chỉ đổi khi sửa nội dung, để bật/tắt không làm hỏng một lần chạy thử đang chạy.
+- Migration `20261216230000_de_vong_code` (bảng `question_references`, cột `questions.updated_at`, `verified_at`):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR45-20261216-142827.dump` (286.435 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 12 đề, 96 test, 24 code khởi đầu), migrations 20 → 21, diff exit 0;
+  - SQL không có DELETE/DROP/TRUNCATE; áp lên `interview` và `interview_test`.
+- Backend (TDD, đỏ 7/7 rồi xanh): `test/de-vong-code.e2e-spec.ts` (7, runner giả EchoRunner) và seed #28.
+  - Chạy thử dùng runner có sẵn và hàm so output của vòng code; chỉ đánh dấu đã kiểm nếu nội dung không đổi giữa chừng
+    (`updateMany where updatedAt`), đổi thì 409.
+  - Seed thôi xóa/ghi lại test và code khởi đầu của đề đã có; chỉ thêm đáp án mẫu còn thiếu. Ghi chú `docs/deploy.md`.
+- Frontend (TDD, đỏ trước): `de-format.spec` (3), `question-bank-page.spec` (6), `app-shell.spec` (+1); Playwright
+  `e2e/de-vong-code.e2e.ts` (ảnh 73, 74). `TextArea` thêm tùy chọn `mono` cho ô code. Mục menu chỉ ở thanh bên
+  (`quick: false`); điện thoại vào qua link ở trang Cấu hình.
+- Lỗi trong test mới (chưa từng xanh): `userEvent.type` hiểu `[` là phím → viết `[[`.
+- Review tự làm:
+  - nhãn "Chưa kiểm" cùng màu cam với độ khó "Trung bình" → đổi sang màu primary;
+  - kết quả chạy thử nằm cuối trang → tự cuộn tới;
+  - ô nghiệm thu ghi "buổi đang làm vẫn nộp được, xem lại được" nhưng test chỉ kiểm chạy thử → thêm kiểm nộp bài và xem lại.
+- Kiểm: backend unit 373/373, e2e 310/310; frontend unit 440/440, Playwright 90/90; lint, typecheck sạch.
+- Biết trước:
+  - buổi cũ xem lại thấy nội dung đề hiện tại (không lưu bản đề theo buổi);
+  - DB dev chưa có đáp án mẫu cho 12 đề cũ tới khi chạy seed;
+  - tắt hết tiêu chí vòng code của một vị trí vẫn chưa chặn (ghi từ FR-21).

@@ -101,6 +101,11 @@ export function TrackListView({ token, onOpen }: { token: string; onOpen: (id: s
           <p className="font-body text-body-md text-on-surface-variant">
             Vị trí luyện tập và tiêu chí chấm. Không xóa hẳn được: vị trí hay tiêu chí không dùng nữa thì tắt đi.
           </p>
+          {/* FR-45: trên điện thoại "Đề vòng code" không có ở thanh dưới, vào từ đây. */}
+          <Link href="/quan-tri/de" className="inline-flex items-center gap-1 self-start font-label text-label-lg text-primary hover:underline">
+            <Icon name="code" className="text-title-md" />
+            Đề vòng code
+          </Link>
         </div>
         {!creating && (
           <Button onClick={() => setCreating(true)} className="self-start md:self-auto">

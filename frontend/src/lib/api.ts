@@ -593,7 +593,107 @@ export const adminApi = {
   /** `ids`: đủ mọi tiêu chí của vị trí theo thứ tự mới. */
   reorderCriteria: (token: string, trackId: string, ids: string[]) =>
     request<AdminTrack>(`/admin/tracks/${encodeURIComponent(trackId)}/criteria/order`, { method: 'PUT', token, body: { ids } }),
+  /** FR-45: danh sách đề vòng code, lọc loại và độ khó. */
+  questions: (token: string, q: QuestionListQuery) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+    const qs = params.toString();
+    return request<AdminQuestionSummary[]>(`/admin/questions${qs ? `?${qs}` : ''}`, { token });
+  },
+  /** FR-45: đủ đề, gồm test ẩn và đáp án mẫu (chỉ ADMIN). */
+  question: (token: string, id: string) => request<AdminQuestion>(`/admin/questions/${encodeURIComponent(id)}`, { token }),
+  /** Đề mới luôn tắt và chưa kiểm. */
+  createQuestion: (token: string, input: QuestionContent) =>
+    request<AdminQuestion>('/admin/questions', { method: 'POST', token, body: input }),
+  /** Thay toàn bộ nội dung; đề có buổi làm dở → 409. Sửa xong mất trạng thái đã kiểm. */
+  replaceQuestion: (token: string, id: string, input: QuestionContent) =>
+    request<AdminQuestion>(`/admin/questions/${encodeURIComponent(id)}`, { method: 'PUT', token, body: input }),
+  setQuestionActive: (token: string, id: string, active: boolean) =>
+    request<AdminQuestion>(`/admin/questions/${encodeURIComponent(id)}/active`, { method: 'PATCH', token, body: { active } }),
+  /** Chạy đáp án mẫu qua mọi test bằng runner (không gọi AI). */
+  verifyQuestion: (token: string, id: string) =>
+    request<VerifyOutcome>(`/admin/questions/${encodeURIComponent(id)}/verify`, { method: 'POST', token }),
 };
+
+/* ---------- Đề vòng code (FR-45, specs/de-vong-code). Đáp án mẫu chỉ ADMIN thấy. ---------- */
+
+export type QuestionType = 'ALGORITHM' | 'DEBUG' | 'SQL' | 'SYSTEM_DESIGN';
+export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type QuestionLanguage = 'python' | 'javascript';
+
+export interface QuestionListQuery {
+  type?: QuestionType;
+  difficulty?: Difficulty;
+}
+
+export interface AdminQuestionSummary {
+  id: string;
+  title: string;
+  type: QuestionType;
+  difficulty: Difficulty;
+  tags: string[];
+  trackSlugs: string[];
+  levels: string[];
+  languages: string[];
+  publicTests: number;
+  hiddenTests: number;
+  sessionCount: number;
+  active: boolean;
+  verifiedAt: string | null;
+  updatedAt: string;
+  /** Có buổi đang làm dở dùng đề này: không sửa nội dung được. */
+  inUse: boolean;
+}
+
+export interface QuestionLanguageContent {
+  language: QuestionLanguage;
+  starterCode: string;
+  referenceCode: string;
+}
+
+export interface QuestionTest {
+  input: string;
+  expectedOutput: string;
+  isHidden: boolean;
+}
+
+export interface QuestionContent {
+  title: string;
+  bodyMd: string;
+  type: QuestionType;
+  difficulty: Difficulty;
+  tags: string[];
+  solutionMd: string;
+  trackSlugs: string[];
+  levels: string[];
+  languages: QuestionLanguageContent[];
+  tests: QuestionTest[];
+}
+
+export interface AdminQuestion extends Omit<QuestionContent, 'solutionMd'> {
+  id: string;
+  solutionMd: string | null;
+  active: boolean;
+  verifiedAt: string | null;
+  updatedAt: string;
+  inUse: boolean;
+}
+
+export interface VerifyTestResult {
+  input: string;
+  expectedOutput: string;
+  isHidden: boolean;
+  status: TestStatus;
+  stdout: string;
+  stderr: string;
+  timeMs: number;
+}
+
+export interface VerifyOutcome {
+  ok: boolean;
+  verifiedAt: string | null;
+  languages: { language: string; passed: number; total: number; results: VerifyTestResult[] }[];
+}
 
 /* ---------- Cấu hình vị trí và tiêu chí (FR-21, specs/quan-tri-cau-hinh) ---------- */
 

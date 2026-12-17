@@ -46,3 +46,9 @@ SELECT "email", "role" FROM "users" WHERE "role" = 'ADMIN';
 Từ FR-21, `prisma db seed` chỉ **tạo** vị trí và tiêu chí khi chưa có, không ghi đè. Chỉnh sửa trên trang
 `/quan-tri/cau-hinh` (tên, mô tả, thứ tự, bật/tắt) giữ nguyên khi chạy lại seed. Muốn trả một tiêu chí về nội dung trong
 `seed.ts` thì sửa lại trên trang quản trị; seed không làm việc đó nữa.
+
+## Seed và đề vòng code (FR-45)
+`prisma db seed` chỉ **tạo** đề vòng code chưa có (theo tiêu đề), không ghi đè đề đã có. Chỉnh sửa trên trang `/quan-tri/de`
+giữ nguyên khi chạy lại seed. Seed chỉ bổ sung đáp án mẫu (`question_references`) còn thiếu cho 12 đề mẫu.
+Sau khi deploy FR-45, 12 đề mẫu vẫn bật nhưng ở trạng thái "chưa kiểm": nếu tắt rồi muốn bật lại, bấm "Chạy thử đáp án"
+trước (cần runner chạy thật).
