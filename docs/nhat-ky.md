@@ -1129,3 +1129,23 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - DB dev chưa có vị trí mới tới khi chạy seed;
   - hướng dẫn đọc ở mỗi lượt, nên sửa giữa buổi thì áp ngay lượt sau;
   - chưa đo chất lượng câu hỏi của AI thật (chỉ FakeAi).
+
+## 2026-12-16 (khuya) — FR-41 viết nháp thư xin việc (nhánh `feat/fr41-thu-xin-viec`, chồng trên `feat/fr48-thiet-ke-he-thong`)
+- Spec mới `specs/thu-xin-viec/spec.md`. Mình chốt hai chỗ:
+  - chỉ CV đã lưu (409 như FR-39); gửi AI bản chép từ phần đã tách, không gửi chữ CV thô;
+  - không gửi họ tên, liên hệ: thư dùng chỗ trống `[Họ và tên]`, `[Tên công ty]` (Nghị định 13: ít dữ liệu nhất).
+- Không có migration: enum `COVER_LETTER` và bảng `resume_ai_daily_usage` đã có từ FR-38/FR-40.
+- Backend (TDD, đỏ trước): `prompts.cover.spec` (3), `cover-letter.spec` (2), `test/thu-xin-viec.e2e-spec.ts` (4).
+  - `POST /resumes/:id/cover-letter` trả `{ letter, quota }`, không ghi DB; `GET /me/cv-ai-quota`.
+  - Tách `CvAiQuotaService` (trừ/trả lượt) ra khỏi góp ý CV để hai tính năng đếm chung; câu báo 429 của FR-40 giữ nguyên.
+  - AI giả viết thư mẫu từ dòng dự án đầu tiên của bản chép.
+- Frontend (TDD, đỏ trước): `cover-letter.spec` (7), `resume-list.spec` (+1); Playwright `thu-xin-viec.e2e.ts` (ảnh 76).
+  - Hai chỗ sai trong test mới, sửa trước khi từng xanh: `/Ngắn/` khớp cả "Ngắn gọn"; câu thử đếm từ có 5 từ chứ không 4.
+- Review tự làm:
+  - trang trống có hai link về /cv → chỉ giữ "Tới CV của tôi";
+  - tiêu đề thẻ trùng nhãn ô thư → đổi thành "Bản thảo thư xin việc";
+  - chép thất bại bị nuốt im lặng → báo chép tay ngay dưới ô thư (test +1).
+- Kiểm: backend unit 379/379, e2e 319/319; frontend unit 450/450, Playwright 94/94; lint, typecheck sạch.
+- Biết trước:
+  - chưa đo bằng AI thật việc AI có bịa hay không (chỉ có luật trong lời nhắc và test lời nhắc);
+  - không có "viết lại đoạn này" và "tải DOCX" (Stitch có): cần lượt AI riêng và thư viện mới.

@@ -22,7 +22,10 @@ import {
   type ResumeSummary,
   type UploadedResumeFile,
 } from './resume.service.js';
-import { ResumeReviewService, type CvAiQuota, type ResumeReviewDto } from './resume-review.service.js';
+import { CreateCoverLetterDto } from './cover-letter.dto.js';
+import { CoverLetterService, type CoverLetterDto } from './cover-letter.service.js';
+import { CvAiQuotaService, type CvAiQuota } from './cv-ai-quota.service.js';
+import { ResumeReviewService, type ResumeReviewDto } from './resume-review.service.js';
 import { CreateReviewDto } from './review.dto.js';
 
 /** FR-38: CV của người tìm việc. Mọi truy vấn lọc theo người đang đăng nhập (CV người khác → 404). */
@@ -32,6 +35,8 @@ export class ResumeController {
   constructor(
     private readonly resumes: ResumeService,
     private readonly reviews: ResumeReviewService,
+    private readonly letters: CoverLetterService,
+    private readonly quotas: CvAiQuotaService,
   ) {}
 
   /** D8: đồng ý riêng cho việc gửi nội dung CV tới AI. */
@@ -88,6 +93,23 @@ export class ResumeController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<{ items: ResumeReviewDto[]; quota: CvAiQuota }> {
     return this.reviews.list(user.id, id);
+  }
+
+  /** FR-41: AI viết nháp thư xin việc từ CV đã lưu và JD. Trả một lần, không lưu. Hạn mức chung với góp ý CV. */
+  @Post('resumes/:id/cover-letter')
+  @HttpCode(HttpStatus.OK)
+  createCoverLetter(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CreateCoverLetterDto,
+  ): Promise<CoverLetterDto> {
+    return this.letters.create(user.id, id, body.jdText, { language: body.language, tone: body.tone, length: body.length });
+  }
+
+  /** FR-40, FR-41: lượt AI cho CV còn lại hôm nay. */
+  @Get('me/cv-ai-quota')
+  cvAiQuota(@CurrentUser() user: AuthUser): Promise<CvAiQuota> {
+    return this.quotas.quota(user.id);
   }
 
   @Delete('resumes/:id')

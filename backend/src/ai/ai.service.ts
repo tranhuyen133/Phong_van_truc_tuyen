@@ -4,8 +4,16 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TURN_FIRST_TOKEN_TIMEOUT_MS, TURN_TIMEOUT_MS, type AiConfig, type ModelPrice } from './ai-config.js';
 import { AiInvalidOutputError, AiProvider, type AiRequest, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
-import type { AiPurposeName, ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
-import { buildExtractResumePrompt, buildReviewResumePrompt, buildScorePrompt, buildStreamTurnPrompt, SCORE_SCHEMA } from './prompts.js';
+import type { AiPurposeName, CoverLetterContext, ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
+import {
+  buildCoverLetterPrompt,
+  buildExtractResumePrompt,
+  buildReviewResumePrompt,
+  buildScorePrompt,
+  buildStreamTurnPrompt,
+  SCORE_SCHEMA,
+} from './prompts.js';
+import { COVER_LETTER_SCHEMA, normalizeLetter } from '../resume/cover-letter.js';
 import { normalizeReview, REVIEW_SCHEMA, type ReviewResult } from '../resume/review-result.js';
 import { EXTRACT_SCHEMA, normalizeExtracted, type ExtractedResume } from '../resume/resume-text.js';
 import { ActionLineParser, type StreamAction } from './turn-protocol.js';
@@ -248,6 +256,26 @@ export class AiService {
       { purpose: 'CV_REVIEW', system, user, schema: REVIEW_SCHEMA, maxTokens: 4000, context: { kind: 'cv-review', text, jdText } },
       owner,
       (json) => normalizeReview(json, text, jdText !== null),
+    );
+  }
+
+  /**
+   * FR-41: viết nháp thư xin việc (model nhẹ). Sai khung thử lại 1 lần rồi 502; AI tắt hoặc chạm trần → 503.
+   * Thư không được ghi log hay lưu.
+   */
+  writeCoverLetter(ctx: Omit<CoverLetterContext, 'kind'>, owner: UsageOwner): Promise<string> {
+    const { system, user } = buildCoverLetterPrompt(ctx.snapshot, ctx.jdText, ctx);
+    return this.call(
+      {
+        purpose: 'COVER_LETTER',
+        system,
+        user,
+        schema: COVER_LETTER_SCHEMA,
+        maxTokens: 1500,
+        context: { kind: 'cover-letter', ...ctx },
+      },
+      owner,
+      normalizeLetter,
     );
   }
 

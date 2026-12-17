@@ -110,6 +110,13 @@ export function ResumeList({ token }: { token: string }) {
         <p className="font-body text-body-md text-on-surface-variant">
           Tải CV lên để AI đọc và tách thành mục. Bạn kiểm tra, sửa rồi lưu; sau này AI dùng CV để hỏi sát với bạn hơn.
         </p>
+        <Link
+          href="/cv/thu-xin-viec"
+          className="inline-flex h-10 w-fit items-center gap-2 rounded-md border border-outline px-4 font-label text-label-lg text-on-surface hover:bg-surface-container"
+        >
+          <Icon name="edit_note" className="text-title-md" />
+          Viết thư xin việc
+        </Link>
       </header>
 
       <Card className="flex flex-col items-center gap-gutter-md border-dashed border-primary p-gutter-xl text-center">
