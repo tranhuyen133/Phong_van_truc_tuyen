@@ -14,7 +14,7 @@ describe('LandingPage (/)', () => {
   it('đúng một h1, các mục là h2', () => {
     render(<LandingPage />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    for (const name of [/Luyện tập cùng AI/, /Cách hoạt động/, /Dữ liệu của bạn/, /Câu hỏi thường gặp/]) {
+    for (const name of [/Luyện tập cùng AI/, /Cách hoạt động/, /Bảng giá/, /Dữ liệu của bạn/, /Câu hỏi thường gặp/]) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
   });
@@ -36,10 +36,14 @@ describe('LandingPage (/)', () => {
   it('thanh trên có liên kết cuộn tới các mục', () => {
     render(<LandingPage />);
     const nav = screen.getByRole('navigation', { name: 'Chính' });
-    expect(within(nav).getByRole('link', { name: 'Cách hoạt động' })).toHaveAttribute('href', '#cach-hoat-dong');
-    expect(within(nav).getByRole('link', { name: 'Câu hỏi thường gặp' })).toHaveAttribute('href', '#hoi-dap');
-    expect(document.getElementById('cach-hoat-dong')).not.toBeNull();
-    expect(document.getElementById('hoi-dap')).not.toBeNull();
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Tính năng', '#tinh-nang'],
+      ['Cách hoạt động', '#cach-hoat-dong'],
+      ['Bảng giá', '#bang-gia'],
+      ['Câu hỏi thường gặp', '#hoi-dap'],
+    ]);
+    for (const l of links) expect(document.getElementById(l.getAttribute('href')!.slice(1))).not.toBeNull();
   });
 
   it('đã đăng nhập: thanh trên có "Vào trang chủ" thay cho "Đăng nhập"', async () => {
@@ -75,9 +79,44 @@ describe('LandingPage (/)', () => {
   it('không còn nội dung hướng doanh nghiệp hay số liệu sai của bản thiết kế', () => {
     render(<LandingPage />);
     const text = document.body.textContent ?? '';
-    for (const bad of [/nhà tuyển dụng/i, /\/100/, /Google/, /GitHub/, /12\+/, /24\/7/, /scorecard/i, /gọi video/i, /Bảng giá/]) {
+    for (const bad of [/nhà tuyển dụng/i, /\/100/, /Google/, /GitHub/, /12\+/, /24\/7/, /scorecard/i, /gọi video/i, /doanh nghiệp/i, /điểm CV/i, /xuất (PDF|DOCX|file)/i]) {
       expect(text).not.toMatch(bad);
     }
+  });
+
+  it('6 thẻ tính năng, có góp ý CV, thư xin việc và vòng code', () => {
+    render(<LandingPage />);
+    const region = screen.getByRole('region', { name: /Luyện tập cùng AI/ });
+    expect(within(region).getAllByRole('heading', { level: 3 })).toHaveLength(6);
+    for (const name of [/Góp ý CV/, /Thư xin việc/, /Vòng code/]) {
+      expect(within(region).getByRole('heading', { level: 3, name })).toBeInTheDocument();
+    }
+    expect(region).toHaveTextContent(/Python/);
+    expect(region).toHaveTextContent(/JavaScript/);
+  });
+
+  it('bảng giá khi chưa mở bán: có gói miễn phí, Pro "Sắp mở bán", không có giá', () => {
+    render(<LandingPage moBanPro={false} />);
+    const region = screen.getByRole('region', { name: 'Bảng giá' });
+    expect(region).toHaveTextContent(/3 buổi mỗi ngày/);
+    expect(region).toHaveTextContent(/10 buổi mỗi ngày/);
+    expect(region).toHaveTextContent(/Sắp mở bán/);
+    expect(document.body).not.toHaveTextContent(/99\.000/);
+  });
+
+  it('bảng giá khi đã mở bán: Pro 99.000 đ / 30 ngày, hỏi đáp nhắc gói Pro', () => {
+    render(<LandingPage moBanPro />);
+    const region = screen.getByRole('region', { name: 'Bảng giá' });
+    expect(region).toHaveTextContent(/99\.000 đ\s*\/ 30 ngày/);
+    expect(region).not.toHaveTextContent(/Sắp mở bán/);
+    const fee = screen.getByText('Có mất phí không?', { selector: 'summary' }).closest('details')!;
+    expect(fee).toHaveTextContent(/3 buổi mỗi ngày/);
+    expect(fee).toHaveTextContent(/Pro/);
+  });
+
+  it('mặc định chưa mở bán (không đặt NEXT_PUBLIC_MO_BAN_PRO)', () => {
+    render(<LandingPage />);
+    expect(screen.getByRole('region', { name: 'Bảng giá' })).toHaveTextContent(/Sắp mở bán/);
   });
 
   it('chân trang: chính sách dữ liệu, liên hệ, năm', () => {
