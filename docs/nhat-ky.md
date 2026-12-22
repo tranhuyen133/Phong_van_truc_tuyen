@@ -1225,3 +1225,15 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
      Merge thường (không rebase, không force) lần lượt lên 7 nhánh sau trong chuỗi.
   2. `fr07-stream.e2e-spec.ts:541` thỉnh thoảng nhận 503: test trần ngân sách ghi tạm 10.000 USD vào DB chung. Bản sửa có
      sẵn ở `fix/e2e-tran-ngan-sach` (`19345a5`), chưa vào nhánh nào: tạo PR vào `main`, bạn merge trước chuỗi 21 PR.
+
+## 2026-12-22 — cập nhật trang giới thiệu (bạn duyệt: "Duyệt đề xuất")
+- Nhánh `feat/gioi-thieu-cap-nhat`, tách từ `feat/fr47-bao-cao`. Spec: `specs/trang-gioi-thieu/spec.md`, mục "Cập nhật theo tính
+  năng mới". Không làm khối doanh nghiệp trong ảnh Stitch.
+- Trang `/`: 6 thẻ tính năng (thêm góp ý CV, thư xin việc, vòng code), mục "Bảng giá", 4 liên kết thanh trên, gạch chân vàng.
+- Cờ build mới `NEXT_PUBLIC_MO_BAN_PRO`: chưa đặt `true` thì thẻ Pro ghi "Sắp mở bán", không hiện giá.
+- `/chinh-sach-du-lieu`: thêm CV, code đã nộp, thanh toán payOS. **Cần bạn đọc lại trước khi ra mắt** (văn bản pháp lý).
+- File: `features/gioi-thieu/{noi-dung.ts,landing-page.tsx,pricing.tsx (mới)}`, 2 file test, `.env.example`.
+- Liên kết thanh trên chỉ hiện từ 1280px: ở 768px bản đầu bị chèn chữ, e2e nay đo cả chiều cao logo và liên kết.
+- Test (bản sao sạch): frontend unit 467/467, typecheck và lint sạch, e2e trang giới thiệu 9/9 (1366, 768, 390), e2e gói + luyện
+  tập + cấu hình xanh. Backend không đổi nên không chạy lại test backend.
+- Thấy thêm, chưa sửa: trang quản trị danh sách đề cuộn ngang ở 768px (803px), có từ trước.
