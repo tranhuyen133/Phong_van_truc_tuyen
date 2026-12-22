@@ -47,8 +47,15 @@ test('Trang giới thiệu: chưa đăng nhập, nút đăng ký/đăng nhập, 
   await faq.getByText('Có mất phí không?').click();
   await expect(faq.getByText(/3 buổi mỗi ngày/)).toBeVisible();
 
-  // Thanh liên kết chỉ hiện từ 768px (mobile chỉ có logo + nút).
-  if ((page.viewportSize()?.width ?? 0) >= 768) {
+  // Chật chỗ thì chữ xuống dòng chứ không cuộn ngang: logo không được cao hơn thanh trên (64px), liên kết phải nằm một dòng.
+  const logo = await header.getByRole('link', { name: 'Luyện phỏng vấn với AI' }).boundingBox();
+  expect(logo?.height, 'logo tràn khỏi thanh trên').toBeLessThanOrEqual(64);
+  for (const link of await header.getByRole('navigation').getByRole('link').all()) {
+    if (await link.isVisible()) expect((await link.boundingBox())?.height, 'liên kết bị xuống dòng').toBeLessThanOrEqual(24);
+  }
+
+  // 4 liên kết chỉ đủ chỗ từ 1280px; hẹp hơn thì chỉ có logo và nút.
+  if ((page.viewportSize()?.width ?? 0) >= 1280) {
     await header.getByRole('link', { name: 'Cách hoạt động' }).click();
     await expect(page.getByRole('heading', { name: 'Cách hoạt động trong 3 bước' })).toBeInViewport();
     await page.evaluate(() => window.scrollTo(0, 0));

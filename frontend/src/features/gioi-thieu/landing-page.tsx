@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
 import { Logo } from '@/components/ui/logo';
-import { BUOC, DU_LIEU, HERO, HOI_DAP, TINH_NANG } from './noi-dung';
+import { BUOC, DU_LIEU, HERO, HOI_DAP, HOI_PHI, MO_BAN_PRO, TINH_NANG } from './noi-dung';
 import { NavCta } from './nav-cta';
+import { Pricing } from './pricing';
 import { RoomPreview } from './room-preview';
 import { SiteFooter } from './site-footer';
 import { LINK_PRIMARY_LG, LINK_SECONDARY_LG } from './styles';
@@ -11,7 +12,8 @@ import { LINK_PRIMARY_LG, LINK_SECONDARY_LG } from './styles';
 const WRAP = 'mx-auto w-full max-w-6xl px-gutter-md md:px-page-margin';
 
 /** `/` — Stitch #10 "Trang giới thiệu", nội dung viết lại cho người tìm việc (spec trang-gioi-thieu). Không gọi API. */
-export function LandingPage() {
+export function LandingPage({ moBanPro = MO_BAN_PRO }: { moBanPro?: boolean }) {
+  const hoiDap = [{ q: HOI_PHI.q, a: moBanPro ? HOI_PHI.daBan : HOI_PHI.chuaBan }, ...HOI_DAP];
   return (
     <div className="flex min-h-full flex-col bg-surface">
       <a
@@ -24,9 +26,15 @@ export function LandingPage() {
       <header className="sticky top-0 z-10 border-b border-outline bg-surface-container">
         <div className={`${WRAP} flex h-16 items-center justify-between gap-gutter-md`}>
           <Logo />
-          <nav aria-label="Chính" className="hidden items-center gap-gutter-lg font-label text-label-lg text-on-surface-variant md:flex">
+          <nav aria-label="Chính" className="hidden items-center gap-gutter-lg font-label text-label-lg text-on-surface-variant xl:flex">
+            <a href="#tinh-nang" className="hover:text-on-surface">
+              Tính năng
+            </a>
             <a href="#cach-hoat-dong" className="hover:text-on-surface">
               Cách hoạt động
+            </a>
+            <a href="#bang-gia" className="hover:text-on-surface">
+              Bảng giá
             </a>
             <a href="#hoi-dap" className="hover:text-on-surface">
               Câu hỏi thường gặp
@@ -48,7 +56,10 @@ export function LandingPage() {
                   {HERO.badge}
                 </Badge>
               </span>
-              <h1 className="font-headline text-display-lg-mobile text-on-surface md:text-display-lg">{HERO.title}</h1>
+              <h1 className="font-headline text-display-lg-mobile text-on-surface md:text-display-lg">
+                {HERO.title}{' '}
+                <span className="inline-block underline decoration-accent decoration-4 underline-offset-8">{HERO.titleNhan}</span>
+              </h1>
               <p className="font-body text-body-lg text-on-surface-variant">{HERO.lead}</p>
               <div className="flex flex-col gap-gutter-sm sm:flex-row">
                 <Link href="/dang-ky" className={LINK_PRIMARY_LG}>
@@ -72,7 +83,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section aria-labelledby="luyen-tap" className="border-b border-outline bg-accent-container">
+        <section id="tinh-nang" aria-labelledby="luyen-tap" className="scroll-mt-20 border-b border-outline bg-accent-container">
           <div className={`${WRAP} flex flex-col gap-gutter-lg py-section md:py-16`}>
             <div className="flex flex-col gap-gutter-sm">
               <span>
@@ -124,6 +135,8 @@ export function LandingPage() {
           </div>
         </section>
 
+        <Pricing moBanPro={moBanPro} />
+
         <section aria-labelledby="du-lieu" className="border-b border-outline bg-surface-container-low">
           <div className={`${WRAP} grid gap-gutter-lg py-section md:grid-cols-[1fr_2fr] md:py-16`}>
             <div className="flex flex-col gap-gutter-sm">
@@ -151,7 +164,7 @@ export function LandingPage() {
               Câu hỏi thường gặp
             </h2>
             <div className="flex flex-col divide-y divide-outline rounded-lg border border-outline bg-surface-container">
-              {HOI_DAP.map((h) => (
+              {hoiDap.map((h) => (
                 <details key={h.q} className="group px-gutter-lg py-gutter-md">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-gutter-md font-label text-label-lg text-on-surface">
                     {h.q}
