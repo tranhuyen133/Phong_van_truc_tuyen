@@ -54,7 +54,14 @@ describe('parseExtracted', () => {
     education: ['ĐH Bách khoa'],
   };
   it('đúng khuôn → trả về (bỏ khóa thừa, cắt khoảng trắng)', () => {
-    expect(parseExtracted({ ...ok, skills: [' TypeScript '], extra: 1 })).toEqual({ ...ok, skills: ['TypeScript'] });
+    // 3 ô thêm sau (fullName, targetRole, languages) thiếu thì điền rỗng.
+    expect(parseExtracted({ ...ok, skills: [' TypeScript '], extra: 1 })).toEqual({
+      ...ok,
+      skills: ['TypeScript'],
+      fullName: '',
+      targetRole: '',
+      languages: [],
+    });
   });
   it.each([
     ['thiếu khóa', { ...ok, education: undefined }],
