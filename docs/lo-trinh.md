@@ -33,3 +33,27 @@ Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của d
       công tắc (0 là lỗi cấu hình). Khi tắt: log khởi động "AI đang tắt"; chặn trước khi gọi nhà cung cấp (cùng chỗ kiểm trần,
       không tốn token); người dùng nhận thông báo "Hệ thống tạm dừng luyện tập", không phải lỗi chung.
 
+
+## Đường tới ra mắt (2026-12-23, bạn chốt: "Ra mắt trước đã")
+Không gian phỏng vấn viên hoãn tới sau khi ra mắt (`specs/khong-gian-phong-van-vien/spec.md`, nhánh cùng tên).
+
+**A. Đưa code vào `main`**
+- [ ] Nhánh `feat/ra-mat` ghép sẵn chuỗi #14–#34 cùng #35, #36, #38; một PR vào `main` thay cho 24 lần merge.
+- [ ] Không gồm #37 (Gemini): gửi thẳng file PDF của người dùng cho Google, trái chính sách dữ liệu, và làm đỏ test hạn mức.
+
+**B. Code còn thiếu để chạy trên máy chủ (cần spec `trien-khai`)**
+- [ ] Image cho backend, frontend và runner; `docker-compose` production; HTTPS; migrate và seed khi deploy.
+- [ ] Runner sandbox tách riêng (ràng buộc trong `CLAUDE.md`).
+- [ ] Sao lưu PostgreSQL hằng ngày, có hạn xóa và đã thử khôi phục (NFR-24).
+- [ ] Font icon tải cả bộ từ Google, 4 MB (đo 6,5 giây ở mạng nhà); lúc chưa tải xong, trang ở khổ 390px có thể tràn ngang.
+      Chỉ tải các icon đang dùng.
+
+**C. Việc của chủ dự án**
+- [ ] Chọn máy chủ, tên miền, dịch vụ gửi email (SMTP).
+- [ ] Tự đặt biến bí mật trên máy chủ, gồm `TOTP_ENC_KEY`, `RUNNER_SECRET`, khóa AI.
+- [ ] Đọc lại `/chinh-sach-du-lieu`; hỏi người có chuyên môn về hồ sơ chuyển dữ liệu ra nước ngoài (SRS v2, câu hỏi 6).
+- [ ] Quyết có mở bán Pro ngay không. Chưa thì giữ `NEXT_PUBLIC_MO_BAN_PRO` trống.
+
+**D. Kiểm trước khi mở cửa**
+- [ ] Thử vài buổi với AI thật: chất lượng câu hỏi, độ trễ chữ đầu (P95 dưới 1,5 giây), chi phí mỗi buổi.
+- [ ] Đi hết luồng trên máy chủ thật: đăng ký, email, luyện, nhận xét, xóa tài khoản.

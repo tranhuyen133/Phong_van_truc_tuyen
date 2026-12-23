@@ -1268,3 +1268,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Test (bản sao sạch): frontend unit 467/467, typecheck và lint sạch, e2e trang giới thiệu 9/9 (1366, 768, 390), e2e gói + luyện
   tập + cấu hình xanh. Backend không đổi nên không chạy lại test backend.
 - Thấy thêm, chưa sửa: trang quản trị danh sách đề cuộn ngang ở 768px (803px), có từ trước.
+
+## 2026-12-23 — ghép nhánh ra mắt (bạn chốt: "Ra mắt trước đã")
+- Hoãn không gian phỏng vấn viên (spec nháp ở nhánh `spec/khong-gian-phong-van-vien`).
+- Nhánh `feat/ra-mat` = `feat/fr47-bao-cao` (chứa #14–#34) + #35 + #36 + #38. Xung đột duy nhất ở file này, giữ cả hai mục. Không gồm #37.
+- 4 PR đỏ (#17, #26, #29, #32) cùng nguyên nhân: test ghi chi phí giả vào DB dùng chung, test chạy song song nhận 503. #35 đã sửa.
+- Danh sách việc còn lại: `docs/lo-trinh.md`, mục "Đường tới ra mắt".
+- Test trên bản ghép: lint, typecheck sạch; unit backend 396, frontend 469; e2e backend 324; build production cả hai xanh.
+  Playwright (bản build production): 96 test đều xanh ít nhất một lần, chưa có lượt nào xanh trọn vẹn. Nguyên nhân đỏ: máy ngủ
+  khi đóng nắp, và font icon 4 MB tải chậm. `cau-hinh-quan-tri.e2e.ts:149` tràn ngang (514px ở khổ 390px) khi font chưa về;
+  cho font tải từ máy thì xanh. Không sửa test nào.
+- Chưa chạy: `test:e2e:that`, `test:sandbox` (CI chạy hai phần này).
