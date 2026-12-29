@@ -1,0 +1,6 @@
+-- AlterEnum
+ALTER TYPE "UserRole" ADD VALUE 'INTERVIEWER';
+
+-- AlterEnum
+ALTER TYPE "AdminAction" ADD VALUE 'USER_ROLE_CHANGE';
+

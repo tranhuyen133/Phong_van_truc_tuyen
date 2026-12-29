@@ -9,7 +9,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
-// Spec don-dep-huong-cu: vai trò nằm trên users.role (enum UserRole: JOB_SEEKER, ADMIN).
+// Spec don-dep-huong-cu: vai trò nằm trên users.role. INTERVIEWER mở lại 2026-12-29 (spec khong-gian-phong-van-vien).
 // Test T1 đọc cột bằng $queryRaw (viết lúc Prisma Client chưa có trường role) và giữ vậy vì còn kiểm kiểu cột, enum trong DB.
 // AiService được thay bằng bản giả (không gọi AI thật); cần Postgres đã migrate + seed.
 describe('Vai trò trên users.role (e2e)', () => {
@@ -56,7 +56,7 @@ describe('Vai trò trên users.role (e2e)', () => {
       FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
       WHERE t.typname = 'UserRole'
       ORDER BY e.enumsortorder`;
-    expect(labels.map((l) => l.enumlabel)).toEqual(['JOB_SEEKER', 'ADMIN']);
+    expect(labels.map((l) => l.enumlabel)).toEqual(['JOB_SEEKER', 'ADMIN', 'INTERVIEWER']);
   });
 
   it('T1. seed đặt admin@demo.vn là ADMIN', async () => {
