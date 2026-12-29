@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { adminApi, type AdminAction, type AuditLogEntry } from '@/lib/api';
 import { messageOf } from '../luyen-tap/format';
 import { ACTION_LABEL, defaultRange, shortId, TARGET_LABEL, vnDateTime } from './nhat-ky-format';
+import { SettingsLayout } from './settings-layout';
 
 const CONTROL = 'h-10 w-full rounded-md border border-outline bg-surface px-3 font-body text-body-md text-on-surface';
 const LABEL = 'font-label text-label-lg text-on-surface';
@@ -78,13 +79,11 @@ export function AuditLogView({ token }: { token: string }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-gutter-lg">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-headline text-headline-lg text-on-surface">Nhật ký thao tác</h1>
-        <p className="font-body text-body-md text-on-surface-variant">
-          Các thao tác ghi của quản trị viên. Chỉ có mã đối tượng, không có email hay nội dung. Tự xóa sau 12 tháng.
-        </p>
-      </header>
+    <SettingsLayout
+      current="/nhat-ky"
+      title="Nhật ký thao tác"
+      description="Các thao tác ghi của quản trị viên. Chỉ có mã đối tượng, không có email hay nội dung. Tự xóa sau 12 tháng."
+    >
 
       <Card className="grid gap-gutter-md p-gutter-md md:grid-cols-3">
         <div className="flex flex-col gap-1">
@@ -197,6 +196,6 @@ export function AuditLogView({ token }: { token: string }) {
           )}
         </Card>
       )}
-    </div>
+    </SettingsLayout>
   );
 }

@@ -34,6 +34,14 @@ describe('AuditLogView (/quan-tri/nhat-ky, FR-46)', () => {
     expect(document.body.textContent).not.toMatch(/@/);
   });
 
+  it('nằm trong khung Cài đặt: menu con sáng mục Nhật ký thao tác', async () => {
+    vi.spyOn(adminApi, 'auditLogs').mockResolvedValue({ items: [], nextCursor: null });
+    render(<AuditLogView token="tok" />);
+    const menu = screen.getByRole('navigation', { name: 'Mục cài đặt' });
+    expect(within(menu).getByRole('link', { name: 'Nhật ký thao tác' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByText(/Chưa có thao tác nào/)).toBeInTheDocument();
+  });
+
   it('đổi loại thao tác và ngày → tải lại với bộ lọc mới', async () => {
     const list = vi.spyOn(adminApi, 'auditLogs').mockResolvedValue({ items: [], nextCursor: null });
     render(<AuditLogView token="tok" />);

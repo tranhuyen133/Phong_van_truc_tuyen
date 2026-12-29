@@ -86,3 +86,6 @@ hạn lưu dữ liệu. Phỏng vấn viên chỉ đọc mẫu phiếu chấm kh
 - Lời mời hết hạn quá 30 ngày bị việc dọn dữ liệu xóa; người dùng xóa tài khoản thì lời mời của email đó cũng bị xóa.
 - Mời lại email đang có lời mời chờ: trả kết quả "đã có lời mời", không gửi thêm email; muốn gửi thì bấm "Gửi lại".
 - Tối đa 20 mẫu phiếu chấm.
+- Sau khi xem ảnh lần hai (2026-12-29), trang Mẫu scorecard theo sát ảnh: danh sách mẫu bên trái, không có menu con, công tắc "Bắt buộc",
+  ô mức có màu, kéo thả bằng chuột. Giữ nút mũi tên cho bàn phím và điện thoại. Chữ "Mẫu phiếu chấm" đổi thành "Mẫu scorecard".
+- Trang Nhật ký thao tác nằm trong khung Cài đặt. Lọc theo người, xuất CSV: `specs/nhat-ky-loc-xuat/spec.md` (chờ duyệt).

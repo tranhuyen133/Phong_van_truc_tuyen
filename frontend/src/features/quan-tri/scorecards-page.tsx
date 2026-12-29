@@ -1,24 +1,28 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { ProtectedPage } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/components/ui/cn';
 import { Dialog } from '@/components/ui/dialog';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TextArea } from '@/components/ui/text-area';
+import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
 import { adminApi, type ScorecardCriterion, type ScorecardInput, type ScorecardTemplate } from '@/lib/api';
 import { confirmDiscard, useUnsavedGuard } from '@/lib/use-unsaved-guard';
 import { messageOf } from '../luyen-tap/format';
 import { SettingsLayout } from './settings-layout';
 
-const LEVELS = ['Chưa đạt', 'Cần hỗ trợ', 'Đạt chuẩn', 'Xuất sắc'];
+const LEVELS = [
+  { label: 'Chưa đạt', color: 'text-on-error-container' },
+  { label: 'Cần hỗ trợ', color: 'text-on-accent-container' },
+  { label: 'Đạt chuẩn', color: 'text-primary-text' },
+  { label: 'Xuất sắc', color: 'text-on-success-container' },
+];
 const MAX_CRITERIA = 10;
 
 interface DraftCriterion extends ScorecardCriterion {
@@ -62,6 +66,8 @@ export function ScorecardsView({ token }: { token: string }) {
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  /** Vị trí thẻ đang được kéo. */
+  const [dragging, setDragging] = useState<number | null>(null);
 
   const draftOf = (t: ScorecardTemplate): Draft => ({ id: t.id, name: t.name, criteria: t.criteria.map((c) => ({ ...c, key: nextKey.current++ })) });
   const blank = (): DraftCriterion => ({ key: nextKey.current++, name: '', required: true, levels: ['', '', '', ''] });
@@ -164,14 +170,17 @@ export function ScorecardsView({ token }: { token: string }) {
   return (
     <SettingsLayout
       current="/mau-scorecard"
-      title="Mẫu phiếu chấm"
+      menu={false}
+      title="Mẫu scorecard đánh giá"
       description="Tiêu chí và mô tả 4 mức để mọi phỏng vấn viên chấm như nhau."
       actions={
         <>
           <Button variant="secondary" size="lg" disabled={!saved || busy} onClick={duplicate}>
+            <Icon name="content_copy" className="text-title-md" />
             Nhân bản mẫu
           </Button>
           <Button size="lg" disabled={!draft} loading={busy} onClick={save}>
+            <Icon name="save" className="text-title-md" />
             Lưu mẫu
           </Button>
         </>
@@ -185,16 +194,13 @@ export function ScorecardsView({ token }: { token: string }) {
           <Skeleton className="h-40 w-full" />
         </div>
       ) : (
-        <>
-          <Card className="flex flex-col gap-gutter-sm p-gutter-md">
-            <div className="flex items-center justify-between gap-gutter-md">
-              <h2 className="font-headline text-headline-md text-on-surface">Danh sách mẫu</h2>
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => open(() => ({ id: null, name: '', criteria: [blank()] }))}>
-                <Icon name="add" className="text-title-md" />
-                Mẫu mới
-              </Button>
+        <div className="flex min-w-0 flex-col gap-gutter-lg lg:flex-row lg:items-start">
+          <Card className="flex shrink-0 flex-col gap-gutter-sm p-gutter-md lg:w-72">
+            <div className="flex items-center justify-between gap-gutter-md border-b border-outline pb-2">
+              <h2 className="font-headline text-title-md text-on-surface">Danh sách mẫu</h2>
+              <span className="font-mono text-mono-sm text-on-surface-variant">{templates.length} mẫu</span>
             </div>
-            <ul className="grid gap-gutter-sm sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="flex flex-col gap-gutter-sm">
               {templates.map((t) => {
                 const active = t.id === draft?.id;
                 return (
@@ -205,29 +211,39 @@ export function ScorecardsView({ token }: { token: string }) {
                       disabled={busy}
                       onClick={() => !active && open(() => draftOf(t))}
                       className={cn(
-                        'flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left',
+                        'flex w-full items-center justify-between gap-2 rounded-md border px-3 py-3 text-left',
                         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-                        active ? 'border-primary bg-primary-container' : 'border-outline bg-surface-container hover:bg-surface-container-low',
+                        active ? 'border-primary bg-primary-container' : 'border-outline bg-surface hover:bg-surface-container-low',
                       )}
                     >
                       <span className="min-w-0">
-                        <span className="block truncate font-label text-label-lg text-on-surface">{t.name}</span>
+                        <span className={cn('block truncate font-label text-label-lg', active ? 'text-primary-text' : 'text-on-surface')}>{t.name}</span>
                         <span className="block font-body text-body-sm text-on-surface-variant">
                           {t.criteria.length} tiêu chí{t.isDefault && ' · Mặc định'}
                         </span>
                       </span>
-                      {active && <Badge>Đang sửa</Badge>}
+                      {active && <Badge className="bg-surface-container text-primary-text">Đang sửa</Badge>}
                     </button>
                   </li>
                 );
               })}
             </ul>
+            <Button variant="secondary" fullWidth disabled={busy} className="text-primary-text" onClick={() => open(() => ({ id: null, name: '', criteria: [blank()] }))}>
+              <Icon name="add" className="text-title-md" />
+              Mẫu mới
+            </Button>
           </Card>
 
           {draft && (
-            <>
-              <Card className="flex flex-col gap-gutter-md p-gutter-lg sm:flex-row sm:items-end">
-                <TextField className="flex-1" label="Tên mẫu" value={draft.name} maxLength={80} onChange={(e) => edit((d) => ({ ...d, name: e.target.value }))} />
+            <div className="flex min-w-0 flex-1 flex-col gap-gutter-md">
+              <Card className="flex flex-col gap-gutter-md p-gutter-md sm:flex-row sm:items-end">
+                <TextField
+                  className="flex-1"
+                  label="Tên mẫu scorecard"
+                  value={draft.name}
+                  maxLength={80}
+                  onChange={(e) => edit((d) => ({ ...d, name: e.target.value }))}
+                />
                 {saved && !saved.isDefault && (
                   <div className="flex flex-wrap gap-gutter-sm">
                     <Button variant="secondary" disabled={busy} onClick={() => void makeDefault(saved.id)}>
@@ -239,31 +255,48 @@ export function ScorecardsView({ token }: { token: string }) {
                   </div>
                 )}
               </Card>
+              <p className="hidden items-center gap-2 font-body text-body-sm text-on-surface-variant md:flex">
+                <Icon name="drag_indicator" className="text-title-md" />
+                Kéo biểu tượng ở đầu mỗi thẻ, hoặc bấm mũi tên, để đổi thứ tự tiêu chí.
+              </p>
               {draft.criteria.map((c, i) => (
                 <CriterionCard
                   key={c.key}
                   index={i}
                   total={draft.criteria.length}
                   value={c}
+                  dragged={dragging === i}
+                  droppable={dragging !== null && dragging !== i}
                   onChange={(p) => editCriterion(c.key, p)}
                   onMove={(to) => move(i, to)}
                   onRemove={() => edit((d) => ({ ...d, criteria: d.criteria.filter((x) => x.key !== c.key) }))}
+                  onDragging={(on) => setDragging(on ? i : null)}
+                  onDropHere={() => {
+                    if (dragging !== null) move(dragging, i);
+                    setDragging(null);
+                  }}
                 />
               ))}
               {draft.criteria.length < MAX_CRITERIA && (
-                <Button variant="secondary" size="lg" fullWidth onClick={() => edit((d) => ({ ...d, criteria: [...d.criteria, blank()] }))}>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  className="border-dashed text-primary-text"
+                  onClick={() => edit((d) => ({ ...d, criteria: [...d.criteria, blank()] }))}
+                >
                   <Icon name="add" className="text-title-md" />
                   Thêm tiêu chí
                 </Button>
               )}
-            </>
+            </div>
           )}
-        </>
+        </div>
       )}
 
       <Dialog
         open={deleting}
-        title="Xóa mẫu phiếu chấm?"
+        title="Xóa mẫu scorecard?"
         onClose={() => setDeleting(false)}
         actions={
           <>
@@ -286,39 +319,94 @@ function CriterionCard({
   index,
   total,
   value,
+  dragged,
+  droppable,
   onChange,
   onMove,
   onRemove,
+  onDragging,
+  onDropHere,
 }: {
   index: number;
   total: number;
   value: ScorecardCriterion;
+  dragged: boolean;
+  /** Đang có thẻ khác được kéo: thẻ này nhận thả. */
+  droppable: boolean;
   onChange: (p: Partial<ScorecardCriterion>) => void;
   onMove: (to: number) => void;
   onRemove: () => void;
+  onDragging: (on: boolean) => void;
+  onDropHere: () => void;
 }) {
+  const id = useId();
   const n = index + 1;
+
+  function startDrag(e: DragEvent<HTMLElement>) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(index)); // Firefox chỉ cho kéo khi có dữ liệu.
+    const card = e.currentTarget.closest('[role="group"]');
+    if (card) e.dataTransfer.setDragImage(card, 24, 24);
+    onDragging(true);
+  }
+
   return (
-    <Card role="group" aria-label={`Tiêu chí ${n}`} className="flex flex-col gap-gutter-md p-gutter-lg">
-      <div className="flex flex-col gap-gutter-md border-b border-outline pb-gutter-md sm:flex-row sm:items-end">
-        <TextField className="flex-1" label={`Tên tiêu chí ${n}`} value={value.name} maxLength={80} onChange={(e) => onChange({ name: e.target.value })} />
-        <div className="flex h-10 items-center gap-1">
-          <Checkbox label="Bắt buộc" checked={value.required} onChange={(e) => onChange({ required: e.target.checked })} className="mr-2" />
-          <IconButton icon="arrow_upward" label={`Đưa tiêu chí ${n} lên`} disabled={index === 0} onClick={() => onMove(index - 1)} />
-          <IconButton icon="arrow_downward" label={`Đưa tiêu chí ${n} xuống`} disabled={n === total} onClick={() => onMove(index + 1)} />
-          <IconButton icon="delete" label={`Xóa tiêu chí ${n}`} disabled={total === 1} onClick={onRemove} />
+    <Card
+      role="group"
+      aria-label={`Tiêu chí ${n}`}
+      onDragOver={(e) => droppable && e.preventDefault()}
+      onDrop={(e) => {
+        if (!droppable) return;
+        e.preventDefault();
+        onDropHere();
+      }}
+      className={cn('flex flex-col gap-gutter-md p-gutter-md sm:p-gutter-lg', dragged && 'opacity-60', droppable && 'border-dashed border-primary')}
+    >
+      <div className="flex flex-col gap-gutter-sm border-b border-outline pb-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-gutter-sm">
+          {/* Kéo thả chỉ dùng được bằng chuột; bàn phím và điện thoại dùng nút mũi tên. */}
+          <span
+            draggable
+            title="Kéo để đổi thứ tự"
+            onDragStart={startDrag}
+            onDragEnd={() => onDragging(false)}
+            className="hidden cursor-grab text-on-surface-variant md:inline-flex"
+          >
+            <Icon name="drag_indicator" />
+          </span>
+          <span className="font-mono text-mono-sm text-on-surface-variant">{String(n).padStart(2, '0')}</span>
+          <input
+            aria-label={`Tên tiêu chí ${n}`}
+            value={value.name}
+            maxLength={80}
+            onChange={(e) => onChange({ name: e.target.value })}
+            className="h-10 w-full min-w-0 rounded-md border border-outline bg-surface px-3 font-label text-title-md text-on-surface focus:border-primary focus:outline-none"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-1">
+          <Switch label="Bắt buộc" checked={value.required} onChange={(e) => onChange({ required: e.target.checked })} />
+          <div className="flex">
+            <IconButton icon="arrow_upward" label={`Đưa tiêu chí ${n} lên`} disabled={index === 0} onClick={() => onMove(index - 1)} />
+            <IconButton icon="arrow_downward" label={`Đưa tiêu chí ${n} xuống`} disabled={n === total} onClick={() => onMove(index + 1)} />
+            <IconButton icon="delete" label={`Xóa tiêu chí ${n}`} disabled={total === 1} onClick={onRemove} />
+          </div>
         </div>
       </div>
-      <div className="grid gap-gutter-md sm:grid-cols-2">
-        {LEVELS.map((label, i) => (
-          <TextArea
-            key={label}
-            label={`Mức ${i + 1} · ${label}`}
-            rows={2}
-            maxLength={300}
-            value={value.levels[i]}
-            onChange={(e) => onChange({ levels: value.levels.map((l, j) => (j === i ? e.target.value : l)) })}
-          />
+      <div className="grid gap-gutter-sm sm:grid-cols-2">
+        {LEVELS.map(({ label, color }, i) => (
+          <div key={label} className="flex flex-col gap-1 rounded-md border border-outline bg-surface p-3 focus-within:border-primary">
+            <label htmlFor={`${id}-${i}`} className={cn('font-mono text-mono-sm', color)}>
+              {`Mức ${i + 1} · ${label}`}
+            </label>
+            <textarea
+              id={`${id}-${i}`}
+              rows={2}
+              maxLength={300}
+              value={value.levels[i]}
+              onChange={(e) => onChange({ levels: value.levels.map((l, j) => (j === i ? e.target.value : l)) })}
+              className="field-sizing-content min-h-10 w-full resize-none bg-transparent font-body text-body-sm text-on-surface-variant focus:text-on-surface focus:outline-none"
+            />
+          </div>
         ))}
       </div>
     </Card>
@@ -327,7 +415,7 @@ function CriterionCard({
 
 function IconButton({ icon, label, disabled, onClick }: { icon: string; label: string; disabled: boolean; onClick: () => void }) {
   return (
-    <Button variant="ghost" size="sm" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+    <Button variant="ghost" size="sm" className="px-2" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
       <Icon name={icon} className="text-title-md" />
     </Button>
   );

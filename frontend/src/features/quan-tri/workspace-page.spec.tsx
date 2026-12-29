@@ -19,7 +19,7 @@ describe('WorkspaceView (/quan-tri/cai-dat)', () => {
     for (const [name, href] of [
       ['Tổ chức', '/quan-tri/cai-dat'],
       ['Thành viên', '/quan-tri/cai-dat/thanh-vien'],
-      ['Mẫu phiếu chấm', '/quan-tri/cai-dat/mau-scorecard'],
+      ['Mẫu scorecard', '/quan-tri/cai-dat/mau-scorecard'],
       ['Lưu trữ dữ liệu', '/quan-tri/cai-dat#luu-tru'],
       ['Tích hợp', '/quan-tri/cai-dat#tich-hop'],
       ['Nhật ký thao tác', '/quan-tri/nhat-ky'],

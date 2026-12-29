@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
-/** specs/cai-dat-phong-van: Cài đặt, Thành viên, Mẫu phiếu chấm, nhận lời mời. API giả có trạng thái, 1366 và 390. */
+/** specs/cai-dat-phong-van: Cài đặt, Thành viên, Mẫu scorecard, nhận lời mời. API giả có trạng thái, 1366 và 390. */
 
 const crit = (name: string, required: boolean, levels: string[]) => ({ name, required, levels });
 const BACKEND = [
@@ -118,11 +118,17 @@ test('Thành viên: đường dẫn cũ chuyển tới đây; mời, xem kết q
   await expect(table.getByText('Phạm Thu Hà')).toHaveCount(0);
 });
 
-test('Mẫu phiếu chấm: đổi thứ tự, lưu', async ({ page }) => {
+test('Mẫu scorecard: đổi thứ tự, lưu', async ({ page }) => {
   await open(page, '/quan-tri/cai-dat/mau-scorecard');
   await expect(page.getByRole('textbox', { name: 'Tên tiêu chí 1' })).toHaveValue('Giải quyết vấn đề');
   await shot(page, '85-mau-phieu-cham');
-  await page.getByRole('button', { name: 'Đưa tiêu chí 2 lên' }).click();
+  // Máy tính kéo thả; điện thoại không có tay kéo nên bấm mũi tên.
+  if ((page.viewportSize()?.width ?? 0) > 768) {
+    await page.getByRole('group', { name: 'Tiêu chí 2' }).getByTitle('Kéo để đổi thứ tự').dragTo(page.getByRole('group', { name: 'Tiêu chí 1' }));
+  } else {
+    await page.getByRole('button', { name: 'Đưa tiêu chí 2 lên' }).click();
+  }
+  await expect(page.getByRole('textbox', { name: 'Tên tiêu chí 1' })).toHaveValue('Chất lượng code');
   await page.getByRole('button', { name: 'Lưu mẫu' }).click();
   await expect(page.getByText('Đã lưu mẫu.')).toBeVisible();
   expect(db.templates[0].criteria.map((c) => c.name)).toEqual(['Chất lượng code', 'Giải quyết vấn đề']);

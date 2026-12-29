@@ -1300,3 +1300,8 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Test: backend 400/400 và e2e 360/360; frontend 493/493; Playwright 111/112; lint, typecheck, build qua.
   Test Playwright đỏ: `cau-hinh-quan-tri` khổ 390 "không được cuộn ngang", có từ trước 1B (bản trước cũng đỏ 4/4):
   trang rộng 514px khi font icon 4 MB chưa tải xong, xong thì 390px. Chưa sửa; cần rút gọn font icon.
+- Chỉnh trang Mẫu scorecard và Nhật ký theo ảnh bạn gửi (chỉ frontend, không đổi API hay DB). Thêm `components/ui/switch.tsx`.
+  Viết spec nháp `specs/nhat-ky-loc-xuat` (lọc theo người, khoảng ngày nhanh, xuất CSV). Chờ duyệt, chưa code.
+  Test: backend 400/400, e2e 360/360; frontend 496/496; Playwright 108/112 (chạy cùng lúc với test backend). 4 test đỏ: 1 lỗi font đã biết
+  (`cau-hinh-quan-tri` khổ 390); 3 test quá 30 giây (`cv`, `goi`, `luyen-tap`), chạy riêng thì xanh. Vết chạy của `goi`: mỗi lần mở trang chờ
+  font icon 4 MB 2–7 giây. Cần rút gọn font icon.

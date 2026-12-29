@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminApi, type ScorecardTemplate } from '@/lib/api';
@@ -19,7 +19,7 @@ describe('ScorecardsView (/quan-tri/cai-dat/mau-scorecard)', () => {
     const save = vi.spyOn(adminApi, 'replaceScorecardTemplate').mockImplementation(async (_t, id, b) => ({ ...A, ...b, id }));
     const user = userEvent.setup();
     render(<ScorecardsView token="tok" />);
-    expect(await screen.findByLabelText('Tên mẫu')).toHaveValue('Backend chuẩn');
+    expect(await screen.findByLabelText('Tên mẫu scorecard')).toHaveValue('Backend chuẩn');
     expect(screen.getByRole('button', { name: 'Đưa tiêu chí 1 lên' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Đưa tiêu chí 2 lên' }));
     expect(names()).toEqual(['Giao tiếp', 'Giải quyết vấn đề']);
@@ -33,6 +33,28 @@ describe('ScorecardsView (/quan-tri/cai-dat/mau-scorecard)', () => {
       criteria: [crit('Giao tiếp', false), crit('Giải quyết vấn đề'), { name: 'Mới', required: true, levels: ['x1', 'x2', 'x3', 'x4'] }],
     });
     expect(await screen.findByText('Đã lưu mẫu.')).toBeInTheDocument();
+  });
+
+  it('bố cục theo ảnh Stitch: đường dẫn, số thứ tự, công tắc Bắt buộc, không có menu con', async () => {
+    render(<ScorecardsView token="tok" />);
+    const first = await screen.findByRole('group', { name: 'Tiêu chí 1' });
+    expect(screen.getByRole('heading', { name: 'Mẫu scorecard đánh giá' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Đường dẫn' })).getByRole('link', { name: 'Cài đặt' })).toHaveAttribute('href', '/quan-tri/cai-dat');
+    expect(screen.queryByRole('navigation', { name: 'Mục cài đặt' })).not.toBeInTheDocument();
+    expect(screen.getByText('2 mẫu')).toBeInTheDocument();
+    expect(within(first).getByText('01')).toBeInTheDocument();
+    expect(within(first).getByRole('switch', { name: 'Bắt buộc' })).toBeChecked();
+  });
+
+  it('kéo thẻ 1 thả vào thẻ 2 thì đổi thứ tự', async () => {
+    render(<ScorecardsView token="tok" />);
+    const first = await screen.findByRole('group', { name: 'Tiêu chí 1' });
+    const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: '' };
+    fireEvent.dragStart(within(first).getByTitle('Kéo để đổi thứ tự'), { dataTransfer });
+    const second = screen.getByRole('group', { name: 'Tiêu chí 2' });
+    fireEvent.dragOver(second, { dataTransfer });
+    fireEvent.drop(second, { dataTransfer });
+    expect(names()).toEqual(['Giao tiếp', 'Giải quyết vấn đề']);
   });
 
   it('thiếu mô tả mức hoặc không có tiêu chí bắt buộc: báo, không gọi API', async () => {
@@ -54,13 +76,13 @@ describe('ScorecardsView (/quan-tri/cai-dat/mau-scorecard)', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const user = userEvent.setup();
     render(<ScorecardsView token="tok" />);
-    await user.type(await screen.findByLabelText('Tên mẫu'), ' 2');
+    await user.type(await screen.findByLabelText('Tên mẫu scorecard'), ' 2');
     await user.click(screen.getByRole('button', { name: /Frontend/ }));
     expect(confirm).toHaveBeenCalled();
-    expect(screen.getByLabelText('Tên mẫu')).toHaveValue('Backend chuẩn 2');
+    expect(screen.getByLabelText('Tên mẫu scorecard')).toHaveValue('Backend chuẩn 2');
     confirm.mockReturnValue(true);
     await user.click(screen.getByRole('button', { name: /Frontend/ }));
-    expect(screen.getByLabelText('Tên mẫu')).toHaveValue('Frontend');
+    expect(screen.getByLabelText('Tên mẫu scorecard')).toHaveValue('Frontend');
   });
 
   it('nhân bản, đặt mặc định, xóa (xác nhận); mẫu mặc định không có nút xóa; mẫu mới gọi API tạo', async () => {
@@ -70,7 +92,7 @@ describe('ScorecardsView (/quan-tri/cai-dat/mau-scorecard)', () => {
     const create = vi.spyOn(adminApi, 'createScorecardTemplate');
     const user = userEvent.setup();
     render(<ScorecardsView token="tok" />);
-    await screen.findByLabelText('Tên mẫu');
+    await screen.findByLabelText('Tên mẫu scorecard');
     expect(screen.queryByRole('button', { name: 'Xóa mẫu' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Nhân bản mẫu' }));
     expect(dup).toHaveBeenCalledWith('tok', 'a');
@@ -83,7 +105,7 @@ describe('ScorecardsView (/quan-tri/cai-dat/mau-scorecard)', () => {
     await user.click(screen.getByRole('button', { name: 'Đặt làm mặc định' }));
     expect(def).toHaveBeenCalledWith('tok', 'b');
     await user.click(screen.getByRole('button', { name: 'Mẫu mới' }));
-    expect(screen.getByLabelText('Tên mẫu')).toHaveValue('');
+    expect(screen.getByLabelText('Tên mẫu scorecard')).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Lưu mẫu' }));
     expect(screen.getByText('Nhập tên mẫu.')).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
