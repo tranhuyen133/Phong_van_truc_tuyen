@@ -88,4 +88,4 @@ hạn lưu dữ liệu. Phỏng vấn viên chỉ đọc mẫu phiếu chấm kh
 - Tối đa 20 mẫu phiếu chấm.
 - Sau khi xem ảnh lần hai (2026-12-29), trang Mẫu scorecard theo sát ảnh: danh sách mẫu bên trái, không có menu con, công tắc "Bắt buộc",
   ô mức có màu, kéo thả bằng chuột. Giữ nút mũi tên cho bàn phím và điện thoại. Chữ "Mẫu phiếu chấm" đổi thành "Mẫu scorecard".
-- Trang Nhật ký thao tác nằm trong khung Cài đặt. Lọc theo người, xuất CSV: `specs/nhat-ky-loc-xuat/spec.md` (chờ duyệt).
+- Trang Nhật ký thao tác nằm trong khung Cài đặt. Lọc theo người, xuất CSV: `specs/nhat-ky-loc-xuat/spec.md`.

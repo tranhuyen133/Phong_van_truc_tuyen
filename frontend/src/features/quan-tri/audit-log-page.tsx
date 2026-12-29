@@ -9,12 +9,15 @@ import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { adminApi, type AdminAction, type AuditLogEntry } from '@/lib/api';
+import { saveBlob } from '@/lib/download';
 import { messageOf } from '../luyen-tap/format';
 import { ACTION_LABEL, defaultRange, shortId, TARGET_LABEL, vnDateTime } from './nhat-ky-format';
 import { SettingsLayout } from './settings-layout';
 
 const CONTROL = 'h-10 w-full rounded-md border border-outline bg-surface px-3 font-body text-body-md text-on-surface';
 const LABEL = 'font-label text-label-lg text-on-surface';
+const PRESETS = [7, 30, 90];
+const CUSTOM = 'custom';
 const RANGE_ERROR = '"Từ ngày" phải trước hoặc bằng "Đến ngày".';
 
 /** Trang /quan-tri/nhat-ky (FR-46, màn 45): ai làm gì, với đối tượng nào, lúc nào. Chỉ đọc. */
@@ -24,7 +27,12 @@ export function AuditLogPage() {
 
 export function AuditLogView({ token }: { token: string }) {
   const [action, setAction] = useState<AdminAction | ''>('');
+  const [actorId, setActorId] = useState('');
+  const [actors, setActors] = useState<{ id: string; name: string }[]>([]);
+  const [preset, setPreset] = useState('30');
   const [range, setRange] = useState(() => defaultRange());
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   /** Kết quả gắn với khóa của bộ lọc: khóa khác khóa hiện tại thì coi như đang tải (không xóa state trong effect). */
   const [result, setResult] = useState<{ key: string; items: AuditLogEntry[]; cursor: string | null } | null>(null);
   const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
@@ -32,23 +40,34 @@ export function AuditLogView({ token }: { token: string }) {
   const [attempt, setAttempt] = useState(0);
   const [more, setMore] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const ids = { action: useId(), from: useId(), to: useId() };
+  const ids = { actor: useId(), action: useId(), preset: useId(), from: useId(), to: useId() };
 
   const invalid = !range.from || !range.to || range.from > range.to;
-  const query = { ...(action ? { action } : {}), from: range.from, to: range.to };
-  const key = `${action}|${range.from}|${range.to}|${attempt}`;
+  const query = { ...(action ? { action } : {}), ...(actorId ? { actorId } : {}), from: range.from, to: range.to };
+  const key = `${action}|${actorId}|${range.from}|${range.to}|${attempt}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    adminApi
+      .auditActors(token)
+      .then((list) => !cancelled && setActors(list))
+      .catch(() => undefined); // Không có danh sách thì chỉ mất ô lọc theo người, vẫn xem được nhật ký.
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   useEffect(() => {
     if (invalid) return;
     let cancelled = false;
     adminApi
-      .auditLogs(token, { ...(action ? { action } : {}), from: range.from, to: range.to })
+      .auditLogs(token, { ...(action ? { action } : {}), ...(actorId ? { actorId } : {}), from: range.from, to: range.to })
       .then((page) => !cancelled && setResult({ key, items: page.items, cursor: page.nextCursor }))
       .catch((e: unknown) => !cancelled && setFailed({ key, message: messageOf(e) }));
     return () => {
       cancelled = true;
     };
-  }, [token, action, range.from, range.to, invalid, key]);
+  }, [token, action, actorId, range.from, range.to, invalid, key]);
 
   const current = result?.key === key ? result : null;
   const error = failed?.key === key ? failed.message : null;
@@ -69,6 +88,23 @@ export function AuditLogView({ token }: { token: string }) {
     }
   }
 
+  function choosePreset(value: string) {
+    setPreset(value);
+    if (value !== CUSTOM) setRange(defaultRange(new Date(), Number(value)));
+  }
+
+  async function exportCsv() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      saveBlob(await adminApi.exportAuditLogs(token, query), `nhat-ky-${range.from}-den-${range.to}.csv`);
+    } catch (e) {
+      setExportError(messageOf(e));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function copy(id: string) {
     try {
       await navigator.clipboard.writeText(id);
@@ -83,9 +119,29 @@ export function AuditLogView({ token }: { token: string }) {
       current="/nhat-ky"
       title="Nhật ký thao tác"
       description="Các thao tác ghi của quản trị viên. Chỉ có mã đối tượng, không có email hay nội dung. Tự xóa sau 12 tháng."
+      actions={
+        <Button loading={exporting} disabled={invalid} onClick={() => void exportCsv()}>
+          <Icon name="download" className="text-title-md" />
+          Xuất CSV
+        </Button>
+      }
     >
+      {exportError && <Alert tone="error">{exportError}</Alert>}
 
       <Card className="grid gap-gutter-md p-gutter-md md:grid-cols-3">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={ids.actor} className={LABEL}>
+            Người thực hiện
+          </label>
+          <select id={ids.actor} value={actorId} onChange={(e) => setActorId(e.target.value)} className={CONTROL}>
+            <option value="">Tất cả người dùng</option>
+            {actors.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={ids.action} className={LABEL}>
             Loại thao tác
@@ -100,29 +156,46 @@ export function AuditLogView({ token }: { token: string }) {
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor={ids.from} className={LABEL}>
-            Từ ngày
+          <label htmlFor={ids.preset} className={LABEL}>
+            Khoảng ngày
           </label>
-          <input
-            id={ids.from}
-            type="date"
-            value={range.from}
-            onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
-            className={CONTROL}
-          />
+          <select id={ids.preset} value={preset} onChange={(e) => choosePreset(e.target.value)} className={CONTROL}>
+            {PRESETS.map((d) => (
+              <option key={d} value={d}>
+                {`${d} ngày qua`}
+              </option>
+            ))}
+            <option value={CUSTOM}>Tùy chọn</option>
+          </select>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={ids.to} className={LABEL}>
-            Đến ngày
-          </label>
-          <input
-            id={ids.to}
-            type="date"
-            value={range.to}
-            onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
-            className={CONTROL}
-          />
-        </div>
+        {preset === CUSTOM && (
+          <>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={ids.from} className={LABEL}>
+                Từ ngày
+              </label>
+              <input
+                id={ids.from}
+                type="date"
+                value={range.from}
+                onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
+                className={CONTROL}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={ids.to} className={LABEL}>
+                Đến ngày
+              </label>
+              <input
+                id={ids.to}
+                type="date"
+                value={range.to}
+                onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
+                className={CONTROL}
+              />
+            </div>
+          </>
+        )}
       </Card>
 
       {invalid ? (

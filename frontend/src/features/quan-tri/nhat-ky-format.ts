@@ -11,11 +11,11 @@ export function vnDateTime(iso: string): string {
   return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
-/** 30 ngày gần nhất theo giờ VN, tính cả hôm nay (khớp mặc định của backend). */
-export function defaultRange(now: Date = new Date()): { from: string; to: string } {
+/** `days` ngày gần nhất theo giờ VN, tính cả hôm nay; 30 khớp mặc định của backend. */
+export function defaultRange(now: Date = new Date(), days = 30): { from: string; to: string } {
   const today = new Date(now.getTime() + VN_MS);
   const to = today.toISOString().slice(0, 10);
-  const from = new Date(Date.parse(`${to}T00:00:00.000Z`) - 29 * DAY_MS).toISOString().slice(0, 10);
+  const from = new Date(Date.parse(`${to}T00:00:00.000Z`) - (days - 1) * DAY_MS).toISOString().slice(0, 10);
   return { from, to };
 }
 
@@ -39,6 +39,7 @@ export const ACTION_LABEL: Record<AdminAction, { label: string; tone: BadgeTone 
   SCORECARD_CREATE: { label: 'Thêm mẫu scorecard', tone: 'success' },
   SCORECARD_UPDATE: { label: 'Sửa mẫu scorecard', tone: 'primary' },
   SCORECARD_DELETE: { label: 'Xóa mẫu scorecard', tone: 'error' },
+  AUDIT_EXPORT: { label: 'Xuất dữ liệu', tone: 'neutral' },
 };
 
 export const TARGET_LABEL: Record<AdminTargetType, string> = {

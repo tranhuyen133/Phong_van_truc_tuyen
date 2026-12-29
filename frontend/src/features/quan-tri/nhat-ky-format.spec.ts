@@ -16,8 +16,8 @@ describe('Định dạng nhật ký quản trị (FR-46)', () => {
     expect(shortId('3f2a1b9c-1111-4222-8333-444455556666')).toBe('3f2a1b9c');
   });
 
-  it('có nhãn tiếng Việt cho đủ 15 loại thao tác', () => {
-    expect(Object.keys(ACTION_LABEL)).toHaveLength(15);
+  it('có nhãn tiếng Việt cho đủ 16 loại thao tác', () => {
+    expect(Object.keys(ACTION_LABEL)).toHaveLength(16);
     expect(ACTION_LABEL.PRO_GRANT.label).toBe('Cấp Pro');
     expect(ACTION_LABEL.USER_ROLE_CHANGE.label).toBe('Đổi vai trò');
   });

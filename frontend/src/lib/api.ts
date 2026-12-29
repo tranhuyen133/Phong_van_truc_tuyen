@@ -58,7 +58,7 @@ async function parseJson(res: Response): Promise<unknown> {
   }
 }
 
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function send(path: string, options: RequestOptions): Promise<Response> {
   const { method = 'GET', body, token } = options;
   const headers = new Headers({ Accept: 'application/json' });
   // FormData (tải file): trình duyệt tự đặt Content-Type multipart kèm boundary.
@@ -66,9 +66,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (body !== undefined && !form) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    return await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
@@ -76,10 +75,30 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   } catch {
     throw new ApiError(0, [NETWORK_ERROR]);
   }
+}
 
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await send(path, options);
   const data = await parseJson(res);
   if (!res.ok) throw new ApiError(res.status, readMessages(data), readCode(data));
   return data as T;
+}
+
+/** Tải file (không phải JSON). Lỗi thì backend vẫn trả JSON như thường. */
+async function requestBlob(path: string, token: string): Promise<Blob> {
+  const res = await send(path, { token });
+  if (!res.ok) {
+    const data = await parseJson(res);
+    throw new ApiError(res.status, readMessages(data), readCode(data));
+  }
+  return res.blob();
+}
+
+function auditQuery(q: AuditLogQuery): string {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
 }
 
 /* ---------- Tài khoản (khớp backend/src/auth) ---------- */
@@ -622,12 +641,10 @@ export const adminApi = {
   revokeInterviewer: (token: string, id: string) =>
     request<void>(`/admin/interviewers/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-46: nhật ký thao tác quản trị, mới nhất trước, 50 dòng một trang. */
-  auditLogs: (token: string, q: AuditLogQuery) => {
-    const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
-    const qs = params.toString();
-    return request<AuditLogPage>(`/admin/audit-logs${qs ? `?${qs}` : ''}`, { token });
-  },
+  auditLogs: (token: string, q: AuditLogQuery) => request<AuditLogPage>(`/admin/audit-logs${auditQuery(q)}`, { token }),
+  /** Những người có dòng nhật ký (cho ô lọc). */
+  auditActors: (token: string) => request<{ id: string; name: string }[]>('/admin/audit-logs/actors', { token }),
+  exportAuditLogs: (token: string, q: Omit<AuditLogQuery, 'cursor'>) => requestBlob(`/admin/audit-logs/export${auditQuery(q)}`, token),
   /** FR-21: mọi vị trí, cả đã tắt, kèm tiêu chí và số buổi. */
   tracks: (token: string) => request<AdminTrack[]>('/admin/tracks', { token }),
   /** FR-21: vị trí mới luôn tắt cho tới khi có đủ tiêu chí. */
@@ -916,7 +933,8 @@ export type AdminAction =
   | 'MEMBER_INVITE_CANCEL'
   | 'SCORECARD_CREATE'
   | 'SCORECARD_UPDATE'
-  | 'SCORECARD_DELETE';
+  | 'SCORECARD_DELETE'
+  | 'AUDIT_EXPORT';
 export type AdminTargetType = 'USER' | 'TRACK' | 'CRITERION' | 'QUESTION' | 'WORKSPACE' | 'INVITE' | 'SCORECARD';
 
 export interface AuditLogEntry {
@@ -936,6 +954,7 @@ export interface AuditLogPage {
 
 export interface AuditLogQuery {
   action?: AdminAction;
+  actorId?: string;
   /** 'YYYY-MM-DD' giờ VN, tính cả hai đầu. */
   from?: string;
   to?: string;

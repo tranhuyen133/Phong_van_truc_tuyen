@@ -1,6 +1,6 @@
 # Nhật ký thao tác: lọc theo người, khoảng ngày nhanh, xuất CSV (bổ sung FR-46)
 
-Trạng thái: **Nháp, chờ duyệt** (2026-12-29). Theo ảnh "Cài đặt › Nhật ký thao tác".
+Trạng thái: **Đã duyệt, đã làm** (2026-12-29, bạn duyệt: "Duyệt spec"). Theo ảnh "Cài đặt › Nhật ký thao tác".
 Phần trình bày (nằm trong khung Cài đặt, có menu con) đã làm, không đổi dữ liệu.
 
 ## Vì sao cần spec riêng
@@ -23,8 +23,13 @@ theo người là chỉ có một quản trị viên; nay mời được nhiều
 - **"Xem bản ghi", "Xóa dữ liệu ứng viên"**: chưa có buổi phỏng vấn và ứng viên; thêm loại thao tác này ở giai đoạn 2 và 4.
 
 ## Tiêu chí nghiệm thu
-- [ ] Lọc theo người kết hợp được với loại và ngày; người đã xóa tài khoản không có trong danh sách lọc.
-- [ ] CSV đúng bộ lọc, đúng giờ VN, mở bằng Excel không lỗi dấu, không có email; quá 5.000 dòng thì 400.
-- [ ] Xuất CSV ghi đúng một dòng nhật ký.
-- [ ] Không phải ADMIN thì 403 ở cả ba đường dẫn.
-- [ ] Playwright 1366 và 390.
+- [x] Lọc theo người kết hợp được với loại và ngày; người đã xóa tài khoản không có trong danh sách lọc.
+- [x] CSV đúng bộ lọc, đúng giờ VN, mở bằng Excel không lỗi dấu, không có email; quá 5.000 dòng thì 400.
+- [x] Xuất CSV ghi đúng một dòng nhật ký.
+- [x] Không phải ADMIN thì 403 ở cả ba đường dẫn.
+- [x] Playwright 1366 và 390.
+
+## Ghi chú khi làm
+- Loại mới là `AUDIT_EXPORT`, đối tượng là `WORKSPACE`. Dòng ghi việc xuất không nằm trong chính file vừa xuất.
+- Danh sách lọc có cả người nay không còn là quản trị viên, miễn còn tài khoản và có dòng nhật ký.
+- Dấu tiếng Việt: file có BOM UTF-8, đã kiểm byte; chưa mở thử bằng Excel thật.

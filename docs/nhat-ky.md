@@ -1305,3 +1305,7 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Test: backend 400/400, e2e 360/360; frontend 496/496; Playwright 108/112 (chạy cùng lúc với test backend). 4 test đỏ: 1 lỗi font đã biết
   (`cau-hinh-quan-tri` khổ 390); 3 test quá 30 giây (`cv`, `goi`, `luyen-tap`), chạy riêng thì xanh. Vết chạy của `goi`: mỗi lần mở trang chờ
   font icon 4 MB 2–7 giây. Cần rút gọn font icon.
+- Nhật ký thao tác: lọc theo người, khoảng ngày nhanh, xuất CSV (`specs/nhat-ky-loc-xuat`, bạn duyệt).
+  Backend: `GET /admin/audit-logs/actors`, `/export` (tối đa 5.000 dòng, chặn công thức Excel, tự ghi nhật ký), tham số `actorId`.
+  Migration `20261229200000_xuat_nhat_ky` (thêm `AUDIT_EXPORT`; sao lưu 310.429 byte, chạy thử trên `interview_thu`, số dòng không đổi).
+  Test: backend 400/400, e2e 364/364; frontend 499/499; Playwright 111/112 (đỏ: lỗi font đã biết). Chưa chạy `test:e2e:that`, `test:sandbox`.

@@ -555,6 +555,8 @@ enum AdminAction {
   SCORECARD_CREATE
   SCORECARD_UPDATE
   SCORECARD_DELETE
+  /// Spec nhat-ky-loc-xuat: xuất nhật ký ra CSV.
+  AUDIT_EXPORT
 }
 
 enum AdminTargetType {

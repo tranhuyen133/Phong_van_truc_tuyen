@@ -145,6 +145,88 @@ describe('Nhật ký thao tác quản trị (e2e)', () => {
     expect(await prisma.adminAuditLog.findUnique({ where: { id: row.id } })).not.toBeNull();
   });
 
+  describe('lọc theo người và xuất CSV (specs/nhat-ky-loc-xuat)', () => {
+    const range = 'from=2002-05-01&to=2002-05-31';
+    let other = { id: '', token: '' };
+
+    beforeAll(async () => {
+      other = await mkUser('nguoi-hai', 'ADMIN');
+      // Tên độc hại: Excel sẽ chạy như công thức nếu không chặn; có cả dấu nháy và dấu phẩy.
+      await prisma.user.update({ where: { id: other.id }, data: { name: '=HYPERLINK("x"), Hà' } });
+      const base = { targetType: 'TRACK' as const, targetId: seeker.id };
+      await prisma.adminAuditLog.createMany({
+        data: [
+          { ...base, actorId: admin.id, action: 'TRACK_UPDATE', createdAt: vn('2002-05-01T00:00:00') },
+          { ...base, actorId: other.id, action: 'TRACK_CREATE', createdAt: vn('2002-05-31T23:59:00') },
+          { ...base, actorId: null, action: 'TRACK_UPDATE', createdAt: vn('2002-05-10T08:05:00') },
+          { ...base, actorId: other.id, action: 'TRACK_CREATE', createdAt: vn('2002-06-01T00:00:00') },
+        ],
+      });
+    });
+
+    const csv = async (q: string) => (await http().get(`/admin/audit-logs/export?${q}`).set(auth(admin.token)).expect(200)).text;
+
+    it('danh sách người làm: chỉ id và tên, không có người chưa từng thao tác hay email; lọc theo người ghép với loại và ngày', async () => {
+      const idle = await mkUser('chua-lam-gi', 'ADMIN');
+      const res = await http().get('/admin/audit-logs/actors').set(auth(admin.token)).expect(200);
+      const actors = res.body as { id: string; name: string }[];
+      expect(actors).toContainEqual({ id: admin.id, name: 'QT admin' });
+      expect(actors.some((a) => a.id === idle.id)).toBe(false);
+      expect(res.text).not.toContain('@test.vn');
+
+      const mine = await http().get(`/admin/audit-logs?${range}&actorId=${other.id}`).set(auth(admin.token)).expect(200);
+      expect(mine.body.items).toHaveLength(1);
+      expect(mine.body.items[0].actor.id).toBe(other.id);
+      const none = await http().get(`/admin/audit-logs?${range}&actorId=${other.id}&action=TRACK_UPDATE`).set(auth(admin.token)).expect(200);
+      expect(none.body.items).toEqual([]);
+    });
+
+    it('CSV đúng bộ lọc, giờ VN, mới nhất trước, có BOM; chặn công thức; không có email; ghi đúng một dòng nhật ký', async () => {
+      const exportsBefore = await prisma.adminAuditLog.count({ where: { actorId: admin.id, action: 'AUDIT_EXPORT' } });
+      const res = await http().get(`/admin/audit-logs/export?${range}`).set(auth(admin.token)).expect(200);
+      expect(res.headers['content-type']).toContain('text/csv');
+      expect(res.headers['content-disposition']).toContain('nhat-ky-2002-05-01-den-2002-05-31.csv');
+      expect(res.headers['cache-control']).toContain('no-store');
+      expect(res.text).toBe(
+        '\uFEFF' +
+          [
+            '"Thời gian","Người thực hiện","Thao tác","Loại đối tượng","Mã đối tượng"',
+            `"31/05/2002 23:59","'=HYPERLINK(""x""), Hà","Thêm vị trí","Vị trí","${seeker.id}"`,
+            `"10/05/2002 08:05","Tài khoản đã xóa","Sửa vị trí","Vị trí","${seeker.id}"`,
+            `"01/05/2002 00:00","QT admin","Sửa vị trí","Vị trí","${seeker.id}"`,
+            '',
+          ].join('\r\n'),
+      );
+      const logged = await prisma.adminAuditLog.findMany({ where: { actorId: admin.id, action: 'AUDIT_EXPORT' } });
+      expect(logged).toHaveLength(exportsBefore + 1);
+      expect(logged.at(-1)).toMatchObject({ targetType: 'WORKSPACE' });
+
+      const filtered = await csv(`${range}&actorId=${admin.id}&action=TRACK_UPDATE`);
+      expect(filtered.trim().split('\r\n')).toHaveLength(2);
+    });
+
+    it('quá 5.000 dòng → 400 và không ghi nhật ký; đúng 5.000 dòng thì xuất được', async () => {
+      const row = { actorId: other.id, action: 'TRACK_UPDATE' as const, targetType: 'TRACK' as const, targetId: seeker.id };
+      await prisma.adminAuditLog.createMany({ data: Array.from({ length: 5000 }, () => ({ ...row, createdAt: vn('2003-05-15T10:00:00') })) });
+      const q = `from=2003-05-01&to=2003-05-31`;
+      expect((await csv(q)).trim().split('\r\n')).toHaveLength(5001);
+      await prisma.adminAuditLog.create({ data: { ...row, createdAt: vn('2003-05-16T10:00:00') } });
+      const before = await prisma.adminAuditLog.count({ where: { actorId: admin.id, action: 'AUDIT_EXPORT' } });
+      const res = await http().get(`/admin/audit-logs/export?${q}`).set(auth(admin.token)).expect(400);
+      expect(res.body.message).toMatch(/5\.000 dòng/);
+      expect(await prisma.adminAuditLog.count({ where: { actorId: admin.id, action: 'AUDIT_EXPORT' } })).toBe(before);
+    });
+
+    it('không phải ADMIN → 403, chưa đăng nhập → 401; tham số sai → 400', async () => {
+      for (const path of ['actors', 'export']) {
+        await http().get(`/admin/audit-logs/${path}`).set(auth(seeker.token)).expect(403);
+        await http().get(`/admin/audit-logs/${path}`).expect(401);
+      }
+      await http().get('/admin/audit-logs?actorId=abc').set(auth(admin.token)).expect(400);
+      await http().get('/admin/audit-logs/export?from=2002-05-02&to=2002-05-01').set(auth(admin.token)).expect(400);
+    });
+  });
+
   it('xóa tài khoản người làm: dòng còn, actor = null', async () => {
     const other = await mkUser('qt-tam', 'ADMIN');
     const row = await prisma.adminAuditLog.create({
