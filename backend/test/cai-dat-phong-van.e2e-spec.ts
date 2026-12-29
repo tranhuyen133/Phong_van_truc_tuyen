@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import argon2 from 'argon2';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
@@ -66,7 +67,7 @@ describe('Cài đặt không gian phỏng vấn (e2e)', () => {
     await prisma.memberInvite.deleteMany({ where: { email: { startsWith: prefix } } });
     await prisma.scorecardTemplate.deleteMany({ where: { name: { contains: String(stamp) } } });
     await prisma.scorecardTemplate.updateMany({ where: { name: 'Backend chuẩn' }, data: { isDefault: true } });
-    const ids = (await prisma.user.findMany({ where: { email: { contains: String(stamp) } }, select: { id: true } })).map((u) => u.id);
+    const ids = (await prisma.user.findMany({ where: { OR: [{ email: { startsWith: prefix } }, { email: { endsWith: `@${domain}` } }] }, select: { id: true } })).map((u) => u.id);
     await prisma.adminAuditLog.deleteMany({ where: { actorId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
     await app.close();
@@ -255,6 +256,14 @@ describe('Cài đặt không gian phỏng vấn (e2e)', () => {
       for (const t of ['x', 'y', 'z']) await by(ds(10, t)).expect(200);
       await by(ds(1, 'w')).expect(429);
       expect(await prisma.memberInvite.count({ where: { email: `w0@${domain}` } })).toBe(0);
+    });
+
+    it('xóa tài khoản thì xóa luôn lời mời đang chờ của email đó', async () => {
+      const u = await mkUser('xoa', 'JOB_SEEKER', { email: `xoa@${domain}` });
+      await prisma.user.update({ where: { id: u.id }, data: { passwordHash: await argon2.hash('Mat-khau-thu-1') } });
+      await invited(u.email);
+      await http().delete('/me').set(auth(u)).send({ password: 'Mat-khau-thu-1' }).expect(204);
+      expect(await prisma.memberInvite.count({ where: { email: u.email } })).toBe(0);
     });
 
     it('lời mời hết hạn quá 30 ngày thì việc dọn dữ liệu xóa email đó', async () => {
