@@ -103,7 +103,7 @@ test('Ngân hàng câu hỏi: bảng, tìm không dấu, mở đề đang bật 
   await expect(table.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('link', { name: 'Xem Tổng hai số' }).click();
   await expect(page.getByText('Đề đang bật cho người tìm việc luyện, chỉ quản trị viên sửa được.')).toBeVisible();
-  await expect(page.getByLabel('Tiêu đề')).toBeDisabled();
+  await expect(page.getByRole('textbox', { name: 'Tiêu đề', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Lưu' })).toHaveCount(0);
 });
 
