@@ -5,6 +5,8 @@ AI đóng vai người phỏng vấn thật: hỏi bằng giọng nói, hỏi ti
 trả lời, hỏi vặn. Hai loại buổi: hỏi đáp bằng lời (chính) và vòng code (cho IT).
 Nhận xét thang 1–4 có lý do, chấm cả cách nói. Tiếng Việt và tiếng Anh.
 Dự án cá nhân, làm một mình, ra mắt nhỏ cho người dùng thật.
+Phần phụ (từ 2026-12-29): không gian cho phỏng vấn viên thật (lịch, ứng viên, phiếu chấm, báo cáo), một nhóm dùng chung;
+xem `specs/khong-gian-phong-van-vien/spec.md`.
 
 # Ràng buộc
 - Một máy chủ nhỏ; sandbox chạy code tách riêng.
