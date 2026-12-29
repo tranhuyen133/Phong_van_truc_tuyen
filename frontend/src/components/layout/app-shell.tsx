@@ -43,6 +43,16 @@ const NAV_ADMIN: NavItem[] = [
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
+/** Menu phỏng vấn viên (spec khong-gian-phong-van-vien); mục chưa làm thì khóa. */
+const NAV_INTERVIEWER: NavItem[] = [
+  { href: '/phong-van', label: 'Bảng điều khiển', short: 'Tổng quan', icon: 'dashboard', ready: false },
+  { href: '/phong-van/lich', label: 'Lịch phỏng vấn', short: 'Lịch', icon: 'calendar_month', ready: false },
+  { href: '/phong-van/ung-vien', label: 'Ứng viên', short: 'Ứng viên', icon: 'group', ready: false },
+  { href: '/phong-van/cau-hoi', label: 'Ngân hàng câu hỏi', short: 'Câu hỏi', icon: 'quiz', ready: true },
+  { href: '/phong-van/bao-cao', label: 'Báo cáo', short: 'Báo cáo', icon: 'bar_chart', ready: false, quick: false },
+  { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
+];
+
 /** Trang hiện tại thuộc mục khi đúng trang hoặc trang con (/luyen-tap/abc thuộc Luyện phỏng vấn). */
 function matches(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -80,9 +90,9 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const initial = user?.name.trim().charAt(0).toUpperCase() ?? '';
-  const isAdmin = user?.role === 'ADMIN';
-  const nav = isAdmin ? NAV_ADMIN : NAV;
-  const home = homeFor(isAdmin ? 'ADMIN' : 'JOB_SEEKER');
+  const role = user?.role ?? 'JOB_SEEKER';
+  const nav = role === 'ADMIN' ? NAV_ADMIN : role === 'INTERVIEWER' ? NAV_INTERVIEWER : NAV;
+  const home = homeFor(role);
   const current = activeHref(pathname, nav);
 
   return (
@@ -117,7 +127,7 @@ export function AppShell({
           </div>
           {user && (
             <div className="flex items-center gap-3">
-              {token && !isAdmin && <NotificationBell token={token} />}
+              {token && role === 'JOB_SEEKER' && <NotificationBell token={token} />}
               <div className="hidden text-right sm:block">
                 <p className="font-label text-label-lg text-on-surface">{user.name}</p>
                 <p className="font-body text-body-sm text-on-surface-variant">{user.email}</p>
@@ -137,7 +147,7 @@ export function AppShell({
       <nav
         aria-label="Điều hướng nhanh"
         className={cn(
-          // Cả hai vai trò hiện có 5 mục ở thanh dưới (quản trị thêm "Cấu hình" từ FR-21).
+          // Mọi vai trò hiện có 5 mục ở thanh dưới (quản trị thêm "Cấu hình" từ FR-21).
           'fixed inset-x-0 bottom-0 z-10 grid h-16 grid-cols-5 border-t border-outline bg-surface-container md:hidden',
         )}
       >

@@ -18,8 +18,8 @@ import {
   adminApi,
   type AdminQuestion,
   type AdminQuestionSummary,
-  type AdminTrack,
   type Difficulty,
+  type QuestionContent,
   type QuestionLanguage,
   type QuestionType,
   type VerifyOutcome,
@@ -224,20 +224,45 @@ export function QuestionEditPage() {
   return <ProtectedPage role="ADMIN">{(s) => <QuestionEditorView token={s.token} questionId={id} onCreated={() => {}} />}</ProtectedPage>;
 }
 
+/** Nơi khung soạn đề lấy và lưu dữ liệu: trang quản trị hoặc trang phỏng vấn viên. */
+export interface QuestionEditorSource {
+  back: { href: string; label: string };
+  tracks: (token: string) => Promise<{ slug: string; nameVi: string }[]>;
+  question: (token: string, id: string) => Promise<AdminQuestion>;
+  create: (token: string, input: QuestionContent) => Promise<AdminQuestion>;
+  replace: (token: string, id: string, input: QuestionContent) => Promise<AdminQuestion>;
+  verify: (token: string, id: string) => Promise<VerifyOutcome>;
+  /** Không có = không được bật/tắt, và đề đang bật thì chỉ xem (phỏng vấn viên). */
+  setActive?: (token: string, id: string, active: boolean) => Promise<AdminQuestion>;
+}
+
+const ADMIN_SOURCE: QuestionEditorSource = {
+  back: { href: '/quan-tri/de', label: 'Đề vòng code' },
+  tracks: (t) => adminApi.tracks(t),
+  question: (t, id) => adminApi.question(t, id),
+  create: (t, input) => adminApi.createQuestion(t, input),
+  replace: (t, id, input) => adminApi.replaceQuestion(t, id, input),
+  verify: (t, id) => adminApi.verifyQuestion(t, id),
+  setActive: (t, id, active) => adminApi.setQuestionActive(t, id, active),
+};
+
 export function QuestionEditorView({
   token,
   questionId,
   onCreated,
+  source = ADMIN_SOURCE,
 }: {
   token: string;
   questionId?: string;
   onCreated: (id: string) => void;
+  source?: QuestionEditorSource;
 }) {
+  const { setActive } = source;
   const isNew = !questionId;
   const [question, setQuestion] = useState<AdminQuestion | null>(null);
   const [saved, setSaved] = useState<QuestionDraft | null>(isNew ? emptyDraft() : null);
   const [draft, setDraft] = useState<QuestionDraft | null>(isNew ? emptyDraft() : null);
-  const [tracks, setTracks] = useState<AdminTrack[]>([]);
+  const [tracks, setTracks] = useState<{ slug: string; nameVi: string }[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -247,14 +272,14 @@ export function QuestionEditorView({
 
   useEffect(() => {
     let cancelled = false;
-    adminApi
+    source
       .tracks(token)
       .then((t) => !cancelled && setTracks(t))
       .catch(() => {
         // Không tải được vị trí: vẫn soạn được, ô vị trí chỉ hiện những slug đề đang có.
       });
     if (questionId) {
-      adminApi
+      source
         .question(token, questionId)
         .then((q) => {
           if (cancelled) return;
@@ -267,7 +292,7 @@ export function QuestionEditorView({
     return () => {
       cancelled = true;
     };
-  }, [token, questionId]);
+  }, [token, questionId, source]);
 
   if (loadError) return <Alert tone="error">{loadError}</Alert>;
   if (!draft || !saved) {
@@ -281,7 +306,8 @@ export function QuestionEditorView({
 
   const d = draft;
   const dirty = JSON.stringify(d) !== JSON.stringify(saved);
-  const locked = Boolean(question?.inUse);
+  const readOnly = Boolean(question?.active) && !setActive;
+  const locked = Boolean(question?.inUse) || readOnly;
   const update = (patch: Partial<QuestionDraft>) => setDraft({ ...d, ...patch });
   const block = question ? activationBlock(question, dirty) : null;
   const trackOptions = [
@@ -312,32 +338,32 @@ export function QuestionEditorView({
     }
     void act('save', async () => {
       if (!questionId) {
-        const q = await adminApi.createQuestion(token, toContent(d));
+        const q = await source.create(token, toContent(d));
         onCreated(q.id);
         return;
       }
-      const q = await adminApi.replaceQuestion(token, questionId, toContent(d));
+      const q = await source.replace(token, questionId, toContent(d));
       setQuestion(q);
       setSaved(draftFrom(q));
       setDraft(draftFrom(q));
       setVerify(null);
-      setNotice('Đã lưu đề. Bấm "Chạy thử đáp án" trước khi bật.');
+      setNotice(setActive ? 'Đã lưu đề. Bấm "Chạy thử đáp án" trước khi bật.' : 'Đã lưu. Bấm "Chạy thử đáp án" để kiểm lại đáp án mẫu.');
     });
   }
 
   function runVerify() {
     if (!questionId) return;
     void act('verify', async () => {
-      const v = await adminApi.verifyQuestion(token, questionId);
+      const v = await source.verify(token, questionId);
       setVerify(v);
       if (question) setQuestion({ ...question, verifiedAt: v.verifiedAt });
     });
   }
 
   function toggleActive() {
-    if (!questionId || !question) return;
+    if (!questionId || !question || !setActive) return;
     void act('active', async () => {
-      const q = await adminApi.setQuestionActive(token, questionId, !question.active);
+      const q = await setActive(token, questionId, !question.active);
       setQuestion(q);
       setNotice(q.active ? 'Đã bật đề: buổi mới có thể bốc đề này.' : 'Đã tắt đề: buổi mới không bốc đề này nữa.');
     });
@@ -355,9 +381,9 @@ export function QuestionEditorView({
 
   return (
     <form onSubmit={save} className="mx-auto flex w-full max-w-6xl flex-col gap-gutter-lg" aria-label="Soạn đề">
-      <Link href="/quan-tri/de" className="inline-flex items-center gap-1 self-start font-label text-label-lg text-primary hover:underline">
+      <Link href={source.back.href} className="inline-flex items-center gap-1 self-start font-label text-label-lg text-primary hover:underline">
         <Icon name="arrow_back" className="text-title-md" />
-        Đề vòng code
+        {source.back.label}
       </Link>
       <header className="flex flex-col gap-gutter-md md:flex-row md:items-start md:justify-between">
         <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -379,7 +405,11 @@ export function QuestionEditorView({
         </div>
       </header>
 
-      {locked && <Alert tone="warning">{IN_USE}</Alert>}
+      {readOnly ? (
+        <Alert tone="info">Đề đang bật cho người tìm việc luyện, chỉ quản trị viên sửa được.</Alert>
+      ) : (
+        locked && <Alert tone="warning">{setActive ? IN_USE : 'Đề đang có buổi làm dở: chưa sửa nội dung được.'}</Alert>
+      )}
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
 
@@ -561,7 +591,7 @@ export function QuestionEditorView({
             </Card>
           </fieldset>
 
-          {question && (
+          {question && setActive && (
             <Card className="flex flex-col gap-gutter-sm p-gutter-md">
               <h2 className="font-title text-title-lg text-on-surface">Trạng thái</h2>
               <p className="font-body text-body-sm text-on-surface-variant">
@@ -580,7 +610,7 @@ export function QuestionEditorView({
             </Card>
           )}
 
-          {verify && <VerifyResults outcome={verify} />}
+          {verify && <VerifyResults outcome={verify} canActivate={Boolean(setActive)} />}
         </div>
       </div>
     </form>
@@ -643,7 +673,7 @@ function CheckGroup({
   );
 }
 
-function VerifyResults({ outcome }: { outcome: VerifyOutcome }) {
+function VerifyResults({ outcome, canActivate }: { outcome: VerifyOutcome; canActivate: boolean }) {
   const ref = useRef<HTMLElement>(null);
   // Kết quả nằm cuối trang: cuộn tới mỗi lần có kết quả mới để người bấm thấy ngay.
   useEffect(() => {
@@ -654,7 +684,9 @@ function VerifyResults({ outcome }: { outcome: VerifyOutcome }) {
       <Card className="flex flex-col gap-gutter-md p-gutter-md">
         <h2 className="font-title text-title-lg text-on-surface">Kết quả chạy thử</h2>
         <Alert tone={outcome.ok ? 'success' : 'error'}>
-          {outcome.ok ? 'Đáp án mẫu qua hết test. Bạn có thể bật đề.' : 'Đáp án mẫu chưa qua hết test: chưa bật được đề.'}
+          {outcome.ok
+            ? `Đáp án mẫu qua hết test. ${canActivate ? 'Bạn có thể bật đề.' : 'Quản trị viên có thể bật đề này.'}`
+            : 'Đáp án mẫu chưa qua hết test: chưa bật được đề.'}
         </Alert>
         {outcome.languages.map((l) => {
           const failed = l.results.filter((r) => r.status !== 'PASSED');
