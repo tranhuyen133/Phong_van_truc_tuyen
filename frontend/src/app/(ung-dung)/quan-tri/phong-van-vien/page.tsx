@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import { InterviewersPage } from '@/features/quan-tri/interviewers-page';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Phỏng vấn viên' };
-
+/** Đường dẫn cũ (giai đoạn 1): nay là Cài đặt › Thành viên. */
 export default function Page() {
-  return <InterviewersPage />;
+  redirect('/quan-tri/cai-dat/thanh-vien');
 }

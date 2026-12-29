@@ -33,6 +33,12 @@ export const ACTION_LABEL: Record<AdminAction, { label: string; tone: BadgeTone 
   QUESTION_CREATE: { label: 'Thêm đề', tone: 'success' },
   QUESTION_UPDATE: { label: 'Sửa đề', tone: 'primary' },
   USER_ROLE_CHANGE: { label: 'Đổi vai trò', tone: 'accent' },
+  WORKSPACE_UPDATE: { label: 'Sửa cài đặt', tone: 'primary' },
+  MEMBER_INVITE: { label: 'Mời thành viên', tone: 'success' },
+  MEMBER_INVITE_CANCEL: { label: 'Hủy lời mời', tone: 'neutral' },
+  SCORECARD_CREATE: { label: 'Thêm mẫu phiếu chấm', tone: 'success' },
+  SCORECARD_UPDATE: { label: 'Sửa mẫu phiếu chấm', tone: 'primary' },
+  SCORECARD_DELETE: { label: 'Xóa mẫu phiếu chấm', tone: 'error' },
 };
 
 export const TARGET_LABEL: Record<AdminTargetType, string> = {
@@ -40,4 +46,7 @@ export const TARGET_LABEL: Record<AdminTargetType, string> = {
   TRACK: 'Vị trí',
   CRITERION: 'Tiêu chí',
   QUESTION: 'Đề',
+  WORKSPACE: 'Tổ chức',
+  INVITE: 'Lời mời',
+  SCORECARD: 'Mẫu phiếu chấm',
 };

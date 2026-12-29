@@ -79,8 +79,8 @@ function View({ session }: { session: AppSession }) {
           <Link href="/quan-tri/bao-cao" className="font-label text-label-lg text-primary-text hover:underline">
             Báo cáo theo khoảng ngày
           </Link>
-          <Link href="/quan-tri/phong-van-vien" className="font-label text-label-lg text-primary-text hover:underline">
-            Phỏng vấn viên
+          <Link href="/quan-tri/cai-dat" className="font-label text-label-lg text-primary-text hover:underline">
+            Cài đặt
           </Link>
         </div>
         {currentMonth && (

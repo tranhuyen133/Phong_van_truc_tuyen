@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
-/** specs/khong-gian-phong-van-vien, giai đoạn 1 (màn 7, 8 và trang cấp vai trò): API giả có trạng thái, 1366 và 390. */
+/** specs/khong-gian-phong-van-vien, giai đoạn 1 (màn 7, 8): API giả có trạng thái, 1366 và 390. */
 
 const user = (role: string) => ({ id: 'u1', email: 'minh@devmail.vn', name: 'Trần Minh', role, emailVerified: true, twoFactorEnabled: true });
 const TRACKS = [{ id: 't1', slug: 'backend', nameVi: 'Lập trình viên Backend' }];
@@ -27,7 +27,6 @@ function seed() {
 }
 
 let questions = seed();
-let people: { id: string; name: string; emailMasked: string }[] = [];
 const errors: string[] = [];
 const calls: string[] = [];
 
@@ -57,20 +56,12 @@ function backend(role: string) {
       }
       return json(200, q);
     }
-    if (path === '/admin/interviewers' && method === 'GET') return json(200, people);
-    if (path === '/admin/interviewers' && method === 'POST') {
-      const p = { id: 'p1', name: 'Trần Lan', emailMasked: 'la***@devmail.vn' };
-      people = [p];
-      return json(201, p);
-    }
-    if (path === '/admin/interviewers/p1' && method === 'DELETE') return json(204);
     return json(404, { statusCode: 404, message: `Không có ${method} ${path}` });
   };
 }
 
 async function open(page: Page, role: string, url: string) {
   questions = seed();
-  people = [];
   errors.length = 0;
   calls.length = 0;
   page.on('console', (m) => {
@@ -124,17 +115,4 @@ test('Phỏng vấn viên mở trang luyện tập hoặc quản trị thì về
   await expect(page).toHaveURL(/\/phong-van\/cau-hoi$/);
   await page.goto('/trang-chu');
   await expect(page).toHaveURL(/\/phong-van\/cau-hoi$/);
-});
-
-test('ADMIN cấp rồi thu hồi vai trò phỏng vấn viên', async ({ page }) => {
-  await open(page, 'ADMIN', '/quan-tri/phong-van-vien');
-  await page.getByLabel('Email tài khoản').fill('lan.moi@devmail.vn');
-  await page.getByRole('button', { name: 'Cấp vai trò' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('button', { name: 'Xác nhận cấp' }).click();
-  await expect(page.getByText('la***@devmail.vn')).toBeVisible();
-  await shot(page, '82-cap-phong-van-vien');
-  await page.getByRole('button', { name: 'Thu hồi Trần Lan' }).click();
-  await page.getByRole('button', { name: 'Xác nhận thu hồi' }).click();
-  await expect(page.getByText('Chưa có phỏng vấn viên')).toBeVisible();
 });
