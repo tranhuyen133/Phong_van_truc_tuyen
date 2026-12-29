@@ -1,5 +1,5 @@
 # Cài đặt không gian phỏng vấn (3 màn Stitch: 42, 43, 44)
-Trạng thái: **Nháp, chờ duyệt** (2026-12-29). Người dùng gửi 3 ảnh và yêu cầu "làm hết giao diện này cho tôi và chức năng".
+Trạng thái: **Đã duyệt, đã làm xong** (2026-12-29, người dùng: "Duyệt spec Cài đặt"; câu hỏi mở theo đề xuất). Người dùng gửi 3 ảnh và yêu cầu "làm hết giao diện này cho tôi và chức năng".
 Là giai đoạn **1B** của `specs/khong-gian-phong-van-vien/spec.md`, làm ngay sau giai đoạn 1 vì không cần dữ liệu ứng viên hay buổi.
 
 ## Mục tiêu
@@ -80,3 +80,9 @@ hạn lưu dữ liệu. Phỏng vấn viên chỉ đọc mẫu phiếu chấm kh
 ## Câu hỏi mở (duyệt không ghi gì thêm = theo đề xuất)
 1. Ai được vào Cài đặt? Đề xuất: chỉ quản trị viên.
 2. Google Calendar và Outlook? Đề xuất: để "Sắp có", dùng `.ics` trước.
+
+## Khác với bản nháp khi làm
+- `member_invites` không có cột "lúc nhận", "lúc hủy": nhận hoặc hủy thì xóa dòng, để không giữ email thừa. Nhật ký quản trị vẫn ghi.
+- Lời mời hết hạn quá 30 ngày bị việc dọn dữ liệu xóa; người dùng xóa tài khoản thì lời mời của email đó cũng bị xóa.
+- Mời lại email đang có lời mời chờ: trả kết quả "đã có lời mời", không gửi thêm email; muốn gửi thì bấm "Gửi lại".
+- Tối đa 20 mẫu phiếu chấm.

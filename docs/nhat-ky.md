@@ -1292,3 +1292,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Khác Stitch: mục menu chọn nền vàng (L3); thẻ nằm dưới tiêu đề; thêm cột Trạng thái; nút Xem/Sửa thay cho "…"; bỏ "Nhập từ file", ô tìm toàn cục,
     chuông, thẻ "Nhịp phỏng vấn tuần này", Java/C++, gợi ý 3 mức. Trang soạn giữ tiêu đề "Soạn đề" chung với trang quản trị.
 - Viết spec nháp `specs/cai-dat-phong-van` (3 màn Cài đặt, giai đoạn 1B). Chờ duyệt, chưa code.
+- Cài đặt không gian phỏng vấn (`specs/cai-dat-phong-van/`, giai đoạn 1B), nhánh `feat/pv-1b-cai-dat`.
+  Backend `src/workspace/`: tổ chức và logo, thành viên và lời mời, mẫu phiếu chấm; email mời tiếng Việt/Anh; 6 loại nhật ký mới.
+  Migration `20261229160000_cai_dat_phong_van` (chỉ thêm; sao lưu 299.627 byte, chạy thử trên `interview_thu`, số dòng cũ không đổi).
+  Frontend: `/quan-tri/cai-dat`, `/thanh-vien`, `/mau-scorecard`, `/tham-gia/[token]`; `/quan-tri/phong-van-vien` chuyển về Thành viên.
+  Sửa thêm: xóa tài khoản thì xóa lời mời của email đó.
+  Test: backend 400/400 và e2e 360/360; frontend 493/493; Playwright 111/112; lint, typecheck, build qua.
+  Test Playwright đỏ: `cau-hinh-quan-tri` khổ 390 "không được cuộn ngang", có từ trước 1B (bản trước cũng đỏ 4/4):
+  trang rộng 514px khi font icon 4 MB chưa tải xong, xong thì 390px. Chưa sửa; cần rút gọn font icon.
