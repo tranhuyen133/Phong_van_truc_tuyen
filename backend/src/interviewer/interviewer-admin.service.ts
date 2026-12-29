@@ -48,7 +48,7 @@ export class InterviewerAdminService {
   /** Đổi có điều kiện trên vai trò hiện tại: hai yêu cầu cùng lúc chỉ một cái đổi và ghi nhật ký. */
   private change(adminId: string, id: string, from: 'JOB_SEEKER' | 'INTERVIEWER', to: 'JOB_SEEKER' | 'INTERVIEWER'): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.user.updateMany({ where: { id, role: from }, data: { role: to } });
+      const { count } = await tx.user.updateMany({ where: { id, role: from }, data: { role: to, interviewerSince: to === 'INTERVIEWER' ? new Date() : null } });
       if (count === 0) return false;
       await recordAdminAction(tx, { actorId: adminId, action: 'USER_ROLE_CHANGE', targetType: 'USER', targetId: id });
       return true;

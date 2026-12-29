@@ -58,6 +58,8 @@ model User {
   totpEnabledAt     DateTime? @map("totp_enabled_at")
   /// FR-37: chu kỳ 30 giây của mã đã dùng gần nhất; mã của chu kỳ ≤ số này không nhận (chống dùng lại).
   totpLastStep      Int?      @map("totp_last_step")
+  /// Spec cai-dat-phong-van: lúc trở thành phỏng vấn viên; thu hồi thì về null.
+  interviewerSince  DateTime? @map("interviewer_since")
 
   emailTokens        EmailToken[]
   practiceSessions   PracticeSession[]
@@ -70,6 +72,8 @@ model User {
   resumeReviews      ResumeReview[]
   resumeAiDailyUsage ResumeAiDailyUsage[]
   adminAuditLogs     AdminAuditLog[]
+  memberInvites      MemberInvite[]
+  workspaceSettings  WorkspaceSettings[]
 
   @@map("users")
 }
@@ -544,6 +548,13 @@ enum AdminAction {
   QUESTION_UPDATE
   /// Cấp hoặc thu hồi vai trò phỏng vấn viên.
   USER_ROLE_CHANGE
+  /// Spec cai-dat-phong-van.
+  WORKSPACE_UPDATE
+  MEMBER_INVITE
+  MEMBER_INVITE_CANCEL
+  SCORECARD_CREATE
+  SCORECARD_UPDATE
+  SCORECARD_DELETE
 }
 
 enum AdminTargetType {
@@ -551,6 +562,9 @@ enum AdminTargetType {
   TRACK
   CRITERION
   QUESTION
+  WORKSPACE
+  INVITE
+  SCORECARD
 }
 
 /// FR-46: nhật ký thao tác của ADMIN, chỉ thêm. Không nội dung, không email, không lý do tự do. Job xóa dòng quá 365 ngày.
@@ -567,4 +581,75 @@ model AdminAuditLog {
   @@index([createdAt])
   @@index([action, createdAt])
   @@map("admin_audit_logs")
+}
+
+// ===== Cài đặt không gian phỏng vấn (spec cai-dat-phong-van) =====
+
+/// Đúng một dòng (CHECK ở migration): một nhóm dùng chung.
+model WorkspaceSettings {
+  id            String    @id @default("00000000-0000-4000-8000-000000000001") @db.Uuid
+  name          String    @db.VarChar(120)
+  /// Có thì chỉ mời được email thuộc tên miền này; lưu không có '@'.
+  emailDomain   String?   @map("email_domain") @db.VarChar(120)
+  /// Ngôn ngữ email mời: 'vi' | 'en'.
+  language      String    @default("vi") @db.VarChar(2)
+  /// Số ngày giữ hồ sơ ứng viên và phiếu chấm: 30 | 90 | 180.
+  retentionDays Int       @default(180) @map("retention_days")
+  /// PNG tối đa 2 MB.
+  logo          Bytes?
+  logoUpdatedAt DateTime? @map("logo_updated_at")
+  updatedById   String?   @map("updated_by") @db.Uuid
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("workspace_settings")
+}
+
+/// Lời mời đang chờ. Nhận hoặc hủy thì xóa dòng (không giữ email thừa); nhật ký quản trị vẫn còn.
+model MemberInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String    @unique @db.VarChar(255)
+  /// SHA-256 của token trong link; gửi lại thì đổi token, link cũ hết dùng được.
+  tokenHash   String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt   DateTime  @map("expires_at")
+  /// null = gửi email chưa thành công.
+  sentAt      DateTime? @map("sent_at")
+  invitedById String?   @map("invited_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  invitedBy User? @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([expiresAt])
+  @@map("member_invites")
+}
+
+/// Mẫu phiếu chấm của người phỏng vấn. Đúng một mẫu mặc định (chỉ mục duy nhất có điều kiện ở migration).
+model ScorecardTemplate {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(80)
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  criteria ScorecardCriterion[]
+
+  @@map("scorecard_templates")
+}
+
+model ScorecardCriterion {
+  id         String  @id @default(uuid()) @db.Uuid
+  templateId String  @map("template_id") @db.Uuid
+  position   Int
+  name       String  @db.VarChar(80)
+  required   Boolean @default(true)
+  level1     String  @db.VarChar(300)
+  level2     String  @db.VarChar(300)
+  level3     String  @db.VarChar(300)
+  level4     String  @db.VarChar(300)
+
+  template ScorecardTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, position])
+  @@map("scorecard_criteria")
 }

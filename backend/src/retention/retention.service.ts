@@ -9,6 +9,8 @@ export const RETENTION_DAYS = 180;
 export const AI_USAGE_RETENTION_DAYS = 365;
 /** Token email đã hết hạn quá 1 ngày thì xóa (đã chốt 7). */
 export const EMAIL_TOKEN_GRACE_DAYS = 1;
+/** Spec cai-dat-phong-van: lời mời thành viên hết hạn quá 30 ngày thì xóa (có email của người chưa có tài khoản). */
+export const INVITE_GRACE_DAYS = 30;
 export const DEFAULT_BATCH = 500;
 /** FR-43: thông báo giữ 90 ngày. */
 export const NOTIFICATION_RETENTION_DAYS = 90;
@@ -60,7 +62,10 @@ export class RetentionService {
       dailyUsage:
         (await this.inBatches('practice_daily_usage', batch, () => this.dailyUsageBatch(now, batch))) +
         (await this.inBatches('resume_ai_daily_usage', batch, () => this.cvAiUsageBatch(now, batch))),
-      emailTokens: await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch)),
+      // Lời mời thành viên cũng là token gửi qua email, cộng chung.
+      emailTokens:
+        (await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch))) +
+        (await this.inBatches('member_invites', batch, () => this.memberInviteBatch(now, batch))),
       resumes: await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch)),
       notifications: await this.inBatches('notifications', batch, () => this.notificationBatch(now, batch)),
       auditLogs: await this.inBatches('admin_audit_logs', batch, () => this.auditLogBatch(now, batch)),
@@ -72,6 +77,18 @@ export class RetentionService {
         `${result.auditLogs} dòng nhật ký quản trị (${Date.now() - started} ms)`,
     );
     return result;
+  }
+
+  private async memberInviteBatch(now: Date, batch: number): Promise<BatchStep> {
+    const rows = await this.prisma.memberInvite.findMany({
+      where: { expiresAt: { lt: new Date(now.getTime() - INVITE_GRACE_DAYS * DAY_MS) } },
+      select: { id: true },
+      take: batch,
+      orderBy: { id: 'asc' },
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.memberInvite.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+    return { found: rows.length, deleted: count };
   }
 
   private async inBatches(table: string, batch: number, step: () => Promise<BatchStep>): Promise<number> {

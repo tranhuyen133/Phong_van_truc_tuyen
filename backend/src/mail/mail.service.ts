@@ -69,6 +69,38 @@ export class MailService {
     });
   }
 
+  /** Spec cai-dat-phong-van: mời làm phỏng vấn viên, theo ngôn ngữ đã chọn ở Cài đặt. Token nằm trong đường dẫn. */
+  sendMemberInvite(to: string, d: { workspaceName: string; language: 'vi' | 'en'; token: string }): Promise<void> {
+    const link = `${this.base()}/tham-gia/${encodeURIComponent(d.token)}`;
+    const c =
+      d.language === 'en'
+        ? {
+            subject: `You are invited to join ${d.workspaceName} as an interviewer`,
+            hello: 'Hello,',
+            intro: `${d.workspaceName} invites you to join as an interviewer on ${appName()}. Sign in or register with this email address, then open the link below.`,
+            button: 'View invitation',
+            expiry: 'The link works for 7 days and can be used once.',
+            ignore: 'If you do not know this organization, you can ignore this email.',
+          }
+        : {
+            subject: `${d.workspaceName} mời bạn làm phỏng vấn viên`,
+            hello: 'Chào bạn,',
+            intro: `${d.workspaceName} mời bạn làm phỏng vấn viên trên ${appName()}. Hãy đăng nhập hoặc đăng ký bằng đúng địa chỉ email này, rồi mở link dưới đây.`,
+            button: 'Xem lời mời',
+            expiry: 'Link có hiệu lực trong 7 ngày và chỉ dùng được một lần.',
+            ignore: 'Nếu bạn không biết tổ chức này, hãy bỏ qua email này.',
+          };
+    const text = [c.hello, '', c.intro, '', link, '', c.expiry, c.ignore, '', appName()].join('\n');
+    const html = [
+      `<p>${escapeHtml(c.hello)}</p>`,
+      `<p>${escapeHtml(c.intro)}</p>`,
+      `<p><a href="${escapeHtml(link)}">${escapeHtml(c.button)}</a></p>`,
+      `<p>${escapeHtml(c.expiry)}<br>${escapeHtml(c.ignore)}</p>`,
+      `<p>${escapeHtml(appName())}</p>`,
+    ].join('\n');
+    return this.transport.send({ to, subject: c.subject, text, html });
+  }
+
   /** FR-23: báo quản trị chi phí AI tháng đã chạm 80% trần. Chỉ số liệu tổng hợp, không có link hay dữ liệu người dùng. */
   sendBudgetAlert(to: string, d: BudgetAlertData): Promise<void> {
     const [year, month] = d.month.split('-');
@@ -149,9 +181,12 @@ export class MailService {
     });
   }
 
+  private base(): string {
+    return (process.env.APP_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
+  }
+
   private link(path: string, token: string): string {
-    const base = (process.env.APP_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
-    return `${base}${path}?token=${encodeURIComponent(token)}`;
+    return `${this.base()}${path}?token=${encodeURIComponent(token)}`;
   }
 
   private compose(
