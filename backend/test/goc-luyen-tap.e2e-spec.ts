@@ -250,7 +250,7 @@ describe('Góc luyện tập (e2e)', () => {
     it('bấm đúp (hai yêu cầu cùng lúc): chỉ một buổi mới, yêu cầu kia 409', async () => {
       const u = await user();
       const s = await addSession(u.id, 'VERBAL');
-      const codes = (await Promise.all([retry(s.id, u.token), retry(s.id, u.token)])).map((r) => r.status).sort();
+      const codes = (await Promise.all([retry(s.id, u.token), retry(s.id, u.token)])).map((r) => r.status).sort((a, b) => a - b);
       expect(codes).toEqual([201, 409]);
       expect(await prisma.practiceSession.count({ where: { userId: u.id } })).toBe(2);
     });

@@ -1,6 +1,9 @@
 import type { BadgeTone } from '@/components/ui/badge';
 import { ApiError, type PracticeStatus } from '@/lib/api';
 
+/** Vị trí "Thiết kế hệ thống" (specs/thiet-ke-he-thong): trên màn hình hiện như một loại buổi. */
+export const DESIGN_SLUG = 'thiet-ke-he-thong';
+
 const LEVELS: Record<string, string> = { intern: 'Intern', fresher: 'Fresher', junior: 'Junior' };
 
 const LEVEL_HINTS: Record<string, string> = {
@@ -37,6 +40,14 @@ export function formatDate(iso: string): string {
     minute: '2-digit',
     timeZone: 'Asia/Ho_Chi_Minh',
   });
+}
+
+/** Giây → "04:15"; từ một giờ trở lên → "1:02:03". */
+export function clock(sec: number): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(sec / 3600);
+  const rest = `${two(Math.floor((sec % 3600) / 60))}:${two(sec % 60)}`;
+  return h > 0 ? `${h}:${rest}` : rest;
 }
 
 export function messageOf(err: unknown): string {

@@ -283,9 +283,25 @@ export interface Feedback {
   mode: PracticeMode;
   /** Vòng code: bài đã nộp và kết quả chấm; buổi hỏi đáp: null. */
   submission: { language: CodeLanguage; code: string; passed: number; total: number; results: TestResult[] } | null;
+  /** Vòng code: tên đề. */
+  problemTitle: string | null;
+  /** Đáp án mẫu, chỉ có khi buổi code đã xong và đáp án đã qua kiểm. */
+  referenceSolution: { language: CodeLanguage; code: string } | null;
   trackName: string;
   level: string;
-  ratings: { criterionKey: string; name: string; description: string; score: Score; reason: string; evidence: string }[];
+  durationSec: number | null;
+  ratings: {
+    criterionKey: string;
+    name: string;
+    description: string;
+    score: Score;
+    reason: string;
+    evidence: string;
+    /** Lượt trả lời có chứa câu trích; null = không tìm thấy. */
+    turnSeq: number | null;
+  }[];
+  /** `offsetSec`: số giây từ đầu buổi. */
+  turns: { seq: number; speaker: 'AI' | 'USER'; kind: TurnKind; text: string; offsetSec: number }[];
   averageScore: number;
   strengths: string[];
   improvements: string[];
@@ -419,6 +435,9 @@ export const practiceApi = {
     request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/end`, { method: 'POST', token }),
   feedback: (token: string, id: string) =>
     request<Feedback>(`/practice-sessions/${encodeURIComponent(id)}/feedback`, { token }),
+  /** Buổi mới cùng thiết lập (vòng code: cùng đề); tính một lượt. Đề hoặc vị trí đã tắt → 422. */
+  retry: (token: string, id: string) =>
+    request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/retry`, { method: 'POST', token }),
   remove: (token: string, id: string) =>
     request<void>(`/practice-sessions/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-07: câu hỏi đầu qua stream. Vòng code: gọi sau khi nộp bài (trước đó → 409). */
@@ -504,8 +523,8 @@ export interface ProgressPoint {
 }
 
 export interface Progress {
-  track: { id: string; nameVi: string; nameEn: string } | null;
-  practicedTracks: { id: string; nameVi: string; sessions: number }[];
+  track: { id: string; slug: string; nameVi: string; nameEn: string } | null;
+  practicedTracks: { id: string; slug: string; nameVi: string; sessions: number }[];
   criteria: { key: string; name: string }[];
   /** Cũ → mới. */
   points: ProgressPoint[];
@@ -528,10 +547,11 @@ export interface Activity {
 }
 
 export const progressApi = {
-  get: (token: string, q: { trackId?: string; limit?: number } = {}) => {
+  get: (token: string, q: { trackId?: string; limit?: number; mode?: PracticeMode } = {}) => {
     const params = new URLSearchParams();
     if (q.trackId) params.set('trackId', q.trackId);
     if (q.limit) params.set('limit', String(q.limit));
+    if (q.mode) params.set('mode', q.mode);
     const qs = params.toString();
     return request<Progress>(`/progress${qs ? `?${qs}` : ''}`, { token });
   },

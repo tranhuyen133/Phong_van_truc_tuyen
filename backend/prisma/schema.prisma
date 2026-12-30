@@ -141,7 +141,7 @@ model QuestionTemplate {
   @@map("question_templates")
 }
 
-/// FR-45: đáp án mẫu theo ngôn ngữ. Chỉ ADMIN đọc; không bao giờ trả cho người tìm việc.
+/// FR-45: đáp án mẫu theo ngôn ngữ. Chỉ ADMIN đọc; người tìm việc chỉ thấy ở nhận xét buổi code đã xong.
 model QuestionReference {
   questionId String @map("question_id") @db.Uuid
   language   String @db.VarChar(20)

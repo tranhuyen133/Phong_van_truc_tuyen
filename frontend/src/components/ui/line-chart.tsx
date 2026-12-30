@@ -33,7 +33,7 @@ export const SWATCH: Record<SeriesTone, string> = {
 };
 
 const H = 220;
-const PAD = { left: 36, right: 16, top: 12, bottom: 28 };
+const PAD = { left: 36, right: 20, top: 12, bottom: 28 };
 
 /**
  * Biểu đồ đường SVG tự vẽ (spec tien-bo: không thêm thư viện). Vẽ theo pixel thật của khung (ResizeObserver)

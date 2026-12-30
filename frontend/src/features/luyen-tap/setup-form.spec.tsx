@@ -48,9 +48,9 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     await userEvent.click(await screen.findByRole('radio', { name: /Lập trình viên Frontend/ }));
     await userEvent.click(screen.getByRole('radio', { name: 'Junior' }));
     await userEvent.click(screen.getByRole('radio', { name: 'English' }));
-    await userEvent.click(screen.getByRole('radio', { name: '3 câu' }));
+    await userEvent.click(screen.getByRole('radio', { name: '15 phút' }));
     await userEvent.type(screen.getByLabelText(/Mô tả công việc/), 'Tuyển React');
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
 
     expect(create).toHaveBeenCalledWith('tok', {
       trackId: 't-fe',
@@ -68,9 +68,9 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     render(<SetupForm />);
     await userEvent.click(await screen.findByRole('radio', { name: /Lập trình viên Frontend/ }));
     await userEvent.click(screen.getByRole('radio', { name: 'Junior' }));
-    await userEvent.click(screen.getByRole('radio', { name: '3 câu' }));
+    await userEvent.click(screen.getByRole('radio', { name: '15 phút' }));
     await userEvent.type(screen.getByLabelText(/Mô tả công việc/), 'Tuyển React');
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
     expect(JSON.parse(sessionStorage.getItem(setupKey('moi')) ?? 'null')).toEqual({
       trackId: 't-fe',
       level: 'junior',
@@ -87,7 +87,7 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
       .mockResolvedValueOnce(session({ id: 'sau-dong-y' }));
     const consent = vi.spyOn(practiceApi, 'consent').mockResolvedValue({ dataConsentAt: 'x' });
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
 
     const dialog = await screen.findByRole('dialog', { name: /Đồng ý xử lý dữ liệu/ });
     expect(dialog).toHaveTextContent(/180 ngày/);
@@ -102,7 +102,7 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
   it('từ chối đồng ý: không tạo buổi', async () => {
     const create = vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(403, ['Bạn cần đồng ý']));
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Không đồng ý' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(create).toHaveBeenCalledTimes(1);
@@ -113,7 +113,7 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     vi.spyOn(practiceApi, 'quota').mockResolvedValue({ limit: 3, usedToday: 3, remaining: 0 });
     render(<SetupForm />);
     expect(await screen.findByText(/Bạn đã dùng hết 3 buổi hôm nay/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Bắt đầu luyện' })).toBeDisabled();
     // Spec goi-tra-phi: hết lượt thì chỉ đường sang trang Gói.
     expect(screen.getByRole('link', { name: 'Xem gói Pro' })).toHaveAttribute('href', '/goi');
   });
@@ -121,7 +121,7 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
   it('backend báo 429 hoặc 503: hiện câu báo, ở lại trang', async () => {
     vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(503, ['Hệ thống tạm ngưng luyện tập']));
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
     expect(await screen.findByText('Hệ thống tạm ngưng luyện tập')).toBeInTheDocument();
     expect(router.push).not.toHaveBeenCalled();
   });
@@ -131,7 +131,7 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
       new ApiError(503, ['Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.'], 'AI_DISABLED'),
     );
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
     expect(await screen.findByText('Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.')).toBeInTheDocument();
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: 'Xem gói Pro' })).toBeNull();
@@ -143,7 +143,7 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
     );
     const resend = vi.spyOn(authApi, 'resendVerification').mockResolvedValue(undefined);
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Xác minh email để bắt đầu');
@@ -156,17 +156,17 @@ describe('SetupForm (/luyen-tap/thiet-lap)', () => {
 });
 
 describe('SetupForm: vòng code (spec vong-code)', () => {
-  it('chọn "Vòng code": hiện ngôn ngữ lập trình, ẩn số câu và JD; gửi mode CODE, 3 câu chính', async () => {
+  it('chọn "Viết code": hiện ngôn ngữ lập trình, ẩn số câu và JD; gửi mode CODE, 3 câu chính', async () => {
     const create = vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'code1', mode: 'CODE', codeLanguage: 'javascript' }));
     render(<SetupForm />);
     expect(await screen.findByRole('radio', { name: 'Hỏi đáp' })).toBeChecked();
-    await userEvent.click(screen.getByRole('radio', { name: 'Vòng code' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Viết code' }));
 
-    expect(screen.queryByRole('radio', { name: '5 câu' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: '30 phút' })).toBeNull();
     expect(screen.queryByLabelText(/Mô tả công việc/)).toBeNull();
     expect(screen.getByRole('radio', { name: 'Python' })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: 'JavaScript' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu vòng code' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
 
     expect(create).toHaveBeenCalledWith('tok', {
       trackId: 't-be',
@@ -182,8 +182,8 @@ describe('SetupForm: vòng code (spec vong-code)', () => {
   it('vị trí và cấp độ chưa có đề (422): hiện câu báo của backend', async () => {
     vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(422, ['Chưa có đề cho vị trí và cấp độ này']));
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('radio', { name: 'Vòng code' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu vòng code' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Viết code' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
     expect(await screen.findByText('Chưa có đề cho vị trí và cấp độ này')).toBeInTheDocument();
   });
 
@@ -194,7 +194,7 @@ describe('SetupForm: vòng code (spec vong-code)', () => {
       .mockResolvedValueOnce({ limit: 3, usedToday: 3, remaining: 0 });
     vi.spyOn(billingApi, 'me').mockResolvedValue({ plan: 'FREE', proUntil: null, orders: [] });
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
     const dialog = await screen.findByRole('dialog', { name: 'Bạn đã dùng hết 3 buổi hôm nay' });
     expect(within(dialog).getByText(/Nâng cấp Pro để luyện tới 10 buổi mỗi ngày/)).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Xem gói Pro' })).toHaveAttribute('href', '/goi');
@@ -211,7 +211,7 @@ describe('SetupForm: vòng code (spec vong-code)', () => {
     const until = new Date(Date.now() + 5 * 86_400_000).toISOString();
     vi.spyOn(billingApi, 'me').mockResolvedValue({ plan: 'PRO_30', proUntil: until, orders: [] });
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
     const dialog = await screen.findByRole('dialog', { name: 'Bạn đã dùng hết 10 buổi hôm nay' });
     expect(within(dialog).getByText(/Lượt mới mở lúc 0 giờ \(giờ Việt Nam\)/)).toBeInTheDocument();
     expect(within(dialog).queryByRole('link', { name: 'Xem gói Pro' })).toBeNull();
@@ -226,7 +226,7 @@ describe('SetupForm: vòng code (spec vong-code)', () => {
       .mockRejectedValueOnce(new ApiError(0, ['Lỗi mạng']));
     vi.spyOn(billingApi, 'me').mockRejectedValue(new ApiError(0, ['Lỗi mạng']));
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
     const dialog = await screen.findByRole('dialog', { name: 'Hết lượt hôm nay' });
     expect(within(dialog).getByText('Bạn đã dùng hết 3 buổi hôm nay')).toBeInTheDocument();
     expect(within(dialog).queryByRole('link', { name: 'Xem gói Pro' })).toBeNull();
@@ -234,13 +234,13 @@ describe('SetupForm: vòng code (spec vong-code)', () => {
 });
 
 describe('SetupForm: vị trí không có vòng code (FR-48)', () => {
-  it('codeRound false: không có "Loại buổi"; đã chọn "Vòng code" ở vị trí khác rồi đổi sang thì vẫn gửi buổi hỏi đáp', async () => {
+  it('chỉ có một loại buổi (codeRound false): không có "Loại buổi"; đã chọn "Viết code" ở vị trí khác rồi đổi sang thì vẫn gửi buổi hỏi đáp', async () => {
     const design = {
       id: 't-sd',
       industry: 'it',
-      slug: 'thiet-ke-he-thong',
-      nameVi: 'Thiết kế hệ thống (Backend)',
-      nameEn: 'System Design (Backend)',
+      slug: 'data',
+      nameVi: 'Kỹ sư dữ liệu',
+      nameEn: 'Data Engineer',
       levels: ['junior'],
       codeRound: false,
       criteria: [],
@@ -248,11 +248,11 @@ describe('SetupForm: vị trí không có vòng code (FR-48)', () => {
     vi.spyOn(practiceApi, 'tracks').mockResolvedValue([...tracks, design]);
     const create = vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'sd1' }));
     render(<SetupForm />);
-    await userEvent.click(await screen.findByRole('radio', { name: 'Vòng code' }));
-    await userEvent.click(screen.getByRole('radio', { name: /Thiết kế hệ thống \(Backend\)/ }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Viết code' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Kỹ sư dữ liệu' }));
     expect(screen.queryByRole('group', { name: 'Loại buổi' })).toBeNull();
-    expect(screen.queryByRole('radio', { name: 'Vòng code' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    expect(screen.queryByRole('radio', { name: 'Viết code' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
     expect(create).toHaveBeenCalledWith('tok', { trackId: 't-sd', level: 'junior', language: 'vi', mainQuestionCount: 5 });
   });
 });

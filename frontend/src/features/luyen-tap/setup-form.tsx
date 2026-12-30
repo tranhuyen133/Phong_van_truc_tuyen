@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { cn } from '@/components/ui/cn';
 import { ChoiceGroup } from '@/components/ui/choice-group';
 import { Dialog } from '@/components/ui/dialog';
 import { Icon } from '@/components/ui/icon';
@@ -19,19 +20,40 @@ import {
   type CodeLanguage,
   type CreateSessionInput,
   type PracticeLanguage,
-  type PracticeMode,
   type Quota,
   type ResumeSummary,
   type Track,
 } from '@/lib/api';
 import { ResendVerification } from '../tai-khoan/resend-verification';
-import { levelHint, levelLabel, messageOf, setupKey } from './format';
+import { DESIGN_SLUG, levelHint, levelLabel, messageOf, setupKey } from './format';
 import { loadQuotaOut, QuotaDialog, type QuotaOut } from './quota-dialog';
 
-const COUNTS = ['3', '4', '5', '6', '7', '8'] as const;
-type Count = (typeof COUNTS)[number];
+/** Spec goc-luyen-tap: chọn theo thời lượng ước tính; backend vẫn nhận số câu hỏi chính. */
+const DURATIONS = [
+  { value: '3', label: '15 phút' },
+  { value: '5', label: '30 phút' },
+  { value: '8', label: '45 phút' },
+] as const;
+type Count = (typeof DURATIONS)[number]['value'];
 
-/** /luyen-tap/thiet-lap — Stitch "Thiết lập buổi luyện với AI", rút gọn theo spec buoi-luyen-chu (chỉ dạng chữ). */
+/** Loại buổi trên màn hình. DESIGN là buổi hỏi đáp của vị trí riêng "Thiết kế hệ thống". */
+type Kind = 'VERBAL' | 'CODE' | 'DESIGN';
+
+const TRACK_ICON: Record<string, string> = { backend: 'dns', frontend: 'web' };
+const KIND_CHOICE: Record<Kind, { label: string; description: string; icon: string }> = {
+  VERBAL: { label: 'Hỏi đáp', description: 'AI hỏi kiến thức và kinh nghiệm, bạn trả lời.', icon: 'forum' },
+  CODE: { label: 'Viết code', description: 'Giải một đề, chạy thử với test, nộp bài rồi trả lời AI hỏi về code.', icon: 'code' },
+  DESIGN: { label: 'Thiết kế hệ thống', description: 'Phân tích yêu cầu và thiết kế một hệ thống qua hỏi đáp.', icon: 'hub' },
+};
+
+/** Vị trí "Thiết kế hệ thống" hiện như một loại buổi của Backend. Backend đang tắt thì vẫn để nó đứng riêng để còn chọn được. */
+function split(tracks: Track[]): { positions: Track[]; design: Track | undefined } {
+  const design = tracks.find((t) => t.slug === DESIGN_SLUG);
+  if (!design || !tracks.some((t) => t.slug === 'backend')) return { positions: tracks, design: undefined };
+  return { positions: tracks.filter((t) => t !== design), design };
+}
+
+/** /luyen-tap/thiet-lap — Stitch "Thiết lập buổi luyện với AI", theo spec goc-luyen-tap (chưa có trả lời bằng giọng nói). */
 export function SetupForm() {
   return (
     <ProtectedPage>
@@ -42,14 +64,16 @@ export function SetupForm() {
 
 function Setup({ session }: { session: AppSession }) {
   const router = useRouter();
+  /** Id vị trí chọn sẵn (thẻ "Gợi ý cho bạn"). */
+  const wanted = useSearchParams().get('viTri');
   const [tracks, setTracks] = useState<Track[] | null>(null);
   const [quota, setQuota] = useState<Quota | null>(null);
-  const [trackId, setTrackId] = useState('');
-  const [level, setLevel] = useState('fresher');
+  const [positionId, setPositionId] = useState('');
+  const [pickedLevel, setPickedLevel] = useState('fresher');
   const [language, setLanguage] = useState<PracticeLanguage>('vi');
   const [count, setCount] = useState<Count>('5');
   const [jd, setJd] = useState('');
-  const [mode, setMode] = useState<PracticeMode>('VERBAL');
+  const [picked, setPicked] = useState<Kind>('VERBAL');
   const [codeLanguage, setCodeLanguage] = useState<CodeLanguage>('python');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -80,9 +104,12 @@ function Setup({ session }: { session: AppSession }) {
         if (cancelled) return;
         setTracks(t);
         setQuota(q);
-        if (t[0]) {
-          setTrackId(t[0].id);
-          if (!t[0].levels.includes('fresher')) setLevel(t[0].levels[0] ?? '');
+        const { positions, design } = split(t);
+        if (design && wanted === design.id) {
+          setPicked('DESIGN');
+          setPositionId(positions.find((p) => p.slug === 'backend')?.id ?? '');
+        } else {
+          setPositionId((positions.find((p) => p.id === wanted) ?? positions[0])?.id ?? '');
         }
       })
       .catch((err: unknown) => {
@@ -91,13 +118,23 @@ function Setup({ session }: { session: AppSession }) {
     return () => {
       cancelled = true;
     };
-  }, [session.token]);
+  }, [session.token, wanted]);
 
-  const track = tracks?.find((t) => t.id === trackId);
+  const { positions, design } = split(tracks ?? []);
+  const position = positions.find((t) => t.id === positionId);
   const outOfQuota = quota !== null && quota.remaining <= 0;
   // FR-48: chỉ hiện vòng code khi vị trí có đề code (backend tính từ đề đang bật; vị trí "Thiết kế hệ thống" không có).
-  const canCode = track?.codeRound === true;
-  const isCode = canCode && mode === 'CODE';
+  const kinds: Kind[] = [
+    'VERBAL',
+    ...(position?.codeRound ? (['CODE'] as const) : []),
+    ...(design && position?.slug === 'backend' ? (['DESIGN'] as const) : []),
+  ];
+  // Vị trí mới không có loại hay cấp độ đang chọn thì dùng cái đầu; lựa chọn cũ vẫn nhớ để đổi lại.
+  const kind = kinds.includes(picked) ? picked : 'VERBAL';
+  const isCode = kind === 'CODE';
+  const track = kind === 'DESIGN' ? design : position;
+  const trackId = track?.id ?? '';
+  const level = track?.levels.includes(pickedLevel) ? pickedLevel : (track?.levels[0] ?? '');
 
   async function start() {
     const input: CreateSessionInput = isCode
@@ -156,7 +193,7 @@ function Setup({ session }: { session: AppSession }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-gutter-lg">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-gutter-lg">
       <div className="flex flex-col gap-1">
         <h1 className="font-headline text-headline-lg text-on-surface">Thiết lập buổi luyện</h1>
         <p className="font-body text-body-md text-on-surface-variant">
@@ -181,114 +218,141 @@ function Setup({ session }: { session: AppSession }) {
       {!tracks ? (
         !error && <Skeleton className="h-96 w-full" />
       ) : (
-        <form onSubmit={onSubmit} className="flex flex-col gap-gutter-lg" noValidate>
-          <Card className="flex flex-col gap-gutter-lg p-gutter-lg">
+        <form
+          onSubmit={onSubmit}
+          // Chừa chỗ cho thanh dính đáy: chuyển ô bằng phím Tab thì ô đang chọn không bị thanh này che.
+          className="flex flex-col gap-gutter-lg [&_input]:scroll-mb-48 [&_textarea]:scroll-mb-48"
+          noValidate
+        >
+          <Card className="p-gutter-lg">
             <ChoiceGroup
               legend="Vị trí"
               name="track"
               columns="two"
-              value={trackId}
-              onChange={(v) => {
-                setTrackId(v);
-                const t = tracks.find((x) => x.id === v);
-                if (t && !t.levels.includes(level)) setLevel(t.levels[0] ?? '');
-              }}
-              choices={tracks.map((t) => ({ value: t.id, label: t.nameVi, description: t.nameEn }))}
+              value={positionId}
+              onChange={setPositionId}
+              choices={positions.map((t) => ({
+                value: t.id,
+                label: t.nameVi,
+                description: t.nameEn,
+                icon: TRACK_ICON[t.slug] ?? 'work',
+              }))}
             />
+          </Card>
+
+          <div className={cn('grid gap-gutter-lg', kinds.length > 1 && 'md:grid-cols-2')}>
             {track && (
-              <ChoiceGroup
-                legend="Cấp độ"
-                name="level"
-                value={level}
-                onChange={setLevel}
-                choices={track.levels.map((l) => ({ value: l, label: levelLabel(l), description: levelHint(l) }))}
-              />
+              <Card className="p-gutter-lg">
+                <ChoiceGroup
+                  legend="Cấp độ"
+                  name="level"
+                  columns="two"
+                  value={level}
+                  onChange={setPickedLevel}
+                  choices={track.levels.map((l) => ({ value: l, label: levelLabel(l), description: levelHint(l) }))}
+                />
+              </Card>
             )}
-            {canCode && (
-              <ChoiceGroup<PracticeMode>
-                legend="Loại buổi"
-                name="mode"
-                columns="two"
-                value={mode}
-                onChange={setMode}
-                choices={[
-                  { value: 'VERBAL', label: 'Hỏi đáp', description: 'AI hỏi kiến thức và kinh nghiệm, bạn trả lời.' },
-                  {
-                    value: 'CODE',
-                    label: 'Vòng code',
-                    description: 'Giải một đề trong 45 phút, chạy thử với test, nộp bài rồi trả lời AI hỏi về code.',
-                  },
-                ]}
-              />
+            {kinds.length > 1 && (
+              <Card className="p-gutter-lg">
+                <ChoiceGroup<Kind>
+                  legend="Loại buổi"
+                  name="mode"
+                  columns="one"
+                  value={kind}
+                  onChange={setPicked}
+                  choices={kinds.map((k) => ({ value: k, ...KIND_CHOICE[k] }))}
+                />
+              </Card>
             )}
-            {isCode && (
-              <ChoiceGroup<CodeLanguage>
-                legend="Ngôn ngữ lập trình"
-                name="codeLanguage"
-                value={codeLanguage}
-                onChange={setCodeLanguage}
-                choices={[
-                  { value: 'python', label: 'Python' },
-                  { value: 'javascript', label: 'JavaScript' },
-                ]}
-              />
-            )}
-            <ChoiceGroup<PracticeLanguage>
-              legend={isCode ? 'Ngôn ngữ trao đổi' : 'Ngôn ngữ buổi phỏng vấn'}
-              name="language"
-              value={language}
-              onChange={setLanguage}
-              choices={[
-                { value: 'vi', label: 'Tiếng Việt' },
-                { value: 'en', label: 'English' },
-              ]}
-            />
-            {!isCode && (
-              <>
+          </div>
+
+          <div className="grid gap-gutter-lg md:grid-cols-2">
+            <Card className="p-gutter-lg">
+              {isCode ? (
+                <>
+                  <h2 className="mb-2 font-label text-label-lg text-on-surface">Thời lượng</h2>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Cố định 45 phút làm bài, sau đó AI hỏi về code của bạn.
+                  </p>
+                  <ChoiceGroup<CodeLanguage>
+                    className="mt-gutter-md"
+                    legend="Ngôn ngữ lập trình"
+                    name="codeLanguage"
+                    value={codeLanguage}
+                    onChange={setCodeLanguage}
+                    choices={[
+                      { value: 'python', label: 'Python' },
+                      { value: 'javascript', label: 'JavaScript' },
+                    ]}
+                  />
+                </>
+              ) : (
                 <ChoiceGroup<Count>
-                  legend="Số câu hỏi chính"
+                  legend="Thời lượng"
+                  hint="Thời gian ước tính, tùy bạn trả lời dài hay ngắn."
                   name="count"
                   value={count}
                   onChange={setCount}
-                  choices={COUNTS.map((c) => ({ value: c, label: `${c} câu` }))}
+                  choices={DURATIONS.map((d) => ({ ...d, description: `${d.value} câu chính` }))}
                 />
-                <TextArea
-                  label="Mô tả công việc (không bắt buộc)"
-                  hint="Dán JD để AI hỏi sát yêu cầu tuyển dụng."
-                  rows={4}
-                  maxLength={8000}
-                  value={jd}
-                  onChange={(e) => setJd(e.target.value)}
-                />
-                {resumes && resumes.length > 0 && (
-                  <ChoiceGroup<string>
-                    legend="Dùng CV (không bắt buộc)"
-                    name="resume"
-                    columns="two"
-                    value={resumeId}
-                    onChange={setResumeId}
-                    choices={[
-                      { value: '', label: 'Không dùng CV' },
-                      ...resumes.map((r) => ({ value: r.id, label: r.title })),
-                    ]}
-                  />
-                )}
-                {resumes && resumes.length === 0 && (
-                  <p className="font-body text-body-sm text-on-surface-variant">
-                    <span>Bạn chưa có CV đã lưu.</span>{' '}
-                    <Link href="/cv" className="font-label text-label-lg text-primary-text underline">
-                      Tải CV
-                    </Link>{' '}
-                    để AI hỏi về dự án của bạn.
-                  </p>
-                )}
-              </>
-            )}
-          </Card>
+              )}
+            </Card>
+            <Card className="p-gutter-lg">
+              <ChoiceGroup<PracticeLanguage>
+                legend={isCode ? 'Ngôn ngữ trao đổi' : 'Ngôn ngữ buổi phỏng vấn'}
+                name="language"
+                columns="one"
+                value={language}
+                onChange={setLanguage}
+                choices={[
+                  { value: 'vi', label: 'Tiếng Việt' },
+                  { value: 'en', label: 'English' },
+                ]}
+              />
+            </Card>
+          </div>
 
-          <div className="flex flex-col gap-gutter-md sm:flex-row sm:items-center sm:justify-between">
+          {!isCode && (
+            <Card className="flex flex-col gap-gutter-md p-gutter-lg">
+              <h2 className="font-title text-title-md text-on-surface">Tùy chỉnh theo hồ sơ</h2>
+              <TextArea
+                label="Mô tả công việc (không bắt buộc)"
+                hint="Dán JD để AI hỏi sát yêu cầu tuyển dụng."
+                rows={4}
+                maxLength={8000}
+                value={jd}
+                onChange={(e) => setJd(e.target.value)}
+              />
+              {resumes && resumes.length > 0 && (
+                <ChoiceGroup<string>
+                  legend="Dùng CV (không bắt buộc)"
+                  name="resume"
+                  columns="two"
+                  value={resumeId}
+                  onChange={setResumeId}
+                  choices={[
+                    { value: '', label: 'Không dùng CV' },
+                    ...resumes.map((r) => ({ value: r.id, label: r.title, icon: 'description' })),
+                  ]}
+                />
+              )}
+              {resumes && resumes.length === 0 && (
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  <span>Bạn chưa có CV đã lưu.</span>{' '}
+                  <Link href="/cv" className="font-label text-label-lg text-primary-text underline">
+                    Tải CV
+                  </Link>{' '}
+                  để AI hỏi về dự án của bạn.
+                </p>
+              )}
+            </Card>
+          )}
+
+          {/* Dính đáy; trên điện thoại nằm trên thanh menu dưới (cao 64px). */}
+          <div className="sticky bottom-16 z-10 -mx-gutter-md flex flex-col gap-gutter-sm border-t border-outline bg-surface-container px-gutter-md py-gutter-md sm:flex-row sm:items-center sm:justify-between md:bottom-0 md:mx-0 md:rounded-lg md:border md:px-gutter-lg">
             {quota && (
-              <p className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant">
+              <p className="flex flex-wrap items-center gap-2 font-body text-body-sm text-on-surface-variant">
                 <Icon name="event_available" className="text-title-md" />
                 {outOfQuota
                   ? `Bạn đã dùng hết ${quota.limit} buổi hôm nay. Quay lại sau 0h nhé.`
@@ -301,7 +365,8 @@ function Setup({ session }: { session: AppSession }) {
               </p>
             )}
             <Button type="submit" size="lg" loading={loading} disabled={outOfQuota || !trackId}>
-              {isCode ? 'Bắt đầu vòng code' : 'Bắt đầu buổi luyện'}
+              <Icon name="play_arrow" className="text-title-md" />
+              Bắt đầu luyện
             </Button>
           </div>
         </form>

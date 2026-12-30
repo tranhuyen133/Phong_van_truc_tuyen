@@ -20,8 +20,8 @@ const point = (n: number, date: string, s: [Score, Score, Score, Score], duratio
 
 export function progress(over: Partial<Progress> = {}): Progress {
   return {
-    track: { id: 't-be', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' },
-    practicedTracks: [{ id: 't-be', nameVi: 'Lập trình viên Backend', sessions: 3 }],
+    track: { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' },
+    practicedTracks: [{ id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', sessions: 3 }],
     criteria,
     points: [
       point(1, '2026-12-01', [2, 2, 3, 1]),

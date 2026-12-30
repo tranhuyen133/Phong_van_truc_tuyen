@@ -78,6 +78,9 @@ export const feedback: Feedback = {
   sessionId: 's1',
   mode: 'VERBAL',
   submission: null,
+  problemTitle: null,
+  referenceSolution: null,
+  durationSec: 1574,
   trackName: 'Lập trình viên Backend',
   level: 'fresher',
   averageScore: 2.5,
@@ -89,6 +92,7 @@ export const feedback: Feedback = {
       score: 3,
       reason: 'Trả lời đúng trọng tâm.',
       evidence: 'Là kiểu thiết kế API.',
+      turnSeq: 2,
     },
     {
       criterionKey: 'fundamentals',
@@ -97,9 +101,14 @@ export const feedback: Feedback = {
       score: 2,
       reason: 'Chưa nêu ràng buộc của REST.',
       evidence: 'Là kiểu thiết kế API.',
+      turnSeq: null,
     },
   ],
   strengths: ['Ngắn gọn'],
   improvements: ['Nêu ví dụ cụ thể', 'Giải thích ràng buộc REST', 'Nói về mã trạng thái HTTP'],
+  turns: [
+    { seq: 1, speaker: 'AI', kind: 'QUESTION', text: 'REST là gì?', offsetSec: 4 },
+    { seq: 2, speaker: 'USER', kind: 'ANSWER', text: 'Là kiểu thiết kế API.', offsetSec: 255 },
+  ],
   createdAt: '2026-12-12T03:20:00.000Z',
 };

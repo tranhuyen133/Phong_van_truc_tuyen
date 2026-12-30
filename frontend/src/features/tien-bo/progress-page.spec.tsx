@@ -58,8 +58,8 @@ describe('ProgressPage (/tien-bo)', () => {
   it('có 2 vị trí: hiện nút chuyển; bấm vị trí khác gọi lại theo trackId', async () => {
     const two = progress({
       practicedTracks: [
-        { id: 't-be', nameVi: 'Lập trình viên Backend', sessions: 3 },
-        { id: 't-fe', nameVi: 'Lập trình viên Frontend', sessions: 1 },
+        { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', sessions: 3 },
+        { id: 't-fe', slug: 'frontend', nameVi: 'Lập trình viên Frontend', sessions: 1 },
       ],
     });
     const get = vi.spyOn(progressApi, 'get').mockResolvedValue(two);
@@ -73,9 +73,9 @@ describe('ProgressPage (/tien-bo)', () => {
   it('chưa có buổi chấm: lời mời luyện buổi đầu', async () => {
     vi.spyOn(progressApi, 'get').mockResolvedValue(emptyProgress);
     render(<ProgressPage />);
-    // Spec vong-code: trang tiến bộ chỉ tính buổi hỏi đáp; người chỉ mới làm vòng code không được bị báo "chưa có buổi nào".
+    // Mỗi loại buổi một trạng thái trống; người chỉ mới làm vòng code chuyển sang "Viết code" để xem.
     expect(await screen.findByText(/Bạn chưa có buổi hỏi đáp nào được chấm/)).toBeInTheDocument();
-    expect(screen.getByText(/vòng code xem ở trang nhận xét của từng buổi/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Viết code' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Bắt đầu buổi luyện/ })).toHaveAttribute('href', '/luyen-tap/thiet-lap');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });

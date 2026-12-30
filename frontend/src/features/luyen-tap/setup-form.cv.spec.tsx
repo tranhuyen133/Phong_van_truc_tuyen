@@ -36,7 +36,7 @@ describe('SetupForm — chọn CV (FR-39)', () => {
     expect(screen.getByRole('radio', { name: 'Không dùng CV' })).toBeChecked();
     expect(screen.queryByRole('radio', { name: 'CV nháp' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'CV Backend' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
     expect(create).toHaveBeenCalledWith('tok', expect.objectContaining({ resumeId: 'cv-1' }));
   });
 
@@ -45,7 +45,7 @@ describe('SetupForm — chọn CV (FR-39)', () => {
     const create = vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'moi' }));
     render(<SetupForm />);
     await screen.findByRole('radio', { name: 'CV Backend' });
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
     expect(create.mock.calls[0][1]).not.toHaveProperty('resumeId');
   });
 
@@ -62,7 +62,7 @@ describe('SetupForm — chọn CV (FR-39)', () => {
     await screen.findByRole('radio', { name: /Lập trình viên Backend/ });
     expect(screen.queryByText(/Dùng CV/)).not.toBeInTheDocument();
     expect(screen.queryByText('Bạn chưa có CV đã lưu.')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Bắt đầu luyện' })).toBeEnabled();
   });
 
   it('vòng code: không hiện mục CV và không gửi resumeId', async () => {
@@ -70,9 +70,9 @@ describe('SetupForm — chọn CV (FR-39)', () => {
     const create = vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'moi' }));
     render(<SetupForm />);
     await userEvent.click(await screen.findByRole('radio', { name: 'CV Backend' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Vòng code' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Viết code' }));
     expect(screen.queryByRole('group', { name: 'Dùng CV (không bắt buộc)' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu vòng code' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
     expect(create.mock.calls[0][1]).not.toHaveProperty('resumeId');
   });
 });

@@ -156,7 +156,7 @@ test('Tải CV → đồng ý → kiểm tra, sửa → lưu → danh sách th�
   await expect(pick.getByRole('radio', { name: 'CV Lan' })).toBeChecked();
   await page.waitForTimeout(400); // chờ hiệu ứng đổi màu thẻ xong rồi mới chụp
   await shot(page, '63-thiet-lap-chon-cv');
-  await page.getByRole('button', { name: 'Bắt đầu buổi luyện' }).click();
+  await page.getByRole('button', { name: 'Bắt đầu luyện' }).click();
   await expect(page.getByText('Dừng thử ở bước tạo buổi.')).toBeVisible();
   expect(created).toEqual([expect.objectContaining({ resumeId: 'r1', trackId: 't-be' })]);
 });

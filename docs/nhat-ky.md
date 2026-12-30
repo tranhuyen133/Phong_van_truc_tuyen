@@ -1329,3 +1329,16 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa CI đỏ ngẫu nhiên ở PR #41 (commit nằm ở nhánh `feat/pv-1b-cai-dat`, đã ghép sang nhánh giai đoạn 2). Nguyên nhân: `goi-tra-phi-han-muc`
   tạm đổi gói Pro trong DB e2e dùng chung, `goi-tra-phi-schema` chạy song song đọc trúng. Nay đổi trong transaction rồi hủy.
   Đo từ ngoài khi test chạy: trước thấy số 12, sau 16.891 lần đọc đều là 10. Test: backend 412/412, e2e 392/392 (2 lượt); frontend 529/529; lint, typecheck sạch.
+- **Góc luyện tập, giai đoạn 1** (`specs/goc-luyen-tap`, bạn duyệt), nhánh `feat/goc-luyen-tap` (từ `feat/pv-2-ung-vien-buoi`). Không đổi DB,
+  không thêm thư viện, không thêm lượt gọi AI.
+  - Backend: `GET .../feedback` thêm hội thoại, mốc giờ, tên đề, lời giải (chỉ buổi code đã xong, đáp án đã kiểm, đúng ngôn ngữ);
+    `POST /practice-sessions/:id/retry`; `GET /progress?mode=CODE`. Tạo buổi và luyện lại dùng chung `openSession` (công tắc AI, ngân sách, hạn mức).
+  - Seed: 12 đề mẫu được đánh dấu đã kiểm đáp án khi nội dung còn y bản gốc. **DB đang có cần chạy lại `db:seed`** thì "So sánh code" mới có lời giải.
+  - Frontend: Nhận xét (mạng nhện, mốc giờ, so sánh code, hội thoại, luyện lại, chia sẻ), Thiết lập (thẻ, thời lượng, "Thiết kế hệ thống" thành
+    loại buổi, thanh dính đáy), Trang chủ (minh họa, biểu đồ từng tiêu chí, thẻ CV, thẻ gợi ý), mục tiêu tuần ở thanh bên, Tiến bộ (lọc loại,
+    lịch có nhãn tháng). Component mới: `radar-chart`.
+  - Sửa kèm: nhãn ngày cuối của biểu đồ đường bị cắt ở mép phải.
+  - Test: backend 412/412, e2e 402/402; frontend 556/556; Playwright 120/120 (font icon phục vụ từ máy); lint, typecheck, build sạch.
+    Chạy thật trên DB `interview_xem` với AI giả: tạo buổi, trả lời, chấm, luyện lại, tiến bộ. Chưa chạy `test:e2e:that`, `test:sandbox`.
+  - Khác Stitch: thang 1–4 thay cho 100; CV không có điểm số; chưa có giọng nói, gợi ý, phỏng vấn hành vi; giữ khung thanh bên ở trang Thiết lập;
+    bộ lọc Tiến bộ không có "Tất cả" (hai loại chấm theo tiêu chí khác nhau); "Mục tiêu tuần" chỉ hiện trên máy tính.

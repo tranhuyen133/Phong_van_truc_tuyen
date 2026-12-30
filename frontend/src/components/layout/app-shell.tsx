@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Logo } from '@/components/ui/logo';
 import type { Role } from '@/lib/api';
 import { homeFor } from '@/lib/session';
+import { WeeklyGoal } from '@/features/tien-bo/weekly-goal';
 import { NotificationBell } from '@/features/thong-bao/notification-bell';
 
 interface NavItem {
@@ -110,7 +111,8 @@ export function AppShell({
             ))}
           </nav>
         </div>
-        <div className="border-t border-outline p-gutter-md">
+        <div className="flex flex-col gap-gutter-md border-t border-outline p-gutter-md">
+          {token && user && role === 'JOB_SEEKER' && <WeeklyGoal token={token} />}
           <button
             type="button"
             onClick={onLogout}
