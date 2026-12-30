@@ -1342,3 +1342,15 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
     Chạy thật trên DB `interview_xem` với AI giả: tạo buổi, trả lời, chấm, luyện lại, tiến bộ. Chưa chạy `test:e2e:that`, `test:sandbox`.
   - Khác Stitch: thang 1–4 thay cho 100; CV không có điểm số; chưa có giọng nói, gợi ý, phỏng vấn hành vi; giữ khung thanh bên ở trang Thiết lập;
     bộ lọc Tiến bộ không có "Tất cả" (hai loại chấm theo tiêu chí khác nhau); "Mục tiêu tuần" chỉ hiện trên máy tính.
+- **CV đầy đủ, giai đoạn 1** (`specs/cv-day-du`, bạn duyệt), nhánh `feat/cv-day-du` (từ `feat/goc-luyen-tap`). Không thêm thư viện, không thêm lượt gọi AI.
+  - Migration `20261230160000_cv_day_du`: bảng `saved_jobs`; `resumes` thêm `contact`, `saved_job_id`. Chỉ thêm, không xóa dữ liệu. Sao lưu
+    323.501 byte, chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: `/saved-jobs` (tối đa 10, JD người khác 404); phần tách có cấu trúc (`resume-details.ts`), các dòng chữ cũ được ghép lại từ đó nên
+    buổi luyện, góp ý, thư không phải đổi; liên hệ tìm bằng quy tắc (`resume-contact.ts`), không gửi AI; file CV tối đa 5 MB; job 180 ngày xóa cả JD.
+  - Đồng ý CV trước 2026-12-30 phải đồng ý lại ở lần tải sau, vì hộp cũ chưa nói tới việc lưu email, điện thoại.
+  - Frontend: `/cv` (kéo thả, bước xử lý, cột JD, gắn JD), `/cv/[id]` (ô có cấu trúc, liên hệ, chỗ cần kiểm tra lại, phóng to chữ), chọn JD đã lưu
+    ở Thiết lập và Góp ý CV. `/chinh-sach-du-lieu` sửa theo. **Cần bạn đọc lại** (văn bản pháp lý).
+  - Test: backend 421/421, e2e 412/412; frontend 569/569; Playwright 122/122 (font icon phục vụ từ máy); lint, typecheck, build sạch. Chạy thật
+    trên DB `interview_xem` với AI giả. Chưa chạy `test:e2e:that`, `test:sandbox`; chưa thử tách CV bằng AI thật.
+  - Khác Stitch: chưa có điểm (GĐ 2), Tải PDF và tạo từ đầu (GĐ 3); bỏ ảnh chụp CV, GitHub/LinkedIn, Chia sẻ, phần trăm xử lý, ô tìm kiếm; cột
+    trái là chữ CV thay cho ảnh trang; gắn JD bằng ô chọn trên thẻ CV; thêm mục Ngoại ngữ.

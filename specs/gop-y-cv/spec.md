@@ -3,6 +3,8 @@
 Trạng thái: **Đã duyệt** qua `docs/srs-v2-bo-sung.md` FR-40 và D4 (người dùng: "Duyệt theo đề xuất", 2026-12-16).
 Spec chỉ cụ thể hóa. Chỗ mình tự chốt ghi **[mình chốt]**.
 
+> Cập nhật 2026-12-30 (`specs/cv-day-du`): chọn được JD đã lưu (GĐ 1); sẽ có điểm thang 1–4 (GĐ 2).
+
 ## Mục tiêu
 Người tìm việc biết câu nào trong CV nên sửa và sửa thế nào: AI chỉ ra từng câu có thật trong CV, nói vấn đề, gợi ý cách viết
 lại. Có thể dán JD để biết CV thiếu gì so với vị trí. **Không** chấm điểm (không có "điểm ATS /100": không có chuẩn thật).

@@ -3,8 +3,8 @@ import path from 'node:path';
 import { buildExtractResumePrompt } from '../ai/prompts.js';
 import { FakeAiProvider } from '../ai/fake-ai.provider.js';
 import { readResumeText } from './resume-reader.js';
+import { DETAILS_SCHEMA, flattenDetails, normalizeDetails } from './resume-details.js';
 import {
-  EXTRACT_SCHEMA,
   normalizeExtracted,
   parseExtracted,
   redactContacts,
@@ -31,13 +31,13 @@ async function tach(file: string, kind: ResumeKind): Promise<{ text: string; out
     purpose: 'CV_EXTRACT',
     system: '',
     user: '',
-    schema: EXTRACT_SCHEMA,
+    schema: DETAILS_SCHEMA,
     maxTokens: 1500,
     context: { kind: 'cv', text },
   });
-  const out = normalizeExtracted(res.json);
-  if (!out) throw new Error('AI giả trả sai khuôn');
-  return { text, out };
+  const details = normalizeDetails(res.json, text);
+  if (!details) throw new Error('AI giả trả sai khuôn');
+  return { text, out: flattenDetails(details) };
 }
 
 /** Mọi chuỗi trong phần tách: có nguyên văn trong chữ CV và không dừng giữa một từ (ký tự kế tiếp không phải chữ). */
@@ -155,9 +155,9 @@ describe('Khuôn phần tách: 3 ô mới', () => {
     expect(out!.targetRole!.endsWith('sư')).toBe(true);
   });
 
-  it('schema gửi AI đòi đủ 8 khóa', () => {
-    expect([...EXTRACT_SCHEMA.required].sort()).toEqual(
-      ['summary', 'experience', 'projects', 'skills', 'education', 'fullName', 'targetRole', 'languages'].sort(),
+  it('schema gửi AI đòi đủ 9 khóa', () => {
+    expect([...DETAILS_SCHEMA.required].sort()).toEqual(
+      ['summary', 'experience', 'projects', 'skills', 'education', 'certificates', 'fullName', 'targetRole', 'languages'].sort(),
     );
   });
 

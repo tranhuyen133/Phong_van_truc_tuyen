@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ProtectedPage } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
@@ -13,9 +13,19 @@ import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
 import { cn } from '@/components/ui/cn';
-import { ApiError, resumeApi, type CvAiQuota, type ResumeDetail, type ResumeReview, type ReviewCategory } from '@/lib/api';
+import {
+  ApiError,
+  resumeApi,
+  savedJobApi,
+  type CvAiQuota,
+  type ResumeDetail,
+  type ResumeReview,
+  type ReviewCategory,
+  type SavedJob,
+} from '@/lib/api';
 import { formatDate, messageOf } from '../luyen-tap/format';
 import { splitHighlights } from './review-highlight';
+import { SavedJobSelect } from './saved-job-select';
 
 /** Tên và màu từng loại góp ý (chỉ token). Thứ tự = thứ tự nhãn đếm ở đầu trang. */
 const CATEGORIES: { key: ReviewCategory; label: string; tone: BadgeTone; mark: string }[] = [
@@ -33,16 +43,19 @@ const SELECT = 'h-10 rounded-md border border-outline bg-surface px-3 font-body 
 /** Trang /cv/[id]/gop-y (FR-40, màn 18): AI góp ý từng câu trong CV, không chấm điểm. */
 export function ResumeFeedbackPage() {
   const { id } = useParams<{ id: string }>();
-  return <ProtectedPage>{(s) => <ResumeFeedback token={s.token} id={id} />}</ProtectedPage>;
+  /** JD chọn sẵn (nút "Đối chiếu CV", "Chấm" ở /cv). */
+  const jobId = useSearchParams().get('jd') ?? undefined;
+  return <ProtectedPage>{(s) => <ResumeFeedback token={s.token} id={id} jobId={jobId} />}</ProtectedPage>;
 }
 
-export function ResumeFeedback({ token, id }: { token: string; id: string }) {
+export function ResumeFeedback({ token, id, jobId }: { token: string; id: string; jobId?: string }) {
   const [resume, setResume] = useState<ResumeDetail | null>(null);
   const [reviews, setReviews] = useState<ResumeReview[] | null>(null);
   const [quota, setQuota] = useState<CvAiQuota | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [jd, setJd] = useState('');
+  const [jobs, setJobs] = useState<SavedJob[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const marks = useRef(new Map<number, HTMLElement>());
@@ -63,6 +76,23 @@ export function ResumeFeedback({ token, id }: { token: string; id: string }) {
       cancelled = true;
     };
   }, [token, id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    savedJobApi
+      .list(token)
+      .then((list) => {
+        if (cancelled) return;
+        setJobs(list);
+        const wanted = list.find((j) => j.id === jobId);
+        // Đã gõ gì vào ô JD trong lúc chờ thì giữ nguyên.
+        if (wanted) setJd((cur) => cur || wanted.jdText);
+      })
+      .catch(() => undefined); // không tải được thì vẫn dán JD tay
+    return () => {
+      cancelled = true;
+    };
+  }, [token, jobId]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -159,6 +189,7 @@ export function ResumeFeedback({ token, id }: { token: string; id: string }) {
         <div className="order-1 flex flex-col gap-gutter-md lg:order-2">
           <Card className="p-gutter-lg">
             <form onSubmit={(e) => void send(e)} className="flex flex-col gap-gutter-sm" noValidate>
+              <SavedJobSelect jobs={jobs} text={jd} onPick={setJd} />
               <TextArea
                 label="Dán JD (không bắt buộc)"
                 hint="Có JD thì AI chỉ thêm chỗ CV chưa khớp với vị trí."

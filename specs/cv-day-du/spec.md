@@ -1,5 +1,5 @@
 # CV của tôi: hoàn thiện 5 màn theo thiết kế
-Trạng thái: **Chờ duyệt** (2026-12-30).
+Trạng thái: **Đã duyệt** (2026-12-30; người dùng: "Duyệt, làm GĐ 1", gồm 4 đề xuất ở mục Câu hỏi mở).
 
 Nguồn: 5 ảnh người dùng gửi 2026-12-30, trùng màn Stitch 16–20 (`docs/thiet-ke/cv/`). Nối tiếp `tai-cv` (FR-38), `gop-y-cv` (FR-40),
 `thu-xin-viec` (FR-41). Mở lại FR-42 (soạn CV) đang hoãn.
@@ -106,11 +106,11 @@ Mọi API: vai trò JOB_SEEKER, lọc theo người đăng nhập, dữ liệu c
 
 ## Tiêu chí nghiệm thu
 Giai đoạn 1:
-- [ ] Thêm, sửa, xóa JD; JD thứ 11 → 409; JD người khác → 404; gắn JD của người khác vào CV → 404.
-- [ ] CV khuôn cũ mở, lưu, tạo buổi hỏi theo CV đều chạy; không mất dòng nào.
-- [ ] Email, điện thoại được điền vào thẻ liên hệ nhưng không có trong nội dung gửi AI (kiểm trên đầu vào của AI giả).
-- [ ] Mục không chắc được tô vàng hai bên, xác nhận thì hết. Kéo thả và chọn tệp cùng ra kết quả; tệp quá 5 MB báo lỗi.
-- [ ] Xóa dữ liệu luyện tập, xóa tài khoản, job 180 ngày xóa đủ JD và liên hệ.
+- [x] Thêm, sửa, xóa JD; JD thứ 11 → 409; JD người khác → 404; gắn JD của người khác vào CV → 404.
+- [x] CV khuôn cũ mở, lưu, tạo buổi hỏi theo CV đều chạy; không mất dòng nào.
+- [x] Email, điện thoại được điền vào thẻ liên hệ nhưng không có trong nội dung gửi AI (kiểm trên đầu vào của AI giả).
+- [x] Mục không chắc được tô vàng hai bên, xác nhận thì hết. Kéo thả và chọn tệp cùng ra kết quả; tệp quá 5 MB báo lỗi.
+- [x] Xóa dữ liệu luyện tập, xóa tài khoản, job 180 ngày xóa đủ JD và liên hệ.
 
 Giai đoạn 2:
 - [ ] Đủ 5 tiêu chí 1–4 có lý do; AI trả điểm ngoài 1–4 thì thử lại rồi 502 và không mất lượt. Lần góp ý cũ vẫn mở được.

@@ -17,13 +17,16 @@ import {
   ApiError,
   practiceApi,
   resumeApi,
+  savedJobApi,
   type CodeLanguage,
   type CreateSessionInput,
   type PracticeLanguage,
   type Quota,
   type ResumeSummary,
+  type SavedJob,
   type Track,
 } from '@/lib/api';
+import { SavedJobSelect } from '../cv/saved-job-select';
 import { ResendVerification } from '../tai-khoan/resend-verification';
 import { DESIGN_SLUG, levelHint, levelLabel, messageOf, setupKey } from './format';
 import { loadQuotaOut, QuotaDialog, type QuotaOut } from './quota-dialog';
@@ -83,6 +86,8 @@ function Setup({ session }: { session: AppSession }) {
   /** FR-39: CV đã lưu; null = chưa tải hoặc tải lỗi (khi đó ẩn mục CV, không chặn tạo buổi). */
   const [resumes, setResumes] = useState<ResumeSummary[] | null>(null);
   const [resumeId, setResumeId] = useState('');
+  /** JD đã lưu (spec cv-day-du); tải lỗi thì để trống, vẫn dán tay được. */
+  const [jobs, setJobs] = useState<SavedJob[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,6 +96,10 @@ function Setup({ session }: { session: AppSession }) {
       .then((list) => {
         if (!cancelled) setResumes(list.filter((r) => r.confirmedAt !== null));
       })
+      .catch(() => undefined);
+    savedJobApi
+      .list(session.token)
+      .then((list) => !cancelled && setJobs(list))
       .catch(() => undefined);
     return () => {
       cancelled = true;
@@ -316,6 +325,7 @@ function Setup({ session }: { session: AppSession }) {
           {!isCode && (
             <Card className="flex flex-col gap-gutter-md p-gutter-lg">
               <h2 className="font-title text-title-md text-on-surface">Tùy chỉnh theo hồ sơ</h2>
+              <SavedJobSelect jobs={jobs} text={jd} onPick={setJd} />
               <TextArea
                 label="Mô tả công việc (không bắt buộc)"
                 hint="Dán JD để AI hỏi sát yêu cầu tuyển dụng."

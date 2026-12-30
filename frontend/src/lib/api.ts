@@ -1173,13 +1173,80 @@ export interface ResumeSummary {
   confirmedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** JD đang gắn; null = chưa gắn. */
+  savedJob: { id: string; title: string; company: string | null } | null;
 }
 
 export interface ResumeDetail extends ResumeSummary {
   /** Chữ CV đã ẩn email, số điện thoại. */
   text: string;
+  /** Các dòng chữ server ghép từ `details`. */
   extracted: ExtractedResume;
+  details: ResumeDetails;
+  contact: ResumeContact;
 }
+
+/* ---------- JD đã lưu và CV có cấu trúc (spec cv-day-du; khớp backend/src/resume/resume-details.ts). ---------- */
+
+/** Chỗ AI không chắc; `quote` là câu gốc trong chữ CV (rỗng = không tìm thấy). null = không cần kiểm. */
+export type ResumeCheck = { reason: string; quote: string };
+export type ResumeJob = { company: string; role: string; period: string; bullets: string[]; check: ResumeCheck | null };
+export type ResumeProject = { name: string; tech: string; result: string; check: ResumeCheck | null };
+export type ResumeSchool = { school: string; major: string; period: string; gpa: string; check: ResumeCheck | null };
+export type ResumeCertificate = { name: string; year: string; check: ResumeCheck | null };
+
+export interface ResumeDetails {
+  fullName: string;
+  targetRole: string;
+  summary: string;
+  experience: ResumeJob[];
+  projects: ResumeProject[];
+  education: ResumeSchool[];
+  certificates: ResumeCertificate[];
+  skills: string[];
+  languages: string[];
+}
+
+/** Lưu riêng với chữ CV; không gửi AI. */
+export interface ResumeContact {
+  email: string;
+  phone: string;
+  location: string;
+  link: string;
+}
+
+export interface UpdateResumeInput {
+  title?: string;
+  /** Khuôn cũ (các dòng chữ); có `details` thì server bỏ qua. */
+  extracted?: ExtractedResume;
+  details?: ResumeDetails;
+  contact?: ResumeContact;
+  /** null = bỏ gắn JD. */
+  savedJobId?: string | null;
+}
+
+export interface SavedJobInput {
+  title: string;
+  company: string;
+  jdText: string;
+}
+
+export interface SavedJob {
+  id: string;
+  title: string;
+  company: string | null;
+  jdText: string;
+  updatedAt: string;
+  resumeCount: number;
+}
+
+export const savedJobApi = {
+  list: (token: string) => request<SavedJob[]>('/saved-jobs', { token }),
+  create: (token: string, input: SavedJobInput) => request<SavedJob>('/saved-jobs', { method: 'POST', token, body: input }),
+  update: (token: string, id: string, input: SavedJobInput) =>
+    request<SavedJob>(`/saved-jobs/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
+  remove: (token: string, id: string) => request<void>(`/saved-jobs/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+};
 
 export const resumeApi = {
   consent: (token: string) => request<{ resumeConsentAt: string }>('/me/resume-consent', { method: 'POST', token }),
@@ -1190,7 +1257,7 @@ export const resumeApi = {
     body.append('file', file);
     return request<ResumeDetail>('/resumes', { method: 'POST', token, body });
   },
-  save: (token: string, id: string, input: { title: string; extracted: ExtractedResume }) =>
+  save: (token: string, id: string, input: UpdateResumeInput) =>
     request<ResumeDetail>(`/resumes/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
   remove: (token: string, id: string) => request<void>(`/resumes/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-40: các lần góp ý (mới nhất trước) và lượt AI cho CV còn lại hôm nay. */

@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, resumeApi, type ResumeReview, type ResumeReviewList } from '@/lib/api';
-import { detail } from './fixtures';
+import { ApiError, resumeApi, savedJobApi, type ResumeReview, type ResumeReviewList } from '@/lib/api';
+import { detail, savedJob } from './fixtures';
 import { ResumeFeedback } from './resume-feedback';
 
 const TEXT = 'Trần Thị Lan – Backend\nTham gia phát triển hệ thống thanh toán.\nTối ưu truy vấn giúp API nhanh hơn.';
@@ -96,5 +96,20 @@ describe('ResumeFeedback (/cv/[id]/gop-y, FR-40 màn 18)', () => {
     vi.spyOn(resumeApi, 'reviews').mockResolvedValue(list([]));
     render(<ResumeFeedback token="tok" id="r1" />);
     expect(await screen.findByText('Không tìm thấy CV.')).toBeInTheDocument();
+  });
+});
+
+describe('ResumeFeedback: JD đã lưu (specs/cv-day-du, GĐ 1)', () => {
+  it('mở từ "Đối chiếu CV": JD được chọn sẵn và gửi khi góp ý; đổi sang JD khác được', async () => {
+    vi.spyOn(resumeApi, 'reviews').mockResolvedValue(list([], 2));
+    vi.spyOn(savedJobApi, 'list').mockResolvedValue([savedJob(), savedJob({ id: 'j2', title: 'Fullstack', company: null, jdText: 'Cần React.' })]);
+    const create = vi.spyOn(resumeApi, 'createReview').mockResolvedValue(review({ jdText: 'Cần React.' }));
+    render(<ResumeFeedback token="tok" id="r1" jobId="j1" />);
+    const pick = await screen.findByRole('combobox', { name: 'Chọn JD đã lưu' });
+    expect(pick).toHaveValue('j1');
+    expect(screen.getByLabelText('Dán JD (không bắt buộc)')).toHaveValue('Cần Go, Kafka, Redis.');
+    await userEvent.selectOptions(pick, 'j2');
+    await userEvent.click(screen.getByRole('button', { name: 'Góp ý CV' }));
+    expect(create).toHaveBeenCalledWith('tok', 'r1', 'Cần React.');
   });
 });

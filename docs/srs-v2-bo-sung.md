@@ -59,7 +59,7 @@ Mỗi FR sẽ có spec riêng ở `specs/<tinh-nang>/spec.md` và được bạn
   - Hệ thống lấy chữ từ file, bỏ số điện thoại và email, rồi nhờ AI tách thành các mục: kinh nghiệm, dự án, kỹ năng, học vấn.
   - Người dùng xem và sửa từng mục ở màn kiểm tra, bấm "Lưu" thì CV mới dùng được.
 - **Tiêu chí chấp nhận:**
-  - File được nhận phải là PDF hoặc DOCX và không quá giới hạn dung lượng (đề xuất 2 MB). Sai loại thì 415; quá cỡ thì 413.
+  - File được nhận phải là PDF hoặc DOCX và không quá giới hạn dung lượng (đề xuất 2 MB; từ 2026-12-30 là **5 MB**, xem `specs/cv-day-du`). Sai loại thì 415; quá cỡ thì 413.
   - PDF không lấy được chữ (bản scan, ảnh chụp) thì 422, kèm câu "CV là ảnh, chưa đọc được".
   - **Không lưu file gốc.** File chỉ xử lý trong bộ nhớ rồi bỏ. Chỉ lưu chữ đã lọc và phần AI tách.
   - Số điện thoại và email bị xóa khỏi chữ **trước** khi gửi cho AI. Có test cho việc này.
@@ -120,6 +120,8 @@ Mỗi FR sẽ có spec riêng ở `specs/<tinh-nang>/spec.md` và được bạn
 - **Ước lượng công:** 1,5 ngày.
 
 ### FR-42 — Soạn CV trên web (màn 17)
+> **Mở lại 2026-12-30** qua `specs/cv-day-du` (giai đoạn 3). Cũng theo spec đó: CV sẽ có điểm thang 1–4 (giai đoạn 2); email, điện thoại
+> lưu riêng ở thẻ liên hệ và vẫn không gửi AI; đồng ý CV trước 2026-12-30 phải đồng ý lại.
 
 - **Mức ưu tiên:** Nên có, **đề xuất hoãn** (giữ ngoài phạm vi).
 - **Lý do:** đây là một sản phẩm riêng. Cần trình soạn nhiều mục, mẫu CV, lịch sử phiên bản, xuất PDF/DOCX (cần thư viện xuất file), chia sẻ link.

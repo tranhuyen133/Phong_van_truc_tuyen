@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, authApi, practiceApi, resumeApi } from '@/lib/api';
+import { ApiError, authApi, practiceApi, resumeApi, savedJobApi } from '@/lib/api';
 import { saveToken } from '@/lib/session';
 import { resetNavigation } from '@/test/mocks';
-import { summary } from '../cv/fixtures';
+import { savedJob, summary } from '../cv/fixtures';
 import { me, session, tracks } from './fixtures';
 import { SetupForm } from './setup-form';
 
@@ -74,5 +74,30 @@ describe('SetupForm — chọn CV (FR-39)', () => {
     expect(screen.queryByRole('group', { name: 'Dùng CV (không bắt buộc)' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
     expect(create.mock.calls[0][1]).not.toHaveProperty('resumeId');
+  });
+});
+
+describe('SetupForm: chọn JD đã lưu (specs/cv-day-du, GĐ 1)', () => {
+  it('chọn JD đã lưu thì điền vào ô mô tả và gửi jdText; sửa tay thì ô chọn về "Tự dán"', async () => {
+    vi.spyOn(resumeApi, 'list').mockResolvedValue([]);
+    vi.spyOn(savedJobApi, 'list').mockResolvedValue([savedJob()]);
+    const create = vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'moi' }));
+    render(<SetupForm />);
+    const pick = await screen.findByRole('combobox', { name: 'Chọn JD đã lưu' });
+    await userEvent.selectOptions(pick, 'j1');
+    const box = screen.getByLabelText('Mô tả công việc (không bắt buộc)');
+    expect(box).toHaveValue('Cần Go, Kafka, Redis.');
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu luyện' }));
+    expect(create).toHaveBeenCalledWith('tok', expect.objectContaining({ jdText: 'Cần Go, Kafka, Redis.' }));
+    await userEvent.type(box, ' Thêm');
+    expect(pick).toHaveValue('');
+  });
+
+  it('chưa lưu JD nào: không hiện ô chọn', async () => {
+    vi.spyOn(resumeApi, 'list').mockResolvedValue([]);
+    vi.spyOn(savedJobApi, 'list').mockResolvedValue([]);
+    render(<SetupForm />);
+    await screen.findByText('Bạn chưa có CV đã lưu.');
+    expect(screen.queryByRole('combobox', { name: 'Chọn JD đã lưu' })).not.toBeInTheDocument();
   });
 });
