@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AiService } from '../src/ai/ai.service.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
@@ -30,7 +30,6 @@ describe('Gói trả phí: hạn mức ngày theo gói (e2e)', () => {
   });
 
   afterAll(async () => {
-    await prisma.plan.update({ where: { code: 'PRO_30' }, data: { dailyLimit: 10 } });
     await prisma.user.deleteMany({ where: { email: { startsWith: `goi-hanmuc-${stamp}` } } });
     await app.close();
   });
@@ -75,8 +74,26 @@ describe('Gói trả phí: hạn mức ngày theo gói (e2e)', () => {
   });
 
   it('lượt Pro là dữ liệu cấu hình: đổi daily_limit của PRO_30 thì hạn mức đổi theo', async () => {
-    await prisma.plan.update({ where: { code: 'PRO_30' }, data: { dailyLimit: 12 } });
     const u = await user('cau-hinh', new Date(Date.now() + DAY));
-    expect((await http().get('/me/practice-quota').set(auth(u.token)).expect(200)).body.limit).toBe(12);
+    const quota = async () => (await http().get('/me/practice-quota').set(auth(u.token)).expect(200)).body.limit as number;
+    // Bảng plans dùng chung với các file e2e chạy song song: đổi trong transaction rồi hủy, chỉ app của file này đọc được số 12.
+    const rollback = new Error('rollback');
+    let changed: number | undefined;
+    await prisma
+      .$transaction(async (tx) => {
+        await tx.plan.update({ where: { code: 'PRO_30' }, data: { dailyLimit: 12 } });
+        const spy = vi.spyOn(prisma.plan, 'findUnique').mockImplementation(((args: Parameters<typeof tx.plan.findUnique>[0]) => tx.plan.findUnique(args)) as never);
+        try {
+          changed = await quota();
+        } finally {
+          spy.mockRestore();
+        }
+        throw rollback;
+      })
+      .catch((e: unknown) => {
+        if (e !== rollback) throw e;
+      });
+    expect(changed).toBe(12);
+    expect(await quota()).toBe(10);
   });
 });
