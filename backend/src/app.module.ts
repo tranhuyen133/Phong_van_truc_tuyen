@@ -18,6 +18,7 @@ import { AuditModule } from './audit/audit.module.js';
 import { TrackAdminModule } from './track-admin/track-admin.module.js';
 import { QuestionAdminModule } from './question-admin/question-admin.module.js';
 import { InterviewerModule } from './interviewer/interviewer.module.js';
+import { InterviewsModule } from './interviews/interviews.module.js';
 import { WorkspaceModule } from './workspace/workspace.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -47,6 +48,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     TrackAdminModule,
     QuestionAdminModule,
     InterviewerModule,
+    InterviewsModule,
     WorkspaceModule,
   ],
   controllers: [AppController, HealthController],

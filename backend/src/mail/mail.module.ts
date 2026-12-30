@@ -13,13 +13,26 @@ class LogMailTransport implements MailTransport {
   }
 }
 
+/** Email dạng nodemailer; trường tùy chọn chỉ có mặt khi được đặt. */
+export function smtpMessage(from: string, m: MailMessage) {
+  return {
+    from,
+    to: m.to,
+    subject: m.subject,
+    text: m.text,
+    html: m.html,
+    ...(m.replyTo ? { replyTo: m.replyTo } : {}),
+    ...(m.attachments ? { attachments: m.attachments } : {}),
+  };
+}
+
 class SmtpMailTransport implements MailTransport {
   constructor(
     private readonly transporter: Transporter,
     private readonly from: string,
   ) {}
   async send(m: MailMessage): Promise<void> {
-    await this.transporter.sendMail({ from: this.from, to: m.to, subject: m.subject, text: m.text, html: m.html });
+    await this.transporter.sendMail(smtpMessage(this.from, m));
   }
 }
 

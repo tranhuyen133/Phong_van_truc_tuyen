@@ -1,4 +1,4 @@
-import { createMailTransport, mailFrom, smtpOptions } from './mail.module.js';
+import { createMailTransport, mailFrom, smtpMessage, smtpOptions } from './mail.module.js';
 
 describe('createMailTransport', () => {
   it('thiếu SMTP_HOST với NODE_ENV production, " production " hoặc sai chính tả (Production) → báo lỗi (cùng cách hiểu với env-check)', () => {
@@ -35,5 +35,18 @@ describe('mailFrom', () => {
     expect(mailFrom({ MAIL_FROM: 'Ban tổ chức <hi@luyen.vn>' })).toBe('Ban tổ chức <hi@luyen.vn>');
     expect(mailFrom({})).toBe('Luyện phỏng vấn với AI <no-reply@localhost>');
     expect(mailFrom({ APP_NAME: 'Luyện Pro' })).toBe('Luyện Pro <no-reply@localhost>');
+  });
+});
+
+describe('smtpMessage', () => {
+  const base = { to: 'a@b.vn', subject: 'S', text: 'T', html: 'H' };
+
+  it('email thường: không có trường đính kèm hay trả lời', () => {
+    expect(smtpMessage('Ứng dụng <x@y.vn>', base)).toEqual({ from: 'Ứng dụng <x@y.vn>', ...base });
+  });
+
+  it('có file đính kèm và địa chỉ trả lời thì chuyển đủ cho nodemailer', () => {
+    const attachments = [{ filename: 'lich.ics', content: 'BEGIN', contentType: 'text/calendar' }];
+    expect(smtpMessage('x@y.vn', { ...base, replyTo: 'minh@vd.vn', attachments })).toMatchObject({ replyTo: 'minh@vd.vn', attachments });
   });
 });

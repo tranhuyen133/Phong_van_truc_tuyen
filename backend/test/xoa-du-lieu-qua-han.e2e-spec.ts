@@ -221,6 +221,7 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
       resumes: 0,
       notifications: 0,
       auditLogs: 0,
+      candidates: 0,
     });
   });
 
@@ -322,7 +323,7 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
 
     const dong = logs.filter((l) => l.startsWith('Xóa dữ liệu quá hạn:'));
     expect(dong).toHaveLength(1);
-    expect(dong[0]).toMatch(/^Xóa dữ liệu quá hạn: 1 buổi, 0 dòng ai_usage, 0 hạn mức ngày, 0 token email, 0 CV, 0 thông báo, 0 dòng nhật ký quản trị \(\d+ ms\)$/);
+    expect(dong[0]).toMatch(/^Xóa dữ liệu quá hạn: 1 buổi, 0 dòng ai_usage, 0 hạn mức ngày, 0 token email, 0 CV, 0 thông báo, 0 dòng nhật ký quản trị, 0 ứng viên \(\d+ ms\)$/);
     const tatCa = logs.join('\n');
     for (const bimat of [LINH_GAC, u, s, 'xoahan-e2e-', '@test.vn']) expect(tatCa).not.toContain(bimat);
   });

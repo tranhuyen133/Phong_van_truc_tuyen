@@ -14,6 +14,23 @@ export interface BudgetAlertData {
   at: Date;
 }
 
+export interface InterviewInviteMail {
+  workspaceName: string;
+  language: 'vi' | 'en';
+  retentionDays: number;
+  candidateName: string;
+  title: string;
+  startsAt: Date;
+  durationMin: number;
+  /** Tên chủ trì và người phỏng vấn cùng. */
+  interviewers: string[];
+  meetingUrl: string;
+  token: string;
+  /** Nội dung file .ics. */
+  ics: string;
+  /** Email chủ trì; null khi chủ trì đã xóa tài khoản. */
+  replyTo: string | null;
+}
 
 /** Tên ứng dụng trong email (tiêu đề, chữ ký, tên người gửi). Đọc lúc gửi để đổi bằng biến môi trường. */
 export function appName(env: NodeJS.ProcessEnv = process.env): string {
@@ -99,6 +116,83 @@ export class MailService {
       `<p>${escapeHtml(appName())}</p>`,
     ].join('\n');
     return this.transport.send({ to, subject: c.subject, text, html });
+  }
+
+  /**
+   * Spec khong-gian-phong-van-vien: mời ứng viên, kèm file lịch và thông báo xử lý dữ liệu (Nghị định 13: ứng viên không tự đăng ký
+   * nên thư đầu tiên phải nói rõ ai lưu gì, để làm gì, bao lâu, xóa thế nào).
+   */
+  sendInterviewInvite(to: string, d: InterviewInviteMail): Promise<void> {
+    const link = `${this.base()}/loi-moi/${encodeURIComponent(d.token)}`;
+    const policy = `${this.base()}/chinh-sach-du-lieu`;
+    const when = vnDateTime(d.startsAt);
+    const c =
+      d.language === 'en'
+        ? {
+            subject: `Interview invitation from ${d.workspaceName}: ${d.title}`,
+            hello: `Hello ${d.candidateName},`,
+            intro: `${d.workspaceName} invites you to an interview.`,
+            facts: [
+              `Interview: ${d.title}`,
+              `Time: ${when} (Vietnam time, UTC+7), ${d.durationMin} minutes`,
+              `Interviewers: ${d.interviewers.join(', ')}`,
+            ],
+            meeting: 'Meeting link',
+            respond: 'Confirm or decline',
+            privacy:
+              `${d.workspaceName} stores your name, email and the notes of this interview to organize and assess it. ` +
+              `The data is deleted automatically ${d.retentionDays} days after your latest interview.` +
+              (d.replyTo ? ' To have it deleted earlier, reply to this email.' : ''),
+            policy: 'Privacy policy',
+          }
+        : {
+            subject: `${d.workspaceName} mời bạn phỏng vấn: ${d.title}`,
+            hello: `Chào ${d.candidateName},`,
+            intro: `${d.workspaceName} mời bạn tham gia một buổi phỏng vấn.`,
+            facts: [
+              `Buổi: ${d.title}`,
+              `Thời gian: ${when} (giờ Việt Nam), ${d.durationMin} phút`,
+              `Người phỏng vấn: ${d.interviewers.join(', ')}`,
+            ],
+            meeting: 'Link họp',
+            respond: 'Xác nhận hoặc từ chối',
+            privacy:
+              `${d.workspaceName} lưu họ tên, email của bạn và ghi chép của buổi này để tổ chức và đánh giá buổi phỏng vấn. ` +
+              `Dữ liệu tự xóa sau ${d.retentionDays} ngày kể từ buổi gần nhất của bạn.` +
+              (d.replyTo ? ' Muốn xóa sớm hơn, bạn trả lời email này.' : ''),
+            policy: 'Chính sách dữ liệu',
+          };
+    const text = [
+      c.hello,
+      '',
+      c.intro,
+      ...c.facts,
+      `${c.meeting}: ${d.meetingUrl}`,
+      '',
+      `${c.respond}: ${link}`,
+      '',
+      c.privacy,
+      `${c.policy}: ${policy}`,
+      '',
+      appName(),
+    ].join('\n');
+    const anchor = (href: string, label: string) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+    const html = [
+      `<p>${escapeHtml(c.hello)}</p>`,
+      `<p>${escapeHtml(c.intro)}</p>`,
+      `<ul>${c.facts.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}<li>${escapeHtml(c.meeting)}: ${anchor(d.meetingUrl, d.meetingUrl)}</li></ul>`,
+      `<p>${anchor(link, c.respond)}</p>`,
+      `<p>${escapeHtml(c.privacy)} ${anchor(policy, c.policy)}</p>`,
+      `<p>${escapeHtml(appName())}</p>`,
+    ].join('\n');
+    return this.transport.send({
+      to,
+      subject: c.subject,
+      text,
+      html,
+      ...(d.replyTo ? { replyTo: d.replyTo } : {}),
+      attachments: [{ filename: 'lich-phong-van.ics', content: d.ics, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }],
+    });
   }
 
   /** FR-23: báo quản trị chi phí AI tháng đã chạm 80% trần. Chỉ số liệu tổng hợp, không có link hay dữ liệu người dùng. */
