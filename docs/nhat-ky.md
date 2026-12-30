@@ -1326,3 +1326,6 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Lỗi tự tìm ra khi xem ảnh: nút ở trang lời mời bẹp còn 20px trên điện thoại; đã thêm kiểm chiều cao và sửa.
   - Khác Stitch: thêm Link họp, Ghi chú, Sửa/Xóa ứng viên; "Kiểm tra thiết bị" thành "Mở link họp"; trang lời mời thêm nút xác nhận/từ chối và
     mục dữ liệu; cột điểm, kết luận và chấm phiếu để giai đoạn 4; đổi giờ, hủy để giai đoạn 3; bỏ ghi hình, ảnh chân dung, chuông.
+- Sửa CI đỏ ngẫu nhiên ở PR #41 (commit nằm ở nhánh `feat/pv-1b-cai-dat`, đã ghép sang nhánh giai đoạn 2). Nguyên nhân: `goi-tra-phi-han-muc`
+  tạm đổi gói Pro trong DB e2e dùng chung, `goi-tra-phi-schema` chạy song song đọc trúng. Nay đổi trong transaction rồi hủy.
+  Đo từ ngoài khi test chạy: trước thấy số 12, sau 16.891 lần đọc đều là 10. Test: backend 412/412, e2e 392/392 (2 lượt); frontend 529/529; lint, typecheck sạch.
