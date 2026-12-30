@@ -12,7 +12,7 @@ export class ProgressController {
 
   @Get()
   get(@CurrentUser() user: AuthUser, @Query() q: ProgressQueryDto): Promise<ProgressDto> {
-    return this.progress.progress(user.id, q.trackId, q.limit);
+    return this.progress.progress(user.id, q.trackId, q.limit, q.mode);
   }
 
   @Get('activity')

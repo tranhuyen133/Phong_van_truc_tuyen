@@ -217,6 +217,17 @@ describe('Seed mới (e2e, DB tạm)', () => {
     expect(after.references.map((x) => x.language).sort()).toEqual(['javascript', 'python']);
   }, GIOI_HAN_MS);
 
+  it('28b. goc-luyen-tap: đề còn y bản gốc được đánh dấu đã kiểm đáp án (cả đề có từ trước); đề đã sửa thì không', async () => {
+    const [goc, daSua] = await dbDev.question.findMany({ where: { active: true }, orderBy: { title: 'asc' }, take: 2 });
+    expect(goc.verifiedAt).not.toBeNull();
+    await dbDev.question.updateMany({ where: { id: { in: [goc.id, daSua.id] } }, data: { verifiedAt: null } });
+    await dbDev.question.update({ where: { id: daSua.id }, data: { bodyMd: `${daSua.bodyMd} (đã sửa)` } });
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    expect((await dbDev.question.findUniqueOrThrow({ where: { id: goc.id } })).verifiedAt).not.toBeNull();
+    expect((await dbDev.question.findUniqueOrThrow({ where: { id: daSua.id } })).verifiedAt).toBeNull();
+  }, GIOI_HAN_MS);
+
   it('29. FR-48: vị trí "Thiết kế hệ thống" (junior, 4 tiêu chí hỏi đáp riêng, có hướng dẫn); vị trí cũ không có hướng dẫn; chạy lại seed giữ chỉnh sửa', async () => {
     const t = await dbDev.interviewTrack.findFirstOrThrow({
       where: { industry: 'it', slug: 'thiet-ke-he-thong' },

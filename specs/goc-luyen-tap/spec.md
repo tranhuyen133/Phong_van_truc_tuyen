@@ -1,5 +1,5 @@
 # Góc luyện tập: hoàn thiện 5 màn theo thiết kế
-Trạng thái: **Chờ duyệt** (viết 2026-12-30).
+Trạng thái: **Đã duyệt** (2026-12-30; người dùng: "Duyệt, làm GĐ 1", gồm 4 đề xuất ở mục Câu hỏi mở).
 
 Nguồn: 5 ảnh người dùng gửi 2026-12-30, trùng 5 màn Stitch 11–15 (`docs/thiet-ke/luyen-ai/`).
 

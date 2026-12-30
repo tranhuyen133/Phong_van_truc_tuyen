@@ -8,6 +8,7 @@ import {
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma, type PracticeTurn, type TurnKind } from '@prisma/client';
 import { AiService, AiTurnError, type StreamTurnResult } from '../ai/ai.service.js';
@@ -125,9 +126,21 @@ export interface FeedbackDto {
   mode: 'VERBAL' | 'CODE';
   /** Vòng code: bài đã nộp (test ẩn chỉ có trạng thái). Buổi hỏi đáp: null. */
   submission: { language: string; code: string; passed: number; total: number; results: TestResult[] } | null;
+  /** Vòng code: tên đề. Buổi hỏi đáp: null. */
+  problemTitle: string | null;
+  /**
+   * Spec goc-luyen-tap: đáp án mẫu đúng ngôn ngữ đã dùng. Chỉ có khi buổi code đã COMPLETED và đáp án đã qua kiểm;
+   * không trả ở bất kỳ API nào khác của người tìm việc.
+   */
+  referenceSolution: { language: string; code: string } | null;
   trackName: string;
   level: string;
-  ratings: (Rating & { name: string; description: string })[];
+  /** Từ lúc bắt đầu tới lúc kết thúc, tính bằng giây. */
+  durationSec: number | null;
+  /** `turnSeq`: lượt trả lời có chứa câu trích `evidence`; null khi không tìm thấy. */
+  ratings: (Rating & { name: string; description: string; turnSeq: number | null })[];
+  /** Hội thoại; `offsetSec` = số giây từ đầu buổi. */
+  turns: { seq: number; speaker: 'AI' | 'USER'; kind: TurnKind; text: string; offsetSec: number }[];
   averageScore: number;
   strengths: string[];
   improvements: string[];
@@ -148,6 +161,19 @@ type SessionRow = Prisma.PracticeSessionGetPayload<{ include: typeof sessionIncl
 
 function average(ratings: Rating[]): number {
   return Math.round((ratings.reduce((n, r) => n + r.score, 0) / ratings.length) * 10) / 10;
+}
+
+const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/** Lượt người luyện có chứa câu trích (bỏ khác biệt khoảng trắng). */
+function turnWithEvidence(turns: PracticeTurn[], evidence: string | undefined): number | null {
+  const needle = squash(evidence ?? '');
+  if (!needle) return null;
+  return turns.find((t) => t.speaker === 'USER' && squash(t.text).includes(needle))?.seq ?? null;
+}
+
+function secondsBetween(from: Date, to: Date): number {
+  return Math.max(0, Math.round((to.getTime() - from.getTime()) / 1000));
 }
 
 function toTranscript(turns: Pick<PracticeTurn, 'speaker' | 'kind' | 'text'>[]): TranscriptLine[] {
@@ -209,6 +235,58 @@ export class PracticeService {
    * FR-07 spec Q2: tạo buổi, trừ lượt ngày, không gọi AI (`turns: []`); phòng luyện gọi `/opening` lấy câu đầu.
    */
   async create(userId: string, dto: CreateSessionDto): Promise<SessionDetail> {
+    await this.assertMayPractice(userId);
+    const track = await this.prisma.interviewTrack.findFirst({ where: { id: dto.trackId, active: true } });
+    if (!track) throw new BadRequestException('Vị trí không tồn tại');
+    if (!track.levels.includes(dto.level)) throw new BadRequestException('Cấp độ không hợp lệ cho vị trí này');
+    // Spec vong-code: chọn đề trước khi trừ lượt (vị trí chưa có đề → 422, không mất lượt).
+    const isCode = dto.mode === 'CODE';
+    // FR-39: kiểm CV trước khi trừ lượt (lỗi không làm mất lượt).
+    const resumeSnapshotText = dto.resumeId ? await this.resumeSnapshotFor(userId, dto.resumeId, isCode) : null;
+    const questionId = isCode ? await this.codeRound.pickQuestion(track.slug, dto.level, dto.codeLanguage ?? '') : null;
+
+    return this.openSession(userId, {
+      trackId: track.id,
+      level: dto.level,
+      language: dto.language,
+      mainQuestionCount: isCode ? CODE_MAIN_QUESTIONS : dto.mainQuestionCount,
+      jdText: dto.jdText || null,
+      // CV đã lưu mà trống hết thì coi như không dùng CV.
+      resumeSnapshot: resumeSnapshotText || null,
+      ...(isCode ? { mode: 'CODE' as const, questionId, codeLanguage: dto.codeLanguage } : {}),
+    });
+  }
+
+  /**
+   * Spec goc-luyen-tap: buổi mới cùng thiết lập với buổi đã kết thúc (vòng code: cùng đề). Đi chung mọi kiểm tra và hạn mức
+   * với tạo buổi. Khóa theo buổi gốc nên hai yêu cầu cùng lúc (bấm đúp) chỉ tạo một buổi.
+   */
+  async retry(userId: string, id: string): Promise<SessionDetail> {
+    const { release, s } = await this.lockAndReload(userId, id);
+    try {
+      if (s.status === 'IN_PROGRESS') throw new ConflictException('Buổi này chưa kết thúc, bạn luyện tiếp buổi đó nhé.');
+      await this.assertMayPractice(userId);
+      const track = await this.prisma.interviewTrack.findFirst({ where: { id: s.trackId, active: true }, select: { levels: true } });
+      if (!track?.levels.includes(s.level)) throw new UnprocessableEntityException('Vị trí hoặc cấp độ của buổi này không còn dùng nữa.');
+      if (s.mode === 'CODE') await this.codeRound.assertAvailable(s.questionId, s.codeLanguage);
+      return await this.openSession(userId, {
+        trackId: s.trackId,
+        level: s.level,
+        language: s.language,
+        mainQuestionCount: s.mainQuestionCount,
+        jdText: s.jdText,
+        resumeSnapshot: s.resumeSnapshot,
+        mode: s.mode,
+        questionId: s.questionId,
+        codeLanguage: s.codeLanguage,
+      });
+    } finally {
+      release();
+    }
+  }
+
+  /** Email đã xác minh và đã đồng ý xử lý dữ liệu; thiếu → 403. */
+  private async assertMayPractice(userId: string): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { dataConsentAt: true, emailVerifiedAt: true },
@@ -224,15 +302,10 @@ export class PracticeService {
     if (!user.dataConsentAt) {
       throw new ForbiddenException('Bạn cần đồng ý cho xử lý dữ liệu trước khi bắt đầu buổi luyện.');
     }
-    const track = await this.prisma.interviewTrack.findFirst({ where: { id: dto.trackId, active: true } });
-    if (!track) throw new BadRequestException('Vị trí không tồn tại');
-    if (!track.levels.includes(dto.level)) throw new BadRequestException('Cấp độ không hợp lệ cho vị trí này');
-    // Spec vong-code: chọn đề trước khi trừ lượt (vị trí chưa có đề → 422, không mất lượt).
-    const isCode = dto.mode === 'CODE';
-    // FR-39: kiểm CV trước khi trừ lượt (lỗi không làm mất lượt).
-    const resumeSnapshotText = dto.resumeId ? await this.resumeSnapshotFor(userId, dto.resumeId, isCode) : null;
-    const questionId = isCode ? await this.codeRound.pickQuestion(track.slug, dto.level, dto.codeLanguage ?? '') : null;
+  }
 
+  /** Kiểm công tắc AI, trần tháng, trừ lượt ngày rồi tạo buổi. Bên gọi đã kiểm người dùng và thiết lập. */
+  private async openSession(userId: string, data: Omit<Prisma.PracticeSessionUncheckedCreateInput, 'userId'>): Promise<SessionDetail> {
     // R3: AI tắt → 503 AI_DISABLED, không trừ lượt (cùng lý do với kiểm trần ngay dưới).
     this.ai.assertEnabled();
     // Kiểm trần tháng TRƯỚC khi trừ lượt: hệ thống tạm ngưng thì không ai bị trừ lượt oan.
@@ -250,17 +323,7 @@ export class PracticeService {
     let session;
     try {
       session = await this.prisma.practiceSession.create({
-        data: {
-          userId,
-          trackId: track.id,
-          level: dto.level,
-          language: dto.language,
-          mainQuestionCount: isCode ? CODE_MAIN_QUESTIONS : dto.mainQuestionCount,
-          jdText: dto.jdText || null,
-          // CV đã lưu mà trống hết thì coi như không dùng CV.
-          resumeSnapshot: resumeSnapshotText || null,
-          ...(isCode ? { mode: 'CODE' as const, questionId, codeLanguage: dto.codeLanguage } : {}),
-        },
+        data: { ...data, userId },
       });
     } catch (e) {
       // Không tạo được buổi: trả lượt ngày vừa trừ.
@@ -510,6 +573,8 @@ export class PracticeService {
         feedback: true,
         track: { include: { criteria: { orderBy: { sortOrder: 'asc' } } } },
         codeRuns: { where: { kind: 'SUBMIT' }, take: 1 },
+        turns: { orderBy: { seq: 'asc' } },
+        question: { select: { title: true, verifiedAt: true, references: { select: { language: true, code: true } } } },
       },
     });
     if (!s) throw new NotFoundException('Không tìm thấy buổi luyện');
@@ -522,18 +587,33 @@ export class PracticeService {
         ...r,
         name: r.name ?? (c ? (vi ? c.nameVi : c.nameEn) : r.criterionKey),
         description: r.description ?? c?.description ?? '',
+        turnSeq: turnWithEvidence(s.turns, r.evidence),
       };
     });
     const sub = s.codeRuns[0];
+    const reference =
+      s.mode === 'CODE' && s.status === 'COMPLETED' && s.question?.verifiedAt
+        ? s.question.references.find((r) => r.language === s.codeLanguage && r.code.trim())
+        : undefined;
     return {
       sessionId: s.id,
       mode: s.mode,
       submission: sub
         ? { language: sub.language, code: sub.code, passed: sub.passed, total: sub.total, results: sub.results as unknown as TestResult[] }
         : null,
+      problemTitle: s.question?.title ?? null,
+      referenceSolution: reference ? { language: reference.language, code: reference.code } : null,
       trackName: vi ? s.track.nameVi : s.track.nameEn,
       level: s.level,
+      durationSec: s.endedAt ? secondsBetween(s.startedAt, s.endedAt) : null,
       ratings,
+      turns: s.turns.map((t) => ({
+        seq: t.seq,
+        speaker: t.speaker,
+        kind: t.kind,
+        text: t.text,
+        offsetSec: secondsBetween(s.startedAt, t.createdAt),
+      })),
       averageScore: average(ratings),
       strengths: s.feedback.strengths,
       improvements: s.feedback.improvements,
