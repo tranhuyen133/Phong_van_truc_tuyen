@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextField } from '@/components/ui/text-field';
 import { interviewerApi, practiceApi, type Difficulty, type InterviewerQuestionSummary, type QuestionType } from '@/lib/api';
+import { plain } from '@/lib/plain-text';
 import { messageOf } from '../luyen-tap/format';
 import { DIFFICULTY_LABEL, questionStatus, TYPE_LABEL } from '../quan-tri/de-format';
 import { vnDateTime } from '../quan-tri/nhat-ky-format';
@@ -21,14 +22,6 @@ import { QuestionEditorView, type QuestionEditorSource } from '../quan-tri/quest
 const HREF = '/phong-van/cau-hoi';
 const CONTROL = 'h-10 w-full rounded-md border border-outline bg-surface px-3 font-body text-body-md text-on-surface';
 const LABEL = 'font-label text-label-lg text-on-surface';
-
-/** Bỏ dấu và hoa thường để tìm "tong hai" ra "Tổng hai số". */
-const plain = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/[đĐ]/g, 'd')
-    .toLowerCase();
 
 /* ---------------------------------- Danh sách (màn 7) ---------------------------------- */
 

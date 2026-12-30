@@ -8,7 +8,7 @@ export const LIEN_HE_EMAIL = process.env.NEXT_PUBLIC_LIEN_HE_EMAIL?.trim() || nu
  */
 export const MO_BAN_PRO = process.env.NEXT_PUBLIC_MO_BAN_PRO === 'true';
 
-export const CAP_NHAT_CHINH_SACH = '22/12/2026';
+export const CAP_NHAT_CHINH_SACH = '30/12/2026';
 
 /** Năm bản quyền ở chân trang. Viết cố định: trang dựng tĩnh (cacheComponents không cho `new Date()` lúc dựng). */
 export const NAM_BAN_QUYEN = 2026;
@@ -183,6 +183,16 @@ export const CHINH_SACH: { id: string; title: string; items: string[] }[] = [
       'Xóa toàn bộ dữ liệu luyện tập, gồm cả CV, ở trang Tài khoản (nút "Xóa toàn bộ dữ liệu luyện tập").',
       'Xóa tài khoản: xóa hẳn tài khoản, mọi dữ liệu luyện tập và CV.',
       'Rút lại sự đồng ý bằng cách xóa dữ liệu và ngừng dùng dịch vụ.',
+    ],
+  },
+  {
+    id: 'ung-vien',
+    title: 'Nếu bạn là ứng viên được mời phỏng vấn',
+    items: [
+      'Tổ chức mời bạn dùng dịch vụ này để hẹn lịch. Họ lưu họ tên, email, vị trí ứng tuyển, số năm kinh nghiệm, kỹ năng, ghi chú, giờ hẹn và câu trả lời lời mời của bạn.',
+      'Dữ liệu chỉ dùng để tổ chức và đánh giá buổi phỏng vấn. Chỉ phỏng vấn viên của tổ chức đó xem được; chúng tôi không gửi dữ liệu này cho AI.',
+      'Dữ liệu tự xóa hẳn sau 30, 90 hoặc 180 ngày kể từ buổi gần nhất, tùy tổ chức chọn; số ngày cụ thể ghi trong email mời.',
+      'Muốn xem, sửa hoặc xóa sớm hơn, bạn trả lời email mời. Khi xóa, hồ sơ và mọi buổi của bạn bị xóa hẳn.',
     ],
   },
   {

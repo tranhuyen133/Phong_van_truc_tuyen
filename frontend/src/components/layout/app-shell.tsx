@@ -49,7 +49,7 @@ const NAV_ADMIN: NavItem[] = [
 const NAV_INTERVIEWER: NavItem[] = [
   { href: '/phong-van', label: 'Bảng điều khiển', short: 'Tổng quan', icon: 'dashboard', ready: false },
   { href: '/phong-van/lich', label: 'Lịch phỏng vấn', short: 'Lịch', icon: 'calendar_month', ready: false },
-  { href: '/phong-van/ung-vien', label: 'Ứng viên', short: 'Ứng viên', icon: 'group', ready: false },
+  { href: '/phong-van/ung-vien', label: 'Ứng viên', short: 'Ứng viên', icon: 'group', ready: true },
   { href: '/phong-van/cau-hoi', label: 'Ngân hàng câu hỏi', short: 'Câu hỏi', icon: 'quiz', ready: true },
   { href: '/phong-van/bao-cao', label: 'Báo cáo', short: 'Báo cáo', icon: 'bar_chart', ready: false, quick: false },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },

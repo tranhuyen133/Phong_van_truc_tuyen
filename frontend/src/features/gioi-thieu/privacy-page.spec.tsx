@@ -45,6 +45,15 @@ describe('PrivacyPage (/chinh-sach-du-lieu)', () => {
     expect(screen.getByRole('region', { name: /Thời gian lưu/ })).toHaveTextContent(/10 năm/);
   });
 
+  it('ứng viên được mời phỏng vấn: lưu gì, để làm gì, bao lâu, ai thấy, cách yêu cầu xóa', () => {
+    render(<PrivacyPage />);
+    const muc = screen.getByRole('region', { name: /được mời phỏng vấn/ });
+    expect(muc).toHaveTextContent(/họ tên, email/);
+    expect(muc).toHaveTextContent(/30, 90 hoặc 180 ngày/);
+    expect(muc).toHaveTextContent(/không gửi.*AI/i);
+    expect(muc).toHaveTextContent(/trả lời email mời/i);
+  });
+
   it('có đường về trang giới thiệu', () => {
     render(<PrivacyPage />);
     expect(screen.getAllByRole('link', { name: /Luyện phỏng vấn với AI/ })[0]).toHaveAttribute('href', '/');
