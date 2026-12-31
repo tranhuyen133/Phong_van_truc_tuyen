@@ -14,6 +14,9 @@ export type { AiConfig } from './ai-config.js';
 
 export const AI_CONFIG = Symbol('AI_CONFIG');
 
+/** R3: thông báo khi AI_ENABLED=false (người dùng thấy nguyên câu này). */
+export const AI_DISABLED_MESSAGE = 'Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.';
+
 /**
  * FR-07, spec Q3: mã lỗi của lượt hỏi stream (T5 gửi thành sự kiện `error`).
  * AI_UNAVAILABLE: nhà cung cấp lỗi, quá 10 giây chưa có chữ đầu, quá 30 giây cả lượt. AI_INVALID: sai khuôn.
@@ -68,7 +71,19 @@ export class AiService {
     private readonly prisma: PrismaService,
     @Inject(AI_CONFIG) private readonly config: AiConfig,
     private readonly alerts: BudgetAlertService,
-  ) {}
+  ) {
+    if (config.enabled === false) this.log.log('AI đang tắt (AI_ENABLED=false)');
+  }
+
+  /**
+   * R3: AI_ENABLED=false → 503 `AI_DISABLED`. Gọi trước mọi chỗ kiểm trần tháng (tạo buổi, lượt hỏi, chấm): không gọi
+   * nhà cung cấp, không ghi ai_usage, không trừ lượt ngày.
+   */
+  assertEnabled(): void {
+    if (this.config.enabled === false) {
+      throw new ServiceUnavailableException({ statusCode: 503, code: 'AI_DISABLED', message: AI_DISABLED_MESSAGE });
+    }
+  }
 
   /**
    * FR-07: lượt hỏi stream theo giao thức (b). Kiểm trần trước (503, chưa gọi AI) rồi trả về các mẩu chữ cho client
@@ -82,6 +97,7 @@ export class AiService {
     opts: StreamTurnOptions = {},
   ): Promise<AsyncGenerator<string, StreamTurnResult, undefined>> {
     const receivedAt = opts.receivedAt ?? Date.now();
+    this.assertEnabled();
     if (await this.isOverBudget()) {
       throw new ServiceUnavailableException('Hệ thống tạm ngưng luyện tập vì đã dùng hết ngân sách AI tháng này.');
     }
@@ -222,6 +238,7 @@ export class AiService {
   }
 
   private async call<T>(req: AiRequest, owner: UsageOwner, parse: (json: unknown) => T | null): Promise<T> {
+    this.assertEnabled();
     if (await this.isOverBudget()) {
       throw new ServiceUnavailableException('Hệ thống tạm ngưng luyện tập vì đã dùng hết ngân sách AI tháng này.');
     }

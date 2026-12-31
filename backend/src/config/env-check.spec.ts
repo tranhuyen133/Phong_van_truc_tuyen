@@ -397,3 +397,23 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
     });
   });
 });
+
+describe('AI_ENABLED (R3, specs/chuan-bi-ra-mat)', () => {
+  const sai = 'AI_ENABLED (chỉ nhận true hoặc false)';
+  it('production: true / false / không đặt → không lỗi; giá trị khác → lỗi đúng chuỗi, không in giá trị', () => {
+    for (const v of [undefined, 'true', 'false']) {
+      expect(checkProductionEnv({ ...valid(), AI_ENABLED: v }).invalid).toEqual([]);
+    }
+    const r = checkProductionEnv({ ...valid(), AI_ENABLED: 'tat-di' });
+    expect(r.invalid).toEqual([sai]);
+    expect(JSON.stringify(r)).not.toContain('tat-di');
+  });
+
+  it('development / test: giá trị sai chỉ cảnh báo', () => {
+    for (const NODE_ENV of ['development', 'test']) {
+      const r = checkProductionEnv({ NODE_ENV, AI_ENABLED: 'False' });
+      expect(r.invalid).toEqual([]);
+      expect(r.warnings).toContain(sai);
+    }
+  });
+});

@@ -364,3 +364,60 @@ describe('AiService + BudgetAlertService thật: email gửi lỗi (tiêu chí 1
     }
   });
 });
+
+// R3 (specs/chuan-bi-ra-mat): AI_ENABLED=false chặn trước mọi lời gọi, trước cả kiểm trần.
+describe('AiService: công tắc AI_ENABLED', () => {
+  const off: AiConfig = { ...config, enabled: false };
+
+  async function codeOf(p: Promise<unknown>): Promise<{ status: number; code: unknown; message: unknown }> {
+    const err = await p.then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(ServiceUnavailableException);
+    const res = (err as ServiceUnavailableException).getResponse() as { code: unknown; message: unknown };
+    return { status: (err as ServiceUnavailableException).getStatus(), code: res.code, message: res.message };
+  }
+
+  it('khởi tạo khi tắt: log đúng một dòng "AI đang tắt (AI_ENABLED=false)"; bật thì không log', () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    new AiService(new ScriptedProvider([]), fakePrisma() as never, off, fakeAlerts() as never);
+    const lines = log.mock.calls.filter((c) => String(c[0]).includes('AI đang tắt'));
+    expect(lines).toEqual([['AI đang tắt (AI_ENABLED=false)']]);
+    log.mockClear();
+    new AiService(new ScriptedProvider([]), fakePrisma() as never, config, fakeAlerts() as never);
+    expect(log.mock.calls.filter((c) => String(c[0]).includes('AI đang tắt'))).toEqual([]);
+    log.mockRestore();
+  });
+
+  it('chấm buổi khi tắt: 503 AI_DISABLED, không gọi nhà cung cấp, không đọc trần, không ghi ai_usage', async () => {
+    const prisma = fakePrisma();
+    const provider = new ScriptedProvider([good]);
+    const ai = new AiService(provider, prisma as never, off, fakeAlerts() as never);
+    expect(await codeOf(ai.scoreSession(scoreCtx, owner))).toEqual({
+      status: 503,
+      code: 'AI_DISABLED',
+      message: 'Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.',
+    });
+    expect(provider.calls).toHaveLength(0);
+    expect(prisma.aiUsage.aggregate).not.toHaveBeenCalled();
+    expect(prisma.aiUsage.create).not.toHaveBeenCalled();
+  });
+
+  it('lượt hỏi stream khi tắt: 503 AI_DISABLED trước khi stream, không gọi nhà cung cấp', async () => {
+    const prisma = fakePrisma();
+    const provider = new ScriptedProvider([]);
+    const stream = vi.spyOn(provider, 'streamTurn');
+    const ai = new AiService(provider, prisma as never, off, fakeAlerts() as never);
+    expect((await codeOf(ai.streamTurn(turnCtx, ['FOLLOW_UP', 'NEXT'], owner))).code).toBe('AI_DISABLED');
+    expect(stream).not.toHaveBeenCalled();
+    expect(prisma.aiUsage.create).not.toHaveBeenCalled();
+  });
+
+  it('assertEnabled: bật thì không ném; tắt thì 503 AI_DISABLED (dùng ở tạo buổi)', () => {
+    expect(() => new AiService(new ScriptedProvider([]), fakePrisma() as never, config, fakeAlerts() as never).assertEnabled()).not.toThrow();
+    expect(() => new AiService(new ScriptedProvider([]), fakePrisma() as never, off, fakeAlerts() as never).assertEnabled()).toThrow(
+      ServiceUnavailableException,
+    );
+  });
+});

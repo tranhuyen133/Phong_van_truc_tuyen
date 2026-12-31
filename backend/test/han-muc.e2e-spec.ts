@@ -15,7 +15,7 @@ describe('Hạn mức ngày: trả lượt và trần tháng (e2e)', () => {
   let prisma: PrismaService;
   const stamp = Date.now();
   const password = 'Matkhau@123';
-  const ai = { isOverBudget: vi.fn(), streamTurn: vi.fn() };
+  const ai = { assertEnabled: vi.fn(), isOverBudget: vi.fn(), streamTurn: vi.fn() };
 
   beforeAll(async () => {
     const mod = await Test.createTestingModule({ imports: [AppModule] })

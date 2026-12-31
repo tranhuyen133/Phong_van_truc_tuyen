@@ -29,7 +29,7 @@ Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của d
 - [x] Tách DB riêng cho e2e (ghi 2026-12-15, làm sau FR-07, chưa làm): e2e chạy trên DB `interview_test`, không chạy trên DB dev
       `interview` nữa (hiện e2e ghi/xóa dữ liệu trên DB dev, làm số dòng khi đối chiếu migration thay đổi). Script `test:e2e` tự
       tạo DB test nếu chưa có, `prisma migrate deploy`, seed (`NODE_ENV=test`), rồi mới chạy test.
-- [ ] Công tắc tắt AI `AI_ENABLED=false` (ghi 2026-12-15, review PR A FR-07; chưa làm). Không dùng `AI_MONTHLY_BUDGET_USD=0` làm
+- [x] Công tắc tắt AI `AI_ENABLED=false` (ghi 2026-12-15, review PR A FR-07; xong 2026-12-16, nhánh `feat/ai-enabled`, R3 của `specs/chuan-bi-ra-mat/`). Không dùng `AI_MONTHLY_BUDGET_USD=0` làm
       công tắc (0 là lỗi cấu hình). Khi tắt: log khởi động "AI đang tắt"; chặn trước khi gọi nhà cung cấp (cùng chỗ kiểm trần,
       không tốn token); người dùng nhận thông báo "Hệ thống tạm dừng luyện tập", không phải lỗi chung.
 
