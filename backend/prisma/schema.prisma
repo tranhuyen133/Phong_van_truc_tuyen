@@ -13,6 +13,8 @@ datasource db {
 enum UserRole {
   JOB_SEEKER
   ADMIN
+  /// Phỏng vấn viên thật (spec khong-gian-phong-van-vien); chỉ ADMIN cấp.
+  INTERVIEWER
 }
 
 enum QuestionType {
@@ -540,6 +542,8 @@ enum AdminAction {
   CRITERIA_REORDER
   QUESTION_CREATE
   QUESTION_UPDATE
+  /// Cấp hoặc thu hồi vai trò phỏng vấn viên.
+  USER_ROLE_CHANGE
 }
 
 enum AdminTargetType {

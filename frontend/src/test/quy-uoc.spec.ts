@@ -75,9 +75,9 @@ describe('dữ liệu giả trong e2e/', () => {
     .filter((n) => n.endsWith('.ts'))
     .map((n) => ({ path: `e2e/${n}`, text: readFileSync(join(E2E, n), 'utf8') }));
 
-  it('chỉ dùng vai trò mới JOB_SEEKER | ADMIN, không còn CANDIDATE / INTERVIEWER', () => {
+  it('chỉ dùng vai trò JOB_SEEKER | ADMIN | INTERVIEWER, không còn CANDIDATE', () => {
     const bad = e2eFiles.flatMap(({ path, text }) =>
-      text.split('\n').flatMap((line, i) => (/\b(CANDIDATE|INTERVIEWER)\b/.test(line) ? [`${path}:${i + 1}`] : [])),
+      text.split('\n').flatMap((line, i) => (/\bCANDIDATE\b/.test(line) ? [`${path}:${i + 1}`] : [])),
     );
     expect(bad).toEqual([]);
   });

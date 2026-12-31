@@ -24,8 +24,12 @@ export function clearToken(): void {
 /** Trang mặc định sau khi đăng nhập (spec buoi-luyen-chu). */
 export const TRANG_SAU_DANG_NHAP = '/trang-chu';
 
-/** Trang chính theo vai trò: quản trị về /quan-tri, người tìm việc về /trang-chu (spec quan-tri-chi-phi). */
-export function homeFor(role: 'JOB_SEEKER' | 'ADMIN'): string {
+/**
+ * Trang chính theo vai trò: quản trị về /quan-tri, người tìm việc về /trang-chu (spec quan-tri-chi-phi),
+ * phỏng vấn viên tạm về ngân hàng câu hỏi tới khi có bảng điều khiển (spec khong-gian-phong-van-vien).
+ */
+export function homeFor(role: 'JOB_SEEKER' | 'ADMIN' | 'INTERVIEWER'): string {
+  if (role === 'INTERVIEWER') return '/phong-van/cau-hoi';
   return role === 'ADMIN' ? '/quan-tri' : TRANG_SAU_DANG_NHAP;
 }
 

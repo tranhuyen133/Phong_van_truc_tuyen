@@ -49,7 +49,7 @@ Vai trò hệ thống:
 |---|---|---|
 | `JOB_SEEKER` | Người tìm việc; mặc định khi đăng ký | Code hiện là `CANDIDATE`; đổi tên ở spec dọn dẹp (mục 9) |
 | `ADMIN` | Quản lý cấu hình ngành/vị trí/tiêu chí, xem chi phí AI | Không tự đăng ký được; hiện suy ra từ `memberships`, cần cách cấp mới (mục 9) |
-| ~~`INTERVIEWER`~~ | — | Bỏ: thuộc hướng doanh nghiệp |
+| `INTERVIEWER` | Phỏng vấn viên thật: lịch, ứng viên, phiếu chấm, ngân hàng câu hỏi | Bỏ 2026-12-14, mở lại 2026-12-29 (`specs/khong-gian-phong-van-vien`). Chỉ ADMIN cấp |
 | ~~Ứng viên vào phòng bằng link, quan sát viên, tổ chức~~ | — | Bỏ: thuộc hướng doanh nghiệp |
 
 ## 3. Luồng chính
@@ -146,6 +146,8 @@ FR-37–FR-48 (CV, 2FA, thông báo, trạng thái hệ thống, quản lý đ�
 
 - Gói trả phí, thanh toán (lộ trình tính năng 6).
 - Mentor (lộ trình tính năng 7, **chưa chốt** có làm hay không).
+- (Cập nhật 2026-12-29: phỏng vấn viên, đặt lịch, email .ics, phiếu chấm và báo cáo đã đưa vào phạm vi theo
+  `specs/khong-gian-phong-van-vien/spec.md`; phần còn lại vẫn ngoài phạm vi.)
 - Toàn bộ hướng doanh nghiệp của `docs/srs.md`: tổ chức, mời thành viên, phỏng vấn viên, ứng viên vào bằng link, đặt lịch,
   email .ics, phòng chờ, video/audio/chat người–người, editor cộng tác (Yjs), ghi hình và phát lại, bảng vẽ,
   tín hiệu liêm chính, scorecard người chấm, báo cáo tổ chức (FR1–FR12 cũ).

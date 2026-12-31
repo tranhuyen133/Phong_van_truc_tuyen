@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Difficulty, Prisma, QuestionType } from '@prisma/client';
 import { recordAdminAction } from '../audit/audit-log.js';
 import { CODE_RUNNER, type CodeRunner } from '../code-round/code-runner.js';
@@ -126,10 +126,30 @@ export class QuestionAdminService {
     });
   }
 
-  async replace(adminId: string, id: string, dto: QuestionContentDto): Promise<AdminQuestionDetail> {
+  /**
+   * Tỷ lệ làm đúng (%) theo đề: buổi có lần nộp CUỐI qua mọi test / buổi đã nộp. Đề chưa ai nộp thì không có trong Map.
+   */
+  async correctRates(): Promise<Map<string, number>> {
+    const rows = await this.prisma.$queryRaw<{ question_id: string; rate: number }[]>`
+      SELECT question_id, round(100.0 * count(*) FILTER (WHERE passed = total) / count(*))::int AS rate
+      FROM (
+        SELECT DISTINCT ON (r.session_id) s.question_id, r.passed, r.total
+        FROM code_runs r JOIN practice_sessions s ON s.id = r.session_id
+        WHERE r.kind = 'SUBMIT' AND s.question_id IS NOT NULL
+        ORDER BY r.session_id, r.created_at DESC
+      ) cuoi
+      GROUP BY question_id`;
+    return new Map(rows.map((r) => [r.question_id, r.rate]));
+  }
+
+  /** `allowActive: false` (phỏng vấn viên): đề đang bật thì không cho sửa, kiểm sau khi đã khóa dòng. */
+  async replace(adminId: string, id: string, dto: QuestionContentDto, { allowActive = true } = {}): Promise<AdminQuestionDetail> {
     await this.check(dto);
     return this.prisma.$transaction(async (tx) => {
-      await this.lock(tx, id);
+      const locked = await this.lock(tx, id);
+      if (locked.active && !allowActive) {
+        throw new ForbiddenException('Đề đang bật cho người tìm việc luyện, chỉ quản trị viên sửa được.');
+      }
       if (await tx.practiceSession.findFirst({ where: { questionId: id, ...this.inUseWhere() }, select: { id: true } })) {
         throw new ConflictException('Đề đang có buổi làm dở nên chưa sửa nội dung được. Bạn vẫn tắt đề được.');
       }
@@ -228,8 +248,9 @@ export class QuestionAdminService {
   }
 
   /** Khóa dòng đề: sửa nội dung, bật/tắt không chen nhau. */
-  private async lock(tx: Tx, id: string): Promise<{ verified_at: Date | null }> {
-    const rows = await tx.$queryRaw<{ verified_at: Date | null }[]>`SELECT verified_at FROM questions WHERE id = ${id}::uuid FOR UPDATE`;
+  private async lock(tx: Tx, id: string): Promise<{ verified_at: Date | null; active: boolean }> {
+    const rows = await tx.$queryRaw<{ verified_at: Date | null; active: boolean }[]>`
+      SELECT verified_at, active FROM questions WHERE id = ${id}::uuid FOR UPDATE`;
     if (rows.length === 0) throw new NotFoundException('Không tìm thấy đề.');
     return rows[0];
   }

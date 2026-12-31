@@ -85,7 +85,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 /* ---------- Tài khoản (khớp backend/src/auth) ---------- */
 
 /** Khớp enum UserRole của backend (cột users.role): người tìm việc hoặc quản trị. */
-export type Role = 'JOB_SEEKER' | 'ADMIN';
+export type Role = 'JOB_SEEKER' | 'ADMIN' | 'INTERVIEWER';
 
 export interface PublicUser {
   id: string;
@@ -589,6 +589,12 @@ export const adminApi = {
   /** Cấp Pro tay, cộng dồn như mua; ghi sổ ADMIN kèm lý do. */
   grantPro: (token: string, input: GrantProInput) =>
     request<{ proUntil: string }>('/admin/billing/grants', { method: 'POST', token, body: input }),
+  /** Spec khong-gian-phong-van-vien: danh sách, cấp, thu hồi vai trò phỏng vấn viên. */
+  interviewers: (token: string) => request<Interviewer[]>('/admin/interviewers', { token }),
+  grantInterviewer: (token: string, email: string) =>
+    request<Interviewer>('/admin/interviewers', { method: 'POST', token, body: { email } }),
+  revokeInterviewer: (token: string, id: string) =>
+    request<void>(`/admin/interviewers/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-46: nhật ký thao tác quản trị, mới nhất trước, 50 dòng một trang. */
   auditLogs: (token: string, q: AuditLogQuery) => {
     const params = new URLSearchParams();
@@ -637,7 +643,33 @@ export const adminApi = {
     request<VerifyOutcome>(`/admin/questions/${encodeURIComponent(id)}/verify`, { method: 'POST', token }),
 };
 
-/* ---------- Đề vòng code (FR-45, specs/de-vong-code). Đáp án mẫu chỉ ADMIN thấy. ---------- */
+/* ---------- Phỏng vấn viên (specs/khong-gian-phong-van-vien). Chỉ vai trò INTERVIEWER. ---------- */
+
+export const interviewerApi = {
+  questions: (token: string) => request<InterviewerQuestionSummary[]>('/interviewer/questions', { token }),
+  question: (token: string, id: string) => request<AdminQuestion>(`/interviewer/questions/${encodeURIComponent(id)}`, { token }),
+  /** Câu hỏi mới luôn tắt; chỉ quản trị viên bật. */
+  createQuestion: (token: string, input: QuestionContent) =>
+    request<AdminQuestion>('/interviewer/questions', { method: 'POST', token, body: input }),
+  /** Đề đang bật → 403. */
+  replaceQuestion: (token: string, id: string, input: QuestionContent) =>
+    request<AdminQuestion>(`/interviewer/questions/${encodeURIComponent(id)}`, { method: 'PUT', token, body: input }),
+  verifyQuestion: (token: string, id: string) =>
+    request<VerifyOutcome>(`/interviewer/questions/${encodeURIComponent(id)}/verify`, { method: 'POST', token }),
+};
+
+export interface InterviewerQuestionSummary extends AdminQuestionSummary {
+  /** % buổi có lần nộp cuối qua mọi test; null khi chưa ai nộp. */
+  correctRate: number | null;
+}
+
+export interface Interviewer {
+  id: string;
+  name: string;
+  emailMasked: string;
+}
+
+/* ---------- Đề vòng code (FR-45, specs/de-vong-code). Đáp án mẫu chỉ ADMIN và INTERVIEWER thấy. ---------- */
 
 export type QuestionType = 'ALGORITHM' | 'DEBUG' | 'SQL' | 'SYSTEM_DESIGN';
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
@@ -789,7 +821,8 @@ export type AdminAction =
   | 'CRITERION_UPDATE'
   | 'CRITERIA_REORDER'
   | 'QUESTION_CREATE'
-  | 'QUESTION_UPDATE';
+  | 'QUESTION_UPDATE'
+  | 'USER_ROLE_CHANGE';
 export type AdminTargetType = 'USER' | 'TRACK' | 'CRITERION' | 'QUESTION';
 
 export interface AuditLogEntry {

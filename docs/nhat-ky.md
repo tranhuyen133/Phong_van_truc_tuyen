@@ -1279,3 +1279,16 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   khi đóng nắp, và font icon 4 MB tải chậm. `cau-hinh-quan-tri.e2e.ts:149` tràn ngang (514px ở khổ 390px) khi font chưa về;
   cho font tải từ máy thì xanh. Không sửa test nào.
 - Chưa chạy: `test:e2e:that`, `test:sandbox` (CI chạy hai phần này).
+
+## 2026-12-29
+- Duyệt `specs/khong-gian-phong-van-vien` và làm **giai đoạn 1** trên nhánh `feat/pv-1-vai-tro` (từ `feat/ra-mat`).
+  - Migration `20261229100000_vai_tro_phong_van_vien`: thêm `INTERVIEWER` và `USER_ROLE_CHANGE`, không có DELETE/DROP. Đã sao lưu, chạy thử trên
+    `interview_thu`, rồi `migrate deploy` vào DB dev; số dòng các bảng trước và sau bằng nhau.
+  - Backend `src/interviewer/`: `/admin/interviewers` (danh sách, cấp, thu hồi), `/interviewer/questions` (xem, soạn, chạy thử; đề đang bật → 403).
+  - Frontend: `/phong-van/cau-hoi`, `/moi`, `/[id]`; `/quan-tri/phong-van-vien`; menu riêng. Khung soạn đề dùng chung qua tham số `source`.
+  - Test: backend unit 400/400, e2e 337/337; frontend 479/479; Playwright 104/104 trong một lần chạy; lint, typecheck, build qua.
+    Chưa chạy: `test:e2e:that`, `test:sandbox`.
+  - Sửa 3 test cũ theo spec mới (bảng trong commit): tập vai trò, số loại nhật ký, quy ước cấm chữ `INTERVIEWER`.
+  - Khác Stitch: mục menu chọn nền vàng (L3); thẻ nằm dưới tiêu đề; thêm cột Trạng thái; nút Xem/Sửa thay cho "…"; bỏ "Nhập từ file", ô tìm toàn cục,
+    chuông, thẻ "Nhịp phỏng vấn tuần này", Java/C++, gợi ý 3 mức. Trang soạn giữ tiêu đề "Soạn đề" chung với trang quản trị.
+- Viết spec nháp `specs/cai-dat-phong-van` (3 màn Cài đặt, giai đoạn 1B). Chờ duyệt, chưa code.

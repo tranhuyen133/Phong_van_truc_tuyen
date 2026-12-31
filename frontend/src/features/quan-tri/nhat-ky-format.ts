@@ -32,6 +32,7 @@ export const ACTION_LABEL: Record<AdminAction, { label: string; tone: BadgeTone 
   CRITERIA_REORDER: { label: 'Đổi thứ tự tiêu chí', tone: 'primary' },
   QUESTION_CREATE: { label: 'Thêm đề', tone: 'success' },
   QUESTION_UPDATE: { label: 'Sửa đề', tone: 'primary' },
+  USER_ROLE_CHANGE: { label: 'Đổi vai trò', tone: 'accent' },
 };
 
 export const TARGET_LABEL: Record<AdminTargetType, string> = {
