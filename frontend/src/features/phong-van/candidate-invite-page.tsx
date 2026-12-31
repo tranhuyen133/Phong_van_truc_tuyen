@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
-import { candidateInviteApi, workspaceLogoUrl, type CandidateInvite } from '@/lib/api';
+import { ApiError, candidateInviteApi, workspaceLogoUrl, type CandidateInvite } from '@/lib/api';
 import { messageOf } from '../luyen-tap/format';
 import { StatusCard } from '../tai-khoan/status-card';
 import { countdown, dayLabel, timeRange } from './buoi-format';
@@ -30,7 +30,10 @@ export function CandidateInvitePage() {
 export function CandidateInviteView({ token }: { token: string }) {
   const [info, setInfo] = useState<CandidateInvite | null>(null);
   const [left, setLeft] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  /** `gone`: link sai, link cũ hoặc hết hạn (API trả cùng một 404). Lỗi khác thì thử lại được. */
+  const [failed, setFailed] = useState<{ gone: boolean; message: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
   const [busy, setBusy] = useState<'ACCEPTED' | 'DECLINED' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,11 +46,11 @@ export function CandidateInviteView({ token }: { token: string }) {
         setInfo(i);
         setLeft(countdown(i.startsAt, Date.now()));
       })
-      .catch((e: unknown) => !cancelled && setFailed(messageOf(e)));
+      .catch((e: unknown) => !cancelled && setFailed({ gone: e instanceof ApiError && e.status === 404, message: messageOf(e) }));
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
 
   async function respond(answer: 'ACCEPTED' | 'DECLINED') {
     setBusy(answer);
@@ -62,13 +65,52 @@ export function CandidateInviteView({ token }: { token: string }) {
     }
   }
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/loi-moi/${encodeURIComponent(token)}`);
+      setCopied('ok');
+    } catch {
+      setCopied('failed');
+    }
+  }
+
+  if (failed?.gone) {
+    return (
+      <StatusCard
+        icon="link_off"
+        tone="accent"
+        title="Link này đã hết hạn hoặc không còn dùng được, hãy liên hệ nhà tuyển dụng"
+        footer={
+          <Link href="/" className={LINK}>
+            Quay lại trang chủ
+          </Link>
+        }
+      >
+        <p>Nếu bạn nhận được email mời mới hơn, hãy dùng link trong email đó. Không có thì trả lời email mời để nhận đường dẫn mới.</p>
+      </StatusCard>
+    );
+  }
   if (failed) {
     return (
-      <StatusCard icon="link_off" tone="error" title="Không mở được lời mời">
+      <StatusCard
+        icon="cloud_off"
+        tone="error"
+        title="Chưa mở được lời mời"
+        footer={
+          <Button
+            size="lg"
+            onClick={() => {
+              setFailed(null);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Thử lại
+          </Button>
+        }
+      >
         <Alert tone="error" className="w-full text-left">
-          {failed}
+          {failed.message}
         </Alert>
-        <p>Nếu bạn nhận được email mời mới hơn, hãy dùng link trong email đó. Không có thì trả lời email mời để hỏi người hẹn.</p>
       </StatusCard>
     );
   }
@@ -110,6 +152,11 @@ export function CandidateInviteView({ token }: { token: string }) {
           </Badge>
         )}
       </div>
+
+      <Alert tone="warning" icon="computer" className="sm:hidden">
+        <p className="font-label text-label-lg">Nên dùng máy tính để làm bài code</p>
+        <p>Màn hình lớn và bàn phím rời giúp bạn gõ code, xem đề bài và chia sẻ màn hình thuận tiện hơn.</p>
+      </Alert>
 
       <div className="flex flex-col gap-2">
         <p className="font-body text-body-md text-on-surface-variant">{`Chào ${info.candidateName},`}</p>
@@ -153,6 +200,16 @@ export function CandidateInviteView({ token }: { token: string }) {
             <Icon name="calendar_add_on" className="text-title-md text-primary" />
             Thêm vào lịch
           </a>
+        </div>
+        <div className="flex flex-col gap-2 sm:hidden">
+          <button type="button" onClick={() => void copyLink()} className={LINK}>
+            <Icon name="content_copy" className="text-title-md text-primary" />
+            Sao chép link để mở trên máy tính
+          </button>
+          <p role="status" className="text-center font-body text-body-sm text-on-surface-variant">
+            {copied === 'ok' && 'Đã chép link. Bạn gửi cho chính mình rồi mở trên máy tính nhé.'}
+            {copied === 'failed' && 'Không chép được link. Bạn mở email mời trên máy tính nhé.'}
+          </p>
         </div>
       </div>
 

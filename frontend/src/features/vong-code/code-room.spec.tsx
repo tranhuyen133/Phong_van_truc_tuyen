@@ -185,6 +185,39 @@ describe('Phòng vòng code (/luyen-tap/[id], buổi CODE)', () => {
     expect(Object.keys(sessionStorage).filter((k) => k.includes('s1'))).toEqual([]);
   });
 
+  it('nhãn "Đã lưu tạm": chỉ hiện khi nháp thực sự đã ghi; mở lại có nháp thì hiện; nộp xong thì ẩn', async () => {
+    const view = render(<PracticeRoom />);
+    const ed = await editor();
+    expect(screen.queryByText('Đã lưu tạm')).toBeNull();
+    await userEvent.type(ed, 'x');
+    expect(screen.getByText('Đã lưu tạm')).toBeInTheDocument();
+    view.unmount();
+
+    render(<PracticeRoom />);
+    await editor();
+    expect(screen.getByText('Đã lưu tạm')).toBeInTheDocument();
+    vi.spyOn(codeApi, 'submit').mockResolvedValue(submitOutcome);
+    vi.spyOn(practiceApi, 'opening').mockResolvedValue(firstQuestion);
+    await userEvent.click(screen.getByRole('button', { name: 'Nộp bài' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Nộp bài' }));
+    await screen.findByText('3/4 test đạt');
+    expect(screen.queryByText('Đã lưu tạm')).toBeNull();
+  });
+
+  it('trình duyệt chặn lưu (hoặc hết chỗ): không hiện "Đã lưu tạm", vẫn viết code được', async () => {
+    render(<PracticeRoom />);
+    const ed = await editor();
+    await userEvent.type(ed, 'x');
+    expect(screen.getByText('Đã lưu tạm')).toBeInTheDocument();
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('đầy', 'QuotaExceededError');
+    });
+    await userEvent.type(ed, 'y');
+    expect(screen.queryByText('Đã lưu tạm')).toBeNull();
+    expect(ed).toHaveValue('a, b = map(int, input().split())\nxy');
+    full.mockRestore();
+  });
+
   it('không có nháp: dùng code của lần chạy thử gần nhất', async () => {
     vi.spyOn(codeApi, 'problem').mockResolvedValue(problem({ lastRunCode: 'print(1)' }));
     render(<PracticeRoom />);
@@ -252,6 +285,8 @@ describe('Phòng vòng code (/luyen-tap/[id], buổi CODE)', () => {
     await editor();
     act(() => setOnline(false));
     expect(screen.getByText(/Mất kết nối/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Mất kết nối/)).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent('Code bạn đã gõ vẫn được giữ');
     act(() => setOnline(true));
     expect(screen.queryByText(/Mất kết nối/)).toBeNull();
   });

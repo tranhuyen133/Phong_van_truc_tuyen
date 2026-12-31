@@ -1393,3 +1393,24 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   đang chọn trước khi dữ liệu về. Trên giao diện cũng có lỗi thật: bấm "Hỏi đáp" lúc đang tải thì bị bỏ qua; bấm "Viết code" lúc đang tải
   rồi quay lại "Hỏi đáp" thì không tải được. Viết hai test đỏ trước rồi sửa; test cũ nay chờ đúng lúc, điều kiểm giữ nguyên.
   Test: backend 454/454, e2e 421/421; frontend 595/595; Playwright 122/122; lint, typecheck sạch.
+- **Spec `trang-thai-va-thong-bao`** (màn 46–51: trạng thái hệ thống, bảng thông báo, 4 màn điện thoại), chờ duyệt. Đã đối chiếu từng màn với code;
+  chia 2 giai đoạn; ghi rõ phần không làm và lý do. Chỉ tài liệu, chưa đổi code nên không chạy test.
+- **Trạng thái hệ thống, bảng thông báo, màn điện thoại: giai đoạn 1** (spec được duyệt). Không đổi backend, DB hay thư viện.
+  - Bảng nổi từ chuông: tách `notification-feed.tsx` dùng chung cho bảng và trang `/thong-bao`; `events.ts`; ô icon theo màu từng loại.
+  - Dải đỏ mất kết nối; "Đã lưu tạm" chỉ hiện khi nháp ghi được; hộp hết lượt có huy hiệu, số buổi Pro lấy từ `/billing/plans`; 404 theo ảnh.
+  - Lời mời: 404 → màn hết hạn. Sửa lỗi có sẵn: mất mạng, 429, 500 từng bị hiện như link hỏng, nay có "Thử lại".
+  - Nhận xét: nhãn "Hoàn thành"; ở khổ hẹp dùng thanh điểm thay biểu đồ mạng nhện.
+  - Khác ảnh có chủ ý: tab kiểu nút của app; "Xem tất cả thông báo" thay "Cài đặt thông báo"; ô icon trạng thái hình tròn như các màn khác; thẻ điểm nền vàng;
+    giữ nút xác nhận, từ chối và phần dữ liệu cá nhân ở lời mời; không có phân tích giọng nói, phòng chờ.
+  Test: frontend 615/615, Playwright 126/126; backend 454/454, e2e 421/421; lint, typecheck sạch.
+- **Lịch hôm nay và thông báo cho phỏng vấn viên: giai đoạn 2** của `trang-thai-va-thong-bao`. Không thư viện mới.
+  - Migration `20261231170000_thong_bao_phong_van_vien`: thêm 4 giá trị vào `NotificationType`, không có DELETE/DROP. Sao lưu 326.650 byte,
+    chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: báo khi được thêm vào buổi, khi ứng viên trả lời, và khi còn 15 phút (`interview-reminder.*`, chạy mỗi phút, chạy lại không nhân đôi).
+    `/notifications` mở cho phỏng vấn viên, trả kèm tên ứng viên, tên buổi, giờ đọc từ buổi lúc xem; mỗi vai trò chỉ thấy loại của mình.
+    `delete-candidates.ts` dùng chung cho nút xóa và việc dọn quá hạn: xóa ứng viên thì xóa luôn thông báo về các buổi.
+    Danh sách buổi thêm `meetingUrl`, `questionCount`.
+  - Frontend: `/phong-van/lich` (chỉ buổi mình tham gia, nhãn và nút tự đổi theo giờ, "Vào phòng" từ 10 phút trước), mở khóa mục Lịch,
+    chuông cho phỏng vấn viên; `ProtectedPage` nhận danh sách vai trò.
+  - Khác ảnh: chữ cái đầu thay ảnh chân dung; không có "đang ở phòng chờ"; menu dưới giữ 5 mục, thông báo ở chuông trên.
+  Test: backend 457/457, e2e 427/427; frontend 637/637; Playwright 132/132; lint, typecheck sạch.

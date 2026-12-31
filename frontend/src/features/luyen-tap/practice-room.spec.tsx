@@ -487,6 +487,7 @@ describe('PracticeRoom (/luyen-tap/[id])', () => {
     expect(screen.queryByText(/Mất kết nối/)).toBeNull();
     act(() => setOnline(false));
     expect(screen.getByText(/Mất kết nối/)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Chữ bạn đã gõ vẫn được giữ');
     act(() => setOnline(true));
     expect(screen.queryByText(/Mất kết nối/)).toBeNull();
   });

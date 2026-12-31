@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { vnDay } from '../common/vn-time.js';
 import { notifyMany } from '../notifications/notifications.service.js';
+import { deleteCandidates } from '../interviews/delete-candidates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WORKSPACE_ID } from '../workspace/workspace.service.js';
 
@@ -94,8 +95,7 @@ export class RetentionService {
     const rows = await this.prisma.candidate.findMany({ where: expired, select: { id: true }, take: batch, orderBy: { id: 'asc' } });
     if (rows.length === 0) return { found: 0, deleted: 0 };
     // Kiểm lại điều kiện lúc xóa: ứng viên vừa được hẹn buổi mới thì giữ.
-    const { count } = await this.prisma.candidate.deleteMany({ where: { id: { in: rows.map((r) => r.id) }, ...expired } });
-    return { found: rows.length, deleted: count };
+    return { found: rows.length, deleted: await deleteCandidates(this.prisma, rows.map((r) => r.id), expired) };
   }
 
   private async memberInviteBatch(now: Date, batch: number): Promise<BatchStep> {

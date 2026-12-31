@@ -8,6 +8,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { hashToken } from '../src/auth/email-token.service.js';
 import { MAIL_TRANSPORT, type MailMessage } from '../src/mail/mail.types.js';
+import { InterviewReminderService } from '../src/interviews/interview-reminder.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { RetentionService } from '../src/retention/retention.service.js';
 
@@ -339,12 +340,12 @@ describe('Ứng viên và buổi phỏng vấn (e2e)', () => {
 
     it('danh sách buổi theo khoảng: tối đa 31 ngày, lọc theo người', async () => {
       const startsAt = nextStart();
-      const { id } = await created('ds', { startsAt: startsAt.toISOString(), interviewerIds: [ha.id] });
+      const { id } = await created('ds', { startsAt: startsAt.toISOString(), interviewerIds: [ha.id], questionIds });
       const day = new Date(startsAt.getTime() + 7 * HOUR).toISOString().slice(0, 10);
       const get = (q: string) => http().get(`/interviewer/interviews?${q}`).set(auth(vy));
       const r = await get(`from=${day}&to=${day}&userId=${ha.id}`).expect(200);
       expect(r.body).toEqual([
-        expect.objectContaining({ id, candidateName: 'Nguyễn Lan', status: 'SCHEDULED', inviteState: 'PENDING', participants: expect.arrayContaining([{ id: ha.id, name: ha.name, role: 'INTERVIEWER' }]) }),
+        expect.objectContaining({ id, candidateName: 'Nguyễn Lan', meetingUrl: 'https://meet.vd.vn/abc', questionCount: 2, status: 'SCHEDULED', inviteState: 'PENDING', participants: expect.arrayContaining([{ id: ha.id, name: ha.name, role: 'INTERVIEWER' }]) }),
       ]);
       expect((await get(`from=${day}&to=${day}&userId=${vy.id}`).expect(200)).body).toEqual([]);
       await get('from=2027-01-01&to=2027-02-01').expect(400);
@@ -407,6 +408,97 @@ describe('Ứng viên và buổi phỏng vấn (e2e)', () => {
       expect(r.headers['content-type']).toContain('text/calendar');
       expect(r.headers['content-disposition']).toContain('lich-phong-van.ics');
       expect(r.text).toContain(`UID:${id}@phong-van`);
+    });
+  });
+
+  describe('thông báo cho phỏng vấn viên (spec trang-thai-va-thong-bao, giai đoạn 2)', () => {
+    const MIN = 60_000;
+    /** Thông báo về một buổi, dạng 'người:LOẠI'. */
+    const about = async (interviewId: string) => {
+      const names = new Map([host, ha, vy].map((u) => [u.id, u.name]));
+      const rows = await prisma.notification.findMany({ where: { targetId: interviewId } });
+      return rows.map((n) => `${names.get(n.userId)}:${n.type}`).sort();
+    };
+    const feed = async (u: U, status = 200) => (await http().get('/notifications').set(auth(u)).expect(status)).body;
+
+    it('được thêm vào buổi → INTERVIEW_ASSIGNED cho người tham gia, trừ người tạo; kèm tên ứng viên, tên buổi, giờ', async () => {
+      const startsAt = nextStart();
+      const { id } = await created('tb-them', { startsAt: startsAt.toISOString(), interviewerIds: [ha.id], observerIds: [vy.id] });
+      expect(await about(id)).toEqual([`${ha.name}:INTERVIEW_ASSIGNED`, `${vy.name}:INTERVIEW_ASSIGNED`]);
+      const item = (await feed(ha)).items.find((n: { targetId: string }) => n.targetId === id);
+      expect(item).toEqual({
+        id: expect.any(String),
+        type: 'INTERVIEW_ASSIGNED',
+        targetId: id,
+        readAt: null,
+        createdAt: expect.any(String),
+        interview: { candidateName: 'Nguyễn Lan', title: 'Phỏng vấn Backend', startsAt: startsAt.toISOString() },
+      });
+    });
+
+    it('ứng viên trả lời → báo chủ trì; đổi ý qua lại vẫn tối đa một thông báo mỗi loại', async () => {
+      const { id, token } = await created('tb-tl', { interviewerIds: [ha.id] });
+      const answer = (a: string) => http().post(`/invites/${token}/respond`).send({ answer: a }).expect(200);
+      await answer('ACCEPTED');
+      expect(await about(id)).toEqual([`${ha.name}:INTERVIEW_ASSIGNED`, `${host.name}:INVITE_ACCEPTED`].sort());
+      await answer('DECLINED');
+      await answer('ACCEPTED');
+      expect(await about(id)).toEqual([`${ha.name}:INTERVIEW_ASSIGNED`, `${host.name}:INVITE_ACCEPTED`, `${host.name}:INVITE_DECLINED`].sort());
+    });
+
+    it('còn 15 phút → INTERVIEW_SOON cho mọi người tham gia; chạy hai lần không nhân đôi; quá sớm hay đã bắt đầu thì không', async () => {
+      const startsAt = nextStart();
+      const { id } = await created('tb-nhac', { startsAt: startsAt.toISOString(), interviewerIds: [ha.id], observerIds: [vy.id] });
+      const soon = async () => (await about(id)).filter((r) => r.endsWith('INTERVIEW_SOON'));
+      const remind = (minutesBefore: number) => app.get(InterviewReminderService).remind(new Date(startsAt.getTime() - minutesBefore * MIN));
+      await remind(16);
+      await remind(0);
+      expect(await soon()).toEqual([]);
+      await remind(15);
+      await remind(1);
+      expect(await soon()).toEqual([host, ha, vy].map((u) => `${u.name}:INTERVIEW_SOON`).sort());
+    });
+
+    it('của ai người nấy đọc; quản trị viên → 403', async () => {
+      const { id } = await created('tb-quyen', { interviewerIds: [ha.id] });
+      const n = await prisma.notification.findFirstOrThrow({ where: { targetId: id, userId: ha.id } });
+      expect((await feed(vy)).items.some((x: { id: string }) => x.id === n.id)).toBe(false);
+      await http().post(`/notifications/${n.id}/read`).set(auth(vy)).expect(404);
+      await http().post(`/notifications/${n.id}/read`).set(auth(ha)).expect(204);
+      await feed(admin, 403);
+      await http().get('/notifications/unread-count').set(auth(admin)).expect(403);
+    });
+
+    it('bị thu hồi vai trò: không còn thấy, đếm hay đánh dấu thông báo về buổi (không lộ tên ứng viên)', async () => {
+      const u = await mkUser('thuhoi', 'INTERVIEWER');
+      const { id } = await created('tb-thuhoi', { interviewerIds: [u.id] });
+      await prisma.notification.create({ data: { userId: u.id, type: 'PRO_EXPIRED', targetId: 'cu' } });
+      expect((await feed(u)).items.map((n: { type: string }) => n.type)).toEqual(['INTERVIEW_ASSIGNED']);
+      await prisma.user.update({ where: { id: u.id }, data: { role: 'JOB_SEEKER' } });
+      const after = await feed(u);
+      expect(after.items.map((n: { type: string }) => n.type)).toEqual(['PRO_EXPIRED']);
+      expect(after.unreadCount).toBe(1);
+      const hidden = await prisma.notification.findFirstOrThrow({ where: { targetId: id, userId: u.id } });
+      await http().post(`/notifications/${hidden.id}/read`).set(auth(u)).expect(404);
+      await http().post('/notifications/read-all').set(auth(u)).expect(200);
+      expect((await prisma.notification.findUniqueOrThrow({ where: { id: hidden.id } })).readAt).toBeNull();
+    });
+
+    it('xóa ứng viên (bấm xóa hoặc dọn quá hạn) → mất thông báo về các buổi của người đó, giữ của người khác', async () => {
+      const keep = await created('tb-giu', { interviewerIds: [ha.id] });
+      const a = await created('tb-xoa', { interviewerIds: [ha.id] });
+      const { candidateId } = await prisma.interview.findUniqueOrThrow({ where: { id: a.id } });
+      await http().delete(`/interviewer/candidates/${candidateId}`).set(auth(host)).expect(204);
+      expect(await about(a.id)).toEqual([]);
+
+      const b = await created('tb-don', { interviewerIds: [ha.id] });
+      const long = new Date(Date.now() - 300 * DAY);
+      const row = await prisma.interview.update({ where: { id: b.id }, data: { startsAt: long } });
+      await prisma.candidate.update({ where: { id: row.candidateId }, data: { createdAt: long } });
+      await app.get(RetentionService).purge(new Date());
+      expect(await prisma.interview.count({ where: { id: b.id } })).toBe(0);
+      expect(await about(b.id)).toEqual([]);
+      expect(await about(keep.id)).toEqual([`${ha.name}:INTERVIEW_ASSIGNED`]);
     });
   });
 

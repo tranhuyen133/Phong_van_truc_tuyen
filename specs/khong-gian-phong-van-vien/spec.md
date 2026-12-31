@@ -43,7 +43,7 @@ Không (có trong ảnh nhưng bỏ, kèm lý do):
 - Java, C++ ở màn soạn đề: runner chỉ có Python, JavaScript. Gợi ý 3 mức và "Nhập từ file": để sau.
 - Ảnh chân dung người thật: dùng chữ cái đầu của tên.
 - Menu "Cài đặt" dẫn tới `/tai-khoan`; chưa làm trang cài đặt tổ chức.
-- Tìm kiếm toàn cục ở thanh trên, chuông thông báo cho phỏng vấn viên: để sau.
+- Tìm kiếm toàn cục ở thanh trên, chuông thông báo cho phỏng vấn viên: để sau. (Chuông và trang Lịch hôm nay đã làm ở `specs/trang-thai-va-thong-bao`, giai đoạn 2.)
 
 ## Frontend
 Tiền tố `/phong-van`, chỉ `INTERVIEWER`. Dùng `AppShell` (thêm một menu), component và token có sẵn. Theo quy tắc đã chốt: mục đang chọn

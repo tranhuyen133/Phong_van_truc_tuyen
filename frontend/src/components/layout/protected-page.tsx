@@ -17,6 +17,7 @@ export interface AppSession {
  * Trang cần đăng nhập: không có token hoặc token hết hạn (401) thì về /dang-nhap;
  * có rồi thì bọc nội dung trong khung ứng dụng. Sai vai trò (mặc định trang của người tìm việc) thì về trang chính
  * của vai trò đó: quản trị về /quan-tri, người tìm việc về /trang-chu (spec quan-tri-chi-phi).
+ * `role` là mảng: vai trò nào trong đó cũng vào được (khai báo mảng ngoài component để không tải lại mỗi lần vẽ).
  * `role="ANY"`: mọi vai trò đã đăng nhập (trang bật 2FA).
  * FR-37 (D6): trang quản trị mà tài khoản chưa bật 2FA (`twoFactorEnabled === false`) thì chuyển tới /tai-khoan/2fa.
  */
@@ -25,7 +26,7 @@ export function ProtectedPage({
   shell,
   children,
 }: {
-  role?: Role | 'ANY';
+  role?: Role | Role[] | 'ANY';
   /** Khung riêng thay cho khung ứng dụng (trang thanh toán không có menu). */
   shell?: (content: ReactNode, user: PublicUser | null) => ReactNode;
   children: (session: AppSession) => ReactNode;
@@ -45,7 +46,7 @@ export function ProtectedPage({
       .me(token)
       .then((user) => {
         if (cancelled) return;
-        if (role !== 'ANY' && user.role !== role) {
+        if (role !== 'ANY' && !(Array.isArray(role) ? role : [role]).includes(user.role)) {
           router.replace(homeFor(user.role));
           return;
         }

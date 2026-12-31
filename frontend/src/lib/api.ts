@@ -735,6 +735,9 @@ export const interviewerApi = {
   /** Trùng lịch → 409, mã SCHEDULE_CONFLICT. `emailSent: false`: buổi đã tạo nhưng chưa gửi được email. */
   createInterview: (token: string, input: InterviewInput) =>
     request<{ id: string; emailSent: boolean }>('/interviewer/interviews', { method: 'POST', token, body: input }),
+  /** Theo giờ bắt đầu; tối đa 31 ngày; `userId`: chỉ buổi người đó tham gia. */
+  interviews: (token: string, q: { from: string; to: string; userId?: string }) =>
+    request<InterviewListItem[]>(`/interviewer/interviews${query(q)}`, { token }),
   interview: (token: string, id: string) => request<InterviewDetail>(`/interviewer/interviews/${encodeURIComponent(id)}`, { token }),
   resendInterviewInvite: (token: string, id: string) =>
     request<{ emailSent: boolean }>(`/interviewer/interviews/${encodeURIComponent(id)}/resend-invite`, { method: 'POST', token }),
@@ -792,6 +795,19 @@ export interface InterviewInput {
 export type InterviewStatus = 'SCHEDULED' | 'ONGOING' | 'ENDED';
 export type InterviewRole = 'HOST' | 'INTERVIEWER' | 'OBSERVER';
 export type InterviewInviteState = 'PENDING' | 'ACCEPTED' | 'DECLINED';
+export interface InterviewListItem {
+  id: string;
+  title: string;
+  position: string;
+  startsAt: string;
+  durationMin: number;
+  status: InterviewStatus;
+  candidateName: string;
+  meetingUrl: string;
+  questionCount: number;
+  inviteState: InterviewInviteState | null;
+  participants: { id: string; name: string; role: InterviewRole }[];
+}
 export interface InterviewDetail {
   id: string;
   title: string;
@@ -1368,7 +1384,17 @@ export interface ResumeReviewList {
 
 // ===== Thông báo (FR-43, specs/thong-bao) =====
 
-export type NotificationType = 'FEEDBACK_READY' | 'SESSION_ABANDONED' | 'PAYMENT_SUCCEEDED' | 'PRO_EXPIRING' | 'PRO_EXPIRED';
+export type NotificationType =
+  | 'FEEDBACK_READY'
+  | 'SESSION_ABANDONED'
+  | 'PAYMENT_SUCCEEDED'
+  | 'PRO_EXPIRING'
+  | 'PRO_EXPIRED'
+  // Bốn loại của phỏng vấn viên, targetId là id buổi phỏng vấn.
+  | 'INTERVIEW_ASSIGNED'
+  | 'INVITE_ACCEPTED'
+  | 'INVITE_DECLINED'
+  | 'INTERVIEW_SOON';
 
 /** Thông báo chỉ có loại và id đối tượng; chữ hiển thị do frontend dựng (features/thong-bao/format.ts). */
 export interface AppNotification {
@@ -1377,6 +1403,8 @@ export interface AppNotification {
   targetId: string;
   readAt: string | null;
   createdAt: string;
+  /** Chỉ có ở loại của phỏng vấn viên; null khi buổi vừa bị xóa. */
+  interview?: { candidateName: string; title: string; startsAt: string } | null;
 }
 
 export const notificationsApi = {

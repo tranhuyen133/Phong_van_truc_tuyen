@@ -58,6 +58,8 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
   const codeRef = useRef('');
   const [outcome, setOutcome] = useState<RunOutcome | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  /** Bản nháp đang nằm trong trình duyệt (ghi lỗi thì false, để không báo "Đã lưu tạm" sai). */
+  const [draftSaved, setDraftSaved] = useState(false);
   const [runsUsed, setRunsUsed] = useState(0);
   const [busy, setBusy] = useState<'run' | 'submit' | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
@@ -83,7 +85,9 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
       setCode(v);
       try {
         sessionStorage.setItem(draftKey(id), v);
+        setDraftSaved(true);
       } catch {
+        setDraftSaved(false);
         // Trình duyệt chặn lưu trữ: vẫn viết code được, chỉ không giữ được khi tải lại.
       }
     },
@@ -158,7 +162,9 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
           setSubmitted(true);
           setTab('trao-doi');
         } else {
-          const start = readDraft(id) ?? p.lastRunCode ?? p.starterCode;
+          const draft = readDraft(id);
+          setDraftSaved(draft !== null);
+          const start = draft ?? p.lastRunCode ?? p.starterCode;
           codeRef.current = start;
           setCode(start);
           if (p.lastRun) setOutcome(p.lastRun);
@@ -375,6 +381,7 @@ export function CodeRoom({ session, initial }: { session: AppSession; initial: S
           <div className="flex flex-col overflow-hidden rounded-lg border border-outline-strong bg-code-surface">
             <div className="flex items-center justify-between gap-2 px-3 py-2">
               <Badge tone="neutral">{LANGUAGE_LABEL[language]}</Badge>
+              {!submitted && open && draftSaved && <Badge tone="success">Đã lưu tạm</Badge>}
               {submitted && (
                 <span className="flex items-center gap-1 font-label text-label-sm text-on-code-surface">
                   <Icon name="lock" className="text-title-md" />

@@ -23,14 +23,25 @@ const tones: Record<AlertTone, { box: string; icon: string; iconName: string }> 
   },
 };
 
-export function Alert({ tone, children, className }: { tone: AlertTone; children: ReactNode; className?: string }) {
+export function Alert({
+  tone,
+  icon,
+  children,
+  className,
+}: {
+  tone: AlertTone;
+  /** Tên icon thay cho icon mặc định của `tone`. */
+  icon?: string;
+  children: ReactNode;
+  className?: string;
+}) {
   const t = tones[tone];
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn('flex items-start gap-2 rounded-md border px-3 py-2 font-body text-body-sm', t.box, className)}
     >
-      <Icon name={t.iconName} className={cn('text-title-md', t.icon)} />
+      <Icon name={icon ?? t.iconName} className={cn('text-title-md', t.icon)} />
       <div>{children}</div>
     </div>
   );
