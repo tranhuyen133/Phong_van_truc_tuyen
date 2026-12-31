@@ -12,10 +12,11 @@ import { cn } from '@/components/ui/cn';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
+import { SCORE_LABELS, scoreLevel } from '@/components/ui/score-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, resumeApi, savedJobApi, type ResumeSummary, type SavedJob } from '@/lib/api';
 import { vnDate } from '../goi/format';
-import { messageOf } from '../luyen-tap/format';
+import { formatScore, messageOf } from '../luyen-tap/format';
 import { CvSteps } from './cv-steps';
 import { jobLabel } from './saved-job-select';
 import { SavedJobs } from './saved-jobs';
@@ -256,6 +257,9 @@ export function ResumeList({ token }: { token: string }) {
                             {r.title}
                           </Link>
                           <Badge tone={r.confirmedAt ? 'success' : 'accent'}>{r.confirmedAt ? 'Đã lưu' : 'Chưa kiểm tra'}</Badge>
+                          {r.latestScore !== null && (
+                            <Badge tone={SCORE_LABELS[scoreLevel(r.latestScore)].tone}>{`Điểm ${formatScore(r.latestScore)}/4`}</Badge>
+                          )}
                           {/* Tên JD có thể dài: cho xuống dòng, không đẩy trang cuộn ngang. */}
                           <span
                             className={cn(
@@ -271,11 +275,11 @@ export function ResumeList({ token }: { token: string }) {
                       <div className="flex flex-wrap items-center gap-2 border-t border-outline pt-gutter-md">
                         <Link
                           href={feedbackHref(r.id, r.savedJob?.id)}
-                          aria-label={`Chấm ${r.title}`}
+                          aria-label={`${r.latestScore === null ? 'Chấm' : 'Chấm lại'} ${r.title}`}
                           className="inline-flex h-8 items-center gap-1 rounded-sm bg-primary px-3 font-label text-label-sm text-on-primary hover:bg-primary-text"
                         >
                           <Icon name="fact_check" className="text-title-md" />
-                          Chấm
+                          {r.latestScore === null ? 'Chấm' : 'Chấm lại'}
                         </Link>
                         <Link
                           href={`/cv/${r.id}`}

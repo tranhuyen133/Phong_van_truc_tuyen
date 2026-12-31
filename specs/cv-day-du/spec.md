@@ -113,9 +113,9 @@ Giai đoạn 1:
 - [x] Xóa dữ liệu luyện tập, xóa tài khoản, job 180 ngày xóa đủ JD và liên hệ.
 
 Giai đoạn 2:
-- [ ] Đủ 5 tiêu chí 1–4 có lý do; AI trả điểm ngoài 1–4 thì thử lại rồi 502 và không mất lượt. Lần góp ý cũ vẫn mở được.
-- [ ] So khớp JD: yêu cầu có trong CV không bị báo thiếu, kể cả khác hoa/thường và dấu.
-- [ ] Viết lại một đoạn thư không đổi đoạn khác; họ tên không nằm trong nội dung gửi AI.
+- [x] Đủ 5 tiêu chí 1–4 có lý do; AI trả điểm ngoài 1–4 thì thử lại rồi 502 và không mất lượt. Lần góp ý cũ vẫn mở được.
+- [x] So khớp JD: yêu cầu có trong CV không bị báo thiếu, kể cả khác hoa/thường và dấu.
+- [x] Viết lại một đoạn thư không đổi đoạn khác; họ tên không nằm trong nội dung gửi AI.
 
 Giai đoạn 3:
 - [ ] Câu viết lại có số lạ bị loại; còn chỗ `[...]` thì không chấp nhận được.

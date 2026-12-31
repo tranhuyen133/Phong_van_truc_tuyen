@@ -5,22 +5,29 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { ProtectedPage } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
+import { TextField } from '@/components/ui/text-field';
 import {
   ApiError,
   resumeApi,
+  savedJobApi,
   type CoverLanguage,
   type CoverLength,
   type CoverTone,
   type CvAiQuota,
   type ResumeSummary,
+  type SavedJob,
 } from '@/lib/api';
-import { messageOf } from '../luyen-tap/format';
+import { formatScore, messageOf } from '../luyen-tap/format';
+import { fillPersonal, splitLetter } from './letter';
+import { LetterEditor } from './letter-editor';
+import { SavedJobSelect } from './saved-job-select';
 
 const MAX_JD = 5000;
 const BACK = 'inline-flex items-center gap-1 font-label text-label-lg text-primary-text hover:underline';
@@ -49,10 +56,10 @@ export function wordCount(text: string): number {
 
 /** Trang /cv/thu-xin-viec (FR-41, màn 20): AI viết nháp thư từ CV đã lưu và JD; người dùng sửa rồi sao chép. */
 export function CoverLetterPage() {
-  return <ProtectedPage>{(s) => <CoverLetter token={s.token} />}</ProtectedPage>;
+  return <ProtectedPage>{(s) => <CoverLetter token={s.token} userName={s.user.name} />}</ProtectedPage>;
 }
 
-export function CoverLetter({ token }: { token: string }) {
+export function CoverLetter({ token, userName = '' }: { token: string; userName?: string }) {
   const [resumes, setResumes] = useState<ResumeSummary[] | null>(null);
   const [quota, setQuota] = useState<CvAiQuota | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -64,7 +71,16 @@ export function CoverLetter({ token }: { token: string }) {
   const [length, setLength] = useState<CoverLength>('MEDIUM');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [letter, setLetter] = useState<string | null>(null);
+  /** Thư gần nhất tạo từ đâu: viết lại một đoạn dùng đúng CV, JD, ngôn ngữ đó dù form đã đổi. */
+  const [made, setMade] = useState<{ no: number; resumeId: string; jdText: string; language: CoverLanguage } | null>(null);
+  const [paragraphs, setParagraphs] = useState<string[]>([]);
+  const [rewriting, setRewriting] = useState(false);
+  const [jobs, setJobs] = useState<SavedJob[]>([]);
+  const [saveJd, setSaveJd] = useState(false);
+  const [jdTitle, setJdTitle] = useState('');
+  const [jdTitleError, setJdTitleError] = useState<string | undefined>();
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const letter = paragraphs.join('\n\n');
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const selectId = useId();
@@ -85,6 +101,33 @@ export function CoverLetter({ token }: { token: string }) {
     };
   }, [token]);
 
+  useEffect(() => {
+    let cancelled = false;
+    savedJobApi
+      .list(token)
+      .then((list) => !cancelled && setJobs(list))
+      .catch(() => undefined); // không tải được thì vẫn dán JD tay
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const isSaved = jobs.some((j) => j.jdText === jd.trim());
+
+  /** Lưu JD mới dán (nếu chọn). Lỗi (đủ 10 JD) thì báo riêng, vẫn viết thư. */
+  async function keepJd(jdText: string) {
+    setSaveError(null);
+    if (!saveJd || isSaved) return;
+    try {
+      const job = await savedJobApi.create(token, { title: jdTitle.trim(), company: '', jdText });
+      setJobs((prev) => [job, ...prev]);
+      setSaveJd(false);
+      setJdTitle('');
+    } catch (err) {
+      setSaveError(`Chưa lưu được JD: ${messageOf(err)}`);
+    }
+  }
+
   async function send(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -94,10 +137,19 @@ export function CoverLetter({ token }: { token: string }) {
       return;
     }
     setJdError(undefined);
+    const needTitle = saveJd && !isSaved && !jdTitle.trim();
+    setJdTitleError(needTitle ? 'Nhập tên vị trí để lưu JD' : undefined);
+    if (needTitle) return;
     setSending(true);
     try {
-      const res = await resumeApi.coverLetter(token, resumeId, { jdText, language, tone, length });
-      setLetter(res.letter);
+      await keepJd(jdText);
+      // Họ tên, liên hệ chỉ dùng ở trình duyệt; không tải được CV thì giữ chỗ trống.
+      const [res, cv] = await Promise.all([
+        resumeApi.coverLetter(token, resumeId, { jdText, language, tone, length }),
+        resumeApi.get(token, resumeId).catch(() => null),
+      ]);
+      setParagraphs(splitLetter(cv ? fillPersonal(res.letter, cv.details.fullName || userName, cv.contact) : res.letter));
+      setMade((m) => ({ no: (m?.no ?? 0) + 1, resumeId, jdText, language }));
       setQuota(res.quota);
       setCopied(false);
     } catch (err) {
@@ -109,7 +161,6 @@ export function CoverLetter({ token }: { token: string }) {
   }
 
   async function copy() {
-    if (letter === null) return;
     setCopyError(false);
     try {
       if (!navigator.clipboard) throw new Error('no clipboard');
@@ -183,11 +234,12 @@ export function CoverLetter({ token }: { token: string }) {
               <select id={selectId} value={resumeId} onChange={(e) => setResumeId(e.target.value)} className={SELECT}>
                 {resumes.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.title}
+                    {r.latestScore === null ? r.title : `${r.title} (${formatScore(r.latestScore)}/4)`}
                   </option>
                 ))}
               </select>
             </div>
+            <SavedJobSelect jobs={jobs} text={jd} onPick={setJd} />
             <TextArea
               label="Mô tả công việc (JD)"
               hint="Dán nguyên JD: tên công ty, vị trí, yêu cầu."
@@ -197,6 +249,21 @@ export function CoverLetter({ token }: { token: string }) {
               error={jdError}
               onChange={(e) => setJd(e.target.value)}
             />
+            {jd.trim() && !isSaved && (
+              <div className="flex flex-col gap-2">
+                <Checkbox label="Lưu JD này" checked={saveJd} onChange={(e) => setSaveJd(e.target.checked)} />
+                {saveJd && (
+                  <TextField
+                    label="Tên vị trí"
+                    placeholder="Ví dụ: Backend Developer"
+                    maxLength={120}
+                    value={jdTitle}
+                    error={jdTitleError}
+                    onChange={(e) => setJdTitle(e.target.value)}
+                  />
+                )}
+              </div>
+            )}
             <Choice label="Ngôn ngữ thư">
               <SegmentedControl label="Ngôn ngữ thư" options={LANGUAGES} value={language} onChange={setLanguage} />
             </Choice>
@@ -206,13 +273,14 @@ export function CoverLetter({ token }: { token: string }) {
             <Choice label="Độ dài">
               <SegmentedControl label="Độ dài" options={LENGTHS} value={length} onChange={setLength} />
             </Choice>
-            <Button type="submit" loading={sending} disabled={quota.remaining <= 0}>
+            <Button type="submit" loading={sending} disabled={quota.remaining <= 0 || rewriting}>
               <Icon name="auto_awesome" className="text-title-md" />
               Tạo thư
             </Button>
             <p className="font-body text-body-sm text-on-surface-variant">
               {`Còn ${quota.remaining}/${quota.limit} lượt AI cho CV hôm nay (dùng chung với góp ý CV).`}
             </p>
+            {saveError && <Alert tone="error">{saveError}</Alert>}
             {error && <Alert tone="error">{error}</Alert>}
           </form>
         </Card>
@@ -222,7 +290,7 @@ export function CoverLetter({ token }: { token: string }) {
             <h2 id="ban-nhap-thu" className="font-title text-title-md text-on-surface">
               Bản thảo thư xin việc
             </h2>
-            {letter !== null && (
+            {made && (
               <div className="flex items-center gap-gutter-sm">
                 <span className="font-body text-body-sm text-on-surface-variant">{`${wordCount(letter)} từ`}</span>
                 <Button size="sm" variant="secondary" onClick={() => void copy()}>
@@ -233,22 +301,24 @@ export function CoverLetter({ token }: { token: string }) {
             )}
           </div>
           <div className="flex flex-col gap-gutter-sm p-gutter-lg">
-            {letter === null ? (
+            {!made ? (
               <p className="font-body text-body-md text-on-surface-variant">
                 Chọn CV, dán JD rồi bấm “Tạo thư”. Bản nháp hiện ở đây, bạn sửa trực tiếp được.
               </p>
             ) : (
               <>
                 <Alert tone="info">Thư không được lưu: sao chép trước khi rời trang. Nhớ điền các chỗ trong [ngoặc vuông].</Alert>
-                <TextArea
-                  label="Bản nháp thư"
-                  hideLabel
-                  value={letter}
-                  rows={18}
-                  onChange={(e) => {
-                    setLetter(e.target.value);
+                <LetterEditor
+                  key={made.no}
+                  paragraphs={paragraphs}
+                  onChange={(next) => {
+                    setParagraphs(next);
                     setCopied(false);
                   }}
+                  rewrite={(paragraph) =>
+                    resumeApi.rewriteParagraph(token, made.resumeId, { paragraph, jdText: made.jdText, language: made.language, tone })
+                  }
+                  onBusy={setRewriting}
                 />
                 {copyError && <Alert tone="error">Không chép được tự động. Bạn bôi đen thư rồi chép tay nhé.</Alert>}
                 {copied && (

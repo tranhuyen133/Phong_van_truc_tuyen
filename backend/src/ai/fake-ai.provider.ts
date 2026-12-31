@@ -2,6 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import type { CoverLetterContext, ResumeContext, ResumeReviewContext, ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
+import { mentions } from '../resume/cv-score.js';
 import { resumeHighlight } from '../resume/resume-text.js';
 import { headingOf, inlineHeading, type SectionKey } from '../resume/resume-sections.js';
 
@@ -140,7 +141,9 @@ export class FakeAiProvider extends AiProvider {
             ? fakeReview(c)
             : 'kind' in c && c.kind === 'cover-letter'
               ? fakeLetter(c)
-              : null;
+              : 'kind' in c && c.kind === 'cv-rewrite'
+                ? { paragraph: `${c.language === 'vi' ? '(Viết lại mẫu)' : '(Sample rewrite)'} ${c.paragraph}` }
+                : null;
     return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
   }
 
@@ -258,6 +261,24 @@ function fakeExtract(ctx: ResumeContext) {
   };
 }
 
+const FAKE_SCORES = [
+  { key: 'STRUCTURE', score: 3, reason: '(Nhận xét mẫu) Các mục rõ ràng, dễ tìm.' },
+  { key: 'EXPERIENCE', score: 2, reason: '(Nhận xét mẫu) Chưa nói rõ phần việc bạn tự làm và kết quả.' },
+  { key: 'SKILLS', score: 3, reason: '(Nhận xét mẫu) Kỹ năng cụ thể, nên gắn với dự án.' },
+  { key: 'SPELLING', score: 3, reason: '(Nhận xét mẫu) Ít lỗi, kiểm tra lại tên công nghệ.' },
+];
+
+/** Yêu cầu mẫu: tên công nghệ quen thuộc có trong JD; nằm sau chữ "ưu tiên" thì chỉ là từ khóa phụ. */
+function fakeRequirements(jd: string) {
+  const at = jd.toLowerCase().indexOf('ưu tiên');
+  const must = at < 0 ? jd : jd.slice(0, at);
+  return FAKE_SKILLS.filter((k) => mentions(jd, k)).map((name) => ({
+    name,
+    kind: mentions(must, name) ? 'REQUIRED' : 'KEYWORD',
+    aliases: name === 'Go' ? ['Golang'] : [],
+  }));
+}
+
 /** FR-40: góp ý mẫu, trích các dòng có thật trong CV (bỏ dòng đầu là họ tên/vị trí). Có JD thì thêm một mục không khớp JD. */
 function fakeReview(ctx: ResumeReviewContext) {
   const lines = ctx.text.split('\n').map((l) => l.trim()).filter((l) => l.length >= 20 && l.length <= 300).slice(1);
@@ -270,7 +291,7 @@ function fakeReview(ctx: ResumeReviewContext) {
   if (ctx.jdText && lines[0]) {
     items.push({ category: 'JD_MISMATCH', quote: lines[0], problem: '(Góp ý mẫu) JD có yêu cầu mà CV chưa nhắc tới.', suggestion: 'Thêm kinh nghiệm liên quan tới yêu cầu trong JD nếu bạn có.' });
   }
-  return { summary: '(Góp ý mẫu của AI giả) CV đọc được, nên thêm số liệu và nói rõ phần việc của bạn.', items };
+  return { summary: '(Góp ý mẫu của AI giả) CV đọc được, nên thêm số liệu và nói rõ phần việc của bạn.', items, scores: FAKE_SCORES, requirements: ctx.jdText ? fakeRequirements(ctx.jdText) : [] };
 }
 
 /** FR-41: thư mẫu dựng từ dòng dự án/kinh nghiệm đầu tiên của bản chép (không bịa thêm), có chỗ trống cho họ tên. */

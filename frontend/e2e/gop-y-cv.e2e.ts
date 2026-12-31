@@ -26,6 +26,7 @@ const RESUME = {
   },
   contact: { email: '', phone: '', location: '', link: '' },
   savedJob: null,
+  latestScore: null,
 };
 
 const REVIEW = {
@@ -33,6 +34,17 @@ const REVIEW = {
   jdText: 'Cần Docker, Redis.',
   createdAt: T0,
   summary: 'CV đọc được, nên thêm số liệu và nói rõ phần việc của bạn.',
+  scores: {
+    overall: 2.8,
+    criteria: [
+      { key: 'STRUCTURE', score: 3, reason: 'Các mục rõ ràng, thứ tự hợp lý.' },
+      { key: 'EXPERIENCE', score: 2, reason: 'Hai dòng kinh nghiệm chưa nói rõ phần bạn tự làm và kết quả.' },
+      { key: 'SKILLS', score: 3, reason: 'Kỹ năng cụ thể, có dự án dùng tới.' },
+      { key: 'SPELLING', score: 2, reason: 'Viết sai "PosgreSQL".' },
+      { key: 'MACHINE', score: 4, reason: 'Đủ các mục chính, có liên hệ, có mốc thời gian, chữ đọc được.' },
+    ],
+  },
+  jobMatch: { matched: ['Node.js', 'NestJS', 'PostgreSQL'], missing: ['Docker', 'Redis'], keywords: ['gRPC', 'Unit test'] },
   items: [
     {
       category: 'VAGUE',
@@ -107,20 +119,35 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `e2e/anh/${test.info().project.name}/${name}.png`, fullPage: true });
 }
 
-test('Trang kiểm tra CV → Góp ý CV → dán JD → thấy góp ý theo loại, câu được tô trong CV, không có điểm', async ({ page }) => {
+test('Trang kiểm tra CV → Chấm CV → dán JD → điểm 1–4, so khớp JD, góp ý theo loại, rê chuột vào câu tô màu', async ({ page }) => {
   await page.goto('/cv/r1');
-  await page.getByRole('link', { name: 'Góp ý CV' }).click();
+  await page.getByRole('link', { name: 'Chấm CV' }).click();
   await expect(page).toHaveURL(/\/cv\/r1\/gop-y$/);
-  await expect(page.getByText('Chưa có góp ý nào')).toBeVisible();
-  await expect(page.getByText('Còn 2/2 lượt góp ý hôm nay')).toBeVisible();
+  await expect(page.getByText('Chưa có lần chấm nào')).toBeVisible();
+  await expect(page.getByText('Còn 2/2 lượt chấm hôm nay')).toBeVisible();
   await shot(page, '68-gop-y-cv-trong');
 
   await page.getByLabel('Dán JD (không bắt buộc)').fill('Cần Docker, Redis.');
-  await page.getByRole('button', { name: 'Góp ý CV' }).click();
+  await page.getByRole('button', { name: 'Chấm CV' }).click();
   await expect(page.getByText('Câu mơ hồ (1)')).toBeVisible();
   await expect(page.getByText('Không khớp JD (1)')).toBeVisible();
-  await expect(page.getByText('Còn 1/2 lượt góp ý hôm nay')).toBeVisible();
+  await expect(page.getByText('Còn 1/2 lượt chấm hôm nay')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Chữ trong CV' }).locator('mark')).toHaveCount(4);
   await expect(page.locator('body')).not.toContainText('/100');
+  await expect(page.getByRole('region', { name: 'Điểm CV' }).getByText('2,8')).toBeVisible();
+  await expect(page.getByText('Đạt 3/5 yêu cầu')).toBeVisible();
   await shot(page, '69-gop-y-cv');
+
+  // Điện thoại: chạm; máy tính: rê chuột. Khung góp ý nằm trọn trong bề ngang trang.
+  const mark = page.locator('mark', { hasText: 'giúp API nhanh hơn' });
+  if (test.info().project.name === 'mobile') await mark.click();
+  else await mark.hover();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toContainText('Chưa có con số cho kết quả.');
+  const box = await tip.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.screenshot({ path: `e2e/anh/${test.info().project.name}/69b-gop-y-re-chuot.png` });
+  await page.keyboard.press('Escape');
+  await expect(tip).toHaveCount(0);
 });
