@@ -24,6 +24,27 @@ describe('PrivacyPage (/chinh-sach-du-lieu)', () => {
     expect(text).toMatch(/Nghị định 13/);
   });
 
+  it('nêu cách xử lý CV: ẩn liên hệ, không lưu file gốc, đồng ý riêng, cách xóa', () => {
+    render(<PrivacyPage />);
+    const thu = screen.getByRole('region', { name: /thu thập/i });
+    expect(thu).toHaveTextContent(/CV/);
+    expect(thu).toHaveTextContent(/không lưu file gốc/i);
+    expect(thu).toHaveTextContent(/email và số điện thoại.*ẩn/i);
+    expect(thu).toHaveTextContent(/thư xin việc.*không.*lưu/i);
+    const ben = screen.getByRole('region', { name: /Bên xử lý/ });
+    expect(ben).toHaveTextContent(/nội dung CV/);
+    expect(ben).toHaveTextContent(/họ tên/i);
+    expect(ben).toHaveTextContent(/đồng ý riêng/i);
+    expect(screen.getByRole('region', { name: /Thời gian lưu/ })).toHaveTextContent(/CV.*180 ngày/);
+    expect(screen.getByRole('region', { name: /Quyền của bạn/ })).toHaveTextContent(/Xóa từng CV/);
+  });
+
+  it('nêu cách xử lý thanh toán: payOS, đơn giữ 10 năm không còn liên kết', () => {
+    render(<PrivacyPage />);
+    expect(screen.getByRole('region', { name: /Bên xử lý/ })).toHaveTextContent(/payOS/);
+    expect(screen.getByRole('region', { name: /Thời gian lưu/ })).toHaveTextContent(/10 năm/);
+  });
+
   it('có đường về trang giới thiệu', () => {
     render(<PrivacyPage />);
     expect(screen.getAllByRole('link', { name: /Luyện phỏng vấn với AI/ })[0]).toHaveAttribute('href', '/');
