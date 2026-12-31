@@ -13,7 +13,8 @@ describe('AppShell cho phỏng vấn viên (spec khong-gian-phong-van-vien)', ()
     const link = within(nav).getByRole('link', { name: /Ngân hàng câu hỏi/ });
     expect(link).toHaveAttribute('href', '/phong-van/cau-hoi');
     expect(link).toHaveAttribute('aria-current', 'page');
-    for (const label of ['Bảng điều khiển', 'Lịch phỏng vấn', 'Ứng viên', 'Báo cáo']) {
+    expect(within(nav).getByRole('link', { name: /Ứng viên/ })).toHaveAttribute('href', '/phong-van/ung-vien');
+    for (const label of ['Bảng điều khiển', 'Lịch phỏng vấn', 'Báo cáo']) {
       expect(nav).toHaveTextContent(label);
       expect(within(nav).queryByRole('link', { name: new RegExp(label) })).not.toBeInTheDocument();
     }

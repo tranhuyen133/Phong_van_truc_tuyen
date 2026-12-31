@@ -1,6 +1,6 @@
 # Không gian phỏng vấn viên (9 màn Stitch)
 Trạng thái: **Đã duyệt** (2026-12-29, người dùng: "Duyệt, làm giai đoạn 1"; câu hỏi mở theo đề xuất: link họp ngoài, một nhóm dùng chung).
-Đang làm giai đoạn 1, mỗi giai đoạn sau bắt đầu khi người dùng bảo.
+Xong giai đoạn 1 và 1B. Đang làm giai đoạn 2 (2026-12-30, người dùng: "Làm giai đoạn 2"); mỗi giai đoạn sau bắt đầu khi người dùng bảo.
 
 Nguồn: 8 ảnh Stitch người dùng gửi ngày 2026-12-22 (bản lưu ở `docs/thiet-ke/doanh-nghiep/`), `docs/srs.md` FR1, FR2, FR7, FR8.
 
@@ -135,6 +135,34 @@ buổi **đã kết thúc và không hủy** trong khoảng.
 
 **Khung**: menu Bảng điều khiển, Lịch phỏng vấn, Ứng viên, Ngân hàng câu hỏi, Báo cáo, Tài khoản; mục chưa làm thì khóa ("sắp có").
 Trang chính tạm thời của phỏng vấn viên là `/phong-van/cau-hoi`, đổi sang `/phong-van` khi có bảng điều khiển.
+
+## Giai đoạn 2, cụ thể hóa (chỗ mình tự chốt ghi **[mình chốt]**)
+**Dữ liệu**
+- Lúc tạo buổi, bộ tiêu chí được **chép** từ mẫu scorecard vào buổi (`scorecard_name`, `criteria`): sửa hay xóa mẫu không đổi buổi đã hẹn.
+- Cột của đổi lịch/hủy và của phiếu chấm (`cancelled_at`, `actual_min`, `result`…) thêm ở giai đoạn 3 và 4, khi có chỗ dùng.
+- **[mình chốt]** `candidates.search_text`: tên và email bỏ dấu, chữ thường, để gõ "nguyen lan" ra "Nguyễn Lan".
+
+**Tạo buổi** (`POST /interviewer/interviews`)
+- Người tạo là chủ trì. Người phỏng vấn cùng và quan sát viên phải đang là `INTERVIEWER`, không trùng nhau, tối đa 6 người tính cả chủ trì.
+- Giờ bắt đầu ở tương lai, trong 365 ngày. 0–10 đề, dùng được cả đề đang tắt. Vị trí gõ tự do, gợi ý từ `GET /tracks`.
+- **[mình chốt]** Email ứng viên đã có thì dùng hồ sơ cũ, không ghi đè họ tên; chưa có thì tạo hồ sơ mới. Trang tạo buổi báo rõ là đã có.
+- Trùng lịch → 409 `SCHEDULE_CONFLICT`, "Giờ này bị trùng lịch của …". Hạn 30 email/giờ kiểm sau khi qua kiểm trùng lịch; vượt → 429.
+- API phụ: `GET /interviewer/colleagues`, `GET /interviewer/scorecard-templates` (tên, mặc định, số tiêu chí).
+
+**Email mời và lịch**
+- **[mình chốt]** "Trả lời" của email và người tổ chức trong `.ics` là email của chủ trì, để ứng viên hỏi hoặc yêu cầu xóa dữ liệu. Trang tạo buổi
+  báo trước cho chủ trì điều này.
+- **[mình chốt]** `.ics` dùng `METHOD:PUBLISH`: chỉ thêm vào lịch, không hiện nút trả lời riêng của Gmail/Outlook (bấm ở đó hệ thống không biết).
+- **[mình chốt]** Link hết hạn khi buổi kết thúc (404). Trước giờ bắt đầu đổi câu trả lời được; đã bắt đầu → 409.
+- Mọi phỏng vấn viên gửi lại được; link cũ hết dùng, câu trả lời đã có giữ nguyên. Buổi đã kết thúc → 409.
+
+**Trang**
+- Chi tiết buổi: tab Phiếu chấm hiện bộ tiêu chí, phần chấm ở giai đoạn 4. "Sao chép link mời" đổi thành "Sao chép link họp" vì DB chỉ giữ bản băm
+  của link mời. Có danh sách buổi khác của cùng ứng viên (chưa có trang Lịch).
+- Ứng viên: cột và bộ lọc điểm, kết luận ở giai đoạn 4 (chưa có dữ liệu, không hiện cột rỗng). Sửa và xóa ở từng dòng. Lọc ngày theo buổi, giờ Việt Nam.
+- `/loi-moi/[token]`: nút "Kiểm tra thiết bị" trong ảnh đổi thành "Mở link họp" (họp ở link ngoài); có "Thêm vào lịch".
+- "Số lần dùng" ở `/phong-van/cau-hoi` = buổi luyện + buổi phỏng vấn. API `/admin/questions` không đổi.
+- Chưa có ở giai đoạn này: sửa giờ và hủy buổi (giai đoạn 3).
 
 ## Dữ liệu cá nhân (Nghị định 13)
 Ứng viên là người thứ ba, không tự đăng ký, nên cần chặt hơn phần luyện tập:

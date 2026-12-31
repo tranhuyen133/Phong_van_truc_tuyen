@@ -4,6 +4,15 @@ export interface MailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Bấm "Trả lời" thì thư về địa chỉ này. */
+  replyTo?: string;
+  attachments?: MailAttachment[];
+}
+
+export interface MailAttachment {
+  filename: string;
+  content: string;
+  contentType: string;
 }
 
 /** Cách gửi thật sự (SMTP, in ra log, hộp thư giả trong test). */

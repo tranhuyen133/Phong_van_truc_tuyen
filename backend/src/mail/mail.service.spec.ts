@@ -126,4 +126,62 @@ describe('MailService', () => {
       expect(sent[0].html).not.toMatch(/Chào /);
     });
   });
+
+  describe('sendInterviewInvite (spec khong-gian-phong-van-vien)', () => {
+    const data = {
+      workspaceName: 'Công ty <Demo>',
+      language: 'vi' as const,
+      retentionDays: 90,
+      candidateName: 'Nguyễn Lan',
+      title: 'Phỏng vấn Backend',
+      startsAt: new Date('2027-01-05T07:00:00.000Z'),
+      durationMin: 60,
+      interviewers: ['Trần Minh', 'Phạm Hà'],
+      meetingUrl: 'https://meet.vd.vn/abc?x=1&y=2',
+      token: 'tok_1',
+      ics: 'BEGIN:VCALENDAR',
+      replyTo: 'minh@vd.vn' as string | null,
+    };
+
+    it('tiếng Việt: giờ Việt Nam, link xác nhận, link họp, file lịch, trả lời về chủ trì; HTML được thoát', async () => {
+      await svc.sendInterviewInvite('lan@vd.vn', data);
+      const m = sent[0];
+      expect(m.subject).toBe('Công ty <Demo> mời bạn phỏng vấn: Phỏng vấn Backend');
+      expect(m.text).toContain('Chào Nguyễn Lan');
+      expect(m.text).toContain('05/01/2027 14:00 (giờ Việt Nam), 60 phút');
+      expect(m.text).toContain('Trần Minh, Phạm Hà');
+      expect(m.text).toContain('https://luyen.vn/loi-moi/tok_1');
+      expect(m.text).toContain('https://meet.vd.vn/abc?x=1&y=2');
+      expect(m.html).toContain('Công ty &lt;Demo&gt;');
+      expect(m.html).toContain('href="https://meet.vd.vn/abc?x=1&amp;y=2"');
+      expect(m.replyTo).toBe('minh@vd.vn');
+      expect(m.attachments).toEqual([
+        { filename: 'lich-phong-van.ics', content: 'BEGIN:VCALENDAR', contentType: 'text/calendar; charset=utf-8; method=PUBLISH' },
+      ]);
+    });
+
+    it('nêu ai lưu dữ liệu, để làm gì, bao lâu, cách yêu cầu xóa (Nghị định 13)', async () => {
+      await svc.sendInterviewInvite('lan@vd.vn', data);
+      const { text } = sent[0];
+      expect(text).toContain('Công ty <Demo> lưu họ tên, email');
+      expect(text).toContain('để tổ chức và đánh giá buổi phỏng vấn');
+      expect(text).toContain('90 ngày');
+      expect(text).toMatch(/trả lời email này/i);
+      expect(text).toContain('https://luyen.vn/chinh-sach-du-lieu');
+    });
+
+    it('tiếng Anh', async () => {
+      await svc.sendInterviewInvite('lan@vd.vn', { ...data, language: 'en' });
+      expect(sent[0].subject).toBe('Interview invitation from Công ty <Demo>: Phỏng vấn Backend');
+      expect(sent[0].text).toContain('05/01/2027 14:00 (Vietnam time, UTC+7), 60 minutes');
+      expect(sent[0].text).toContain('90 days');
+      expect(sent[0].text).toMatch(/reply to this email/i);
+    });
+
+    it('không còn chủ trì thì không có địa chỉ trả lời', async () => {
+      await svc.sendInterviewInvite('lan@vd.vn', { ...data, replyTo: null });
+      expect(sent[0].replyTo).toBeUndefined();
+      expect(sent[0].text).not.toMatch(/trả lời email này/i);
+    });
+  });
 });
