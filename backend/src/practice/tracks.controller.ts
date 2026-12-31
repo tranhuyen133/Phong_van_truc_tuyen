@@ -30,7 +30,8 @@ export class TracksController {
         levels: true,
         criteria: {
           // Tiêu chí vòng code chỉ dùng khi chấm buổi CODE; màn chọn buổi hiện tiêu chí của buổi hỏi đáp.
-          where: { appliesTo: { in: ['ALL', 'VERBAL'] } },
+          // FR-21: tiêu chí đã tắt không hiện.
+          where: { appliesTo: { in: ['ALL', 'VERBAL'] }, active: true },
           orderBy: { sortOrder: 'asc' },
           select: { key: true, nameVi: true, nameEn: true, description: true },
         },

@@ -239,6 +239,8 @@ model RubricCriterion {
   description String
   sortOrder   Int            @map("sort_order")
   appliesTo   CriterionScope @default(ALL) @map("applies_to")
+  /// FR-21: tiêu chí tắt không chấm buổi mới, không hiện ở GET /tracks; buổi cũ giữ tên đã lưu trong ratings.
+  active      Boolean        @default(true)
 
   track InterviewTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
 

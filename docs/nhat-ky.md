@@ -1059,3 +1059,26 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Kiểm: backend unit 373/373, e2e 294/294; frontend unit 416/416, Playwright 80/80; lint, typecheck sạch.
 - Biết trước: ô chọn ngày là ô gốc của trình duyệt, hiện theo ngôn ngữ máy (Playwright tiếng Anh hiện mm/dd/yyyy).
   Test cấp Pro cũ (`goi-tra-phi-quan-tri`) giờ để lại dòng nhật ký với actor null trong `interview_test`; job xóa sau 365 ngày.
+
+## 2026-12-16 (khuya) — FR-21 giao diện cấu hình vị trí và tiêu chí (nhánh `feat/fr21-cau-hinh`, chồng trên `feat/fr46-nhat-ky-admin`)
+- Spec `specs/quan-tri-cau-hinh/spec.md` (đã duyệt trước), thêm mục "Bổ sung 2026-12-16":
+  - ghi nhật ký FR-46 thay log `admin.config.changed`;
+  - mình chốt: giới hạn ô nhập; tiến bộ vẫn giữ cột tiêu chí đã tắt; bỏ "Nhân bản mẫu", mô tả 4 mức, "Bắt buộc", kéo thả.
+- Migration `20261216220000_tieu_chi_bat_tat` (thêm cột `rubric_criteria.active`, mặc định true):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR21-20261216-141324.dump` (286.284 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 2 vị trí, 16 tiêu chí), migrations 19 → 20, diff exit 0;
+  - SQL chỉ có `ADD COLUMN`; áp lên `interview` và `interview_test`.
+- Backend (TDD, test đỏ trước): `test/quan-tri-cau-hinh.e2e-spec.ts` (7) và seed #27.
+  - Mọi thay đổi trên một vị trí khóa dòng vị trí (`SELECT … FOR UPDATE`) để luật 3/8 không bị hai yêu cầu cùng lúc vượt qua.
+  - Chấm buổi bỏ tiêu chí đã tắt; lưu `name`/`description` vào `ratings`; trang nhận xét ưu tiên tên đã lưu.
+  - Seed đổi `update` thành `{}`; ghi chú trong `docs/deploy.md`.
+  - Lần chạy đầu có 2 lỗi: (1) thêm tiêu chí trùng mã khi đã đủ 8 trả 400 thay vì 409 → đổi service kiểm trùng mã trước
+    (báo đúng nguyên nhân); (2) dữ liệu test: một người tìm việc tạo 4 buổi bị hạn mức ngày (429) → mỗi test tạo buổi dùng
+    người riêng. Cả hai đều ở test mới, chưa từng xanh.
+- Frontend (TDD): `cau-hinh-format.spec` (4), `track-config-page.spec` (9), `app-shell.spec` (+1);
+  Playwright `e2e/cau-hinh-quan-tri.e2e.ts` (ảnh 71, 72). Đổi 1 test cũ: thanh dưới quản trị 4 → 5 mục (bảng trong 6cfea66).
+- Review tự làm: đổi thứ tự lỗi thì màn hình giữ thứ tự sai → thêm test (đỏ), trả lại thứ tự cũ (xanh). Ảnh điện thoại bản
+  đầu bị lệch cột → đổi mỗi dòng thành khối xếp dọc.
+- Kiểm: backend unit 373/373, e2e 302/302; frontend unit 430/430, Playwright 84/84; lint, typecheck sạch.
+- Biết trước: tắt hết tiêu chí vòng code của một vị trí thì buổi CODE chấm với danh sách tiêu chí rỗng (luật 3/8 chỉ tính
+  tiêu chí hỏi đáp, theo câu hỏi mở 4). Chưa chặn; ghi để xem lại khi làm FR-45.

@@ -574,7 +574,84 @@ export const adminApi = {
     const qs = params.toString();
     return request<AuditLogPage>(`/admin/audit-logs${qs ? `?${qs}` : ''}`, { token });
   },
+  /** FR-21: mọi vị trí, cả đã tắt, kèm tiêu chí và số buổi. */
+  tracks: (token: string) => request<AdminTrack[]>('/admin/tracks', { token }),
+  /** FR-21: vị trí mới luôn tắt cho tới khi có đủ tiêu chí. */
+  createTrack: (token: string, input: CreateTrackInput) =>
+    request<AdminTrack>('/admin/tracks', { method: 'POST', token, body: input }),
+  updateTrack: (token: string, id: string, input: UpdateTrackInput) =>
+    request<AdminTrack>(`/admin/tracks/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
+  createCriterion: (token: string, trackId: string, input: CreateCriterionInput) =>
+    request<AdminCriterion>(`/admin/tracks/${encodeURIComponent(trackId)}/criteria`, { method: 'POST', token, body: input }),
+  /** Không gửi `key`, `appliesTo`: server không cho đổi. */
+  updateCriterion: (token: string, trackId: string, id: string, input: UpdateCriterionInput) =>
+    request<AdminCriterion>(`/admin/tracks/${encodeURIComponent(trackId)}/criteria/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      token,
+      body: input,
+    }),
+  /** `ids`: đủ mọi tiêu chí của vị trí theo thứ tự mới. */
+  reorderCriteria: (token: string, trackId: string, ids: string[]) =>
+    request<AdminTrack>(`/admin/tracks/${encodeURIComponent(trackId)}/criteria/order`, { method: 'PUT', token, body: { ids } }),
 };
+
+/* ---------- Cấu hình vị trí và tiêu chí (FR-21, specs/quan-tri-cau-hinh) ---------- */
+
+export type CriterionScope = 'ALL' | 'VERBAL' | 'VOICE' | 'CODE';
+export type TrackLevel = 'intern' | 'fresher' | 'junior' | 'middle' | 'senior';
+
+export interface AdminCriterion {
+  id: string;
+  key: string;
+  nameVi: string;
+  nameEn: string;
+  description: string;
+  appliesTo: CriterionScope;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface AdminTrack {
+  id: string;
+  industry: string;
+  slug: string;
+  nameVi: string;
+  nameEn: string;
+  levels: string[];
+  active: boolean;
+  sessionCount: number;
+  criteria: AdminCriterion[];
+}
+
+export interface CreateTrackInput {
+  industry: string;
+  slug: string;
+  nameVi: string;
+  nameEn: string;
+  levels: TrackLevel[];
+}
+
+export interface UpdateTrackInput {
+  nameVi?: string;
+  nameEn?: string;
+  levels?: TrackLevel[];
+  active?: boolean;
+}
+
+export interface CreateCriterionInput {
+  key: string;
+  nameVi: string;
+  nameEn: string;
+  description: string;
+  appliesTo: CriterionScope;
+}
+
+export interface UpdateCriterionInput {
+  nameVi?: string;
+  nameEn?: string;
+  description?: string;
+  active?: boolean;
+}
 
 /* ---------- Nhật ký quản trị (FR-46, specs/nhat-ky-quan-tri). Không có email. ---------- */
 

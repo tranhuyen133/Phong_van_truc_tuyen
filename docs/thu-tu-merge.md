@@ -50,6 +50,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 14 | `feat/fr37-2fa` | `feat/fr43-thong-bao` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr43-thong-bao...feat/fr37-2fa |
 | 15 | `feat/fr40-gop-y-cv` | `feat/fr37-2fa` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr37-2fa...feat/fr40-gop-y-cv |
 | 16 | `feat/fr46-nhat-ky-admin` | `feat/fr40-gop-y-cv` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr40-gop-y-cv...feat/fr46-nhat-ky-admin |
+| 17 | `feat/fr21-cau-hinh` | `feat/fr46-nhat-ky-admin` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr46-nhat-ky-admin...feat/fr21-cau-hinh |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -92,6 +93,11 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
     lúc nào; lọc theo loại và khoảng ngày; không có API sửa/xóa; tự xóa sau 365 ngày. Cấp Pro thủ công đã ghi nhật ký.
     **Có migration** `20261216210000_nhat_ky_quan_tri` (bảng `admin_audit_logs`, 2 enum). Sửa kèm thanh dưới của quản trị
     viên trên điện thoại (4 cột). Đổi 3 test cũ của job xóa dữ liệu (bảng trong commit 26312cb).
+17. **feat/fr21-cau-hinh**: FR-21 giao diện cấu hình vị trí và tiêu chí (`/quan-tri/cau-hinh`, `/quan-tri/cau-hinh/[id]`):
+    thêm/sửa/bật/tắt vị trí và tiêu chí, đổi thứ tự; luật tối thiểu 3 / tối đa 8 tiêu chí hỏi đáp; mỗi thao tác ghi nhật ký
+    FR-46. **Có migration** `20261216220000_tieu_chi_bat_tat` (cột `rubric_criteria.active`). Chấm buổi bỏ tiêu chí đã tắt
+    và lưu tên tiêu chí vào nhận xét. **Seed thôi ghi đè** vị trí/tiêu chí đã có (xem `docs/deploy.md`). Đổi 1 test cũ
+    Playwright (thanh dưới quản trị 4 → 5 mục; bảng trong commit 6cfea66).
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.

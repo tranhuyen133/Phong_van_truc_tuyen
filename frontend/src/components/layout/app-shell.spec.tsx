@@ -22,6 +22,15 @@ describe('AppShell: điều hướng theo vai trò (spec quan-tri-chi-phi)', () 
     expect(within(nav).getByRole('link', { name: /Nhật ký/ })).toHaveAttribute('href', '/quan-tri/nhat-ky');
   });
 
+  it('ADMIN: có mục "Cấu hình" (FR-21) trỏ /quan-tri/cau-hinh; người tìm việc không thấy', () => {
+    const { unmount } = render(<AppShell user={{ ...base, role: 'ADMIN' }} onLogout={() => {}}>x</AppShell>);
+    const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' });
+    expect(within(nav).getByRole('link', { name: /Cấu hình/ })).toHaveAttribute('href', '/quan-tri/cau-hinh');
+    unmount();
+    render(<AppShell user={{ ...base, role: 'JOB_SEEKER' }} onLogout={() => {}}>x</AppShell>);
+    expect(screen.queryByRole('link', { name: /Cấu hình/ })).not.toBeInTheDocument();
+  });
+
   it('người tìm việc: có mục "CV của tôi" (FR-38) trỏ /cv, ở cả thanh dưới trên điện thoại', () => {
     render(<AppShell user={{ ...base, role: 'JOB_SEEKER' }} onLogout={() => {}}>x</AppShell>);
     const main = screen.getByRole('navigation', { name: 'Điều hướng chính' });
