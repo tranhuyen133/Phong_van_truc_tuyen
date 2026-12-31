@@ -88,8 +88,8 @@ describe('Gói trả phí: tạo đơn (e2e)', () => {
     expect(res.body).toEqual({
       purchasable: true,
       plans: [
-        { code: 'FREE', name: 'Miễn phí', priceVnd: 0, days: 0, dailyLimit: 3 },
-        { code: 'PRO_30', name: 'Pro 30 ngày', priceVnd: 99000, days: 30, dailyLimit: 10 },
+        { code: 'FREE', name: 'Miễn phí', priceVnd: 0, days: 0, dailyLimit: 3, cvAiDaily: 2, cvRewriteDaily: 10 },
+        { code: 'PRO_30', name: 'Pro 30 ngày', priceVnd: 99000, days: 30, dailyLimit: 10, cvAiDaily: 10, cvRewriteDaily: 50 },
       ],
     });
     provider.purchasable = false;

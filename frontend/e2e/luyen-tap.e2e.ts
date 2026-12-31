@@ -96,8 +96,14 @@ function backend(opts: { closingUngraded?: boolean } = {}) {
     endedAt: null,
     averageScore: s.status === 'COMPLETED' ? 2.5 : null,
   });
-  const feedback = {
+  const feedback = () => ({
     sessionId: 's1',
+    mode: 'VERBAL',
+    submission: null,
+    problemTitle: null,
+    referenceSolution: null,
+    durationSec: 1574,
+    turns: s.turns.map((t, i) => ({ ...t, offsetSec: 5 + i * 95 })),
     trackName: TRACK.nameVi,
     level: 'fresher',
     averageScore: 2.5,
@@ -107,14 +113,22 @@ function backend(opts: { closingUngraded?: boolean } = {}) {
       ['fundamentals', 'Kiến thức nền tảng', 2, 'Hiểu index nhưng chưa nói được khi nào index làm chậm ghi.', 'thêm index là nhanh'],
       ['communication', 'Giao tiếp', 3, 'Trả lời có mở đầu và kết luận, dễ theo dõi.', ''],
       ['experience_depth', 'Độ sâu kinh nghiệm', 2, 'Ví dụ dự án còn chung chung, thiếu số liệu trước/sau.', 'mình làm phần backend'],
-    ].map(([criterionKey, name, score, reason, evidence]) => ({ criterionKey, name, description: '', score, reason, evidence })),
+    ].map(([criterionKey, name, score, reason, evidence]) => ({
+      criterionKey,
+      name,
+      description: '',
+      score,
+      reason,
+      evidence,
+      turnSeq: criterionKey === 'experience_depth' ? 2 : null,
+    })),
     strengths: ['Trình bày có cấu trúc', 'Biết đo trước khi sửa'],
     improvements: [
       'Kể dự án theo khung Tình huống – Việc làm – Kết quả, kèm một con số cụ thể.',
       'Ôn lại chi phí của index khi ghi dữ liệu và cách đọc EXPLAIN.',
       'Khi chưa chắc, nói rõ giả định thay vì trả lời chung chung.',
     ],
-  };
+  });
 
   return async (route: Route) => {
     const req = route.request();
@@ -163,7 +177,11 @@ function backend(opts: { closingUngraded?: boolean } = {}) {
       s.status = 'COMPLETED';
       return json(201, detail());
     }
-    if (path === '/practice-sessions/s1/feedback') return json(200, feedback);
+    if (path === '/practice-sessions/s1/feedback') return json(200, feedback());
+    if (path === '/practice-sessions/s1/retry') {
+      s.used += 1;
+      return json(201, { ...detail(), id: 's2' });
+    }
     return json(404, { statusCode: 404, message: 'Not Found' });
   };
 }
@@ -201,11 +219,11 @@ test('Đi hết một buổi luyện: trang chủ → thiết lập → đồng 
   await page.getByRole('link', { name: 'Bắt đầu buổi luyện mới' }).click();
   await expect(page).toHaveURL(/\/luyen-tap\/thiet-lap$/);
   await page.getByRole('radio', { name: /Fresher/ }).check();
-  await page.getByRole('radio', { name: '3 câu' }).check();
+  await page.getByRole('radio', { name: '15 phút' }).check();
   await page.getByLabel(/Mô tả công việc/).fill('Tuyển Backend Fresher: Node.js, PostgreSQL, REST API, viết test.');
   await shot(page, '21-thiet-lap');
 
-  await page.getByRole('button', { name: 'Bắt đầu buổi luyện' }).click();
+  await page.getByRole('button', { name: 'Bắt đầu luyện' }).click();
   const consent = page.getByRole('dialog', { name: 'Đồng ý xử lý dữ liệu' });
   await expect(consent).toContainText('180 ngày');
   await shot(page, '22-thiet-lap-hop-dong-y');
@@ -245,6 +263,15 @@ test('Đi hết một buổi luyện: trang chủ → thiết lập → đồng 
   await expect(criteria.first()).toContainText('Giải quyết vấn đề');
   await expect(page.getByRole('list', { name: 'Việc cần cải thiện' }).getByRole('listitem')).toHaveCount(3);
   await shot(page, '25-nhan-xet');
+
+  // Mốc giờ ở tiêu chí đưa tới đúng lượt trong hội thoại.
+  await page.getByRole('button', { name: 'Xem đoạn hội thoại lúc 01:40' }).click();
+  const turn = page.getByRole('region', { name: 'Xem lại hội thoại' }).getByRole('listitem').nth(1);
+  await expect(turn).toBeFocused();
+  await expect(turn).toBeInViewport();
+  await page.getByRole('button', { name: 'Luyện lại buổi này' }).click();
+  await expect(page.getByRole('dialog', { name: 'Luyện lại buổi này?' })).toContainText('một lượt');
+  await page.getByRole('button', { name: 'Để sau' }).click();
 
   await page.getByRole('link', { name: 'Về danh sách buổi' }).click();
   await expect(page).toHaveURL(/\/luyen-tap$/);
@@ -291,7 +318,7 @@ test('Email chưa xác minh: trang chủ có dải nhắc; bắt đầu buổi t
   await shot(page, '28-trang-chu-chua-xac-minh');
 
   await page.goto('/luyen-tap/thiet-lap');
-  await page.getByRole('button', { name: 'Bắt đầu buổi luyện' }).click();
+  await page.getByRole('button', { name: 'Bắt đầu luyện' }).click();
   const notice = page.getByRole('alert').filter({ hasText: 'Xác minh email để bắt đầu' });
   await expect(notice).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -322,4 +349,18 @@ test('FR-44: mất mạng ở phòng luyện → dải báo; có mạng lại �
 
   await page.reload();
   await expect(page.getByLabel('Câu trả lời của bạn')).toHaveValue('Mình đang trả lời dở thì rớt mạng');
+});
+
+test('Hết lượt (màn 47, khối 6): hộp thoại có huy hiệu, số buổi Pro lấy từ bảng gói', async ({ page }) => {
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  await page.route('**/api/billing/me', (r) => r.fulfill(json({ plan: 'FREE', proUntil: null, orders: [] })));
+  await page.route('**/api/billing/plans', (r) => r.fulfill(json({ purchasable: true, plans: [{ code: 'PRO_30', name: 'Pro', priceVnd: 99000, days: 30, dailyLimit: 10, cvAiDaily: 10, cvRewriteDaily: 50 }] })));
+  await page.route('**/api/practice-sessions', (r) =>
+    r.request().method() === 'POST' ? r.fulfill(json({ statusCode: 429, message: 'Bạn đã dùng hết 3 buổi hôm nay' }, 429)) : r.fallback(),
+  );
+  await page.goto('/luyen-tap/thiet-lap');
+  await page.getByRole('button', { name: 'Bắt đầu luyện' }).click();
+  const dialog = page.getByRole('dialog', { name: /Bạn đã dùng hết \d+ buổi hôm nay/ });
+  await expect(dialog.getByText(/luyện tới 10 buổi mỗi ngày/)).toBeVisible();
+  await shot(page, '29b-het-luot');
 });

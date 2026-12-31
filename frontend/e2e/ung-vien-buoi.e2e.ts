@@ -195,6 +195,7 @@ test('Lời mời của ứng viên: không đăng nhập, xác nhận rồi đ�
 
 test('Lời mời hỏng: nói rõ và chỉ cách làm tiếp', async ({ page }) => {
   await open(page, '/loi-moi/sai', false);
-  await expect(page.getByText('Lời mời không tồn tại hoặc đã hết hạn.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Link này đã hết hạn hoặc không còn dùng được/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Quay lại trang chủ' })).toHaveAttribute('href', '/');
   await shot(page, '95-loi-moi-hong');
 });

@@ -60,14 +60,46 @@ describe('CandidateInviteView (/loi-moi/[token])', () => {
 
   it('buổi đã bắt đầu: không còn nút trả lời, vẫn mở được link họp', async () => {
     await open({ canRespond: false, state: 'ACCEPTED' });
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xác nhận tham gia' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Từ chối' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mở link họp' })).toBeInTheDocument();
   });
 
-  it('link hỏng hoặc hết hạn', async () => {
+  it('link hỏng hoặc hết hạn (404): màn 47 khối 2, có nút về trang chủ, không có "Thử lại"', async () => {
     vi.spyOn(candidateInviteApi, 'info').mockRejectedValue(new ApiError(404, ['Lời mời không tồn tại hoặc đã hết hạn.']));
     render(<CandidateInviteView token="x" />);
-    expect(await screen.findByText('Lời mời không tồn tại hoặc đã hết hạn.')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Link này đã hết hạn hoặc không còn dùng được, hãy liên hệ nhà tuyển dụng' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Quay lại trang chủ' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+  });
+
+  it.each([
+    ['mất mạng', new TypeError('fetch failed'), 'Không kết nối được máy chủ. Vui lòng thử lại.'],
+    ['máy chủ lỗi', new ApiError(500, ['Máy chủ lỗi']), 'Máy chủ lỗi'],
+    ['quá nhiều lần', new ApiError(429, ['Bạn thao tác quá nhiều lần.']), 'Bạn thao tác quá nhiều lần.'],
+  ])('%s: không nói là link hết hạn, bấm "Thử lại" thì mở được', async (_name, err, message) => {
+    const info = vi.spyOn(candidateInviteApi, 'info').mockRejectedValueOnce(err).mockResolvedValue(INVITE);
+    render(<CandidateInviteView token="tok" />);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(/hết hạn/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Phỏng vấn Backend' })).toBeInTheDocument();
+    expect(info).toHaveBeenCalledTimes(2);
+  });
+
+  it('điện thoại (màn 48): khuyên dùng máy tính, sao chép đúng link lời mời; chép lỗi thì báo', async () => {
+    const user = await open();
+    expect(screen.getByText('Nên dùng máy tính để làm bài code')).toBeInTheDocument();
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    await user.click(screen.getByRole('button', { name: 'Sao chép link để mở trên máy tính' }));
+    expect(write).toHaveBeenCalledWith(`${window.location.origin}/loi-moi/tok`);
+    expect(await screen.findByText(/Đã chép link/)).toBeInTheDocument();
+    write.mockRejectedValue(new Error('chặn'));
+    await user.click(screen.getByRole('button', { name: 'Sao chép link để mở trên máy tính' }));
+    expect(await screen.findByText(/Không chép được link/)).toBeInTheDocument();
+    expect(screen.queryByText(/Đã chép link/)).toBeNull();
   });
 
   it('trả lời lỗi thì báo và giữ nguyên trạng thái', async () => {

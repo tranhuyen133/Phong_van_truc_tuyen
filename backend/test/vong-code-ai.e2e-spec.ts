@@ -305,7 +305,7 @@ describe('Vòng code: AI sau khi nộp và chấm (e2e)', () => {
     await http().post(`/practice-sessions/${id}/end`).set(auth(t)).expect(200);
     const res = await http().get(`/progress?trackId=${trackId}`).set(auth(t)).expect(200);
     expect(res.body.points.map((p: { sessionId: string }) => p.sessionId)).toEqual([verbal]);
-    expect(res.body.practicedTracks).toEqual([{ id: trackId, nameVi: 'Code AI e2e', sessions: 1 }]);
+    expect(res.body.practicedTracks).toEqual([{ id: trackId, slug, nameVi: 'Code AI e2e', sessions: 1 }]);
     expect(res.body.criteria.map((c: { key: string }) => c.key)).toEqual(['giao_tiep', 'chung']);
   });
 });

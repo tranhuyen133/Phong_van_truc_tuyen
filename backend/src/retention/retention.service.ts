@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { vnDay } from '../common/vn-time.js';
 import { notifyMany } from '../notifications/notifications.service.js';
+import { deleteCandidates } from '../interviews/delete-candidates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WORKSPACE_ID } from '../workspace/workspace.service.js';
 
@@ -29,7 +30,7 @@ export interface PurgeResult {
   aiUsage: number;
   dailyUsage: number;
   emailTokens: number;
-  /** FR-38: CV không sửa quá 180 ngày. */
+  /** FR-38: CV không sửa quá 180 ngày, và JD đã lưu không sửa quá 180 ngày mà không còn CV nào gắn. */
   resumes: number;
   /** FR-43: thông báo quá 90 ngày. */
   notifications: number;
@@ -69,7 +70,10 @@ export class RetentionService {
       emailTokens:
         (await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch))) +
         (await this.inBatches('member_invites', batch, () => this.memberInviteBatch(now, batch))),
-      resumes: await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch)),
+      // JD đã lưu đi theo CV, cộng chung. Xóa CV trước: JD vừa hết CV gắn thì xóa luôn trong lần này.
+      resumes:
+        (await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch))) +
+        (await this.inBatches('saved_jobs', batch, () => this.savedJobBatch(now, batch))),
       notifications: await this.inBatches('notifications', batch, () => this.notificationBatch(now, batch)),
       auditLogs: await this.inBatches('admin_audit_logs', batch, () => this.auditLogBatch(now, batch)),
       candidates: await this.inBatches('candidates', batch, () => this.candidateBatch(now, batch)),
@@ -91,8 +95,7 @@ export class RetentionService {
     const rows = await this.prisma.candidate.findMany({ where: expired, select: { id: true }, take: batch, orderBy: { id: 'asc' } });
     if (rows.length === 0) return { found: 0, deleted: 0 };
     // Kiểm lại điều kiện lúc xóa: ứng viên vừa được hẹn buổi mới thì giữ.
-    const { count } = await this.prisma.candidate.deleteMany({ where: { id: { in: rows.map((r) => r.id) }, ...expired } });
-    return { found: rows.length, deleted: count };
+    return { found: rows.length, deleted: await deleteCandidates(this.prisma, rows.map((r) => r.id), expired) };
   }
 
   private async memberInviteBatch(now: Date, batch: number): Promise<BatchStep> {
@@ -252,6 +255,15 @@ export class RetentionService {
     });
     if (rows.length === 0) return { found: 0, deleted: 0 };
     const { count } = await this.prisma.resume.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+    return { found: rows.length, deleted: count };
+  }
+
+  private async savedJobBatch(now: Date, batch: number): Promise<BatchStep> {
+    const expired = { updatedAt: { lt: new Date(now.getTime() - RETENTION_DAYS * DAY_MS) }, resumes: { none: {} } };
+    const rows = await this.prisma.savedJob.findMany({ where: expired, select: { id: true }, take: batch, orderBy: { id: 'asc' } });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    // Kiểm lại điều kiện lúc xóa: JD vừa được sửa hoặc gắn vào CV thì giữ.
+    const { count } = await this.prisma.savedJob.deleteMany({ where: { id: { in: rows.map((r) => r.id) }, ...expired } });
     return { found: rows.length, deleted: count };
   }
 

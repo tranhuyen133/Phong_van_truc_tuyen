@@ -17,8 +17,8 @@ export interface ProgressPoint {
 }
 
 export interface ProgressDto {
-  track: { id: string; nameVi: string; nameEn: string } | null;
-  practicedTracks: { id: string; nameVi: string; sessions: number }[];
+  track: { id: string; slug: string; nameVi: string; nameEn: string } | null;
+  practicedTracks: { id: string; slug: string; nameVi: string; sessions: number }[];
   criteria: { key: string; name: string }[];
   points: ProgressPoint[];
   summary: {
@@ -47,9 +47,9 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 export class ProgressService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async progress(userId: string, trackId: string | undefined, limit = 8): Promise<ProgressDto> {
-    // Spec vong-code: tiến bộ chỉ tính buổi hỏi đáp (tiêu chí khác buổi CODE, trộn vào thì đường điểm sai nghĩa).
-    const completed = { userId, mode: 'VERBAL' as const, status: 'COMPLETED' as const, feedback: { isNot: null } };
+  async progress(userId: string, trackId: string | undefined, limit = 8, mode: 'VERBAL' | 'CODE' = 'VERBAL'): Promise<ProgressDto> {
+    // Mỗi lần chỉ một loại buổi: tiêu chí buổi CODE khác buổi hỏi đáp, trộn vào thì đường điểm sai nghĩa.
+    const completed = { userId, mode, status: 'COMPLETED' as const, feedback: { isNot: null } };
 
     if (trackId) {
       const exists = await this.prisma.interviewTrack.findUnique({ where: { id: trackId }, select: { id: true } });
@@ -85,10 +85,11 @@ export class ProgressService {
     const trackIds = latestFirst.map((g) => g.trackId);
     const tracks = await this.prisma.interviewTrack.findMany({
       where: { id: { in: [...trackIds, ...(trackId ? [trackId] : [])] } },
-      include: { criteria: { where: { appliesTo: { in: ['ALL', 'VERBAL'] } }, orderBy: { sortOrder: 'asc' } } },
+      include: { criteria: { where: { appliesTo: { in: ['ALL', mode] } }, orderBy: { sortOrder: 'asc' } } },
     });
     const practicedTracks = latestFirst.map((g) => ({
       id: g.trackId,
+      slug: tracks.find((t) => t.id === g.trackId)?.slug ?? '',
       nameVi: tracks.find((t) => t.id === g.trackId)?.nameVi ?? '',
       sessions: g._count._all,
     }));
@@ -124,7 +125,7 @@ export class ProgressService {
 
     const latest = rows.at(-1)?.feedback;
     return {
-      track: { id: track.id, nameVi: track.nameVi, nameEn: track.nameEn },
+      track: { id: track.id, slug: track.slug, nameVi: track.nameVi, nameEn: track.nameEn },
       practicedTracks,
       criteria: track.criteria.map((c) => ({ key: c.key, name: c.nameVi })),
       points,

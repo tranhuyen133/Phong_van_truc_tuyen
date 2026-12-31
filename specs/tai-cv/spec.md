@@ -3,6 +3,8 @@
 Trạng thái: **Đã duyệt** qua `docs/srs-v2-bo-sung.md` FR-38 và D1, D2, D3, D8 (người dùng: "Duyệt theo đề xuất", 2026-12-16).
 Spec chỉ cụ thể hóa. Hai chỗ mình tự chốt (nhỏ, theo quy tắc sẵn có) ghi **[mình chốt]**, bạn đổi được.
 
+> Cập nhật 2026-12-30 (`specs/cv-day-du`, GĐ 1): file tối đa 5 MB; phần tách có cấu trúc; liên hệ lưu riêng, không gửi AI.
+
 ## Mục tiêu
 Người dùng tải CV (PDF/DOCX). Hệ thống lấy chữ, bỏ số điện thoại và email, rồi nhờ AI tách thành mục. Người dùng kiểm tra,
 sửa, rồi "Lưu"; CV đã lưu dùng được cho FR-39 (AI hỏi theo CV).

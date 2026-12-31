@@ -2,6 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import type { CoverLetterContext, ResumeContext, ResumeReviewContext, ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
+import { mentions } from '../resume/cv-score.js';
 import { resumeHighlight } from '../resume/resume-text.js';
 import { headingOf, inlineHeading, type SectionKey } from '../resume/resume-sections.js';
 
@@ -140,7 +141,9 @@ export class FakeAiProvider extends AiProvider {
             ? fakeReview(c)
             : 'kind' in c && c.kind === 'cover-letter'
               ? fakeLetter(c)
-              : null;
+              : 'kind' in c && c.kind === 'cv-rewrite'
+                ? { paragraph: `${c.language === 'vi' ? '(Viết lại mẫu)' : '(Sample rewrite)'} ${c.paragraph}` }
+                : null;
     return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
   }
 
@@ -178,6 +181,8 @@ const NO_EXPERIENCE = /^(chưa có kinh nghiệm|no (work )?experience)/i;
  * - Phần trước tiêu đề mục đầu tiên: họ tên và vị trí (bỏ dòng ngày tháng, liên hệ). "Tên – Vị trí" trên một dòng cũng nhận.
  * - Mỗi dòng trong mục là một phần tử; dòng tiêu đề không lấy; "Học vấn: …" (tiêu đề kèm nội dung) cũng nhận.
  * - Tóm tắt chỉ lấy từ mục Mục tiêu/Giới thiệu; không có thì rỗng. Mục Kinh nghiệm chỉ ghi "chưa có kinh nghiệm" → rỗng.
+ * - Kinh nghiệm "Vai trò tại Nơi làm (thời gian): việc", dự án "Tên: việc", học vấn "Trường, ngành …" tách thành ô; không khớp mẫu
+ *   thì giữ cả dòng. Thiếu thời gian hoặc năm cấp → đánh dấu cần kiểm tra lại.
  * - Kỹ năng: tách theo dấu phẩy, thêm tên công nghệ quen thuộc có trong CV.
  */
 function fakeExtract(ctx: ResumeContext) {
@@ -214,17 +219,64 @@ function fakeExtract(ctx: ResumeContext) {
   for (const line of sections.skills) line.split(/[,;]/).map((x) => x.trim()).forEach(addSkill);
   FAKE_SKILLS.filter((k) => new RegExp(`(^|[^a-z])${k.toLowerCase().replace(/\./g, '\\.')}($|[^a-z])`).test(lower)).forEach(addSkill);
 
-  const experience = sections.experience.filter((l) => !NO_EXPERIENCE.test(l));
+  const sure = { reason: '', quote: '' };
+  const experience = sections.experience
+    .filter((l) => !NO_EXPERIENCE.test(l))
+    .map((line) => {
+      const m = /^(.+?) tại (.+?)(?: \(([^)]*)\))?(?:: (.+))?$/.exec(line);
+      const period = m?.[3] ?? '';
+      return {
+        role: m?.[1] ?? '',
+        company: m?.[2] ?? '',
+        period,
+        bullets: m ? (m[4] ? [m[4]] : []) : [line],
+        check: period ? sure : { reason: 'Chưa thấy mốc thời gian của công việc này', quote: line },
+      };
+    });
+  const projects = sections.projects.map((line) => {
+    const m = /^(.{2,60}?): (.+)$/.exec(line);
+    return m ? { name: m[1], tech: '', result: m[2], check: sure } : line;
+  });
+  const isCertificate = (l: string) => /TOEIC|IELTS|certified|certificate|chứng chỉ/i.test(l);
+  const education = sections.education
+    .filter((l) => !isCertificate(l))
+    .map((line) => {
+      const m = /^(.+?), ngành ([^,]+)(?:, (.+))?$/.exec(line);
+      return m ? { school: m[1], major: m[2], period: m[3] ?? '', gpa: '', check: sure } : line;
+    });
+  const certificates = sections.education.filter(isCertificate).map((line) => {
+    const year = /\b(?:19|20)\d{2}\b/.exec(line)?.[0] ?? '';
+    return { name: line, year, check: year ? sure : { reason: 'Chưa thấy năm cấp', quote: line } };
+  });
   return {
     fullName,
     targetRole,
     summary: sections.summary.join(' '),
     experience,
-    projects: sections.projects,
+    projects,
     skills,
-    education: sections.education,
+    education,
+    certificates,
     languages: sections.languages,
   };
+}
+
+const FAKE_SCORES = [
+  { key: 'STRUCTURE', score: 3, reason: '(Nhận xét mẫu) Các mục rõ ràng, dễ tìm.' },
+  { key: 'EXPERIENCE', score: 2, reason: '(Nhận xét mẫu) Chưa nói rõ phần việc bạn tự làm và kết quả.' },
+  { key: 'SKILLS', score: 3, reason: '(Nhận xét mẫu) Kỹ năng cụ thể, nên gắn với dự án.' },
+  { key: 'SPELLING', score: 3, reason: '(Nhận xét mẫu) Ít lỗi, kiểm tra lại tên công nghệ.' },
+];
+
+/** Yêu cầu mẫu: tên công nghệ quen thuộc có trong JD; nằm sau chữ "ưu tiên" thì chỉ là từ khóa phụ. */
+function fakeRequirements(jd: string) {
+  const at = jd.toLowerCase().indexOf('ưu tiên');
+  const must = at < 0 ? jd : jd.slice(0, at);
+  return FAKE_SKILLS.filter((k) => mentions(jd, k)).map((name) => ({
+    name,
+    kind: mentions(must, name) ? 'REQUIRED' : 'KEYWORD',
+    aliases: name === 'Go' ? ['Golang'] : [],
+  }));
 }
 
 /** FR-40: góp ý mẫu, trích các dòng có thật trong CV (bỏ dòng đầu là họ tên/vị trí). Có JD thì thêm một mục không khớp JD. */
@@ -239,7 +291,7 @@ function fakeReview(ctx: ResumeReviewContext) {
   if (ctx.jdText && lines[0]) {
     items.push({ category: 'JD_MISMATCH', quote: lines[0], problem: '(Góp ý mẫu) JD có yêu cầu mà CV chưa nhắc tới.', suggestion: 'Thêm kinh nghiệm liên quan tới yêu cầu trong JD nếu bạn có.' });
   }
-  return { summary: '(Góp ý mẫu của AI giả) CV đọc được, nên thêm số liệu và nói rõ phần việc của bạn.', items };
+  return { summary: '(Góp ý mẫu của AI giả) CV đọc được, nên thêm số liệu và nói rõ phần việc của bạn.', items, scores: FAKE_SCORES, requirements: ctx.jdText ? fakeRequirements(ctx.jdText) : [] };
 }
 
 /** FR-41: thư mẫu dựng từ dòng dự án/kinh nghiệm đầu tiên của bản chép (không bịa thêm), có chỗ trống cho họ tên. */

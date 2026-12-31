@@ -102,7 +102,7 @@ describe('Phỏng vấn viên, giai đoạn 1 (e2e)', () => {
     });
 
     it('phỏng vấn viên gọi API quản trị và API luyện tập → 403', async () => {
-      for (const path of ['/admin/questions', '/admin/tracks', '/admin/interviewers', '/admin/audit-logs', '/practice-sessions', '/notifications']) {
+      for (const path of ['/admin/questions', '/admin/tracks', '/admin/interviewers', '/admin/audit-logs', '/practice-sessions']) {
         await http().get(path).set(auth(interviewer)).expect(403);
       }
       await http().post('/admin/interviewers').set(auth(interviewer)).send({ email: seeker.email }).expect(403);

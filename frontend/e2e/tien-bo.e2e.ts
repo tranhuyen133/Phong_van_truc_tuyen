@@ -24,8 +24,8 @@ const SCORES: [number, number, number, number][] = [
 ];
 const DATES = ['2026-11-18', '2026-11-22', '2026-11-26', '2026-11-30', '2026-12-03', '2026-12-06', '2026-12-09', '2026-12-11'];
 const TRACKS = {
-  be: { id: 't-be', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' },
-  fe: { id: 't-fe', nameVi: 'Lập trình viên Frontend', nameEn: 'Frontend Developer' },
+  be: { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' },
+  fe: { id: 't-fe', slug: 'frontend', nameVi: 'Lập trình viên Frontend', nameEn: 'Frontend Developer' },
 };
 
 function progress(trackId: string | null, limit: number, empty: boolean) {
@@ -110,6 +110,13 @@ async function mockApi(page: Page, opts: { empty?: boolean } = {}) {
     if (path === '/progress/activity') return json(opts.empty ? { ...activity(), days: [], totalSessions: 0 } : activity());
     if (path === '/me/practice-quota') return json({ limit: 3, usedToday: 1, remaining: 2 });
     if (path === '/practice-sessions') return json([]);
+    if (path === '/resumes') {
+      return json([{ id: 'r1', title: 'CV Backend', confirmedAt: '2026-12-10T03:00:00.000Z', createdAt: '2026-12-10T02:00:00.000Z', updatedAt: '2026-12-10T03:00:00.000Z' }]);
+    }
+    if (path === '/resumes/r1/reviews') {
+      const item = { category: 'VAGUE', quote: 'q', problem: 'p', suggestion: 's' };
+      return json({ items: [{ id: 'v1', jdText: null, createdAt: '2026-12-11T03:00:00.000Z', items: [item, item, item] }], quota: { limit: 5, usedToday: 0, remaining: 5 } });
+    }
     return route.fulfill({ status: 404, contentType: 'application/json', body: '{"statusCode":404}' });
   });
 }
@@ -175,6 +182,11 @@ test('Tiến bộ: biểu đồ, lịch nhiệt, mạnh/yếu, lịch sử; đ�
   await page.getByRole('radio', { name: 'Lập trình viên Frontend' }).click();
   await expect(page.getByText(/cần ít nhất 2 buổi/)).toBeVisible();
   await shot(page, '31-tien-bo-mot-buoi');
+
+  await page.getByRole('radio', { name: 'Viết code' }).click();
+  await expect(page.getByRole('region', { name: 'Lịch sử buổi luyện' }).getByRole('listitem').first()).toContainText('Viết code');
+  await page.getByRole('radio', { name: 'Thiết kế hệ thống' }).click();
+  await expect(page.getByText(/Bạn chưa có buổi thiết kế hệ thống nào được chấm/)).toBeVisible();
 });
 
 test('Tiến bộ: chưa có buổi chấm', async ({ page }) => {
@@ -190,5 +202,7 @@ test('Trang chủ có thẻ Tiến bộ', async ({ page }) => {
   const card = page.getByRole('region', { name: /Tiến bộ 8 buổi gần nhất/ });
   await expect(card).toBeVisible();
   await expect(card.getByRole('link', { name: 'Xem tiến bộ' })).toHaveAttribute('href', '/tien-bo');
+  await expect(page.getByRole('region', { name: 'CV của tôi' })).toContainText('3 góp ý');
+  await expect(page.getByRole('region', { name: 'Gợi ý cho bạn' })).toContainText('Độ sâu kinh nghiệm');
   await shot(page, '33-trang-chu-tien-bo');
 });

@@ -43,6 +43,21 @@ describe('ProtectedPage: đúng vai trò mới xem được (spec quan-tri-chi-p
   });
 });
 
+describe('ProtectedPage: trang dùng chung cho vài vai trò (/thong-bao)', () => {
+  const READERS = ['JOB_SEEKER' as const, 'INTERVIEWER' as const];
+  it('vai trò trong danh sách thì vào, ngoài danh sách thì về trang chính của mình', async () => {
+    saveToken('tok');
+    const me = vi.spyOn(authApi, 'me').mockResolvedValue({ ...admin, role: 'INTERVIEWER' });
+    const a = render(<ProtectedPage role={READERS}>{() => 'thong bao'}</ProtectedPage>);
+    await a.findByText('thong bao');
+    expect(router.replace).not.toHaveBeenCalled();
+    a.unmount();
+    me.mockResolvedValue(admin);
+    render(<ProtectedPage role={READERS}>{() => 'thong bao'}</ProtectedPage>);
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/quan-tri'));
+  });
+});
+
 describe('ProtectedPage: quản trị viên bắt buộc bật 2FA (FR-37, D6)', () => {
   it('ADMIN chưa bật 2FA → chuyển tới /tai-khoan/2fa, không hiện nội dung', async () => {
     saveToken('tok');

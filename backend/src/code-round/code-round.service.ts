@@ -98,6 +98,15 @@ export class CodeRoundService {
     return ids[Math.floor(Math.random() * ids.length)].id;
   }
 
+  /** Luyện lại đúng đề cũ: đề đã tắt hoặc không còn ngôn ngữ đó → 422. */
+  async assertAvailable(questionId: string | null, language: string | null): Promise<void> {
+    const found =
+      questionId && language
+        ? await this.prisma.question.count({ where: { id: questionId, active: true, templates: { some: { language } } } })
+        : 0;
+    if (found === 0) throw new UnprocessableEntityException('Đề của buổi này không còn dùng nữa.');
+  }
+
   async problem(userId: string, sessionId: string): Promise<CodeProblem> {
     const s = await this.load(userId, sessionId);
     const q = s.question;

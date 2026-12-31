@@ -4,8 +4,8 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 
 const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'JOB_SEEKER', emailVerified: true };
 const RESUMES = [
-  { id: 'r1', title: 'CV Backend 2026', confirmedAt: '2026-12-10T03:00:00.000Z', createdAt: '2026-12-10T02:00:00.000Z', updatedAt: '2026-12-10T03:00:00.000Z' },
-  { id: 'r2', title: 'CV nháp', confirmedAt: null, createdAt: '2026-12-11T02:00:00.000Z', updatedAt: '2026-12-11T02:00:00.000Z' },
+  { id: 'r1', title: 'CV Backend 2026', confirmedAt: '2026-12-10T03:00:00.000Z', createdAt: '2026-12-10T02:00:00.000Z', updatedAt: '2026-12-10T03:00:00.000Z', savedJob: null, latestScore: 2.8 },
+  { id: 'r2', title: 'CV nháp', confirmedAt: null, createdAt: '2026-12-11T02:00:00.000Z', updatedAt: '2026-12-11T02:00:00.000Z', savedJob: null, latestScore: null },
 ];
 const LETTER = [
   'Kính gửi Bộ phận Tuyển dụng FinPay,',
@@ -14,6 +14,7 @@ const LETTER = [
   'Tôi mong có dịp trao đổi thêm trong buổi phỏng vấn.',
   'Trân trọng,\n[Họ và tên]',
 ].join('\n\n');
+const REWRITTEN = 'Tôi chưa dùng Kafka trong dự án thật, nhưng đã quen xử lý hàng đợi và có thể bắt nhịp trong những tuần đầu.';
 /** Thân các yêu cầu POST /resumes/:id/cover-letter. */
 const sent: unknown[] = [];
 
@@ -27,6 +28,16 @@ async function backend(route: Route) {
   if (path === '/notifications/unread-count') return json(200, { count: 0 });
   if (path === '/resumes' && m === 'GET') return json(200, RESUMES);
   if (path === '/me/cv-ai-quota') return json(200, { limit: 2, usedToday: 1, remaining: 1 });
+  if (path === '/saved-jobs' && m === 'GET') return json(200, []);
+  if (path === '/resumes/r1' && m === 'GET') {
+    const contact = { email: 'lan.tran@vidu.test', phone: '0900 000 001', location: '', link: '' };
+    return json(200, { ...RESUMES[0], text: '', extracted: {}, details: { fullName: 'Trần Thị Lan' }, contact });
+  }
+  if (path === '/resumes/r1/cover-letter/paragraph' && m === 'POST') {
+    const { paragraph } = JSON.parse(req.postData() ?? '{}') as { paragraph: string };
+    expect(paragraph).toMatch(/^JD có nhắc Kafka/);
+    return json(200, { paragraph: REWRITTEN, quota: { limit: 10, usedToday: 1, remaining: 9 } });
+  }
   if (path === '/resumes/r1/cover-letter' && m === 'POST') {
     sent.push(JSON.parse(req.postData() ?? '{}'));
     return json(200, { letter: LETTER, quota: { limit: 2, usedToday: 2, remaining: 0 } });
@@ -64,12 +75,22 @@ test('từ danh sách CV vào trang thư; tạo thư, hiện bản nháp và h�
   await page.getByRole('link', { name: 'Viết thư xin việc' }).click();
   await expect(page).toHaveURL(/\/cv\/thu-xin-viec$/);
   await expect(page.getByRole('heading', { name: 'Viết thư xin việc' })).toBeVisible();
-  await expect(page.getByLabel('Chọn CV').locator('option')).toHaveText(['CV Backend 2026']);
+  await expect(page.getByLabel('Chọn CV').locator('option')).toHaveText(['CV Backend 2026 (2,8/4)']);
   await page.getByLabel('Mô tả công việc (JD)').fill('FinPay tuyển Backend Developer: NestJS, PostgreSQL, Kafka.');
   await page.getByRole('button', { name: 'Tạo thư' }).click();
-  await expect(page.getByLabel('Bản nháp thư')).toHaveValue(LETTER);
+  const parts = page.getByRole('textbox', { name: /^Đoạn \d+$/ });
+  await expect(parts).toHaveCount(5);
+  await expect(parts.nth(1)).toHaveValue(LETTER.split('\n\n')[1]);
+  await expect(parts.nth(4)).toHaveValue('Trân trọng,\nTrần Thị Lan\nlan.tran@vidu.test · 0900 000 001');
   await expect(page.getByText('Còn 0/2 lượt AI cho CV hôm nay (dùng chung với góp ý CV).')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tạo thư' })).toBeDisabled();
   expect(sent).toEqual([{ jdText: 'FinPay tuyển Backend Developer: NestJS, PostgreSQL, Kafka.', language: 'vi', tone: 'FORMAL', length: 'MEDIUM' }]);
+
+  await parts.nth(2).click();
+  await page.getByRole('button', { name: 'Viết lại đoạn này' }).click();
+  await expect(parts.nth(2)).toHaveValue(REWRITTEN);
+  await expect(parts.nth(1)).toHaveValue(LETTER.split('\n\n')[1]);
+  await expect(page.getByRole('button', { name: 'Hoàn tác' })).toBeVisible();
+  await expect(page.getByText('Còn 9/10 lượt viết lại hôm nay')).toBeVisible();
   await shot(page, '76-thu-xin-viec');
 });

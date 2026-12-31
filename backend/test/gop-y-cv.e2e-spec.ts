@@ -64,7 +64,7 @@ describe('Góp ý CV (e2e)', () => {
 
   const reviewsOf = (u: { token: string; resumeId: string }) => http().get(`/resumes/${u.resumeId}/reviews`).set(auth(u.token));
 
-  it('góp ý không JD: câu trích có thật trong CV, không có JD_MISMATCH, không có điểm; lưu lại và đếm lượt', async () => {
+  it('góp ý không JD: câu trích có thật trong CV, không có JD_MISMATCH; lưu lại và đếm lượt', async () => {
     const u = await newUser('khongjd');
     const res = await http().post(`/resumes/${u.resumeId}/reviews`).set(auth(u.token)).send({}).expect(201);
     expect(res.body).toEqual({
@@ -73,13 +73,15 @@ describe('Góp ý CV (e2e)', () => {
       createdAt: expect.any(String),
       summary: expect.any(String),
       items: expect.any(Array),
+      scores: { overall: expect.any(Number), criteria: expect.any(Array) },
+      jobMatch: null,
     });
     expect(res.body.items.length).toBeGreaterThanOrEqual(2);
     for (const i of res.body.items as { category: string; quote: string }[]) {
       expect(TEXT).toContain(i.quote);
       expect(i.category).not.toBe('JD_MISMATCH');
     }
-    expect(JSON.stringify(res.body)).not.toMatch(/score|ats/i);
+    expect(JSON.stringify(res.body)).not.toMatch(/\/100|ats/i);
 
     const list = await reviewsOf(u).expect(200);
     expect(list.body.items).toHaveLength(1);

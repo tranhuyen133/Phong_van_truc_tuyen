@@ -11,12 +11,12 @@ export const MAX_SUMMARY = 600;
 export const MAX_SHORT = 120;
 export const REDACTED = '[đã ẩn]';
 
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+export const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 /**
  * Số điện thoại: bắt đầu bằng `+mã nước`, `(0xx)` hoặc `0`, rồi 8–11 chữ số, xen dấu cách/chấm/gạch.
  * Không bắt năm, số liệu ("1200 ms", "15.000") vì những số đó không bắt đầu bằng 0 hoặc +, hoặc quá ngắn.
  */
-const PHONE = /(?<![\w+])(?:\+\d{1,3}[\s.-]?|\(0\d{1,3}\)[\s.-]?|0)\d(?:[\s.-]?\d){7,10}(?!\d)/g;
+export const PHONE = /(?<![\w+])(?:\+\d{1,3}[\s.-]?|\(0\d{1,3}\)[\s.-]?|0)\d(?:[\s.-]?\d){7,10}(?!\d)/g;
 
 export function redactContacts(text: string): string {
   return text.replace(EMAIL, REDACTED).replace(PHONE, REDACTED);
@@ -127,8 +127,8 @@ export function truncateAtBoundary(text: string, maxLen: number): string {
 }
 
 /**
- * Kết quả AI: cắt cho vừa khuôn (20 phần tử, 400 ký tự, summary 600) tại ranh giới câu/từ, bỏ phần tử rỗng hoặc không phải chuỗi.
- * Chỉ trả null khi sai khung (thiếu khóa, sai kiểu gốc) để AiService thử lại. Người dùng sửa (PATCH) vẫn dùng parseExtracted chặt.
+ * Cắt các dòng chữ cho vừa khuôn (20 phần tử, 400 ký tự, summary 600) tại ranh giới câu/từ, bỏ phần tử rỗng hoặc không phải chuỗi.
+ * Dùng khi ghép dòng từ CV có cấu trúc (resume-details.ts). Người dùng gửi khuôn cũ (PATCH) vẫn dùng parseExtracted chặt.
  */
 export function normalizeExtracted(v: unknown): ExtractedResume | null {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
@@ -151,19 +151,6 @@ export function normalizeExtracted(v: unknown): ExtractedResume | null {
   }
   return result;
 }
-
-/** JSON Schema gửi cho AI (ép khuôn trả về). */
-export const EXTRACT_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  required: [...SHORT_KEYS, 'summary', ...LIST_KEYS],
-  properties: {
-    fullName: { type: 'string' },
-    targetRole: { type: 'string' },
-    summary: { type: 'string' },
-    ...Object.fromEntries(LIST_KEYS.map((k) => [k, { type: 'array', items: { type: 'string' } }])),
-  },
-} as const;
 
 /** FR-39: bản chép CV trong buổi, tối đa chừng này ký tự (≈ 1.200 token; tiếng Việt ~3 ký tự/token). */
 export const MAX_SNAPSHOT = 3_600;

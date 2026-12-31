@@ -59,11 +59,42 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `e2e/anh/${test.info().project.name}/${name}.png`, fullPage: true });
 }
 
+test('Bảng nổi từ chuông (màn 46): khổ rộng mở bảng, khổ hẹp mở trang', async ({ page }) => {
+  await page.goto('/cv');
+  const bell = page.getByRole('link', { name: 'Thông báo, 2 chưa đọc' });
+  await bell.click();
+  const panel = page.getByRole('dialog', { name: 'Thông báo' });
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    await expect(page).toHaveURL(/\/thong-bao$/);
+    await expect(panel).toHaveCount(0);
+    return;
+  }
+  await expect(panel.getByRole('listitem')).toHaveCount(3);
+  await expect(page).toHaveURL(/\/cv$/);
+  const box = await panel.boundingBox();
+  expect(box && box.x >= 0 && box.x + box.width <= 1366).toBe(true);
+  await shot(page, '64b-bang-thong-bao');
+  // Khổ nhỏ nhất còn mở bảng: không được tràn mép.
+  await page.setViewportSize({ width: 640, height: 800 });
+  const small = await panel.boundingBox();
+  expect(small && small.x >= 0 && small.x + small.width <= 640).toBe(true);
+  await page.setViewportSize({ width: 1366, height: 800 });
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(bell).toBeFocused();
+  await bell.click();
+  await panel.getByRole('button', { name: /Gói Pro sắp hết hạn/ }).click();
+  await expect(page).toHaveURL(/\/goi$/);
+  await expect(panel).toHaveCount(0);
+});
+
 test('Chuông → trang thông báo → tab Chưa đọc → bấm dòng thì đánh dấu đọc và mở trang', async ({ page }) => {
   await page.goto('/cv');
   const bell = page.getByRole('link', { name: 'Thông báo, 2 chưa đọc' });
   await expect(bell).toBeVisible();
   await bell.click();
+  if ((page.viewportSize()?.width ?? 0) >= 640) await page.getByRole('link', { name: 'Xem tất cả thông báo' }).click();
 
   await expect(page).toHaveURL(/\/thong-bao$/);
   await expect(page.getByRole('heading', { name: /Thông báo/, level: 1 })).toBeVisible();

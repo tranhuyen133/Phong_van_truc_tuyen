@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { CheckoutLayout } from '@/components/layout/checkout-layout';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
@@ -21,7 +22,27 @@ const LINK = 'inline-flex h-10 items-center justify-center gap-2 rounded-md px-4
  * cập nhật khi nhận webhook. huy=1 (người dùng hủy ở trang payOS) → hủy đơn.
  */
 export function ResultPage() {
-  return <ProtectedPage>{(s) => <View session={s} />}</ProtectedPage>;
+  return (
+    <ProtectedPage
+      shell={(content, user) => (
+        <CheckoutLayout
+          center
+          right={
+            user && (
+              <div className="hidden min-w-0 text-right sm:block">
+                <p className="truncate font-label text-label-lg text-on-surface">{user.name}</p>
+                <p className="font-body text-body-sm text-on-surface-variant">{user.email}</p>
+              </div>
+            )
+          }
+        >
+          {content}
+        </CheckoutLayout>
+      )}
+    >
+      {(s) => <View session={s} />}
+    </ProtectedPage>
+  );
 }
 
 type State =
@@ -72,10 +93,16 @@ function View({ session }: { session: AppSession }) {
     };
   }, [session.token, code, cancel, valid]);
 
+  const paid = valid && state.kind === 'order' && state.order.status === 'PAID';
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-gutter-lg">
-      <h1 className="font-headline text-headline-lg text-on-surface">Kết quả thanh toán</h1>
-      <Card className="flex flex-col items-center gap-gutter-md p-gutter-xl text-center">
+    <div className="mx-auto w-full max-w-xl">
+      <Card className="flex flex-col items-center gap-gutter-md p-gutter-lg text-center sm:p-gutter-xl">
+        {paid && (
+          <span className="flex size-14 items-center justify-center rounded-full bg-success-container text-on-success-container">
+            <Icon name="check_circle" filled className="text-headline-lg" />
+          </span>
+        )}
+        <h1 className="font-headline text-headline-lg text-on-surface">{paid ? 'Thanh toán thành công' : 'Kết quả thanh toán'}</h1>
         <Body state={valid ? state : { kind: 'error', message: 'Không tìm thấy đơn.' }} code={code} />
       </Card>
     </div>
@@ -104,10 +131,7 @@ function Body({ state, code }: { state: State; code: string }) {
     case 'PAID':
       return (
         <>
-          <span className="flex size-14 items-center justify-center rounded-full bg-success-container">
-            <Icon name="check_circle" className="text-headline-lg text-success" />
-          </span>
-          <p className="font-title text-title-lg text-on-surface">
+          <p className="font-title text-title-md text-on-surface">
             {order.proUntil ? `Đã kích hoạt Pro đến ${vnDate(order.proUntil)}` : 'Đã nhận thanh toán.'}
           </p>
           <p className="font-body text-body-md text-on-surface-variant">Email xác nhận đã được gửi tới hộp thư của bạn.</p>
@@ -123,10 +147,11 @@ function Body({ state, code }: { state: State; code: string }) {
             {order.proUntil && <Detail label="Pro đến" value={vnDate(order.proUntil)} />}
           </ul>
           <div className="flex w-full flex-col gap-2 sm:flex-row">
-            <Link href="/luyen-tap/thiet-lap" className={`${LINK} flex-1 bg-primary text-on-primary`}>
+            <Link href="/luyen-tap/thiet-lap" className={`${LINK} bg-primary sm:flex-1 text-on-primary`}>
+              <Icon name="mic" className="text-title-md" />
               Bắt đầu buổi luyện mới
             </Link>
-            <Link href="/trang-chu" className={`${LINK} border border-outline-strong text-on-surface`}>
+            <Link href="/trang-chu" className={`${LINK} border border-outline text-on-surface`}>
               Về trang chủ
             </Link>
           </div>

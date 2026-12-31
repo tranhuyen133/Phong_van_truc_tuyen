@@ -29,8 +29,8 @@ Nguồn: Stitch project "InterviewHub Vietnam Web Platform" (`188511486324557594
 | 18 | Chấm CV | cv | 1280x1422 | [cham-cv.png](cv/cham-cv.png) | [html](cv/html/cham-cv.html) | `/cv/[id]/cham` || Không: ngoài phạm vi (SRS v2 mục 5: đọc/chấm/viết CV) |
 | 19 | Kiểm tra thông tin AI tách từ CV | cv | 1280x2568 | [kiem-tra-thong-tin-ai-tach-tu-cv.png](cv/kiem-tra-thong-tin-ai-tach-tu-cv.png) | [html](cv/html/kiem-tra-thong-tin-ai-tach-tu-cv.html) | `/cv/[id]/kiem-tra` || Không: ngoài phạm vi (SRS v2 mục 5: đọc/chấm/viết CV) |
 | 20 | Tạo thư xin việc | cv | 1280x1097 | [tao-thu-xin-viec.png](cv/tao-thu-xin-viec.png) | [html](cv/html/tao-thu-xin-viec.html) | `/thu-xin-viec/tao` || Không: ngoài phạm vi (SRS v2 mục 5: đọc/chấm/viết CV) |
-| 21 | Gói dịch vụ | thanh-toan | 1280x1696 | [goi-dich-vu.png](thanh-toan/goi-dich-vu.png) | [html](thanh-toan/html/goi-dich-vu.html) | `/goi-dich-vu` || Có, nội dung theo spec `goi-tra-phi` (99.000 đ/30 ngày, không CV): `/goi` |
-| 22 | Thanh toán | thanh-toan | 1280x1024 | [thanh-toan.png](thanh-toan/thanh-toan.png) | [html](thanh-toan/html/thanh-toan.html) | `/thanh-toan` || Không dựng: thanh toán trên trang QR của payOS (không nhận thẻ, ví; spec `goi-tra-phi`); khi phát triển dùng `/goi/thanh-toan-gia` |
+| 21 | Gói dịch vụ | thanh-toan | 1280x1696 | [goi-dich-vu.png](thanh-toan/goi-dich-vu.png) | [html](thanh-toan/html/goi-dich-vu.html) | `/goi-dich-vu` || Có, `/goi` (99.000 đ/30 ngày; spec `goi-tra-phi`, `trang-thanh-toan`) |
+| 22 | Thanh toán | thanh-toan | 1280x1024 | [thanh-toan.png](thanh-toan/thanh-toan.png) | [html](thanh-toan/html/thanh-toan.html) | `/thanh-toan` || Có, `/goi/thanh-toan`: chỉ chuyển khoản QR rồi sang payOS (spec `trang-thanh-toan`); khi phát triển cổng giả là `/goi/thanh-toan-gia` |
 | 23 | Thanh toán thành công | thanh-toan | 1280x1024 | [thanh-toan-thanh-cong.png](thanh-toan/thanh-toan-thanh-cong.png) | [html](thanh-toan/html/thanh-toan-thanh-cong.html) | `/thanh-toan/thanh-cong` || Có: `/goi/ket-qua` (thêm trạng thái chờ xác nhận, hủy, lệch tiền) |
 | 24 | Bảng điều khiển phỏng vấn viên | doanh-nghiep | 1440x1024 | [bang-dieu-khien-phong-van-vien.png](doanh-nghiep/bang-dieu-khien-phong-van-vien.png) | [html](doanh-nghiep/html/bang-dieu-khien-phong-van-vien.html) | `/doanh-nghiep` || Không: hướng cũ (SRS v2 mục 5) |
 | 25 | Lịch phỏng vấn tuần | doanh-nghiep | 1280x1024 | [lich-phong-van-tuan.png](doanh-nghiep/lich-phong-van-tuan.png) | [html](doanh-nghiep/html/lich-phong-van-tuan.html) | `/doanh-nghiep/lich` || Không: hướng cũ (SRS v2 mục 5) |
@@ -54,11 +54,11 @@ Nguồn: Stitch project "InterviewHub Vietnam Web Platform" (`188511486324557594
 | 43 | Cài đặt › Thành viên | quan-tri | 1280x1034 | [cai-dat-thanh-vien.png](quan-tri/cai-dat-thanh-vien.png) | [html](quan-tri/html/cai-dat-thanh-vien.html) | `/quan-tri/cai-dat/thanh-vien` || Không: hướng cũ (SRS v2 mục 5); quản trị mới là `/quan-tri`, `/quan-tri/thanh-toan` (không có màn Stitch) |
 | 44 | Cài đặt › Mẫu scorecard | quan-tri | 1280x1616 | [cai-dat-mau-scorecard.png](quan-tri/cai-dat-mau-scorecard.png) | [html](quan-tri/html/cai-dat-mau-scorecard.html) | `/quan-tri/cai-dat/mau-scorecard` || Không: hướng cũ (SRS v2 mục 5); quản trị mới là `/quan-tri`, `/quan-tri/thanh-toan` (không có màn Stitch) |
 | 45 | Cài đặt › Nhật ký thao tác | quan-tri | 1280x1024 | [cai-dat-nhat-ky-thao-tac.png](quan-tri/cai-dat-nhat-ky-thao-tac.png) | [html](quan-tri/html/cai-dat-nhat-ky-thao-tac.html) | `/quan-tri/cai-dat/nhat-ky` || Không: hướng cũ (SRS v2 mục 5); quản trị mới là `/quan-tri`, `/quan-tri/thanh-toan` (không có màn Stitch) |
-| 46 | Bảng thông báo | chung | 420x452 | [bang-thong-bao.png](chung/bang-thong-bao.png) | [html](chung/html/bang-thong-bao.html) | `(thành phần, mở từ chuông thông báo)` || Không: chưa có yêu cầu thông báo trong SRS v2 |
-| 47 | Các trạng thái hệ thống | chung | 1280x1329 | [cac-trang-thai-he-thong.png](chung/cac-trang-thai-he-thong.png) | [html](chung/html/cac-trang-thai-he-thong.html) | `(thành phần: trống / lỗi / đang tải / 404)` | Một phần: trang 404 `app/not-found.tsx` và trang lỗi chung `app/error.tsx` (`trang-loi`); khối 2–6 thuộc hướng cũ |
-| 48 | Mở link mời (Mobile) | mobile | 390x884 | [mo-link-moi-mobile.png](mobile/mo-link-moi-mobile.png) | [html](mobile/html/mo-link-moi-mobile.html) | `/moi/[token]` || Không: hướng cũ (SRS v2 mục 5) |
-| 49 | Lịch hôm nay (Mobile) | mobile | 390x884 | [lich-hom-nay-mobile.png](mobile/lich-hom-nay-mobile.png) | [html](mobile/html/lich-hom-nay-mobile.html) | `/doanh-nghiep/lich` || Không: hướng cũ (SRS v2 mục 5) |
-| 50 | Thông báo (Mobile) | mobile | 390x884 | [thong-bao-mobile.png](mobile/thong-bao-mobile.png) | [html](mobile/html/thong-bao-mobile.html) | `/thong-bao` || Không: chưa có yêu cầu thông báo trong SRS v2 |
+| 46 | Bảng thông báo | chung | 420x452 | [bang-thong-bao.png](chung/bang-thong-bao.png) | [html](chung/html/bang-thong-bao.html) | `(thành phần, mở từ chuông thông báo)` | Có: bảng nổi từ chuông, khổ từ 640px, người tìm việc và phỏng vấn viên (`trang-thai-va-thong-bao`) |
+| 47 | Các trạng thái hệ thống | chung | 1280x1329 | [cac-trang-thai-he-thong.png](chung/cac-trang-thai-he-thong.png) | [html](chung/html/cac-trang-thai-he-thong.html) | `(thành phần: trống / lỗi / đang tải / 404)` | Có khối 1, 2, 3, 5, 6 (`trang-thai-va-thong-bao`); khối 4 chờ `giong-noi` |
+| 48 | Mở link mời (Mobile) | mobile | 390x884 | [mo-link-moi-mobile.png](mobile/mo-link-moi-mobile.png) | [html](mobile/html/mo-link-moi-mobile.html) | `/moi/[token]` | Có, dùng chung trang `/loi-moi/[token]` ở 390px (`trang-thai-va-thong-bao` GĐ 1) |
+| 49 | Lịch hôm nay (Mobile) | mobile | 390x884 | [lich-hom-nay-mobile.png](mobile/lich-hom-nay-mobile.png) | [html](mobile/html/lich-hom-nay-mobile.html) | `/doanh-nghiep/lich` | Có: `/phong-van/lich` (`trang-thai-va-thong-bao` GĐ 2) |
+| 50 | Thông báo (Mobile) | mobile | 390x884 | [thong-bao-mobile.png](mobile/thong-bao-mobile.png) | [html](mobile/html/thong-bao-mobile.html) | `/thong-bao` | Có: `/thong-bao` (`thong-bao`, `trang-thai-va-thong-bao` GĐ 1) |
 | 51 | Kết quả buổi luyện AI (Mobile) | mobile | 390x1160 | [ket-qua-buoi-luyen-ai-mobile.png](mobile/ket-qua-buoi-luyen-ai-mobile.png) | [html](mobile/html/ket-qua-buoi-luyen-ai-mobile.html) | `/luyen-tap/[id]/nhan-xet` | Có, dùng chung trang nhận xét của màn 14 ở 390px (`buoi-luyen-chu`) |
 
 ## Đối chiếu 2026-12-16 (bản xuất Stitch trong `~/Downloads/stitch_interviewhub_vietnam_web_platform/`: cùng 51 màn)
@@ -66,10 +66,11 @@ Nguồn: Stitch project "InterviewHub Vietnam Web Platform" (`188511486324557594
   bài đo `spikes/voice`), 47 (404 và lỗi chung).
 - Không dựng vì ngoài phạm vi SRS v2 (mục 5): 2FA (6, 7), CV và thư xin việc (16–20), hướng doanh nghiệp cũ (9, 24–45, 48, 49),
   thông báo (46, 50: SRS v2 chưa có yêu cầu). Muốn làm thì cần sửa SRS và viết spec trước.
-- Khác biệt có chủ ý ở màn 21 (Gói dịch vụ): giá 99.000 đ/30 ngày thay 199.000 đ/tháng; 10 buổi/ngày thay "không giới hạn"; bỏ CV,
-  thư xin việc, giọng nói (chưa có); số buổi còn lại tính theo ngày (hạn mức theo ngày) thay theo tháng; "Đang dùng" là nhãn ở đầu
-  thẻ thay nút xám; không có nhãn "Phổ biến"; câu hỏi thường gặp viết theo payOS và không tự gia hạn (Stitch: hủy bất cứ lúc nào).
+- Khác biệt có chủ ý ở màn 21 (Gói dịch vụ, làm lại 2026-12-31): giá 99.000 đ/30 ngày thay 199.000 đ/tháng; ghi số lượt thật mỗi ngày
+  thay "không giới hạn"; không có PDF/DOCX, giọng nói (chưa có); số buổi còn lại tính theo ngày thay theo tháng; không có ô tìm kiếm;
+  câu hỏi thường gặp viết theo payOS và không tự gia hạn (Stitch: hủy bất cứ lúc nào).
 - Khác biệt có chủ ý ở màn 23 (Thanh toán thành công): phương thức "Chuyển khoản QR (payOS)" thay thẻ Visa; "Pro đến" thay "Ngày gia
   hạn tiếp theo" (không tự gia hạn); mã đơn là số của payOS; có thêm trạng thái chờ xác nhận, hủy, lệch số tiền.
-- Màn 22 (Thanh toán bằng thẻ, ví, mã giảm giá): thay bằng trang QR của payOS; thẻ quốc tế, ví, mã giảm giá ngoài phạm vi spec.
+- Khác biệt có chủ ý ở màn 22 (Thanh toán, 2026-12-31): chỉ có chuyển khoản QR qua payOS; không có thẻ, ví, mã ưu đãi (GĐ 2), dòng thuế;
+  chỗ biểu mẫu thẻ là ba bước cần làm; thêm dòng "Pro dùng đến".
 

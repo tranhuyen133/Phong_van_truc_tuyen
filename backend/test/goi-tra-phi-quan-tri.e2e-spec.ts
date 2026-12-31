@@ -148,7 +148,9 @@ describe('Gói trả phí: quản trị và việc định kỳ (e2e)', () => {
   });
 
   it('việc định kỳ: nhắc một lần khi Pro còn ≤ 3 ngày; gia hạn rồi thì lần hết hạn sau nhắc lại', async () => {
-    const now = new Date();
+    // "Bây giờ" giả ở năm 2001: housekeeping quét cả DB chung, nên giờ tương lai sẽ làm hết hạn đơn của file khác, còn giờ thật
+    // thì file khác (thong-bao dùng năm 2002) có thể nhắc hộ trước.
+    const now = new Date('2001-06-01T00:00:00.000Z');
     const sap = await mkUser('sap-het', new Date(now.getTime() + 2.5 * DAY));
     await mkUser('con-lau', new Date(now.getTime() + 5 * DAY));
     await mkUser('da-het', new Date(now.getTime() - DAY));

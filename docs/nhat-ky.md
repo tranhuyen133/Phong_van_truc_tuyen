@@ -1329,3 +1329,92 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa CI đỏ ngẫu nhiên ở PR #41 (commit nằm ở nhánh `feat/pv-1b-cai-dat`, đã ghép sang nhánh giai đoạn 2). Nguyên nhân: `goi-tra-phi-han-muc`
   tạm đổi gói Pro trong DB e2e dùng chung, `goi-tra-phi-schema` chạy song song đọc trúng. Nay đổi trong transaction rồi hủy.
   Đo từ ngoài khi test chạy: trước thấy số 12, sau 16.891 lần đọc đều là 10. Test: backend 412/412, e2e 392/392 (2 lượt); frontend 529/529; lint, typecheck sạch.
+- **Góc luyện tập, giai đoạn 1** (`specs/goc-luyen-tap`, bạn duyệt), nhánh `feat/goc-luyen-tap` (từ `feat/pv-2-ung-vien-buoi`). Không đổi DB,
+  không thêm thư viện, không thêm lượt gọi AI.
+  - Backend: `GET .../feedback` thêm hội thoại, mốc giờ, tên đề, lời giải (chỉ buổi code đã xong, đáp án đã kiểm, đúng ngôn ngữ);
+    `POST /practice-sessions/:id/retry`; `GET /progress?mode=CODE`. Tạo buổi và luyện lại dùng chung `openSession` (công tắc AI, ngân sách, hạn mức).
+  - Seed: 12 đề mẫu được đánh dấu đã kiểm đáp án khi nội dung còn y bản gốc. **DB đang có cần chạy lại `db:seed`** thì "So sánh code" mới có lời giải.
+  - Frontend: Nhận xét (mạng nhện, mốc giờ, so sánh code, hội thoại, luyện lại, chia sẻ), Thiết lập (thẻ, thời lượng, "Thiết kế hệ thống" thành
+    loại buổi, thanh dính đáy), Trang chủ (minh họa, biểu đồ từng tiêu chí, thẻ CV, thẻ gợi ý), mục tiêu tuần ở thanh bên, Tiến bộ (lọc loại,
+    lịch có nhãn tháng). Component mới: `radar-chart`.
+  - Sửa kèm: nhãn ngày cuối của biểu đồ đường bị cắt ở mép phải.
+  - Test: backend 412/412, e2e 402/402; frontend 556/556; Playwright 120/120 (font icon phục vụ từ máy); lint, typecheck, build sạch.
+    Chạy thật trên DB `interview_xem` với AI giả: tạo buổi, trả lời, chấm, luyện lại, tiến bộ. Chưa chạy `test:e2e:that`, `test:sandbox`.
+  - Khác Stitch: thang 1–4 thay cho 100; CV không có điểm số; chưa có giọng nói, gợi ý, phỏng vấn hành vi; giữ khung thanh bên ở trang Thiết lập;
+    bộ lọc Tiến bộ không có "Tất cả" (hai loại chấm theo tiêu chí khác nhau); "Mục tiêu tuần" chỉ hiện trên máy tính.
+- **CV đầy đủ, giai đoạn 1** (`specs/cv-day-du`, bạn duyệt), nhánh `feat/cv-day-du` (từ `feat/goc-luyen-tap`). Không thêm thư viện, không thêm lượt gọi AI.
+  - Migration `20261230160000_cv_day_du`: bảng `saved_jobs`; `resumes` thêm `contact`, `saved_job_id`. Chỉ thêm, không xóa dữ liệu. Sao lưu
+    323.501 byte, chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: `/saved-jobs` (tối đa 10, JD người khác 404); phần tách có cấu trúc (`resume-details.ts`), các dòng chữ cũ được ghép lại từ đó nên
+    buổi luyện, góp ý, thư không phải đổi; liên hệ tìm bằng quy tắc (`resume-contact.ts`), không gửi AI; file CV tối đa 5 MB; job 180 ngày xóa cả JD.
+  - Đồng ý CV trước 2026-12-30 phải đồng ý lại ở lần tải sau, vì hộp cũ chưa nói tới việc lưu email, điện thoại.
+  - Frontend: `/cv` (kéo thả, bước xử lý, cột JD, gắn JD), `/cv/[id]` (ô có cấu trúc, liên hệ, chỗ cần kiểm tra lại, phóng to chữ), chọn JD đã lưu
+    ở Thiết lập và Góp ý CV. `/chinh-sach-du-lieu` sửa theo. **Cần bạn đọc lại** (văn bản pháp lý).
+  - Test: backend 421/421, e2e 412/412; frontend 569/569; Playwright 122/122 (font icon phục vụ từ máy); lint, typecheck, build sạch. Chạy thật
+    trên DB `interview_xem` với AI giả. Chưa chạy `test:e2e:that`, `test:sandbox`; chưa thử tách CV bằng AI thật.
+  - Khác Stitch: chưa có điểm (GĐ 2), Tải PDF và tạo từ đầu (GĐ 3); bỏ ảnh chụp CV, GitHub/LinkedIn, Chia sẻ, phần trăm xử lý, ô tìm kiếm; cột
+    trái là chữ CV thay cho ảnh trang; gắn JD bằng ô chọn trên thẻ CV; thêm mục Ngoại ngữ.
+
+## 2026-12-31
+- **CV đầy đủ, giai đoạn 2: Chấm CV, Thư xin việc** (`specs/cv-day-du`), nhánh `feat/cv-2-cham-thu` (từ `feat/cv-day-du`). Không thêm thư viện.
+  - Migration `20261231090000_cv_viet_lai`: thêm giá trị `CV_REWRITE` và cột `rewrite_count`. Chỉ thêm, không DELETE. Sao lưu 326.476 byte,
+    chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: một lần gọi AI trả 4 tiêu chí, góp ý và danh sách yêu cầu của JD; tiêu chí "Dễ đọc bằng máy" và phần so khớp do mã nguồn tính
+    (`cv-score.ts`). Viết lại một đoạn thư: che họ tên, liên hệ trước khi gửi AI rồi điền lại (`cover-paragraph.ts`); hạn mức riêng 10 lượt
+    (Pro 50) mỗi ngày.
+  - Frontend: trang Chấm CV (điểm, lý do, so khớp JD, khung góp ý khi rê/chạm/focus vào câu), điểm trên thẻ CV, thư chia đoạn có
+    "Viết lại đoạn này" và "Hoàn tác", ô "Lưu JD này". Sửa câu chữ ở trang giới thiệu và `/chinh-sach-du-lieu`: **cần bạn đọc lại**.
+  - Test: backend 454/454, e2e 420/420; frontend 580/580; Playwright 122/122 (font icon phục vụ từ máy); lint, typecheck, build sạch. Chạy thật
+    trên DB `interview_xem` với AI giả (lần đầu quá giờ khi mở trang, chạy lại thì qua). Chưa chạy `test:e2e:that`, `test:sandbox`; chưa thử
+    chấm bằng AI thật.
+  - Khác Stitch: thang 1–4 thay cho 100; "Đạt x/y yêu cầu" thay cho phần trăm; thêm danh sách yêu cầu đã có; ô JD nằm dưới phần điểm; chưa có
+    "Sửa CV với AI", "Tải DOCX" (GĐ 3); thanh "Đang chọn đoạn" có thêm Hoàn tác và số lượt còn lại.
+  - Giới hạn: AI chấm trên chữ gốc của CV, chưa tính phần bạn sửa ở trang kiểm tra; so khớp JD thì tính cả phần đã sửa.
+- **Tự thử GĐ 2 trên app thật** (AI giả, tài khoản thử, 1366 và 390px): 37 điểm kiểm đều đạt. Xem lại ảnh thì thấy thêm một lỗi kịch bản không bắt được:
+  hai góp ý trích cùng một câu thì "Xem trong CV" của góp ý sau không làm gì và khung góp ý chỉ hiện cái đầu. Đã sửa (`review-highlight.ts`:
+  `markOwners`), viết test đỏ trước. Frontend 582/582, Playwright 122/122.
+- **Trang Gói dịch vụ, Thanh toán, Thanh toán thành công, giai đoạn 1** (`specs/trang-thanh-toan`, bạn duyệt), nhánh `feat/trang-thanh-toan`
+  (từ `feat/cv-2-cham-thu`). Không đổi DB, không thêm thư viện, không thêm lượt gọi AI.
+  - Backend: `GET /billing/plans` thêm `cvAiDaily`, `cvRewriteDaily`; hằng số hạn mức CV chuyển sang `common/cv-limits.ts` để `billing` và
+    `resume` cùng đọc mà không import vòng.
+  - Frontend: `/goi` dựng lại thẻ và bảng; trang mới `/goi/thanh-toan` (đơn chỉ tạo khi bấm "Thanh toán"); `/goi/ket-qua` có tiêu đề
+    "Thanh toán thành công" khi đơn `PAID`. Khung `CheckoutLayout` không có menu; `ProtectedPage` nhận `shell` để thay khung.
+  - Tìm thấy khi mua thử: hai cú bấm trong cùng một nhịp tạo hai đơn vì nút chỉ khóa sau khi React vẽ lại. Viết test đỏ trước, sửa bằng `useRef`.
+    Ở 390px nút "Bắt đầu buổi luyện mới" bị bẹp: đã sửa, thêm kiểm chiều cao vào Playwright.
+  - Test: backend 454/454; frontend 593/593; Playwright 122/122; lint, typecheck, build sạch; mua thử trên DB `interview_xem` với cổng giả
+    13/13. **e2e 419/420**: test "bấm đúp" của "Luyện lại" (`goc-luyen-tap.e2e-spec.ts`) đỏ, chạy riêng đỏ 3/4 lần. Chưa chạy
+    `test:e2e:that`, `test:sandbox`; chưa thử payOS thật.
+  - Lỗi có sẵn tìm thấy từ test đỏ đó: xem mục ngay dưới.
+- **Sửa: bấm đúp "Luyện lại" tạo hai buổi, trừ hai lượt** (`practice.service.ts`, `retry`; có từ PR #43). Khóa chỉ giữ trong lúc yêu cầu đầu
+  chạy, nên yêu cầu thứ hai đến ngay sau khi khóa nhả vẫn lọt. Nay trong khóa còn kiểm: có buổi cùng thiết lập tạo trong 10 giây qua thì 409.
+  Không đổi DB. Test tái hiện viết trước, đỏ rồi mới sửa; file e2e này chạy 6 lần liền đều xanh.
+  Test: backend 454/454, e2e 421/421, frontend 593/593; lint, typecheck sạch. Không đổi frontend nên không chạy lại Playwright.
+- **Sửa trang Tiến bộ: chọn loại buổi khi trang đang tải** (`progress-page.tsx`; có từ PR #43). Tìm thấy khi CI của PR #46 đỏ ngẫu nhiên: test kiểm loại
+  đang chọn trước khi dữ liệu về. Trên giao diện cũng có lỗi thật: bấm "Hỏi đáp" lúc đang tải thì bị bỏ qua; bấm "Viết code" lúc đang tải
+  rồi quay lại "Hỏi đáp" thì không tải được. Viết hai test đỏ trước rồi sửa; test cũ nay chờ đúng lúc, điều kiểm giữ nguyên.
+  Test: backend 454/454, e2e 421/421; frontend 595/595; Playwright 122/122; lint, typecheck sạch.
+- **Spec `trang-thai-va-thong-bao`** (màn 46–51: trạng thái hệ thống, bảng thông báo, 4 màn điện thoại), chờ duyệt. Đã đối chiếu từng màn với code;
+  chia 2 giai đoạn; ghi rõ phần không làm và lý do. Chỉ tài liệu, chưa đổi code nên không chạy test.
+- **Trạng thái hệ thống, bảng thông báo, màn điện thoại: giai đoạn 1** (spec được duyệt). Không đổi backend, DB hay thư viện.
+  - Bảng nổi từ chuông: tách `notification-feed.tsx` dùng chung cho bảng và trang `/thong-bao`; `events.ts`; ô icon theo màu từng loại.
+  - Dải đỏ mất kết nối; "Đã lưu tạm" chỉ hiện khi nháp ghi được; hộp hết lượt có huy hiệu, số buổi Pro lấy từ `/billing/plans`; 404 theo ảnh.
+  - Lời mời: 404 → màn hết hạn. Sửa lỗi có sẵn: mất mạng, 429, 500 từng bị hiện như link hỏng, nay có "Thử lại".
+  - Nhận xét: nhãn "Hoàn thành"; ở khổ hẹp dùng thanh điểm thay biểu đồ mạng nhện.
+  - Khác ảnh có chủ ý: tab kiểu nút của app; "Xem tất cả thông báo" thay "Cài đặt thông báo"; ô icon trạng thái hình tròn như các màn khác; thẻ điểm nền vàng;
+    giữ nút xác nhận, từ chối và phần dữ liệu cá nhân ở lời mời; không có phân tích giọng nói, phòng chờ.
+  Test: frontend 615/615, Playwright 126/126; backend 454/454, e2e 421/421; lint, typecheck sạch.
+- **Lịch hôm nay và thông báo cho phỏng vấn viên: giai đoạn 2** của `trang-thai-va-thong-bao`. Không thư viện mới.
+  - Migration `20261231170000_thong_bao_phong_van_vien`: thêm 4 giá trị vào `NotificationType`, không có DELETE/DROP. Sao lưu 326.650 byte,
+    chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: báo khi được thêm vào buổi, khi ứng viên trả lời, và khi còn 15 phút (`interview-reminder.*`, chạy mỗi phút, chạy lại không nhân đôi).
+    `/notifications` mở cho phỏng vấn viên, trả kèm tên ứng viên, tên buổi, giờ đọc từ buổi lúc xem; mỗi vai trò chỉ thấy loại của mình.
+    `delete-candidates.ts` dùng chung cho nút xóa và việc dọn quá hạn: xóa ứng viên thì xóa luôn thông báo về các buổi.
+    Danh sách buổi thêm `meetingUrl`, `questionCount`.
+  - Frontend: `/phong-van/lich` (chỉ buổi mình tham gia, nhãn và nút tự đổi theo giờ, "Vào phòng" từ 10 phút trước), mở khóa mục Lịch,
+    chuông cho phỏng vấn viên; `ProtectedPage` nhận danh sách vai trò.
+  - Khác ảnh: chữ cái đầu thay ảnh chân dung; không có "đang ở phòng chờ"; menu dưới giữ 5 mục, thông báo ở chuông trên.
+  Test: backend 457/457, e2e 427/427; frontend 637/637; Playwright 132/132; lint, typecheck sạch.
+- **Sửa test e2e đỏ ngẫu nhiên: đơn "đang chờ" thành "hết hạn"** (CI của PR #46). `goi-tra-phi-quan-tri` giả lập "30 ngày sau" rồi chạy việc định kỳ,
+  vốn quét cả DB chung, nên làm hết hạn đơn vừa tạo của `goi-tra-phi-webhook` chạy song song. Chứng minh bằng đơn mồi: trước khi sửa bị đổi thành
+  `EXPIRED`, sau khi sửa chạy 6 lần vẫn `PENDING`. Test nhắc hạn Pro của file này nay dùng năm 2001, của `thong-bao` dùng năm 2002 (hai file còn có thể
+  nhắc hộ nhau). Điều kiểm giữ nguyên, không đổi code ứng dụng. Test: backend 454/454, e2e 421/421; lint, typecheck sạch.

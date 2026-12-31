@@ -98,7 +98,7 @@ test('Ngân hàng câu hỏi: bảng, tìm không dấu, mở đề đang bật 
   await expect(page.getByRole('button', { name: 'Lưu' })).toHaveCount(0);
 });
 
-test('Soạn câu hỏi đang tắt: sửa, lưu, chạy thử; không gọi API quản trị hay thông báo', async ({ page }) => {
+test('Soạn câu hỏi đang tắt: sửa, lưu, chạy thử; không gọi API quản trị', async ({ page }) => {
   await open(page, 'INTERVIEWER', '/phong-van/cau-hoi/q2');
   await page.getByLabel('Tiêu đề').fill('Sửa lỗi tranh chấp trên Redis');
   await page.getByRole('button', { name: 'Lưu' }).click();
@@ -107,7 +107,7 @@ test('Soạn câu hỏi đang tắt: sửa, lưu, chạy thử; không gọi API
   await expect(page.getByText('Đáp án mẫu qua hết test. Quản trị viên có thể bật đề này.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bật đề' })).toHaveCount(0);
   await shot(page, '81-soan-cau-hoi');
-  expect(calls.filter((c) => c.includes('/admin/') || c.includes('/notifications'))).toEqual([]);
+  expect(calls.filter((c) => c.includes('/admin/'))).toEqual([]);
 });
 
 test('Phỏng vấn viên mở trang luyện tập hoặc quản trị thì về ngân hàng câu hỏi', async ({ page }) => {

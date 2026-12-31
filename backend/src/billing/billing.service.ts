@@ -14,6 +14,7 @@ import { nextMonthKey, vnDay } from '../common/vn-time.js';
 import { requiresProductionConfig } from '../config/env-check.js';
 import { MailService } from '../mail/mail.service.js';
 import { notificationWrite, notifyMany } from '../notifications/notifications.service.js';
+import { CV_AI_FREE_DAILY, CV_AI_PRO_DAILY, CV_REWRITE_FREE_DAILY, CV_REWRITE_PRO_DAILY } from '../common/cv-limits.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { recordAdminAction } from '../audit/audit-log.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
@@ -50,6 +51,10 @@ export interface PlanDto {
   priceVnd: number;
   days: number;
   dailyLimit: number;
+  /** Lượt chấm CV và tạo thư mỗi ngày (dùng chung). */
+  cvAiDaily: number;
+  /** Lượt viết lại một đoạn thư mỗi ngày. */
+  cvRewriteDaily: number;
 }
 
 export interface OrderDto {
@@ -127,6 +132,8 @@ export class BillingService {
         priceVnd: p.priceVnd,
         days: p.days,
         dailyLimit: p.dailyLimit ?? this.freeDailyLimit,
+        cvAiDaily: p.code === PRO_PLAN ? CV_AI_PRO_DAILY : CV_AI_FREE_DAILY,
+        cvRewriteDaily: p.code === PRO_PLAN ? CV_REWRITE_PRO_DAILY : CV_REWRITE_FREE_DAILY,
       })),
     };
   }

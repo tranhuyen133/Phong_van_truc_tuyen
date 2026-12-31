@@ -2,6 +2,9 @@
 
 Nguồn: `docs/srs-v2-bo-sung.md` mục FR-41 (đã duyệt 2026-12-16, "Duyệt theo đề xuất"). Tham khảo Stitch màn 20 (`cv/tao-thu-xin-viec`).
 
+> Cập nhật 2026-12-31 (`specs/cv-day-du`, GĐ 2): chọn hoặc lưu JD, bản thảo chia đoạn, viết lại từng đoạn
+> (`POST /resumes/:id/cover-letter/paragraph`), trình duyệt điền họ tên và liên hệ. Vẫn không lưu thư.
+
 ## Mục tiêu
 Người tìm việc chọn một CV đã lưu, dán JD. AI viết nháp thư ứng tuyển (tiếng Việt hoặc tiếng Anh), chỉ dựa trên điều có
 trong CV. Người dùng sửa ngay trên trang rồi sao chép để dùng. Không lưu thư.

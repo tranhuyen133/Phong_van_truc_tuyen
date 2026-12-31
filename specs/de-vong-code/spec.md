@@ -11,7 +11,8 @@ Ví dụ đời thường: thầy giáo ra đề thi. Trước khi phát đề, 
 thì chưa phát. Đề đang có học sinh làm dở thì không sửa nội dung (sửa giữa giờ là bất công), nhưng thu lại được.
 
 ## Khái niệm
-- **Đáp án mẫu (reference)**: code lời giải của quản trị viên, mỗi ngôn ngữ một bản. Chỉ ADMIN thấy; không bao giờ trả cho
+- **Đáp án mẫu (reference)**: code lời giải của quản trị viên, mỗi ngôn ngữ một bản. Chỉ ADMIN thấy (từ 2026-12-30 thêm một ngoại lệ:
+  người luyện thấy bản đúng ngôn ngữ mình dùng ở nhận xét buổi code **đã xong**, xem `specs/goc-luyen-tap`); ngoài ra không trả cho
   người tìm việc.
 - **Đã kiểm (verified)**: lần "Chạy thử đáp án" gần nhất cho thấy mọi ngôn ngữ của đề đều qua mọi test, và nội dung chưa
   đổi từ đó. Sửa nội dung, test hay đáp án → mất trạng thái đã kiểm.

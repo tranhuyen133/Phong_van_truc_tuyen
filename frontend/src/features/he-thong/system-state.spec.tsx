@@ -12,6 +12,13 @@ describe('NotFoundView', () => {
     expect(screen.getByText(/không tồn tại hoặc đã được di chuyển/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Về trang chủ/ })).toHaveAttribute('href', '/');
   });
+
+  it('"404" nằm giữa biểu tượng và tiêu đề như màn 47', () => {
+    render(<NotFoundView />);
+    const code = screen.getByText('404');
+    expect(code.nextElementSibling).toBe(screen.getByRole('heading', { level: 1 }));
+    expect(code.previousElementSibling).toHaveTextContent('search_off');
+  });
 });
 
 describe('ErrorView', () => {

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { plain } from '../common/plain-text.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { dayRange } from './day-range.js';
+import { deleteCandidates } from './delete-candidates.js';
 import type { CandidateQueryDto, CreateCandidateDto, UpdateCandidateDto } from './interviews.dto.js';
 
 export const CANDIDATE_PAGE_SIZE = 20;
@@ -110,10 +111,9 @@ export class CandidatesService {
     );
   }
 
-  /** Xóa hẳn: buổi, người tham gia, đề đã chọn và lời mời xóa theo (ON DELETE CASCADE). */
+  /** Xóa hẳn, gồm mọi buổi và thông báo về các buổi đó. */
   async remove(id: string): Promise<void> {
-    const { count } = await this.prisma.candidate.deleteMany({ where: { id } });
-    if (count === 0) throw this.missing();
+    if ((await deleteCandidates(this.prisma, [id])) === 0) throw this.missing();
   }
 
   private async unique(work: () => Promise<Row>): Promise<CandidateView> {

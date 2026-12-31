@@ -24,8 +24,37 @@ describe('describeNotification (FR-43: chữ do frontend dựng từ loại + id
     expect(d.icon).toMatch(/^[a-z_]+$/);
   });
 
+  it.each([
+    ['FEEDBACK_READY', 'success'],
+    ['SESSION_ABANDONED', 'warning'],
+    ['PAYMENT_SUCCEEDED', 'success'],
+    ['PRO_EXPIRING', 'warning'],
+    ['PRO_EXPIRED', 'error'],
+  ] as const)('màu ô biểu tượng của %s: %s', (type, tone) => {
+    expect(describeNotification(n(type)).tone).toBe(tone);
+  });
+
   it('id lạ trong đường dẫn được mã hóa', () => {
     expect(describeNotification(n('SESSION_ABANDONED', 'a/b')).href).toBe('/luyen-tap/a%2Fb');
+  });
+});
+
+describe('thông báo của phỏng vấn viên (spec trang-thai-va-thong-bao, giai đoạn 2)', () => {
+  const about = { candidateName: 'Nguyễn Lan', title: 'Phỏng vấn Backend', startsAt: '2027-01-05T07:00:00.000Z' };
+  it.each([
+    ['INTERVIEW_ASSIGNED', 'Bạn được thêm vào buổi phỏng vấn Nguyễn Lan lúc 14:00 ngày 05/01/2027.', 'info'],
+    ['INVITE_ACCEPTED', 'Nguyễn Lan đã xác nhận tham gia buổi "Phỏng vấn Backend".', 'success'],
+    ['INVITE_DECLINED', 'Nguyễn Lan đã từ chối buổi "Phỏng vấn Backend".', 'error'],
+    ['INTERVIEW_SOON', 'Buổi phỏng vấn Nguyễn Lan bắt đầu lúc 14:00 ngày 05/01/2027.', 'warning'],
+  ] as const)('%s', (type, text, tone) => {
+    expect(describeNotification({ ...n(type, 'b1'), interview: about })).toMatchObject({ text, tone, href: '/phong-van/buoi/b1' });
+  });
+
+  it('buổi vừa bị xóa: không có tên để nêu, dẫn về lịch', () => {
+    expect(describeNotification({ ...n('INTERVIEW_SOON', 'b1'), interview: null })).toMatchObject({
+      text: 'Buổi phỏng vấn này không còn.',
+      href: '/phong-van/lich',
+    });
   });
 });
 

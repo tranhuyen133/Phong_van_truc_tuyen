@@ -2,11 +2,14 @@
 
 import { useId, type ReactNode } from 'react';
 import { cn } from './cn';
+import { Icon } from './icon';
 
 export interface Choice<T extends string> {
   value: T;
   label: string;
   description?: ReactNode;
+  /** Tên icon Material Symbols, đứng trước nhãn. */
+  icon?: string;
 }
 
 /**
@@ -20,6 +23,7 @@ export function ChoiceGroup<T extends string>({
   value,
   onChange,
   columns = 'auto',
+  hint,
   className,
 }: {
   legend: string;
@@ -27,14 +31,18 @@ export function ChoiceGroup<T extends string>({
   choices: Choice<T>[];
   value: T;
   onChange: (value: T) => void;
-  columns?: 'auto' | 'two';
+  /** `one`: xếp dọc; `two`: hai cột từ khổ sm; `auto`: tự chia cột. */
+  columns?: 'auto' | 'one' | 'two';
+  /** Dòng nhỏ dưới tên nhóm. */
+  hint?: string;
   className?: string;
 }) {
   const id = useId();
   return (
     <fieldset className={className}>
       <legend className="mb-2 font-label text-label-lg text-on-surface">{legend}</legend>
-      <div className={cn('grid gap-gutter-sm', columns === 'two' ? 'sm:grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(120px,1fr))]')}>
+      {hint && <p className="mb-2 font-body text-body-sm text-on-surface-variant">{hint}</p>}
+      <div className={cn('grid gap-gutter-sm', columns === 'one' ? '' : columns === 'two' ? 'sm:grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(120px,1fr))]')}>
         {choices.map((c) => {
           const inputId = `${id}-${c.value}`;
           const descId = `${inputId}-mo-ta`;
@@ -63,6 +71,7 @@ export function ChoiceGroup<T extends string>({
                   aria-describedby={c.description ? descId : undefined}
                   className="size-4 accent-primary"
                 />
+                {c.icon && <Icon name={c.icon} className={cn('text-title-md', checked ? 'text-primary-text' : 'text-on-surface-variant')} />}
                 <span id={nameId} className="font-label text-label-lg text-on-surface">
                   {c.label}
                 </span>

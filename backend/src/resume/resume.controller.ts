@@ -20,10 +20,11 @@ import {
   ResumeService,
   type ResumeDetail,
   type ResumeSummary,
+  type UpdateResumeBody,
   type UploadedResumeFile,
 } from './resume.service.js';
-import { CreateCoverLetterDto } from './cover-letter.dto.js';
-import { CoverLetterService, type CoverLetterDto } from './cover-letter.service.js';
+import { CreateCoverLetterDto, RewriteParagraphDto } from './cover-letter.dto.js';
+import { CoverLetterService, type CoverLetterDto, type RewrittenParagraphDto } from './cover-letter.service.js';
 import { CvAiQuotaService, type CvAiQuota } from './cv-ai-quota.service.js';
 import { ResumeReviewService, type ResumeReviewDto } from './resume-review.service.js';
 import { CreateReviewDto } from './review.dto.js';
@@ -46,7 +47,7 @@ export class ResumeController {
     return this.resumes.consent(user.id);
   }
 
-  /** multipart: trường `file` (PDF/DOCX ≤ 2 MB), `title` tùy chọn. File chỉ nằm trong bộ nhớ, không lưu (D1). */
+  /** multipart: trường `file` (PDF/DOCX ≤ 5 MB), `title` tùy chọn. File chỉ nằm trong bộ nhớ, không lưu (D1). */
   @Post('resumes')
   // defParamCharset utf8: tên file tiếng Việt (trình duyệt gửi UTF-8 thô) không bị đọc thành latin1.
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES, files: 1 }, defParamCharset: 'utf8' }))
@@ -69,22 +70,22 @@ export class ResumeController {
   }
 
   @Patch('resumes/:id')
-  confirm(
+  update(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { title?: unknown; extracted?: unknown },
+    @Body() body: UpdateResumeBody,
   ): Promise<ResumeDetail> {
-    return this.resumes.confirm(user.id, id, body ?? {});
+    return this.resumes.update(user.id, id, body ?? {});
   }
 
-  /** FR-40: AI góp ý CV (JD tùy chọn). Hạn mức riêng theo ngày (429), AI tắt/chạm trần → 503. */
+  /** FR-40: AI chấm và góp ý CV (JD tùy chọn, dán hoặc chọn JD đã lưu). Hạn mức riêng theo ngày (429), AI tắt/chạm trần → 503. */
   @Post('resumes/:id/reviews')
   createReview(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: CreateReviewDto,
   ): Promise<ResumeReviewDto> {
-    return this.reviews.create(user.id, id, body.jdText);
+    return this.reviews.create(user.id, id, body);
   }
 
   @Get('resumes/:id/reviews')
@@ -104,6 +105,17 @@ export class ResumeController {
     @Body() body: CreateCoverLetterDto,
   ): Promise<CoverLetterDto> {
     return this.letters.create(user.id, id, body.jdText, { language: body.language, tone: body.tone, length: body.length });
+  }
+
+  /** Spec cv-day-du: AI viết lại một đoạn của thư. Hạn mức riêng (miễn phí 10, Pro 50 mỗi ngày). */
+  @Post('resumes/:id/cover-letter/paragraph')
+  @HttpCode(HttpStatus.OK)
+  rewriteParagraph(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: RewriteParagraphDto,
+  ): Promise<RewrittenParagraphDto> {
+    return this.letters.rewriteParagraph(user.id, id, body);
   }
 
   /** FR-40, FR-41: lượt AI cho CV còn lại hôm nay. */

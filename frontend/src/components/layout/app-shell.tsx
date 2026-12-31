@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Logo } from '@/components/ui/logo';
 import type { Role } from '@/lib/api';
 import { homeFor } from '@/lib/session';
+import { WeeklyGoal } from '@/features/tien-bo/weekly-goal';
 import { NotificationBell } from '@/features/thong-bao/notification-bell';
 
 interface NavItem {
@@ -28,7 +29,7 @@ const NAV: NavItem[] = [
   { href: '/luyen-tap', label: 'Luyện phỏng vấn', short: 'Luyện tập', icon: 'record_voice_over', ready: true },
   { href: '/cv', label: 'CV của tôi', short: 'CV', icon: 'description', ready: true },
   { href: '/tien-bo', label: 'Tiến bộ', short: 'Tiến bộ', icon: 'trending_up', ready: true },
-  { href: '/goi', label: 'Gói', short: 'Gói', icon: 'workspace_premium', ready: true, quick: false },
+  { href: '/goi', label: 'Gói dịch vụ', short: 'Gói', icon: 'workspace_premium', ready: true, quick: false },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
@@ -48,7 +49,7 @@ const NAV_ADMIN: NavItem[] = [
 /** Menu phỏng vấn viên (spec khong-gian-phong-van-vien); mục chưa làm thì khóa. */
 const NAV_INTERVIEWER: NavItem[] = [
   { href: '/phong-van', label: 'Bảng điều khiển', short: 'Tổng quan', icon: 'dashboard', ready: false },
-  { href: '/phong-van/lich', label: 'Lịch phỏng vấn', short: 'Lịch', icon: 'calendar_month', ready: false },
+  { href: '/phong-van/lich', label: 'Lịch phỏng vấn', short: 'Lịch', icon: 'calendar_month', ready: true },
   { href: '/phong-van/ung-vien', label: 'Ứng viên', short: 'Ứng viên', icon: 'group', ready: true },
   { href: '/phong-van/cau-hoi', label: 'Ngân hàng câu hỏi', short: 'Câu hỏi', icon: 'quiz', ready: true },
   { href: '/phong-van/bao-cao', label: 'Báo cáo', short: 'Báo cáo', icon: 'bar_chart', ready: false, quick: false },
@@ -85,7 +86,7 @@ export function AppShell({
   children,
 }: {
   user: AppShellUser | null;
-  /** Có token thì người tìm việc thấy chuông thông báo (FR-43). */
+  /** Có token thì người tìm việc và phỏng vấn viên thấy chuông thông báo (FR-43). */
   token?: string;
   onLogout: () => void;
   children: ReactNode;
@@ -110,7 +111,8 @@ export function AppShell({
             ))}
           </nav>
         </div>
-        <div className="border-t border-outline p-gutter-md">
+        <div className="flex flex-col gap-gutter-md border-t border-outline p-gutter-md">
+          {token && user && role === 'JOB_SEEKER' && <WeeklyGoal token={token} />}
           <button
             type="button"
             onClick={onLogout}
@@ -129,7 +131,7 @@ export function AppShell({
           </div>
           {user && (
             <div className="flex items-center gap-3">
-              {token && role === 'JOB_SEEKER' && <NotificationBell token={token} />}
+              {token && role !== 'ADMIN' && <NotificationBell token={token} />}
               <div className="hidden text-right sm:block">
                 <p className="font-label text-label-lg text-on-surface">{user.name}</p>
                 <p className="font-body text-body-sm text-on-surface-variant">{user.email}</p>

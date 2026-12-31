@@ -10,6 +10,14 @@ const TRACK = { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend
 const TRACKS = [{ ...TRACK, industry: 'it', levels: ['intern', 'fresher', 'junior'], codeRound: true, criteria: [] }];
 const T0 = new Date().toISOString();
 const STARTER = 'def two_sum(nums, target):\n    # Viết code ở đây\n    pass\n\nnums = list(map(int, input().split()))\ntarget = int(input())\nprint(*two_sum(nums, target))\n';
+const REFERENCE = [
+  'def two_sum(nums, target):',
+  '    seen = {}',
+  '    for i, num in enumerate(nums):',
+  '        if target - num in seen:',
+  '            return [seen[target - num], i]',
+  '        seen[num] = i',
+].join('\n');
 const SOLUTION = [
   'def two_sum(nums, target):',
   'seen = {}',
@@ -164,13 +172,25 @@ function backend() {
         level: 'fresher',
         averageScore: 3,
         createdAt: T0,
+        durationSec: 1574,
+        problemTitle: 'Tổng hai số (Two Sum)',
+        referenceSolution: { language: 'python', code: REFERENCE },
+        turns: s.turns.map((t, i) => ({ ...t, offsetSec: 960 + i * 45 })),
         submission: { language: 'python', ...(s.submission as object) },
         ratings: [
           ['code_correctness', 'Độ đúng', 3, '7/8 test đạt; một test ẩn quá thời gian.', 'for i, num in enumerate(nums)'],
           ['code_problem_solving', 'Giải quyết vấn đề', 4, 'Chọn ngay cách dùng dict, giải thích được vì sao O(n).', 'seen = {}'],
           ['code_quality', 'Chất lượng code', 3, 'Tên biến rõ, nhưng chưa xử lý đầu vào rỗng.', ''],
           ['code_explanation', 'Giải thích', 3, 'Trả lời đúng về độ phức tạp, ví dụ còn ngắn.', 'tra cứu dict là O(1)'],
-        ].map(([criterionKey, name, score, reason, evidence]) => ({ criterionKey, name, description: '', score, reason, evidence })),
+        ].map(([criterionKey, name, score, reason, evidence]) => ({
+          criterionKey,
+          name,
+          description: '',
+          score,
+          reason,
+          evidence,
+          turnSeq: criterionKey === 'code_explanation' ? 2 : null,
+        })),
         strengths: ['Chọn cấu trúc dữ liệu phù hợp', 'Nêu được độ phức tạp'],
         improvements: ['Thử trường hợp biên trước khi nộp.', 'Nói giả định về đầu vào.', 'Giải thích kèm một ví dụ chạy tay.'],
       });
@@ -209,11 +229,11 @@ test('Đi hết một buổi vòng code: thiết lập → đề + editor → ch
   const mobile = test.info().project.name === 'mobile';
 
   await page.goto('/luyen-tap/thiet-lap');
-  await page.getByRole('radio', { name: 'Vòng code' }).check();
+  await page.getByRole('radio', { name: 'Viết code' }).check();
   await expect(page.getByRole('radio', { name: 'Python' })).toBeChecked();
   await expect(page.getByLabel(/Mô tả công việc/)).toHaveCount(0);
   await shot(page, '40-thiet-lap-vong-code');
-  await page.getByRole('button', { name: 'Bắt đầu vòng code' }).click();
+  await page.getByRole('button', { name: 'Bắt đầu luyện' }).click();
 
   await expect(page).toHaveURL(/\/luyen-tap\/s1$/);
   const editor = page.getByRole('textbox', { name: 'Code của bạn' });
@@ -235,6 +255,11 @@ test('Đi hết một buổi vòng code: thiết lập → đề + editor → ch
     await page.getByRole('radio', { name: 'Code' }).click();
   }
   await shot(page, '42-phong-code');
+  await page.context().setOffline(true);
+  await expect(page.getByText('Code bạn đã gõ vẫn được giữ')).toBeVisible();
+  await shot(page, '42b-phong-code-mat-mang');
+  await page.context().setOffline(false);
+  await expect(page.getByText(/Mất kết nối/)).toBeHidden();
 
   await page.getByRole('button', { name: 'Chạy thử' }).click();
   await expect(page.getByRole('button', { name: /Đang chạy/ })).toBeDisabled();
@@ -273,6 +298,7 @@ test('Đi hết một buổi vòng code: thiết lập → đề + editor → ch
   const block = page.getByRole('region', { name: 'Bài nộp' });
   await expect(block).toContainText('7/8 test đạt');
   await expect(block).toContainText('Test ẩn 5');
+  await expect(block.getByRole('figure', { name: 'Lời giải tham khảo' })).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(4);
   await shot(page, '47-nhan-xet-vong-code');
 });
