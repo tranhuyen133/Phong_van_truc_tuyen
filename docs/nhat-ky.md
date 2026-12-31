@@ -1414,3 +1414,7 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
     chuông cho phỏng vấn viên; `ProtectedPage` nhận danh sách vai trò.
   - Khác ảnh: chữ cái đầu thay ảnh chân dung; không có "đang ở phòng chờ"; menu dưới giữ 5 mục, thông báo ở chuông trên.
   Test: backend 457/457, e2e 427/427; frontend 637/637; Playwright 132/132; lint, typecheck sạch.
+- **Sửa test e2e đỏ ngẫu nhiên: đơn "đang chờ" thành "hết hạn"** (CI của PR #46). `goi-tra-phi-quan-tri` giả lập "30 ngày sau" rồi chạy việc định kỳ,
+  vốn quét cả DB chung, nên làm hết hạn đơn vừa tạo của `goi-tra-phi-webhook` chạy song song. Chứng minh bằng đơn mồi: trước khi sửa bị đổi thành
+  `EXPIRED`, sau khi sửa chạy 6 lần vẫn `PENDING`. Test nhắc hạn Pro của file này nay dùng năm 2001, của `thong-bao` dùng năm 2002 (hai file còn có thể
+  nhắc hộ nhau). Điều kiểm giữ nguyên, không đổi code ứng dụng. Test: backend 454/454, e2e 421/421; lint, typecheck sạch.
