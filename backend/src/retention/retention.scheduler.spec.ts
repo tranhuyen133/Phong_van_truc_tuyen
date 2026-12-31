@@ -6,7 +6,7 @@ import type { RetentionService } from './retention.service.js';
 // Spec don-dep-huong-cu T9 (tiêu chí 37, 38, 39, 47): hẹn giờ bằng setTimeout tự viết, kiểm bằng fake timers.
 const PHUT = 60_000;
 const GIO = 60 * PHUT;
-const ZERO = { sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0, notifications: 0 };
+const ZERO = { sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0, notifications: 0, auditLogs: 0 };
 
 function dung(env: NodeJS.ProcessEnv) {
   const purge = vi.fn().mockResolvedValue(ZERO);

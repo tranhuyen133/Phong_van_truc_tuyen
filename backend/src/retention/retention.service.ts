@@ -30,6 +30,8 @@ export interface PurgeResult {
   resumes: number;
   /** FR-43: thông báo quá 90 ngày. */
   notifications: number;
+  /** FR-46: nhật ký thao tác quản trị quá 365 ngày. */
+  auditLogs: number;
 }
 
 /** Một lô: số khóa đã chọn (để biết còn lô sau không) và số dòng thực sự xóa (lần chạy song song có thể xóa 0). */
@@ -61,11 +63,13 @@ export class RetentionService {
       emailTokens: await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch)),
       resumes: await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch)),
       notifications: await this.inBatches('notifications', batch, () => this.notificationBatch(now, batch)),
+      auditLogs: await this.inBatches('admin_audit_logs', batch, () => this.auditLogBatch(now, batch)),
     };
     // Chỉ số đếm, không email, id hay nội dung (NFR-22).
     this.logger.log(
       `Xóa dữ liệu quá hạn: ${result.sessions} buổi, ${result.aiUsage} dòng ai_usage, ` +
-        `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email, ${result.resumes} CV, ${result.notifications} thông báo (${Date.now() - started} ms)`,
+        `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email, ${result.resumes} CV, ${result.notifications} thông báo, ` +
+        `${result.auditLogs} dòng nhật ký quản trị (${Date.now() - started} ms)`,
     );
     return result;
   }
@@ -188,6 +192,20 @@ export class RetentionService {
     });
     if (rows.length === 0) return { found: 0, deleted: 0 };
     const { count } = await this.prisma.notification.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+    return { found: rows.length, deleted: count };
+  }
+
+  /** FR-46: 12 tháng, tính là 365 ngày như ai_usage. */
+  private async auditLogBatch(now: Date, batch: number): Promise<BatchStep> {
+    const cutoff = new Date(now.getTime() - AI_USAGE_RETENTION_DAYS * DAY_MS);
+    const rows = await this.prisma.adminAuditLog.findMany({
+      where: { createdAt: { lt: cutoff } },
+      select: { id: true },
+      take: batch,
+      orderBy: { id: 'asc' },
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.adminAuditLog.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
     return { found: rows.length, deleted: count };
   }
 

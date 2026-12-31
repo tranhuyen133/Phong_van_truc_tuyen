@@ -180,4 +180,26 @@ describe('Seed mới (e2e, DB tạm)', () => {
     expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 16, questions: 1, demo: 2 });
     await dbProd.user.deleteMany({ where: { email: { endsWith: '@demo.vn' } } });
   }, GIOI_HAN_MS);
+
+  it('27. FR-21: quản trị đã sửa tên, tắt vị trí và tiêu chí → chạy lại seed giữ nguyên chỉnh sửa', async () => {
+    const track = await dbDev.interviewTrack.findFirstOrThrow({ where: { slug: 'backend' } });
+    const c = await dbDev.rubricCriterion.findFirstOrThrow({ where: { trackId: track.id, key: 'communication' } });
+    await dbDev.interviewTrack.update({ where: { id: track.id }, data: { nameVi: 'Backend (đã sửa)', active: false } });
+    await dbDev.rubricCriterion.update({
+      where: { id: c.id },
+      data: { nameVi: 'Giao tiếp (đã sửa)', description: 'Mô tả đã sửa', sortOrder: 99, active: false },
+    });
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    expect(await dbDev.interviewTrack.findUniqueOrThrow({ where: { id: track.id } })).toMatchObject({
+      nameVi: 'Backend (đã sửa)',
+      active: false,
+    });
+    expect(await dbDev.rubricCriterion.findUniqueOrThrow({ where: { id: c.id } })).toMatchObject({
+      nameVi: 'Giao tiếp (đã sửa)',
+      description: 'Mô tả đã sửa',
+      sortOrder: 99,
+      active: false,
+    });
+  }, GIOI_HAN_MS);
 });

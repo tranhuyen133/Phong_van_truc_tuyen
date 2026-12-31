@@ -14,6 +14,8 @@ import { AdminModule } from './admin/admin.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { ResumeModule } from './resume/resume.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { AuditModule } from './audit/audit.module.js';
+import { TrackAdminModule } from './track-admin/track-admin.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -38,6 +40,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     BillingModule,
     ResumeModule,
     NotificationsModule,
+    AuditModule,
+    TrackAdminModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],

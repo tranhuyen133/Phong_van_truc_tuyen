@@ -41,3 +41,8 @@ SELECT "email", "role" FROM "users" WHERE "role" = 'ADMIN';
 - Thu hồi: `UPDATE "users" SET "role" = 'JOB_SEEKER' WHERE "email" = '<email>';` (cũng có hiệu lực ngay).
 - Tài khoản `ADMIN` không tự xóa được qua `DELETE /me` (403), để hệ thống không mất quản trị viên. Muốn xóa thì chuyển quyền cho
   tài khoản khác trước, rồi thu hồi `ADMIN` của tài khoản này.
+
+## Seed và cấu hình vị trí (FR-21)
+Từ FR-21, `prisma db seed` chỉ **tạo** vị trí và tiêu chí khi chưa có, không ghi đè. Chỉnh sửa trên trang
+`/quan-tri/cau-hinh` (tên, mô tả, thứ tự, bật/tắt) giữ nguyên khi chạy lại seed. Muốn trả một tiêu chí về nội dung trong
+`seed.ts` thì sửa lại trên trang quản trị; seed không làm việc đó nữa.

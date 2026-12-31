@@ -514,9 +514,14 @@ export class PracticeService {
     if (!s) throw new NotFoundException('Không tìm thấy buổi luyện');
     if (!s.feedback) throw new ConflictException('Buổi luyện chưa được chấm');
     const vi = s.language === 'vi';
-    const ratings = (s.feedback.ratings as unknown as Rating[]).map((r) => {
+    // FR-21: ưu tiên tên đã lưu lúc chấm; buổi chấm trước FR-21 chưa có thì tra cấu hình hiện tại.
+    const ratings = (s.feedback.ratings as unknown as (Rating & { name?: string; description?: string })[]).map((r) => {
       const c = s.track.criteria.find((x) => x.key === r.criterionKey);
-      return { ...r, name: c ? (vi ? c.nameVi : c.nameEn) : r.criterionKey, description: c?.description ?? '' };
+      return {
+        ...r,
+        name: r.name ?? (c ? (vi ? c.nameVi : c.nameEn) : r.criterionKey),
+        description: r.description ?? c?.description ?? '',
+      };
     });
     const sub = s.codeRuns[0];
     return {
@@ -573,18 +578,20 @@ export class PracticeService {
       where: { id, userId },
       include: {
         turns: { orderBy: { seq: 'asc' } },
-        track: { include: { criteria: { where: criteriaScope(mode), orderBy: { sortOrder: 'asc' } } } },
+        // FR-21: tiêu chí đã tắt không chấm buổi mới.
+        track: { include: { criteria: { where: { ...criteriaScope(mode), active: true }, orderBy: { sortOrder: 'asc' } } } },
       },
     });
     const code = mode === 'CODE' ? await this.codeContext(id) : undefined;
     const vi = s.language === 'vi';
+    const criteria = s.track.criteria.map((c) => ({ key: c.key, name: vi ? c.nameVi : c.nameEn, description: c.description }));
     const result = await this.ai.scoreSession(
       {
         language: s.language,
         trackName: vi ? s.track.nameVi : s.track.nameEn,
         level: s.level,
         jdText: s.jdText,
-        criteria: s.track.criteria.map((c) => ({ key: c.key, name: vi ? c.nameVi : c.nameEn, description: c.description })),
+        criteria,
         transcript: toTranscript(s.turns),
         ...(code ? { code } : {}),
       },
@@ -594,7 +601,11 @@ export class PracticeService {
       this.prisma.practiceFeedback.create({
         data: {
           sessionId: id,
-          ratings: result.ratings as unknown as Prisma.InputJsonValue,
+          // FR-21: lưu tên và mô tả tiêu chí lúc chấm, để quản trị đổi tên sau không làm đổi nhận xét cũ.
+          ratings: result.ratings.map((r) => {
+            const c = criteria.find((x) => x.key === r.criterionKey);
+            return c ? { ...r, name: c.name, description: c.description } : r;
+          }) as unknown as Prisma.InputJsonValue,
           strengths: result.strengths,
           improvements: result.improvements,
         },
