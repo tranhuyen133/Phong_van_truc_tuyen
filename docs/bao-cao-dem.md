@@ -1,4 +1,4 @@
-# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48
+# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41
 
 **Tóm tắt:** bạn đã duyệt "theo đề xuất". Hai yêu cầu đầu tiên trong thứ tự đã xong, mỗi cái một nhánh đã push:
 - `feat/fr44-trang-thai` (FR-44, chỉ frontend):
@@ -57,7 +57,12 @@
   - **Có migration** (thêm một cột "hướng dẫn cho người phỏng vấn AI" của vị trí; bạn sửa được ở trang Cấu hình).
     SRS ghi "chỉ thêm dữ liệu"; mình thêm cột vì chỉ có tên vị trí thì AI không chắc ra một bài thiết kế.
   - **Cần chạy seed** trên DB dev/production để có vị trí mới.
-- Kiểm (sau FR-48): backend unit 374, e2e 315; frontend unit 442, Playwright 92 (2 cỡ màn). Lint/typecheck sạch.
+- `feat/fr41-thu-xin-viec` (FR-41): trang "Viết thư xin việc" (`/cv/thu-xin-viec`, nút ở trang CV của tôi).
+  - Chọn CV đã lưu, dán JD, chọn ngôn ngữ, giọng văn, độ dài; AI viết bản nháp, bạn sửa tại chỗ rồi bấm "Sao chép".
+  - AI chỉ được dùng điều có trong CV. Không gửi họ tên, email, số điện thoại: thư để chỗ trống `[Họ và tên]`.
+  - Thư không lưu ở đâu cả. Dùng chung lượt với góp ý CV (miễn phí 2, Pro 10 lần/ngày).
+  - Không có migration, không cần seed. Mình tự chốt: bỏ "Viết lại đoạn này", "Tải DOCX" của Stitch màn 20.
+- Kiểm (sau FR-41): backend unit 379, e2e 319; frontend unit 450, Playwright 94 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
 ý chính vào một tờ phiếu, bạn sửa tờ phiếu đó, còn bản CV gốc thì không giữ lại.
@@ -65,7 +70,7 @@
 **Một chỗ mình tự chốt (bạn đổi được):** thanh dưới trên điện thoại chỉ đủ chỗ 5 mục nên có "CV", bỏ "Gói". "Gói" vẫn có ở
 menu máy tính, trang Tài khoản và hộp hết lượt.
 
-**Còn lại theo thứ tự:** FR-41, FR-47.
+**Còn lại theo thứ tự:** FR-47.
 
 **Bạn cần làm:**
 - Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–19).

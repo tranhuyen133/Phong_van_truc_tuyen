@@ -96,3 +96,11 @@ describe('ResumeList (/cv, FR-38)', () => {
     expect(await screen.findByText(/Bạn chưa có CV nào/)).toBeInTheDocument();
   });
 });
+
+describe('ResumeList: lối vào thư xin việc (FR-41)', () => {
+  it('có liên kết "Viết thư xin việc" tới /cv/thu-xin-viec', async () => {
+    vi.spyOn(resumeApi, 'list').mockResolvedValue([]);
+    render(<ResumeList token="tok" />);
+    expect(await screen.findByRole('link', { name: /Viết thư xin việc/ })).toHaveAttribute('href', '/cv/thu-xin-viec');
+  });
+});

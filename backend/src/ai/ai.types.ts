@@ -78,3 +78,13 @@ export interface ResumeReviewContext {
   text: string;
   jdText: string | null;
 }
+
+/** FR-41: bản chép CV đã lưu (không có liên hệ, họ tên), JD và tùy chọn thư; gửi đi để viết nháp thư xin việc. */
+export interface CoverLetterContext {
+  kind: 'cover-letter';
+  snapshot: string;
+  jdText: string;
+  language: 'vi' | 'en';
+  tone: 'FORMAL' | 'FRIENDLY' | 'CONCISE';
+  length: 'SHORT' | 'MEDIUM' | 'LONG';
+}
