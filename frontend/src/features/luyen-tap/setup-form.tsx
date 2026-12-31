@@ -237,6 +237,11 @@ function Setup({ session }: { session: AppSession }) {
                 {outOfQuota
                   ? `Bạn đã dùng hết ${quota.limit} buổi hôm nay. Quay lại sau 0h nhé.`
                   : `Còn ${quota.remaining}/${quota.limit} buổi hôm nay`}
+                {outOfQuota && (
+                  <Link href="/goi" className="font-label text-label-lg text-primary-text underline">
+                    Xem gói Pro
+                  </Link>
+                )}
               </p>
             )}
             <Button type="submit" size="lg" loading={loading} disabled={outOfQuota || !trackId}>

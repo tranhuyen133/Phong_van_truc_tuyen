@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BillingModule } from '../billing/billing.module.js';
 import { CodeRoundController } from '../code-round/code-round.controller.js';
 import { CodeRoundService } from '../code-round/code-round.service.js';
 import { CODE_RUNNER, createCodeRunner } from '../code-round/code-runner.js';
@@ -10,6 +11,7 @@ import { TracksController } from './tracks.controller.js';
 
 /** Vòng code nằm chung module để dùng chung một SessionLocks với lượt AI (một khóa mỗi buổi). */
 @Module({
+  imports: [BillingModule],
   controllers: [TracksController, ConsentController, PracticeController, CodeRoundController],
   providers: [
     PracticeService,

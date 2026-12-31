@@ -67,7 +67,22 @@ async function seedCodeProblems() {
   }
 }
 
+/**
+ * Spec goi-tra-phi: hai gói. Chạy lại thì cập nhật giá/lượt theo đây (đơn đã tạo giữ số tiền riêng nên không ảnh hưởng).
+ * FREE không có daily_limit: lượt miễn phí đọc PRACTICE_DAILY_LIMIT (FR-05).
+ */
+async function seedPlans() {
+  const plans = [
+    { code: 'FREE', name: 'Miễn phí', priceVnd: 0, days: 0, dailyLimit: null },
+    { code: 'PRO_30', name: 'Pro 30 ngày', priceVnd: 99000, days: 30, dailyLimit: 10 },
+  ];
+  for (const p of plans) {
+    await prisma.plan.upsert({ where: { code: p.code }, update: p, create: p });
+  }
+}
+
 async function seedConfig() {
+  await seedPlans();
   await seedCodeProblems();
 
   // Cấu hình luyện tập: ngành IT, vị trí backend/frontend, mỗi vị trí 4 tiêu chí (thang 1–4).
