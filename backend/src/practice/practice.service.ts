@@ -536,6 +536,8 @@ export class PracticeService {
     await this.prisma.$transaction([
       this.prisma.aiUsage.updateMany({ where: { userId }, data: { sessionId: null } }),
       this.prisma.practiceSession.deleteMany({ where: { userId } }),
+      // FR-38: "xóa toàn bộ dữ liệu" gồm cả CV đã tải.
+      this.prisma.resume.deleteMany({ where: { userId } }),
     ]);
   }
 

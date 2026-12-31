@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
-import type { ScoreContext } from './ai.types.js';
+import type { ResumeContext, ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
 
 const QUESTIONS = {
@@ -117,8 +117,9 @@ export class FakeAiProvider extends AiProvider {
   }
 
   complete(req: AiRequest): Promise<AiResponse> {
-    // Lời gọi JSON chỉ còn dùng để chấm (lượt hỏi đi qua streamTurn).
-    const json = 'criteria' in req.context ? this.score(req.context) : null;
+    // Lời gọi JSON: chấm buổi, tách CV (lượt hỏi đi qua streamTurn).
+    const c = req.context;
+    const json = 'criteria' in c ? this.score(c) : 'kind' in c && c.kind === 'cv' ? fakeExtract(c) : null;
     return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
   }
 
@@ -141,4 +142,22 @@ export class FakeAiProvider extends AiProvider {
         : ['Give concrete examples.', 'Structure answers: situation, action, result.', 'Explain why you chose that approach.'],
     };
   }
+}
+
+/** Kỹ năng AI giả nhận ra được (đủ cho dữ liệu mẫu và test). */
+const FAKE_SKILLS = ['TypeScript', 'JavaScript', 'Node.js', 'NestJS', 'React', 'Next.js', 'Java', 'Spring', 'Python', 'Go',
+  'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes', 'Git', 'AWS', 'SQL', 'HTML', 'CSS'];
+
+/** FR-38: tách CV bằng luật đơn giản, không gọi mạng; luôn đúng khuôn. */
+function fakeExtract(ctx: ResumeContext) {
+  const lines = ctx.text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.slice(0, 400));
+  const pick = (re: RegExp) => lines.filter((l) => re.test(l)).slice(0, 20);
+  const lower = ctx.text.toLowerCase();
+  return {
+    summary: (lines[0] ?? '').slice(0, 600),
+    experience: pick(/kinh nghiệm|thực tập|công ty|experience|intern/i),
+    projects: pick(/dự án|project/i),
+    skills: FAKE_SKILLS.filter((k) => new RegExp(`(^|[^a-z])${k.toLowerCase().replace(/\./g, '\\.')}($|[^a-z])`).test(lower)),
+    education: pick(/đại học|cao đẳng|trường|học vấn|university|college/i),
+  };
 }

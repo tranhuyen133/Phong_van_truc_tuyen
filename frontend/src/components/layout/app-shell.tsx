@@ -17,14 +17,17 @@ interface NavItem {
   short: string;
   /** Trang chưa làm: hiện nhưng khóa (spec Q4). */
   ready: boolean;
+  /** false: không đặt ở thanh dưới điện thoại (tối đa 5 mục cho khổ 390px; FR-38 thêm CV nên Gói rời thanh dưới). */
+  quick?: boolean;
 }
 
 /** Menu người tìm việc (he-thong-thiet-ke 5.4, spec D22). */
 const NAV: NavItem[] = [
   { href: '/trang-chu', label: 'Trang chủ', short: 'Trang chủ', icon: 'home', ready: true },
   { href: '/luyen-tap', label: 'Luyện phỏng vấn', short: 'Luyện tập', icon: 'record_voice_over', ready: true },
+  { href: '/cv', label: 'CV của tôi', short: 'CV', icon: 'description', ready: true },
   { href: '/tien-bo', label: 'Tiến bộ', short: 'Tiến bộ', icon: 'trending_up', ready: true },
-  { href: '/goi', label: 'Gói', short: 'Gói', icon: 'workspace_premium', ready: true },
+  { href: '/goi', label: 'Gói', short: 'Gói', icon: 'workspace_premium', ready: true, quick: false },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
@@ -121,7 +124,7 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
           isAdmin ? 'grid-cols-3' : 'grid-cols-5',
         )}
       >
-        {nav.map((item) => (
+        {nav.filter((item) => item.quick !== false).map((item) => (
           <MobileNavLink key={item.href} item={item} active={item.href === current} />
         ))}
       </nav>

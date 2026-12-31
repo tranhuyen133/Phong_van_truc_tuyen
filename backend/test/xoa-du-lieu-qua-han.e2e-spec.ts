@@ -213,7 +213,7 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
     expect(a.sessions + b.sessions).toBe(6);
     expect(a.aiUsage + b.aiUsage).toBe(1);
 
-    expect(await retention.purge(NOW)).toEqual({ sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0 });
+    expect(await retention.purge(NOW)).toEqual({ sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0 });
   });
 
   it('39. NODE_ENV=development: dựng module rồi close() không để lại timer nào, không chạy purge', async () => {
@@ -252,7 +252,7 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
 
     const dong = logs.filter((l) => l.startsWith('Xóa dữ liệu quá hạn:'));
     expect(dong).toHaveLength(1);
-    expect(dong[0]).toMatch(/^Xóa dữ liệu quá hạn: 1 buổi, 0 dòng ai_usage, 0 hạn mức ngày, 0 token email \(\d+ ms\)$/);
+    expect(dong[0]).toMatch(/^Xóa dữ liệu quá hạn: 1 buổi, 0 dòng ai_usage, 0 hạn mức ngày, 0 token email, 0 CV \(\d+ ms\)$/);
     const tatCa = logs.join('\n');
     for (const bimat of [LINH_GAC, u, s, 'xoahan-e2e-', '@test.vn']) expect(tatCa).not.toContain(bimat);
   });

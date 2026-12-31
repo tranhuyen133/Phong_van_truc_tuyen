@@ -58,3 +58,12 @@ export interface UsageOwner {
   userId: string;
   sessionId: string | null;
 }
+
+/** Mục đích lời gọi AI, khớp enum AiPurpose trong DB. */
+export type AiPurposeName = 'TURN' | 'FEEDBACK' | 'CV_EXTRACT' | 'CV_REVIEW' | 'COVER_LETTER';
+
+/** FR-38: chữ CV (đã ẩn email, số điện thoại) gửi đi để tách thành mục. */
+export interface ResumeContext {
+  kind: 'cv';
+  text: string;
+}

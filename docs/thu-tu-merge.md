@@ -42,7 +42,9 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 6 | `feat/ai-enabled` | `docs/doi-chieu-stitch` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/doi-chieu-stitch...feat/ai-enabled |
 | 7 | `spec/fr21-cau-hinh` | `feat/ai-enabled` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/ai-enabled...spec/fr21-cau-hinh |
 | 8 | `fix/sau-review-c` | `spec/fr21-cau-hinh` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/spec/fr21-cau-hinh...fix/sau-review-c |
-| 9 | `docs/bo-sung-yeu-cau` | `fix/sau-review-c` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/fix/sau-review-c...docs/bo-sung-yeu-cau |
+| 9 | `docs/bo-sung-yeu-cau` | `fix/sau-review-c` | 2 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/fix/sau-review-c...docs/bo-sung-yeu-cau |
+| 10 | `feat/fr44-trang-thai` | `docs/bo-sung-yeu-cau` | 1 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/docs/bo-sung-yeu-cau...feat/fr44-trang-thai |
+| 11 | `feat/fr38-tai-cv` | `feat/fr44-trang-thai` | 6 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr44-trang-thai...feat/fr38-tai-cv |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -60,8 +62,13 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 7. **spec/fr21-cau-hinh**: Chỉ spec FR-21 (đã duyệt, bản ra mắt giữ seed) quản trị ngành/vị trí/tiêu chí (`specs/quan-tri-cau-hinh/spec.md`), không có code; kèm thứ tự merge và báo cáo đêm.
 8. **fix/sau-review-c**: Sửa nốt sau review PR C: bong bóng chat không còn nháy sau khi AI trả lời xong; bỏ trường chết
    `allowedActions` của AI giả; bảng trạng thái SRS v2.
-9. **docs/bo-sung-yeu-cau**: Chỉ tài liệu, chờ duyệt: phân loại 35 màn Stitch chưa dựng (A/B) và yêu cầu bổ sung
+9. **docs/bo-sung-yeu-cau**: Chỉ tài liệu, **đã duyệt** (commit thứ 2): phân loại 35 màn Stitch chưa dựng (A/B) và yêu cầu bổ sung
    FR-37–FR-48 (CV, 2FA, thông báo, trạng thái hệ thống, quản lý đề, nhật ký, báo cáo). Chưa có code.
+10. **feat/fr44-trang-thai**: FR-44 trạng thái hệ thống (chỉ frontend): dải báo mất mạng ở phòng luyện và phòng code, giữ chữ
+    đang gõ khi tải lại trang, khối "chưa có gì" dùng chung (`EmptyState`), hộp "Hết lượt hôm nay" khi tạo buổi bị 429.
+11. **feat/fr38-tai-cv**: FR-38 tải CV (PDF/DOCX ≤ 2 MB): ẩn email và số điện thoại trước khi gửi AI, AI tách mục, màn kiểm
+    tra/sửa/lưu, xóa; menu "CV của tôi". Thư viện mới `unpdf`, `mammoth` (đã duyệt D3). **Có migration** `20261216120000_tai_cv`
+    (bảng `resumes`, cột `users.resume_consent_at`, thêm giá trị enum `AiPurpose`; đã áp DB dev theo quy trình sao lưu).
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.
