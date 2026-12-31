@@ -255,6 +255,11 @@ test('Đi hết một buổi vòng code: thiết lập → đề + editor → ch
     await page.getByRole('radio', { name: 'Code' }).click();
   }
   await shot(page, '42-phong-code');
+  await page.context().setOffline(true);
+  await expect(page.getByText('Code bạn đã gõ vẫn được giữ')).toBeVisible();
+  await shot(page, '42b-phong-code-mat-mang');
+  await page.context().setOffline(false);
+  await expect(page.getByText(/Mất kết nối/)).toBeHidden();
 
   await page.getByRole('button', { name: 'Chạy thử' }).click();
   await expect(page.getByRole('button', { name: /Đang chạy/ })).toBeDisabled();

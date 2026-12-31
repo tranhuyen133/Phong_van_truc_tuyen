@@ -58,6 +58,8 @@ Nơi tạo thông báo:
   - `POST /notifications/read-all`: trả `{ count }`.
 
 ## Frontend
+> Từ 2026-12-31, khổ từ 640px có thêm bảng nổi: xem `specs/trang-thai-va-thong-bao`.
+
 **[mình chốt] Một nơi xem duy nhất:** chuông ở thanh trên (mọi cỡ màn, chỉ người tìm việc) là link tới trang `/thong-bao`.
 Không làm bảng nổi riêng cho desktop. Trang này dựng theo màn 46/50:
 - Tiêu đề "Thông báo", số chưa đọc, nút "Đánh dấu đã đọc tất cả".

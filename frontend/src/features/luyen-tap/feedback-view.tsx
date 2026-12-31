@@ -72,9 +72,12 @@ function View({ session }: { session: AppSession }) {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-gutter-lg">
       <div className="flex flex-col gap-1">
         <p className="font-label text-label-sm text-on-surface-variant">Nhận xét buổi luyện</p>
-        <h1 className="font-headline text-headline-lg text-on-surface">
-          {fb.trackName} · {levelLabel(fb.level)}
-        </h1>
+        <div className="flex items-start justify-between gap-gutter-sm">
+          <h1 className="font-headline text-headline-lg text-on-surface">
+            {fb.trackName} · {levelLabel(fb.level)}
+          </h1>
+          <Badge tone="success">Hoàn thành</Badge>
+        </div>
         <p className="font-body text-body-sm text-on-surface-variant">
           {fb.problemTitle && <>Đề bài: {fb.problemTitle} · </>}
           {formatDate(fb.createdAt)}
@@ -99,10 +102,30 @@ function View({ session }: { session: AppSession }) {
             </div>
             <Badge tone="accent">{SCORE_LABELS[scoreLevel(fb.averageScore)].label}</Badge>
           </div>
-          <RadarChart
-            title="Điểm theo tiêu chí"
-            axes={fb.ratings.map((r) => ({ key: r.criterionKey, label: r.name, value: r.score }))}
-          />
+          {/* Màn 51: khổ hẹp dùng thanh ngang cho dễ đọc, từ 640px dùng biểu đồ mạng nhện. */}
+          <ul aria-label="Điểm từng tiêu chí" className="flex flex-col gap-3 sm:hidden">
+            {fb.ratings.map((r) => (
+              <li key={r.criterionKey} className="flex flex-col gap-1">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-body text-body-md">{r.name}</span>
+                  <span className="font-mono text-mono-md">{r.score}/4</span>
+                </span>
+                <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-surface-container">
+                  <span
+                    data-bar
+                    className={cn('block h-full rounded-full', r.score >= 3 ? 'bg-primary' : 'bg-accent')}
+                    style={{ width: `${(r.score / 4) * 100}%` }}
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block">
+            <RadarChart
+              title="Điểm theo tiêu chí"
+              axes={fb.ratings.map((r) => ({ key: r.criterionKey, label: r.name, value: r.score }))}
+            />
+          </div>
           <p className="font-body text-body-sm">
             Trung bình trên {fb.ratings.length} tiêu chí. Thang: 1 chưa đạt · 2 cần cải thiện · 3 đạt · 4 tốt.
           </p>

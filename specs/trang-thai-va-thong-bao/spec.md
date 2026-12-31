@@ -1,6 +1,6 @@
 # Trạng thái hệ thống, bảng thông báo và 4 màn điện thoại (màn 46–51)
 
-Trạng thái: **Chờ duyệt** (2026-12-31). Nguồn: 3 ảnh Stitch người dùng gửi, bản lưu ở `docs/thiet-ke/chung/` và `docs/thiet-ke/mobile/`.
+Trạng thái: **Đã duyệt** (2026-12-31, người dùng: "Duyệt, làm GĐ 1"; câu hỏi mở theo đề xuất). Giai đoạn 1 xong; giai đoạn 2 chờ người dùng bảo. Nguồn: 3 ảnh Stitch người dùng gửi, bản lưu ở `docs/thiet-ke/chung/` và `docs/thiet-ke/mobile/`.
 Nối tiếp `specs/trang-loi`, `specs/trang-thai-he-thong`, `specs/thong-bao`, `specs/khong-gian-phong-van-vien`. Chỗ mình đề xuất ghi **[đề xuất]**.
 
 ## Mục tiêu
@@ -90,11 +90,11 @@ Người dùng gặp lỗi thì biết phải làm gì; bấm chuông là thấy
 
 ## Tiêu chí nghiệm thu
 Giai đoạn 1:
-- [ ] Chuông mở bảng ở khổ rộng, mở trang ở khổ hẹp; dùng được bằng bàn phím; Esc trả focus về chuông.
-- [ ] Đánh dấu đã đọc trong bảng thì số trên chuông giảm ngay; trang `/thong-bao` cho cùng kết quả.
-- [ ] Mất mạng ở phòng code: dải đỏ hiện, tải lại vẫn còn code. Trình duyệt chặn lưu thì không hiện "Đã lưu tạm".
-- [ ] Lời mời: 404 → màn hết hạn; lỗi mạng hoặc 500 → báo lỗi và "Thử lại", không nói là hết hạn.
-- [ ] Hộp hết lượt hiện đúng số buổi của gói; API gói lỗi thì không hiện số.
+- [x] Chuông mở bảng ở khổ rộng, mở trang ở khổ hẹp; dùng được bằng bàn phím; Esc trả focus về chuông.
+- [x] Đánh dấu đã đọc trong bảng thì số trên chuông giảm ngay; trang `/thong-bao` cho cùng kết quả.
+- [x] Mất mạng ở phòng code: dải đỏ hiện, tải lại vẫn còn code. Trình duyệt chặn lưu thì không hiện "Đã lưu tạm".
+- [x] Lời mời: 404 → màn hết hạn; lỗi mạng hoặc 500 → báo lỗi và "Thử lại", không nói là hết hạn.
+- [x] Hộp hết lượt hiện đúng số buổi của gói; API gói lỗi thì không hiện số.
 
 Giai đoạn 2:
 - [ ] Lịch hôm nay: buổi 23:30 và 00:30 giờ Việt Nam rơi đúng ngày; buổi mình không tham gia không hiện.
@@ -103,9 +103,9 @@ Giai đoạn 2:
 - [ ] Không đọc hay đánh dấu được thông báo của người khác (404); ADMIN gọi `/notifications` → 403.
 - [ ] Xóa ứng viên thì không còn thông báo về buổi của người đó.
 
-Cả hai:
-- [ ] Toàn bộ test, lint, typecheck xanh. Đổi test cũ thì ghi bảng "test cũ / test mới / điều kiểm" vào commit.
-- [ ] Playwright 1366 và 390px, đặt cạnh ảnh Stitch, liệt kê chỗ khác.
+Cả hai (đánh dấu cho giai đoạn 1):
+- [x] Toàn bộ test, lint, typecheck xanh. Đổi test cũ thì ghi bảng "test cũ / test mới / điều kiểm" vào commit.
+- [x] Playwright 1366 và 390px, đặt cạnh ảnh Stitch, liệt kê chỗ khác.
 
 ## Câu hỏi mở (duyệt không ghi gì thêm = lấy theo đề xuất)
 1. Trên điện thoại, chuông mở trang đầy đủ hay bảng nổi? Đề xuất: trang đầy đủ, đúng màn 50.

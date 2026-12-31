@@ -350,3 +350,17 @@ test('FR-44: mất mạng ở phòng luyện → dải báo; có mạng lại �
   await page.reload();
   await expect(page.getByLabel('Câu trả lời của bạn')).toHaveValue('Mình đang trả lời dở thì rớt mạng');
 });
+
+test('Hết lượt (màn 47, khối 6): hộp thoại có huy hiệu, số buổi Pro lấy từ bảng gói', async ({ page }) => {
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  await page.route('**/api/billing/me', (r) => r.fulfill(json({ plan: 'FREE', proUntil: null, orders: [] })));
+  await page.route('**/api/billing/plans', (r) => r.fulfill(json({ purchasable: true, plans: [{ code: 'PRO_30', name: 'Pro', priceVnd: 99000, days: 30, dailyLimit: 10, cvAiDaily: 10, cvRewriteDaily: 50 }] })));
+  await page.route('**/api/practice-sessions', (r) =>
+    r.request().method() === 'POST' ? r.fulfill(json({ statusCode: 429, message: 'Bạn đã dùng hết 3 buổi hôm nay' }, 429)) : r.fallback(),
+  );
+  await page.goto('/luyen-tap/thiet-lap');
+  await page.getByRole('button', { name: 'Bắt đầu luyện' }).click();
+  const dialog = page.getByRole('dialog', { name: /Bạn đã dùng hết \d+ buổi hôm nay/ });
+  await expect(dialog.getByText(/luyện tới 10 buổi mỗi ngày/)).toBeVisible();
+  await shot(page, '29b-het-luot');
+});

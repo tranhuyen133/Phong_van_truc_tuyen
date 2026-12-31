@@ -43,7 +43,7 @@ export function NotFoundView() {
       <StatusCard
         icon="search_off"
         tone="primary"
-        badge={{ tone: 'neutral', text: '404' }}
+        code="404"
         title="Không tìm thấy trang"
         footer={<HomeLink variant="primary" />}
       >

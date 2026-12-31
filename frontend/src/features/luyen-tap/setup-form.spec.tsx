@@ -193,14 +193,31 @@ describe('SetupForm: vòng code (spec vong-code)', () => {
       .mockResolvedValueOnce({ limit: 3, usedToday: 1, remaining: 2 })
       .mockResolvedValueOnce({ limit: 3, usedToday: 3, remaining: 0 });
     vi.spyOn(billingApi, 'me').mockResolvedValue({ plan: 'FREE', proUntil: null, orders: [] });
+    vi.spyOn(billingApi, 'plans').mockResolvedValue({ purchasable: true, plans: [{ code: 'PRO_30', name: 'Pro', priceVnd: 99000, days: 30, dailyLimit: 12, cvAiDaily: 10, cvRewriteDaily: 50 }] });
     render(<SetupForm />);
     await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
     const dialog = await screen.findByRole('dialog', { name: 'Bạn đã dùng hết 3 buổi hôm nay' });
-    expect(within(dialog).getByText(/Nâng cấp Pro để luyện tới 10 buổi mỗi ngày/)).toBeInTheDocument();
+    expect(within(dialog).getByText('workspace_premium')).toBeInTheDocument();
+    expect(within(dialog).getByText(/Nâng cấp Pro để luyện tới 12 buổi mỗi ngày/)).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Xem gói Pro' })).toHaveAttribute('href', '/goi');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Để sau' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('FR-44: không lấy được bảng gói → vẫn mời nâng cấp nhưng không ghi con số', async () => {
+    vi.spyOn(practiceApi, 'create').mockRejectedValue(new ApiError(429, ['Bạn đã dùng hết 3 buổi hôm nay']));
+    vi.spyOn(practiceApi, 'quota')
+      .mockResolvedValueOnce({ limit: 3, usedToday: 1, remaining: 2 })
+      .mockResolvedValueOnce({ limit: 3, usedToday: 3, remaining: 0 });
+    vi.spyOn(billingApi, 'me').mockResolvedValue({ plan: 'FREE', proUntil: null, orders: [] });
+    vi.spyOn(billingApi, 'plans').mockRejectedValue(new ApiError(0, ['Lỗi mạng']));
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Bạn đã dùng hết 3 buổi hôm nay' });
+    expect(within(dialog).getByText(/Nâng cấp Pro để luyện nhiều buổi hơn mỗi ngày/)).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/tới \d+ buổi/);
+    expect(within(dialog).getByRole('link', { name: 'Xem gói Pro' })).toBeInTheDocument();
   });
 
   it('FR-44: tạo buổi 429, đang Pro → hộp thoại báo lượt mới lúc 0 giờ, không có link gói', async () => {

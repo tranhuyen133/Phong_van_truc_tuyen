@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, authApi, practiceApi } from '@/lib/api';
 import { saveToken } from '@/lib/session';
@@ -36,6 +36,15 @@ describe('FeedbackView (/luyen-tap/[id]/nhan-xet)', () => {
     const list = screen.getByRole('list', { name: 'Việc cần cải thiện' });
     expect(list.querySelectorAll('li')).toHaveLength(3);
     expect(screen.getByRole('link', { name: /Luyện buổi mới/ })).toHaveAttribute('href', '/luyen-tap/thiet-lap');
+  });
+
+  it('điện thoại (màn 51): nhãn "Hoàn thành", mỗi tiêu chí một thanh dài theo điểm', async () => {
+    vi.spyOn(practiceApi, 'feedback').mockResolvedValue(feedback);
+    render(<FeedbackView />);
+    expect(await screen.findByText('Hoàn thành')).toBeInTheDocument();
+    const bars = within(screen.getByRole('list', { name: 'Điểm từng tiêu chí' })).getAllByRole('listitem');
+    expect(bars.map((b) => b.textContent)).toEqual(feedback.ratings.map((r) => `${r.name}${r.score}/4`));
+    expect(bars.map((b) => b.querySelector<HTMLElement>('[data-bar]')?.style.width)).toEqual(feedback.ratings.map((r) => `${(r.score / 4) * 100}%`));
   });
 
   it('chưa chấm (409): báo và dẫn về phòng luyện', async () => {

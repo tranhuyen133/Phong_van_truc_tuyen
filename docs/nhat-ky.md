@@ -1395,3 +1395,11 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Test: backend 454/454, e2e 421/421; frontend 595/595; Playwright 122/122; lint, typecheck sạch.
 - **Spec `trang-thai-va-thong-bao`** (màn 46–51: trạng thái hệ thống, bảng thông báo, 4 màn điện thoại), chờ duyệt. Đã đối chiếu từng màn với code;
   chia 2 giai đoạn; ghi rõ phần không làm và lý do. Chỉ tài liệu, chưa đổi code nên không chạy test.
+- **Trạng thái hệ thống, bảng thông báo, màn điện thoại: giai đoạn 1** (spec được duyệt). Không đổi backend, DB hay thư viện.
+  - Bảng nổi từ chuông: tách `notification-feed.tsx` dùng chung cho bảng và trang `/thong-bao`; `events.ts`; ô icon theo màu từng loại.
+  - Dải đỏ mất kết nối; "Đã lưu tạm" chỉ hiện khi nháp ghi được; hộp hết lượt có huy hiệu, số buổi Pro lấy từ `/billing/plans`; 404 theo ảnh.
+  - Lời mời: 404 → màn hết hạn. Sửa lỗi có sẵn: mất mạng, 429, 500 từng bị hiện như link hỏng, nay có "Thử lại".
+  - Nhận xét: nhãn "Hoàn thành"; ở khổ hẹp dùng thanh điểm thay biểu đồ mạng nhện.
+  - Khác ảnh có chủ ý: tab kiểu nút của app; "Xem tất cả thông báo" thay "Cài đặt thông báo"; ô icon trạng thái hình tròn như các màn khác; thẻ điểm nền vàng;
+    giữ nút xác nhận, từ chối và phần dữ liệu cá nhân ở lời mời; không có phân tích giọng nói, phòng chờ.
+  Test: frontend 615/615, Playwright 126/126; backend 454/454, e2e 421/421; lint, typecheck sạch.

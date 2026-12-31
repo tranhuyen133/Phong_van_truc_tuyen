@@ -21,12 +21,7 @@ import { levelLabel, messageOf, setupKey } from './format';
 export function PracticeRoom() {
   return (
     <ProtectedPage>
-      {(s) => (
-        <>
-          <OfflineBanner />
-          <Room session={s} />
-        </>
-      )}
+      {(s) => <Room session={s} />}
     </ProtectedPage>
   );
 }
@@ -392,9 +387,23 @@ function Room({ session }: { session: AppSession }) {
       </div>
     );
   }
-  if (!detail) return <Skeleton className="mx-auto h-96 w-full max-w-3xl" />;
+  if (!detail) {
+    return (
+      <div className="flex flex-col gap-gutter-md">
+        <OfflineBanner kept="Chữ" />
+        <Skeleton className="mx-auto h-96 w-full max-w-3xl" />
+      </div>
+    );
+  }
   // Spec vong-code: buổi vòng code có phòng riêng (đề, editor, trao đổi sau khi nộp).
-  if (detail.mode === 'CODE') return <CodeRoom session={session} initial={detail} />;
+  if (detail.mode === 'CODE') {
+    return (
+      <div className="flex flex-col gap-gutter-md">
+        <OfflineBanner kept="Code" />
+        <CodeRoom session={session} initial={detail} />
+      </div>
+    );
+  }
 
   const inProgress = detail.status === 'IN_PROGRESS';
   const closing = detail.turns.at(-1)?.kind === 'CLOSING';
@@ -402,6 +411,7 @@ function Room({ session }: { session: AppSession }) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-gutter-md">
+      <OfflineBanner kept="Chữ" />
       <header className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="font-headline text-headline-md text-on-surface">{detail.track.nameVi}</h1>

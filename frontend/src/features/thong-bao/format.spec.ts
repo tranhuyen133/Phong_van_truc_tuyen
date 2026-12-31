@@ -24,6 +24,16 @@ describe('describeNotification (FR-43: chữ do frontend dựng từ loại + id
     expect(d.icon).toMatch(/^[a-z_]+$/);
   });
 
+  it.each([
+    ['FEEDBACK_READY', 'success'],
+    ['SESSION_ABANDONED', 'warning'],
+    ['PAYMENT_SUCCEEDED', 'success'],
+    ['PRO_EXPIRING', 'warning'],
+    ['PRO_EXPIRED', 'error'],
+  ] as const)('màu ô biểu tượng của %s: %s', (type, tone) => {
+    expect(describeNotification(n(type)).tone).toBe(tone);
+  });
+
   it('id lạ trong đường dẫn được mã hóa', () => {
     expect(describeNotification(n('SESSION_ABANDONED', 'a/b')).href).toBe('/luyen-tap/a%2Fb');
   });

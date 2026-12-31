@@ -13,6 +13,8 @@ export interface QuotaOut {
   /** Câu server trả về kèm 429 (dùng khi không lấy lại được hạn mức). */
   serverMessage: string;
   plan: QuotaPlan;
+  /** Số buổi mỗi ngày của gói Pro; `null` = không lấy được bảng gói, hộp thoại không ghi con số. */
+  proLimit: number | null;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface QuotaOut {
  * Trả về cả hạn mức mới (nếu lấy được) để trang cập nhật dòng "Còn x/y buổi".
  */
 export async function loadQuotaOut(token: string, err: ApiError): Promise<{ out: QuotaOut; quota: Quota | null }> {
-  const [q, me] = await Promise.allSettled([practiceApi.quota(token), billingApi.me(token)]);
+  const [q, me, plans] = await Promise.allSettled([practiceApi.quota(token), billingApi.me(token), billingApi.plans()]);
   const quota = q.status === 'fulfilled' ? q.value : null;
   let plan: QuotaPlan = null;
   if (me.status === 'fulfilled') {
@@ -33,6 +35,7 @@ export async function loadQuotaOut(token: string, err: ApiError): Promise<{ out:
       title: quota ? `Bạn đã dùng hết ${quota.limit} buổi hôm nay` : 'Hết lượt hôm nay',
       serverMessage: err.messages.join('. '),
       plan: quota ? plan : null,
+      proLimit: plans.status === 'fulfilled' ? (plans.value.plans.find((p) => p.code === 'PRO_30')?.dailyLimit ?? null) : null,
     },
   };
 }
@@ -46,6 +49,7 @@ export function QuotaDialog({ out, onClose }: { out: QuotaOut | null; onClose: (
     <Dialog
       open={out !== null}
       title={out?.title ?? ''}
+      icon="workspace_premium"
       onClose={onClose}
       actions={
         free ? (
@@ -62,7 +66,12 @@ export function QuotaDialog({ out, onClose }: { out: QuotaOut | null; onClose: (
         )
       }
     >
-      {out?.plan === 'free' && <p>Nâng cấp Pro để luyện tới 10 buổi mỗi ngày. Hoặc quay lại sau 0 giờ (giờ Việt Nam).</p>}
+      {out?.plan === 'free' && (
+        <p>
+          Nâng cấp Pro để luyện {out.proLimit === null ? 'nhiều buổi hơn' : `tới ${out.proLimit} buổi`} mỗi ngày. Hoặc quay lại sau 0 giờ (giờ Việt
+          Nam).
+        </p>
+      )}
       {out?.plan === 'pro' && <p>Lượt mới mở lúc 0 giờ (giờ Việt Nam). Bạn quay lại sau nhé.</p>}
       {out && out.plan === null && <p>{out.serverMessage}</p>}
     </Dialog>
