@@ -28,13 +28,32 @@ interface DeMau {
   bodyMd: string;
   solutionMd: string;
   templates: Record<'python' | 'javascript', string>;
-  /** Đáp án mẫu (FR-45: lưu vào `question_references`, chỉ ADMIN thấy). */
+  /** Đáp án mẫu (FR-45: lưu vào `question_references`; người luyện chỉ thấy ở nhận xét buổi code đã xong). */
   reference: Record<'python' | 'javascript', string>;
   tests: { input: string; expectedOutput: string; isHidden: boolean }[];
 }
 
 function loadDeMau(): DeMau[] {
   return JSON.parse(readFileSync(path.join(import.meta.dirname, 'de-mau.json'), 'utf8')) as DeMau[];
+}
+
+/**
+ * Đề đã có từ trước khi có cột `verified_at`: đánh dấu đã kiểm chỉ khi đề, test và đáp án còn y như de-mau.json
+ * (quản trị viên đã sửa thì phải tự bấm "Chạy thử đáp án").
+ */
+async function markVerifiedIfOriginal(id: string, d: DeMau) {
+  const q = await prisma.question.findUniqueOrThrow({
+    where: { id },
+    include: { references: true, testCases: { orderBy: { sortOrder: 'asc' } } },
+  });
+  const same =
+    q.verifiedAt === null &&
+    q.bodyMd === d.bodyMd &&
+    q.references.length === Object.keys(d.reference).length &&
+    q.references.every((r) => r.code === d.reference[r.language as 'python' | 'javascript']) &&
+    q.testCases.length === d.tests.length &&
+    q.testCases.every((t, i) => t.input === d.tests[i].input && t.expectedOutput === d.tests[i].expectedOutput && t.isHidden === d.tests[i].isHidden);
+  if (same) await prisma.question.updateMany({ where: { id, updatedAt: q.updatedAt }, data: { verifiedAt: new Date() } });
 }
 
 /**
@@ -53,6 +72,7 @@ async function seedCodeProblems() {
           create: { questionId: exists.id, ...r },
         });
       }
+      await markVerifiedIfOriginal(exists.id, d);
       continue;
     }
     await prisma.question.create({
@@ -66,6 +86,8 @@ async function seedCodeProblems() {
         trackSlugs: ['backend', 'frontend'],
         levels: d.levels,
         active: true,
+        // Đáp án trong de-mau.json qua mọi test trên sandbox thật (`test:sandbox`, test/de-mau.sandbox-spec.ts).
+        verifiedAt: new Date(),
         templates: { create: Object.entries(d.templates).map(([language, starterCode]) => ({ language, starterCode })) },
         references: { create: references },
         testCases: { create: d.tests.map((t, i) => ({ ...t, sortOrder: i })) },

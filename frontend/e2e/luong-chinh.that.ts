@@ -56,8 +56,8 @@ test('Luồng chính với backend thật: đăng ký → xác minh → thiết 
   await page.getByRole('link', { name: 'Bắt đầu buổi luyện mới' }).click();
   await expect(page).toHaveURL(/\/luyen-tap\/thiet-lap$/);
   await page.getByRole('radio', { name: /Fresher/ }).check();
-  await page.getByRole('radio', { name: '3 câu' }).check();
-  await page.getByRole('button', { name: 'Bắt đầu buổi luyện' }).click();
+  await page.getByRole('radio', { name: '15 phút' }).check();
+  await page.getByRole('button', { name: 'Bắt đầu luyện' }).click();
   const consent = page.getByRole('dialog', { name: 'Đồng ý xử lý dữ liệu' });
   await expect(consent).toContainText('180 ngày');
   await consent.getByRole('button', { name: 'Đồng ý và bắt đầu' }).click();

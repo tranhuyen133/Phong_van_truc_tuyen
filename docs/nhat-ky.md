@@ -1329,3 +1329,47 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Sửa CI đỏ ngẫu nhiên ở PR #41 (commit nằm ở nhánh `feat/pv-1b-cai-dat`, đã ghép sang nhánh giai đoạn 2). Nguyên nhân: `goi-tra-phi-han-muc`
   tạm đổi gói Pro trong DB e2e dùng chung, `goi-tra-phi-schema` chạy song song đọc trúng. Nay đổi trong transaction rồi hủy.
   Đo từ ngoài khi test chạy: trước thấy số 12, sau 16.891 lần đọc đều là 10. Test: backend 412/412, e2e 392/392 (2 lượt); frontend 529/529; lint, typecheck sạch.
+- **Góc luyện tập, giai đoạn 1** (`specs/goc-luyen-tap`, bạn duyệt), nhánh `feat/goc-luyen-tap` (từ `feat/pv-2-ung-vien-buoi`). Không đổi DB,
+  không thêm thư viện, không thêm lượt gọi AI.
+  - Backend: `GET .../feedback` thêm hội thoại, mốc giờ, tên đề, lời giải (chỉ buổi code đã xong, đáp án đã kiểm, đúng ngôn ngữ);
+    `POST /practice-sessions/:id/retry`; `GET /progress?mode=CODE`. Tạo buổi và luyện lại dùng chung `openSession` (công tắc AI, ngân sách, hạn mức).
+  - Seed: 12 đề mẫu được đánh dấu đã kiểm đáp án khi nội dung còn y bản gốc. **DB đang có cần chạy lại `db:seed`** thì "So sánh code" mới có lời giải.
+  - Frontend: Nhận xét (mạng nhện, mốc giờ, so sánh code, hội thoại, luyện lại, chia sẻ), Thiết lập (thẻ, thời lượng, "Thiết kế hệ thống" thành
+    loại buổi, thanh dính đáy), Trang chủ (minh họa, biểu đồ từng tiêu chí, thẻ CV, thẻ gợi ý), mục tiêu tuần ở thanh bên, Tiến bộ (lọc loại,
+    lịch có nhãn tháng). Component mới: `radar-chart`.
+  - Sửa kèm: nhãn ngày cuối của biểu đồ đường bị cắt ở mép phải.
+  - Test: backend 412/412, e2e 402/402; frontend 556/556; Playwright 120/120 (font icon phục vụ từ máy); lint, typecheck, build sạch.
+    Chạy thật trên DB `interview_xem` với AI giả: tạo buổi, trả lời, chấm, luyện lại, tiến bộ. Chưa chạy `test:e2e:that`, `test:sandbox`.
+  - Khác Stitch: thang 1–4 thay cho 100; CV không có điểm số; chưa có giọng nói, gợi ý, phỏng vấn hành vi; giữ khung thanh bên ở trang Thiết lập;
+    bộ lọc Tiến bộ không có "Tất cả" (hai loại chấm theo tiêu chí khác nhau); "Mục tiêu tuần" chỉ hiện trên máy tính.
+- **CV đầy đủ, giai đoạn 1** (`specs/cv-day-du`, bạn duyệt), nhánh `feat/cv-day-du` (từ `feat/goc-luyen-tap`). Không thêm thư viện, không thêm lượt gọi AI.
+  - Migration `20261230160000_cv_day_du`: bảng `saved_jobs`; `resumes` thêm `contact`, `saved_job_id`. Chỉ thêm, không xóa dữ liệu. Sao lưu
+    323.501 byte, chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: `/saved-jobs` (tối đa 10, JD người khác 404); phần tách có cấu trúc (`resume-details.ts`), các dòng chữ cũ được ghép lại từ đó nên
+    buổi luyện, góp ý, thư không phải đổi; liên hệ tìm bằng quy tắc (`resume-contact.ts`), không gửi AI; file CV tối đa 5 MB; job 180 ngày xóa cả JD.
+  - Đồng ý CV trước 2026-12-30 phải đồng ý lại ở lần tải sau, vì hộp cũ chưa nói tới việc lưu email, điện thoại.
+  - Frontend: `/cv` (kéo thả, bước xử lý, cột JD, gắn JD), `/cv/[id]` (ô có cấu trúc, liên hệ, chỗ cần kiểm tra lại, phóng to chữ), chọn JD đã lưu
+    ở Thiết lập và Góp ý CV. `/chinh-sach-du-lieu` sửa theo. **Cần bạn đọc lại** (văn bản pháp lý).
+  - Test: backend 421/421, e2e 412/412; frontend 569/569; Playwright 122/122 (font icon phục vụ từ máy); lint, typecheck, build sạch. Chạy thật
+    trên DB `interview_xem` với AI giả. Chưa chạy `test:e2e:that`, `test:sandbox`; chưa thử tách CV bằng AI thật.
+  - Khác Stitch: chưa có điểm (GĐ 2), Tải PDF và tạo từ đầu (GĐ 3); bỏ ảnh chụp CV, GitHub/LinkedIn, Chia sẻ, phần trăm xử lý, ô tìm kiếm; cột
+    trái là chữ CV thay cho ảnh trang; gắn JD bằng ô chọn trên thẻ CV; thêm mục Ngoại ngữ.
+
+## 2026-12-31
+- **CV đầy đủ, giai đoạn 2: Chấm CV, Thư xin việc** (`specs/cv-day-du`), nhánh `feat/cv-2-cham-thu` (từ `feat/cv-day-du`). Không thêm thư viện.
+  - Migration `20261231090000_cv_viet_lai`: thêm giá trị `CV_REWRITE` và cột `rewrite_count`. Chỉ thêm, không DELETE. Sao lưu 326.476 byte,
+    chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: một lần gọi AI trả 4 tiêu chí, góp ý và danh sách yêu cầu của JD; tiêu chí "Dễ đọc bằng máy" và phần so khớp do mã nguồn tính
+    (`cv-score.ts`). Viết lại một đoạn thư: che họ tên, liên hệ trước khi gửi AI rồi điền lại (`cover-paragraph.ts`); hạn mức riêng 10 lượt
+    (Pro 50) mỗi ngày.
+  - Frontend: trang Chấm CV (điểm, lý do, so khớp JD, khung góp ý khi rê/chạm/focus vào câu), điểm trên thẻ CV, thư chia đoạn có
+    "Viết lại đoạn này" và "Hoàn tác", ô "Lưu JD này". Sửa câu chữ ở trang giới thiệu và `/chinh-sach-du-lieu`: **cần bạn đọc lại**.
+  - Test: backend 454/454, e2e 420/420; frontend 580/580; Playwright 122/122 (font icon phục vụ từ máy); lint, typecheck, build sạch. Chạy thật
+    trên DB `interview_xem` với AI giả (lần đầu quá giờ khi mở trang, chạy lại thì qua). Chưa chạy `test:e2e:that`, `test:sandbox`; chưa thử
+    chấm bằng AI thật.
+  - Khác Stitch: thang 1–4 thay cho 100; "Đạt x/y yêu cầu" thay cho phần trăm; thêm danh sách yêu cầu đã có; ô JD nằm dưới phần điểm; chưa có
+    "Sửa CV với AI", "Tải DOCX" (GĐ 3); thanh "Đang chọn đoạn" có thêm Hoàn tác và số lượt còn lại.
+  - Giới hạn: AI chấm trên chữ gốc của CV, chưa tính phần bạn sửa ở trang kiểm tra; so khớp JD thì tính cả phần đã sửa.
+- **Tự thử GĐ 2 trên app thật** (AI giả, tài khoản thử, 1366 và 390px): 37 điểm kiểm đều đạt. Xem lại ảnh thì thấy thêm một lỗi kịch bản không bắt được:
+  hai góp ý trích cùng một câu thì "Xem trong CV" của góp ý sau không làm gì và khung góp ý chỉ hiện cái đầu. Đã sửa (`review-highlight.ts`:
+  `markOwners`), viết test đỏ trước. Frontend 582/582, Playwright 122/122.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitHighlights } from './review-highlight';
+import { markOwners, splitHighlights } from './review-highlight';
 
 const TEXT = 'Tham gia phát triển hệ thống. Tối ưu truy vấn SQL. Viết test.';
 
@@ -23,5 +23,12 @@ describe('splitHighlights: tách chữ CV thành đoạn thường và đoạn �
 
   it('không có góp ý → một đoạn thường', () => {
     expect(splitHighlights(TEXT, [])).toEqual([{ text: TEXT, item: null }]);
+  });
+});
+
+describe('markOwners: góp ý nào nằm ở câu tô nào', () => {
+  it('trùng câu hoặc chồng lên câu đã tô thì dùng chung câu đó; không có trong CV thì null', () => {
+    expect(markOwners('Dùng Go và Redis.', ['Dùng Go', 'Dùng Go', 'Go và Redis', 'Kafka', ''])).toEqual([0, 0, 0, null, null]);
+    expect(markOwners('Dùng Go và Redis.', ['Redis', 'Dùng Go'])).toEqual([0, 1]);
   });
 });

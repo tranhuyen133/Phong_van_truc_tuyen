@@ -1,7 +1,16 @@
 /**
  * FR-40: khuôn kết quả góp ý CV và bộ lọc (hàm thuần). specs/gop-y-cv.
- * Chỉ giữ góp ý trích câu có thật trong CV; không có trường điểm nào.
+ * Chỉ giữ góp ý trích câu có thật trong CV. Điểm 1–4 và yêu cầu JD (specs/cv-day-du, GĐ 2) kiểm ở cv-score.ts.
  */
+
+import {
+  normalizeCriteria,
+  normalizeRequirements,
+  SCORE_PROPERTIES,
+  type AiCriterion,
+  type CriterionScore,
+  type Requirement,
+} from './cv-score.js';
 
 export const REVIEW_CATEGORIES = ['VAGUE', 'TYPO', 'MISSING_METRIC', 'JD_MISMATCH'] as const;
 export type ReviewCategory = (typeof REVIEW_CATEGORIES)[number];
@@ -81,13 +90,32 @@ export function normalizeReview(json: unknown, text: string, hasJd: boolean): Re
   return { summary: o.summary.trim().slice(0, MAX_SUMMARY), items };
 }
 
-/** JSON Schema gửi cho AI (ép khuôn trả về). Không có trường điểm. */
+/** Một lần chấm đầy đủ AI trả về: góp ý, 4 điểm có lý do, và yêu cầu rút từ JD (null khi không có JD). */
+export interface AiReview extends ReviewResult {
+  scores: CriterionScore<AiCriterion>[];
+  requirements: Requirement[] | null;
+}
+
+/** Góp ý sai thì bỏ từng mục, nhưng điểm sai hoặc thiếu thì cả kết quả không dùng được → null để thử lại. */
+export function normalizeAiReview(json: unknown, text: string, jdText: string | null): AiReview | null {
+  const review = normalizeReview(json, text, jdText !== null);
+  if (!review) return null;
+  const o = json as Record<string, unknown>;
+  const scores = normalizeCriteria(o.scores);
+  if (!scores) return null;
+  if (jdText === null) return { ...review, scores, requirements: null };
+  const requirements = normalizeRequirements(o.requirements, jdText);
+  return requirements && { ...review, scores, requirements };
+}
+
+/** JSON Schema gửi cho AI (ép khuôn trả về). */
 export const REVIEW_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['summary', 'items'],
+  required: ['summary', 'items', 'scores', 'requirements'],
   properties: {
     summary: { type: 'string' },
+    ...SCORE_PROPERTIES,
     items: {
       type: 'array',
       items: {

@@ -283,9 +283,25 @@ export interface Feedback {
   mode: PracticeMode;
   /** Vòng code: bài đã nộp và kết quả chấm; buổi hỏi đáp: null. */
   submission: { language: CodeLanguage; code: string; passed: number; total: number; results: TestResult[] } | null;
+  /** Vòng code: tên đề. */
+  problemTitle: string | null;
+  /** Đáp án mẫu, chỉ có khi buổi code đã xong và đáp án đã qua kiểm. */
+  referenceSolution: { language: CodeLanguage; code: string } | null;
   trackName: string;
   level: string;
-  ratings: { criterionKey: string; name: string; description: string; score: Score; reason: string; evidence: string }[];
+  durationSec: number | null;
+  ratings: {
+    criterionKey: string;
+    name: string;
+    description: string;
+    score: Score;
+    reason: string;
+    evidence: string;
+    /** Lượt trả lời có chứa câu trích; null = không tìm thấy. */
+    turnSeq: number | null;
+  }[];
+  /** `offsetSec`: số giây từ đầu buổi. */
+  turns: { seq: number; speaker: 'AI' | 'USER'; kind: TurnKind; text: string; offsetSec: number }[];
   averageScore: number;
   strengths: string[];
   improvements: string[];
@@ -419,6 +435,9 @@ export const practiceApi = {
     request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/end`, { method: 'POST', token }),
   feedback: (token: string, id: string) =>
     request<Feedback>(`/practice-sessions/${encodeURIComponent(id)}/feedback`, { token }),
+  /** Buổi mới cùng thiết lập (vòng code: cùng đề); tính một lượt. Đề hoặc vị trí đã tắt → 422. */
+  retry: (token: string, id: string) =>
+    request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/retry`, { method: 'POST', token }),
   remove: (token: string, id: string) =>
     request<void>(`/practice-sessions/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-07: câu hỏi đầu qua stream. Vòng code: gọi sau khi nộp bài (trước đó → 409). */
@@ -504,8 +523,8 @@ export interface ProgressPoint {
 }
 
 export interface Progress {
-  track: { id: string; nameVi: string; nameEn: string } | null;
-  practicedTracks: { id: string; nameVi: string; sessions: number }[];
+  track: { id: string; slug: string; nameVi: string; nameEn: string } | null;
+  practicedTracks: { id: string; slug: string; nameVi: string; sessions: number }[];
   criteria: { key: string; name: string }[];
   /** Cũ → mới. */
   points: ProgressPoint[];
@@ -528,10 +547,11 @@ export interface Activity {
 }
 
 export const progressApi = {
-  get: (token: string, q: { trackId?: string; limit?: number } = {}) => {
+  get: (token: string, q: { trackId?: string; limit?: number; mode?: PracticeMode } = {}) => {
     const params = new URLSearchParams();
     if (q.trackId) params.set('trackId', q.trackId);
     if (q.limit) params.set('limit', String(q.limit));
+    if (q.mode) params.set('mode', q.mode);
     const qs = params.toString();
     return request<Progress>(`/progress${qs ? `?${qs}` : ''}`, { token });
   },
@@ -1153,13 +1173,82 @@ export interface ResumeSummary {
   confirmedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** JD đang gắn; null = chưa gắn. */
+  savedJob: { id: string; title: string; company: string | null } | null;
+  /** Điểm tổng 1–4 của lần chấm gần nhất; null = chưa có điểm. */
+  latestScore: number | null;
 }
 
 export interface ResumeDetail extends ResumeSummary {
   /** Chữ CV đã ẩn email, số điện thoại. */
   text: string;
+  /** Các dòng chữ server ghép từ `details`. */
   extracted: ExtractedResume;
+  details: ResumeDetails;
+  contact: ResumeContact;
 }
+
+/* ---------- JD đã lưu và CV có cấu trúc (spec cv-day-du; khớp backend/src/resume/resume-details.ts). ---------- */
+
+/** Chỗ AI không chắc; `quote` là câu gốc trong chữ CV (rỗng = không tìm thấy). null = không cần kiểm. */
+export type ResumeCheck = { reason: string; quote: string };
+export type ResumeJob = { company: string; role: string; period: string; bullets: string[]; check: ResumeCheck | null };
+export type ResumeProject = { name: string; tech: string; result: string; check: ResumeCheck | null };
+export type ResumeSchool = { school: string; major: string; period: string; gpa: string; check: ResumeCheck | null };
+export type ResumeCertificate = { name: string; year: string; check: ResumeCheck | null };
+
+export interface ResumeDetails {
+  fullName: string;
+  targetRole: string;
+  summary: string;
+  experience: ResumeJob[];
+  projects: ResumeProject[];
+  education: ResumeSchool[];
+  certificates: ResumeCertificate[];
+  skills: string[];
+  languages: string[];
+}
+
+/** Lưu riêng với chữ CV; không gửi AI. */
+export interface ResumeContact {
+  email: string;
+  phone: string;
+  location: string;
+  link: string;
+}
+
+export interface UpdateResumeInput {
+  title?: string;
+  /** Khuôn cũ (các dòng chữ); có `details` thì server bỏ qua. */
+  extracted?: ExtractedResume;
+  details?: ResumeDetails;
+  contact?: ResumeContact;
+  /** null = bỏ gắn JD. */
+  savedJobId?: string | null;
+}
+
+export interface SavedJobInput {
+  title: string;
+  company: string;
+  jdText: string;
+}
+
+export interface SavedJob {
+  id: string;
+  title: string;
+  company: string | null;
+  jdText: string;
+  updatedAt: string;
+  resumeCount: number;
+}
+
+export const savedJobApi = {
+  list: (token: string) => request<SavedJob[]>('/saved-jobs', { token }),
+  create: (token: string, input: SavedJobInput) => request<SavedJob>('/saved-jobs', { method: 'POST', token, body: input }),
+  update: (token: string, id: string, input: SavedJobInput) =>
+    request<SavedJob>(`/saved-jobs/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
+  remove: (token: string, id: string) => request<void>(`/saved-jobs/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+};
 
 export const resumeApi = {
   consent: (token: string) => request<{ resumeConsentAt: string }>('/me/resume-consent', { method: 'POST', token }),
@@ -1170,12 +1259,12 @@ export const resumeApi = {
     body.append('file', file);
     return request<ResumeDetail>('/resumes', { method: 'POST', token, body });
   },
-  save: (token: string, id: string, input: { title: string; extracted: ExtractedResume }) =>
+  save: (token: string, id: string, input: UpdateResumeInput) =>
     request<ResumeDetail>(`/resumes/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
   remove: (token: string, id: string) => request<void>(`/resumes/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-40: các lần góp ý (mới nhất trước) và lượt AI cho CV còn lại hôm nay. */
   reviews: (token: string, id: string) => request<ResumeReviewList>(`/resumes/${encodeURIComponent(id)}/reviews`, { token }),
-  /** FR-40: nhờ AI góp ý; JD rỗng thì không gửi. */
+  /** FR-40: nhờ AI chấm và góp ý; JD rỗng thì không gửi. */
   createReview: (token: string, id: string, jdText?: string) =>
     request<ResumeReview>(`/resumes/${encodeURIComponent(id)}/reviews`, {
       method: 'POST',
@@ -1187,6 +1276,9 @@ export const resumeApi = {
   /** FR-41: AI viết nháp thư xin việc từ CV đã lưu và JD. Thư trả một lần, server không lưu. */
   coverLetter: (token: string, id: string, input: CoverLetterInput) =>
     request<CoverLetterResult>(`/resumes/${encodeURIComponent(id)}/cover-letter`, { method: 'POST', token, body: input }),
+  /** Spec cv-day-du: viết lại một đoạn thư. Server che họ tên, liên hệ trước khi gửi AI rồi điền lại. */
+  rewriteParagraph: (token: string, id: string, input: RewriteParagraphInput) =>
+    request<RewriteParagraphResult>(`/resumes/${encodeURIComponent(id)}/cover-letter/paragraph`, { method: 'POST', token, body: input }),
 };
 
 /* ---------- Thư xin việc (FR-41, specs/thu-xin-viec). ---------- */
@@ -1202,12 +1294,25 @@ export interface CoverLetterInput {
   length: CoverLength;
 }
 
+export interface RewriteParagraphInput {
+  paragraph: string;
+  jdText: string;
+  language: CoverLanguage;
+  tone: CoverTone;
+}
+
+export interface RewriteParagraphResult {
+  paragraph: string;
+  /** Lượt viết lại, đếm riêng với lượt chấm CV và tạo thư. */
+  quota: CvAiQuota;
+}
+
 export interface CoverLetterResult {
   letter: string;
   quota: CvAiQuota;
 }
 
-/* ---------- Góp ý CV (FR-40, specs/gop-y-cv). Không có trường điểm nào. ---------- */
+/* ---------- Chấm và góp ý CV (FR-40, specs/gop-y-cv, specs/cv-day-du GĐ 2). ---------- */
 
 export type ReviewCategory = 'VAGUE' | 'TYPO' | 'MISSING_METRIC' | 'JD_MISMATCH';
 
@@ -1219,12 +1324,31 @@ export interface ReviewItem {
   suggestion: string;
 }
 
+export type CvCriterion = 'STRUCTURE' | 'EXPERIENCE' | 'SKILLS' | 'SPELLING' | 'MACHINE';
+
+export interface CvScores {
+  /** Trung bình 5 tiêu chí, một chữ số sau dấu phẩy. */
+  overall: number;
+  criteria: { key: CvCriterion; score: Score; reason: string }[];
+}
+
+/** Yêu cầu trong JD đã có, còn thiếu trong CV, và từ khóa phụ nên thêm. */
+export interface JobMatch {
+  matched: string[];
+  missing: string[];
+  keywords: string[];
+}
+
 export interface ResumeReview {
   id: string;
   jdText: string | null;
   createdAt: string;
   summary: string;
   items: ReviewItem[];
+  /** null = lần góp ý cũ, chưa có điểm. */
+  scores: CvScores | null;
+  /** null = không có JD, hoặc lần góp ý cũ. */
+  jobMatch: JobMatch | null;
 }
 
 export interface CvAiQuota {

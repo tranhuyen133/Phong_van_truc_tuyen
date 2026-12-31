@@ -67,6 +67,7 @@ model User {
   paymentOrders      PaymentOrder[]
   proGrants          ProGrant[]
   resumes            Resume[]
+  savedJobs          SavedJob[]
   notifications      Notification[]
   totpBackupCodes    TotpBackupCode[]
   resumeReviews      ResumeReview[]
@@ -87,19 +88,43 @@ model Resume {
   userId      String    @map("user_id") @db.Uuid
   title       String    @db.VarChar(120)
   text        String
-  /// { summary, experience[], projects[], skills[], education[] }; người dùng sửa ở màn kiểm tra.
+  /// Các dòng chữ (ExtractedResume) kèm `details` có cấu trúc (ResumeDetails); dòng chữ do backend ghép từ details.
   extracted   Json
+  /// Spec cv-day-du: { email, phone, location, link }, chỉ để người dùng xem và xuất CV; không bao giờ gửi AI. null = chưa có.
+  contact     Json?
+  /// Spec cv-day-du: JD đang gắn; xóa JD thì về null.
+  savedJobId  String?   @map("saved_job_id") @db.Uuid
   /// null = chưa kiểm tra; chỉ CV đã lưu mới dùng để hỏi (FR-39).
   confirmedAt DateTime? @map("confirmed_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reviews ResumeReview[]
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviews  ResumeReview[]
+  savedJob SavedJob?      @relation(fields: [savedJobId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
   @@index([updatedAt])
+  @@index([savedJobId])
   @@map("resumes")
+}
+
+/// Spec cv-day-du: mô tả công việc (JD) lưu một lần, dùng lại khi góp ý CV, viết thư và tạo buổi luyện.
+model SavedJob {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  title     String   @db.VarChar(120)
+  company   String?  @db.VarChar(120)
+  jdText    String   @map("jd_text")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resumes Resume[]
+
+  @@index([userId, createdAt])
+  @@index([updatedAt])
+  @@map("saved_jobs")
 }
 
 // ===== Kho đề vòng code (spec vong-code): đề stdin/stdout, code khởi đầu theo ngôn ngữ, test công khai và ẩn =====
@@ -141,7 +166,7 @@ model QuestionTemplate {
   @@map("question_templates")
 }
 
-/// FR-45: đáp án mẫu theo ngôn ngữ. Chỉ ADMIN đọc; không bao giờ trả cho người tìm việc.
+/// FR-45: đáp án mẫu theo ngôn ngữ. Chỉ ADMIN đọc; người tìm việc chỉ thấy ở nhận xét buổi code đã xong.
 model QuestionReference {
   questionId String @map("question_id") @db.Uuid
   language   String @db.VarChar(20)
@@ -238,6 +263,8 @@ enum AiPurpose {
   CV_REVIEW
   /// FR-41: viết nháp thư xin việc.
   COVER_LETTER
+  /// Spec cv-day-du: viết lại một đoạn thư (giai đoạn 3: một câu CV).
+  CV_REWRITE
 }
 
 /// Cấu hình vị trí luyện tập; thêm ngành/vị trí bằng dữ liệu, không sửa code.
@@ -513,13 +540,13 @@ model TotpBackupCode {
   @@map("totp_backup_codes")
 }
 
-/// FR-40: một lần AI góp ý CV. Xóa CV (hoặc tài khoản) thì xóa theo. Kết quả không có trường điểm nào.
+/// FR-40: một lần AI góp ý CV. Xóa CV (hoặc tài khoản) thì xóa theo. Lần chấm trước GĐ 2 của spec cv-day-du không có điểm.
 model ResumeReview {
   id        String   @id @default(uuid()) @db.Uuid
   resumeId  String   @map("resume_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   jdText    String?  @map("jd_text")
-  /// { summary, items: [{ category, quote, problem, suggestion }] }; quote là đoạn có thật trong resumes.text.
+  /// { summary, items: [{ category, quote, problem, suggestion }], scores?, jobMatch? }; quote là đoạn có thật trong resumes.text.
   result    Json
   createdAt DateTime @default(now()) @map("created_at")
   resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
@@ -531,10 +558,12 @@ model ResumeReview {
 
 /// FR-40 (dùng chung với FR-41): số lần dùng AI cho CV mỗi ngày (giờ Việt Nam), trừ bằng một câu lệnh.
 model ResumeAiDailyUsage {
-  userId String   @map("user_id") @db.Uuid
-  day    DateTime @db.Date
-  count  Int      @default(0)
-  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String   @map("user_id") @db.Uuid
+  day          DateTime @db.Date
+  count        Int      @default(0)
+  /// Spec cv-day-du: lượt viết lại một đoạn/câu, đếm riêng.
+  rewriteCount Int      @default(0) @map("rewrite_count")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
   @@map("resume_ai_daily_usage")

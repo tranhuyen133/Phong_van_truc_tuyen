@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
-/** specs/thiet-ke-he-thong (FR-48): vị trí "Thiết kế hệ thống" ở trang chọn buổi; API giả, desktop 1366 và mobile 390. */
+/** specs/thiet-ke-he-thong (FR-48): loại buổi "Thiết kế hệ thống" ở trang chọn buổi (spec goc-luyen-tap); API giả, desktop 1366 và mobile 390. */
 
 const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'JOB_SEEKER', emailVerified: true };
 const TRACKS = [
@@ -76,19 +76,19 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `e2e/anh/${test.info().project.name}/${name}.png`, fullPage: true });
 }
 
-test('chọn "Thiết kế hệ thống": chỉ cấp Junior, không có vòng code; bắt đầu gửi buổi hỏi đáp', async ({ page }) => {
+test('chọn "Thiết kế hệ thống": chỉ cấp Junior; bắt đầu gửi buổi hỏi đáp', async ({ page }) => {
   await page.goto('/luyen-tap/thiet-lap');
-  const tracks = page.getByRole('group', { name: 'Vị trí' });
-  await expect(page.getByRole('radio', { name: 'Vòng code' })).toBeVisible();
-  await tracks.getByText('Thiết kế hệ thống (Backend)', { exact: true }).click();
-  await expect(tracks.getByRole('radio', { name: /Thiết kế hệ thống/ })).toBeChecked();
-  await expect(page.getByRole('radio', { name: 'Vòng code' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Vị trí' }).getByRole('radio')).toHaveCount(1);
+  const kinds = page.getByRole('group', { name: 'Loại buổi' });
+  await expect(kinds.getByRole('radio')).toHaveCount(3);
+  await kinds.getByText('Thiết kế hệ thống', { exact: true }).click();
+  await expect(kinds.getByRole('radio', { name: 'Thiết kế hệ thống' })).toBeChecked();
   const levels = page.getByRole('group', { name: 'Cấp độ' });
   await expect(levels.getByRole('radio')).toHaveCount(1);
   await expect(levels.getByRole('radio', { name: /Junior/ })).toBeChecked();
   await page.waitForTimeout(400); // chờ hiệu ứng đổi màu thẻ xong rồi mới chụp
   await shot(page, '75-thiet-lap-thiet-ke-he-thong');
-  await page.getByRole('button', { name: 'Bắt đầu buổi luyện' }).click();
+  await page.getByRole('button', { name: 'Bắt đầu luyện' }).click();
   await expect(page.getByText('Dừng thử ở bước tạo buổi.')).toBeVisible();
   expect(created).toEqual([{ trackId: 't-sd', level: 'junior', language: 'vi', mainQuestionCount: 5 }]);
 });

@@ -89,6 +89,12 @@ export class PracticeController {
     return this.practice.feedback(user.id, id);
   }
 
+  /** Spec goc-luyen-tap: "Luyện lại câu này", tính vào hạn mức như buổi thường. */
+  @Post('practice-sessions/:id/retry')
+  retry(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<SessionDetail> {
+    return this.practice.retry(user.id, id);
+  }
+
   @Delete('practice-sessions/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {

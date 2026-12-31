@@ -4,21 +4,33 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Heatmap } from '@/components/ui/heatmap';
 import { Icon } from '@/components/ui/icon';
-import { LineChart, SWATCH } from '@/components/ui/line-chart';
+import { LineChart } from '@/components/ui/line-chart';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/components/ui/cn';
 import { progressApi, type Activity, type Progress } from '@/lib/api';
-import { formatScore, levelLabel, messageOf } from '../luyen-tap/format';
-import { dayMonth, duration, fullDate, signed, toneAt } from './format';
+import { DESIGN_SLUG, formatScore, levelLabel, messageOf } from '../luyen-tap/format';
+import { CriteriaLegend } from './criteria-legend';
+import { dayMonth, duration, fullDate, toneAt } from './format';
 
 const LINK = 'inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 font-label text-label-lg';
 
-/** /tien-bo — Stitch #15 "Tiến bộ": điểm từng tiêu chí qua các buổi, lịch luyện tập, mạnh/yếu, lịch sử (spec tien-bo). */
+/** Loại buổi để lọc. DESIGN là buổi hỏi đáp của vị trí "Thiết kế hệ thống". Không gộp: mỗi loại chấm theo tiêu chí riêng. */
+type Kind = 'VERBAL' | 'CODE' | 'DESIGN';
+
+const KINDS: { value: Kind; label: string; empty: string; tone: BadgeTone }[] = [
+  { value: 'VERBAL', label: 'Hỏi đáp', empty: 'hỏi đáp', tone: 'neutral' },
+  { value: 'CODE', label: 'Viết code', empty: 'vòng code', tone: 'primary' },
+  { value: 'DESIGN', label: 'Thiết kế hệ thống', empty: 'thiết kế hệ thống', tone: 'accent' },
+];
+const kindInfo = (kind: Kind) => KINDS.find((k) => k.value === kind) ?? KINDS[0];
+
+type Track = Progress['practicedTracks'][number];
+
+/** /tien-bo — Stitch #15 "Tiến bộ": điểm từng tiêu chí qua các buổi, lịch luyện tập, mạnh/yếu, lịch sử (spec tien-bo, goc-luyen-tap). */
 export function ProgressPage() {
   return <ProtectedPage>{(s) => <View session={s} />}</ProtectedPage>;
 }
@@ -27,13 +39,21 @@ function View({ session }: { session: AppSession }) {
   const [data, setData] = useState<Progress | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState<{ trackId?: string; limit: number }>({ limit: 8 });
+  const [query, setQuery] = useState<{ trackId?: string; limit: number; mode?: 'CODE' }>({ limit: 8 });
+  /** Loại người dùng đã chọn; null = theo buổi gần nhất. */
+  const [picked, setPicked] = useState<Kind | null>(null);
+  /** Các vị trí đã có buổi hỏi đáp được chấm (gồm Thiết kế hệ thống), mới nhất trước. */
+  const [verbalTracks, setVerbalTracks] = useState<Track[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     progressApi
       .get(session.token, query)
-      .then((p) => !cancelled && setData(p))
+      .then((p) => {
+        if (cancelled) return;
+        setData(p);
+        if (query.mode !== 'CODE') setVerbalTracks(p.practicedTracks);
+      })
       .catch((err: unknown) => !cancelled && setError(messageOf(err)));
     return () => {
       cancelled = true;
@@ -51,8 +71,29 @@ function View({ session }: { session: AppSession }) {
     };
   }, [session.token]);
 
-  const empty = data !== null && data.points.length === 0;
+  const kind: Kind = picked ?? (data?.track?.slug === DESIGN_SLUG ? 'DESIGN' : 'VERBAL');
+  const design = verbalTracks.find((t) => t.slug === DESIGN_SLUG);
+  const positions = kind === 'CODE' ? (data?.practicedTracks ?? []) : verbalTracks.filter((t) => t !== design);
+  // Đã có danh sách vị trí hỏi đáp nên biết ngay loại nào trống, khỏi gọi API.
+  const nothing = data !== null && ((kind === 'DESIGN' && !design) || (kind === 'VERBAL' && positions.length === 0));
+  const empty = nothing || (data !== null && data.points.length === 0);
   const trackId = data?.track?.id;
+
+  function choose(next: Kind) {
+    if (next === kind) return;
+    setPicked(next);
+    setError(null);
+    const limit = query.limit;
+    if (next === 'CODE') {
+      setData(null);
+      setQuery({ limit, mode: 'CODE' });
+      return;
+    }
+    const target = next === 'DESIGN' ? design : verbalTracks.find((t) => t.slug !== DESIGN_SLUG);
+    if (!target) return;
+    setData(null);
+    setQuery({ trackId: target.id, limit });
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-gutter-lg">
@@ -71,6 +112,15 @@ function View({ session }: { session: AppSession }) {
         )}
       </div>
 
+      <div className="self-start">
+        <SegmentedControl
+          label="Loại buổi"
+          value={kind}
+          onChange={choose}
+          options={KINDS.map(({ value, label }) => ({ value, label }))}
+        />
+      </div>
+
       {error && <Alert tone="error">{error}</Alert>}
 
       {!data ? (
@@ -79,9 +129,7 @@ function View({ session }: { session: AppSession }) {
         <Card className="flex flex-col items-center gap-gutter-md p-gutter-xl text-center">
           <Icon name="trending_up" className="text-display-lg text-primary" />
           <p className="font-body text-body-md text-on-surface-variant">
-            Bạn chưa có buổi hỏi đáp nào được chấm. Luyện một buổi để bắt đầu theo dõi tiến bộ.
-            <br />
-            Trang này theo dõi các buổi hỏi đáp; kết quả vòng code xem ở trang nhận xét của từng buổi.
+            Bạn chưa có buổi {kindInfo(kind).empty} nào được chấm. Luyện một buổi để bắt đầu theo dõi tiến bộ.
           </p>
           <Link href="/luyen-tap/thiet-lap" className={`${LINK} bg-primary text-on-primary`}>
             Bắt đầu buổi luyện
@@ -91,13 +139,14 @@ function View({ session }: { session: AppSession }) {
         <>
           <ChartCard
             data={data}
+            tracks={kind === 'DESIGN' ? [] : positions}
             limit={query.limit}
-            onTrack={(id) => setQuery({ trackId: id, limit: query.limit })}
-            onLimit={(limit) => setQuery({ trackId, limit })}
+            onTrack={(id) => setQuery({ ...query, trackId: id })}
+            onLimit={(limit) => setQuery({ ...query, trackId, limit })}
           />
           {activity && activity.totalSessions > 0 && <ActivityCard activity={activity} />}
           <StrengthCards data={data} />
-          <History data={data} />
+          <History data={data} kind={kind} />
         </>
       )}
     </div>
@@ -106,11 +155,14 @@ function View({ session }: { session: AppSession }) {
 
 function ChartCard({
   data,
+  tracks,
   limit,
   onTrack,
   onLimit,
 }: {
   data: Progress;
+  /** Các vị trí để đổi; dưới 2 thì không hiện nút. */
+  tracks: Track[];
   limit: number;
   onTrack: (id: string) => void;
   onLimit: (limit: number) => void;
@@ -134,12 +186,12 @@ function ChartCard({
             {summary.latestAverage !== null && <> · Trung bình buổi gần nhất {formatScore(summary.latestAverage)}/4</>}
           </p>
         </div>
-        {data.practicedTracks.length > 1 && data.track && (
+        {tracks.length > 1 && data.track && (
           <SegmentedControl
             label="Vị trí"
             value={data.track.id}
             onChange={onTrack}
-            options={data.practicedTracks.map((t) => ({ value: t.id, label: t.nameVi }))}
+            options={tracks.map((t) => ({ value: t.id, label: t.nameVi }))}
           />
         )}
       </div>
@@ -156,31 +208,7 @@ function ChartCard({
       />
 
       <div className="flex flex-col gap-gutter-sm border-t border-outline pt-gutter-md md:flex-row md:items-center md:justify-between">
-        <ul aria-label="Chú thích tiêu chí" className="flex flex-wrap gap-x-gutter-lg gap-y-2">
-          {criteria.map((c, i) => {
-            const s = summary.perCriterion.find((x) => x.key === c.key);
-            const tone = toneAt(i);
-            return (
-              <li key={c.key} className="flex items-center gap-2 font-body text-body-sm text-on-surface">
-                <span aria-hidden="true" className={cn('h-1 w-4 rounded-full', SWATCH[tone])} />
-                <span>{c.name}</span>
-                {s?.latest !== null && s?.latest !== undefined && (
-                  <span className="font-mono text-mono-sm">{s.latest}/4</span>
-                )}
-                {s?.change !== null && s?.change !== undefined && points.length > 1 && (
-                  <span
-                    className={cn(
-                      'font-mono text-mono-sm',
-                      s.change > 0 ? 'text-on-success-container' : s.change < 0 ? 'text-on-error-container' : 'text-on-surface-variant',
-                    )}
-                  >
-                    {signed(s.change)}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <CriteriaLegend data={data} />
         <button
           type="button"
           onClick={() => onLimit(limit === 8 ? 30 : 8)}
@@ -256,7 +284,8 @@ function StrengthCards({ data }: { data: Progress }) {
   );
 }
 
-function History({ data }: { data: Progress }) {
+function History({ data, kind }: { data: Progress; kind: Kind }) {
+  const { label, tone } = kindInfo(kind);
   const rows = [...data.points].reverse();
   return (
     <section aria-labelledby="lich-su" className="flex flex-col gap-gutter-md">
@@ -269,9 +298,10 @@ function History({ data }: { data: Progress }) {
       <Card>
         <div
           aria-hidden="true"
-          className="hidden grid-cols-[1fr_1.5fr_1fr_1fr_auto] gap-gutter-md border-b border-outline px-gutter-md py-2 font-label text-label-sm text-on-surface-variant md:grid"
+          className="hidden grid-cols-[1fr_1.2fr_1.8fr_1fr_1fr_auto] gap-gutter-md border-b border-outline px-gutter-md py-2 font-label text-label-sm text-on-surface-variant md:grid"
         >
           <span>Ngày</span>
+          <span>Loại</span>
           <span>Vị trí</span>
           <span>Điểm</span>
           <span>Thời lượng</span>
@@ -281,9 +311,12 @@ function History({ data }: { data: Progress }) {
           {rows.map((p) => (
             <li
               key={p.sessionId}
-              className="grid grid-cols-2 items-center gap-x-gutter-md gap-y-1 px-gutter-md py-3 md:grid-cols-[1fr_1.5fr_1fr_1fr_auto]"
+              className="grid grid-cols-2 items-center gap-x-gutter-md gap-y-1 px-gutter-md py-3 md:grid-cols-[1fr_1.2fr_1.8fr_1fr_1fr_auto]"
             >
               <span className="font-mono text-mono-md text-on-surface">{fullDate(p.date)}</span>
+              <span>
+                <Badge tone={tone}>{label}</Badge>
+              </span>
               <span className="font-body text-body-sm text-on-surface md:order-none">
                 {data.track?.nameVi} · {levelLabel(p.level)}
               </span>

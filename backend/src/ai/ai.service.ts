@@ -4,18 +4,20 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TURN_FIRST_TOKEN_TIMEOUT_MS, TURN_TIMEOUT_MS, type AiConfig, type ModelPrice } from './ai-config.js';
 import { AiInvalidOutputError, AiProvider, type AiRequest, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
-import type { AiPurposeName, CoverLetterContext, ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
+import type { AiPurposeName, CoverLetterContext, CvRewriteContext, ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
 import {
   buildCoverLetterPrompt,
   buildExtractResumePrompt,
   buildReviewResumePrompt,
+  buildRewriteParagraphPrompt,
   buildScorePrompt,
   buildStreamTurnPrompt,
   SCORE_SCHEMA,
 } from './prompts.js';
 import { COVER_LETTER_SCHEMA, normalizeLetter } from '../resume/cover-letter.js';
-import { normalizeReview, REVIEW_SCHEMA, type ReviewResult } from '../resume/review-result.js';
-import { EXTRACT_SCHEMA, normalizeExtracted, type ExtractedResume } from '../resume/resume-text.js';
+import { normalizeParagraph, PARAGRAPH_SCHEMA, type Hidden } from '../resume/cover-paragraph.js';
+import { normalizeAiReview, REVIEW_SCHEMA, type AiReview } from '../resume/review-result.js';
+import { DETAILS_SCHEMA, normalizeDetails, type ResumeDetails } from '../resume/resume-details.js';
 import { ActionLineParser, type StreamAction } from './turn-protocol.js';
 import { parseScore } from './validate.js';
 
@@ -237,25 +239,25 @@ export class AiService {
   }
 
   /** FR-38: tách CV thành mục (model nhẹ). Lố khuôn thì cắt bớt; sai khung thử lại 1 lần rồi 502; AI tắt hoặc chạm trần → 503. */
-  extractResume(text: string, owner: UsageOwner): Promise<ExtractedResume> {
+  extractResume(text: string, owner: UsageOwner): Promise<ResumeDetails> {
     const { system, user } = buildExtractResumePrompt(text);
     return this.call(
-      { purpose: 'CV_EXTRACT', system, user, schema: EXTRACT_SCHEMA, maxTokens: 1500, context: { kind: 'cv', text } },
+      { purpose: 'CV_EXTRACT', system, user, schema: DETAILS_SCHEMA, maxTokens: 4000, context: { kind: 'cv', text } },
       owner,
-      normalizeExtracted,
+      (json) => normalizeDetails(json, text),
     );
   }
 
   /**
-   * FR-40: góp ý CV (model chấm, D4). Chỉ giữ góp ý trích câu có thật trong CV. Sai khung thử lại 1 lần rồi 502;
+   * FR-40: chấm và góp ý CV (model chấm, D4): 4 điểm 1–4, góp ý, yêu cầu trong JD. Chỉ giữ góp ý trích câu có thật trong CV. Sai khung thử lại 1 lần rồi 502;
    * AI tắt hoặc chạm trần → 503.
    */
-  reviewResume(text: string, jdText: string | null, owner: UsageOwner): Promise<ReviewResult> {
+  reviewResume(text: string, jdText: string | null, owner: UsageOwner): Promise<AiReview> {
     const { system, user } = buildReviewResumePrompt(text, jdText);
     return this.call(
-      { purpose: 'CV_REVIEW', system, user, schema: REVIEW_SCHEMA, maxTokens: 4000, context: { kind: 'cv-review', text, jdText } },
+      { purpose: 'CV_REVIEW', system, user, schema: REVIEW_SCHEMA, maxTokens: 6000, context: { kind: 'cv-review', text, jdText } },
       owner,
-      (json) => normalizeReview(json, text, jdText !== null),
+      (json) => normalizeAiReview(json, text, jdText),
     );
   }
 
@@ -276,6 +278,16 @@ export class AiService {
       },
       owner,
       normalizeLetter,
+    );
+  }
+
+  /** Spec cv-day-du: viết lại một đoạn thư (model nhẹ). `hidden` là các chỗ trống AI phải giữ nguyên. Không ghi log, không lưu. */
+  rewriteParagraph(ctx: Omit<CvRewriteContext, 'kind'>, hidden: Hidden[], owner: UsageOwner): Promise<string> {
+    const { system, user } = buildRewriteParagraphPrompt(ctx);
+    return this.call(
+      { purpose: 'CV_REWRITE', system, user, schema: PARAGRAPH_SCHEMA, maxTokens: 1000, context: { kind: 'cv-rewrite', ...ctx } },
+      owner,
+      (json) => normalizeParagraph(json, hidden),
     );
   }
 

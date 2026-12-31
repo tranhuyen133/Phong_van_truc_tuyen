@@ -31,7 +31,12 @@ describe('PrivacyPage (/chinh-sach-du-lieu)', () => {
     expect(thu).toHaveTextContent(/không lưu file gốc/i);
     expect(thu).toHaveTextContent(/email và số điện thoại.*ẩn/i);
     expect(thu).toHaveTextContent(/thư xin việc.*không.*lưu/i);
+    // Spec cv-day-du: liên hệ được lưu riêng, JD đã lưu cũng là dữ liệu của người dùng.
+    expect(thu).toHaveTextContent(/lưu riêng ở thẻ liên hệ/);
+    expect(thu).toHaveTextContent(/mô tả công việc bạn lưu lại/i);
+    expect(screen.getByRole('region', { name: /Thời gian lưu/ })).toHaveTextContent(/Mô tả công việc đã lưu.*180 ngày/);
     const ben = screen.getByRole('region', { name: /Bên xử lý/ });
+    expect(ben).toHaveTextContent(/thẻ liên hệ không được gửi/);
     expect(ben).toHaveTextContent(/nội dung CV/);
     expect(ben).toHaveTextContent(/họ tên/i);
     expect(ben).toHaveTextContent(/đồng ý riêng/i);

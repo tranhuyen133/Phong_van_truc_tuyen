@@ -116,7 +116,7 @@ describe('Tiến bộ (e2e)', () => {
       await addSession(u.id, backend, '2026-12-07T03:00:00Z', [4, 1, 3, 2]);
 
       const res = await http().get(`/progress?trackId=${backend.id}`).set(auth(u.token)).expect(200);
-      expect(res.body.track).toMatchObject({ id: backend.id, nameVi: expect.any(String) });
+      expect(res.body.track).toMatchObject({ id: backend.id, slug: 'backend', nameVi: expect.any(String) });
       expect(res.body.criteria.map((c: { key: string }) => c.key)).toEqual(backend.keys);
       expect(res.body.points).toHaveLength(3);
       expect(res.body.points.map((p: { date: string }) => p.date)).toEqual(['2026-12-01', '2026-12-03', '2026-12-07']);
@@ -145,8 +145,8 @@ describe('Tiến bộ (e2e)', () => {
       expect(res.body.track.id).toBe(frontend.id);
       expect(res.body.practicedTracks).toEqual(
         expect.arrayContaining([
-          { id: backend.id, nameVi: expect.any(String), sessions: 1 },
-          { id: frontend.id, nameVi: expect.any(String), sessions: 1 },
+          { id: backend.id, slug: 'backend', nameVi: expect.any(String), sessions: 1 },
+          { id: frontend.id, slug: 'frontend', nameVi: expect.any(String), sessions: 1 },
         ]),
       );
       expect(res.body.practicedTracks).toHaveLength(2);

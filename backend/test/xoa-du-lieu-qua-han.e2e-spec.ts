@@ -257,6 +257,24 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
     expect(await prisma.resume.findUnique({ where: { id: fresh.id } })).not.toBeNull();
   });
 
+  it('cv-day-du: JD không sửa quá 180 ngày bị xóa; giữ JD mới và JD đang gắn với CV còn hạn', async () => {
+    const u = await newUser('jd');
+    const empty = { summary: '', experience: [], projects: [], skills: [], education: [] };
+    const make = (title: string) => prisma.savedJob.create({ data: { userId: u, title, jdText: 'x' } });
+    const [cu, dangGan, cuCuaCvCu, moi] = [await make('cũ'), await make('đang gắn'), await make('gắn CV hết hạn'), await make('mới')];
+    await prisma.resume.create({ data: { userId: u, title: 'CV mới', text: 'x', extracted: empty, savedJobId: dangGan.id } });
+    const cvCu = await prisma.resume.create({ data: { userId: u, title: 'CV cũ', text: 'x', extracted: empty, savedJobId: cuCuaCvCu.id } });
+    await prisma.$executeRaw`UPDATE resumes SET updated_at = ${truoc(181)} WHERE id = ${cvCu.id}::uuid`;
+    await prisma.$executeRaw`UPDATE saved_jobs SET updated_at = ${truoc(181)}
+      WHERE id IN (${cu.id}::uuid, ${dangGan.id}::uuid, ${cuCuaCvCu.id}::uuid)`;
+
+    const r = await retention.purge(NOW);
+
+    expect(r.resumes).toBe(3); // 1 CV + 2 JD
+    const left = await prisma.savedJob.findMany({ where: { userId: u }, select: { id: true } });
+    expect(left.map((j) => j.id).sort()).toEqual([dangGan.id, moi.id].sort());
+  });
+
   it('FR-46: nhật ký quản trị quá 365 ngày bị xóa, dòng mới giữ lại', async () => {
     const u = await newUser('nk');
     const old = await prisma.adminAuditLog.create({
