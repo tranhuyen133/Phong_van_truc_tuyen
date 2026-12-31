@@ -143,7 +143,7 @@ export function ResumeReview({ token, id }: { token: string; id: string }) {
             className="ml-auto inline-flex h-10 items-center gap-1 rounded-md border border-outline px-4 font-label text-label-lg text-primary-text hover:bg-surface-container-low"
           >
             <Icon name="rate_review" className="text-title-md" />
-            Góp ý CV
+            Chấm CV
           </Link>
         </div>
         <p className="font-body text-body-md text-on-surface-variant">

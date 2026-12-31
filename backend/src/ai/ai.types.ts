@@ -64,7 +64,7 @@ export interface UsageOwner {
 }
 
 /** Mục đích lời gọi AI, khớp enum AiPurpose trong DB. */
-export type AiPurposeName = 'TURN' | 'FEEDBACK' | 'CV_EXTRACT' | 'CV_REVIEW' | 'COVER_LETTER';
+export type AiPurposeName = 'TURN' | 'FEEDBACK' | 'CV_EXTRACT' | 'CV_REVIEW' | 'COVER_LETTER' | 'CV_REWRITE';
 
 /** FR-38: chữ CV (đã ẩn email, số điện thoại) gửi đi để tách thành mục. */
 export interface ResumeContext {
@@ -87,4 +87,14 @@ export interface CoverLetterContext {
   language: 'vi' | 'en';
   tone: 'FORMAL' | 'FRIENDLY' | 'CONCISE';
   length: 'SHORT' | 'MEDIUM' | 'LONG';
+}
+
+/** Spec cv-day-du: một đoạn thư cần viết lại; họ tên, liên hệ trong đoạn đã thay bằng chỗ trống. */
+export interface CvRewriteContext {
+  kind: 'cv-rewrite';
+  snapshot: string;
+  jdText: string;
+  paragraph: string;
+  language: 'vi' | 'en';
+  tone: 'FORMAL' | 'FRIENDLY' | 'CONCISE';
 }

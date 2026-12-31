@@ -146,9 +146,9 @@ describe('ResumeReview (/cv/[id], FR-38; specs/cv-day-du, GĐ 1)', () => {
     expect(screen.queryByText(/cần kiểm tra lại/)).not.toBeInTheDocument();
   });
 
-  it('FR-40: có link "Góp ý CV" tới /cv/[id]/gop-y', async () => {
+  it('FR-40: có link "Chấm CV" tới /cv/[id]/gop-y', async () => {
     open();
-    expect(await screen.findByRole('link', { name: 'Góp ý CV' })).toHaveAttribute('href', '/cv/r1/gop-y');
+    expect(await screen.findByRole('link', { name: 'Chấm CV' })).toHaveAttribute('href', '/cv/r1/gop-y');
   });
 
   it('tên CV rỗng: báo lỗi, không gọi API', async () => {

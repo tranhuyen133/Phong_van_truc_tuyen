@@ -1175,6 +1175,8 @@ export interface ResumeSummary {
   updatedAt: string;
   /** JD đang gắn; null = chưa gắn. */
   savedJob: { id: string; title: string; company: string | null } | null;
+  /** Điểm tổng 1–4 của lần chấm gần nhất; null = chưa có điểm. */
+  latestScore: number | null;
 }
 
 export interface ResumeDetail extends ResumeSummary {
@@ -1262,7 +1264,7 @@ export const resumeApi = {
   remove: (token: string, id: string) => request<void>(`/resumes/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-40: các lần góp ý (mới nhất trước) và lượt AI cho CV còn lại hôm nay. */
   reviews: (token: string, id: string) => request<ResumeReviewList>(`/resumes/${encodeURIComponent(id)}/reviews`, { token }),
-  /** FR-40: nhờ AI góp ý; JD rỗng thì không gửi. */
+  /** FR-40: nhờ AI chấm và góp ý; JD rỗng thì không gửi. */
   createReview: (token: string, id: string, jdText?: string) =>
     request<ResumeReview>(`/resumes/${encodeURIComponent(id)}/reviews`, {
       method: 'POST',
@@ -1274,6 +1276,9 @@ export const resumeApi = {
   /** FR-41: AI viết nháp thư xin việc từ CV đã lưu và JD. Thư trả một lần, server không lưu. */
   coverLetter: (token: string, id: string, input: CoverLetterInput) =>
     request<CoverLetterResult>(`/resumes/${encodeURIComponent(id)}/cover-letter`, { method: 'POST', token, body: input }),
+  /** Spec cv-day-du: viết lại một đoạn thư. Server che họ tên, liên hệ trước khi gửi AI rồi điền lại. */
+  rewriteParagraph: (token: string, id: string, input: RewriteParagraphInput) =>
+    request<RewriteParagraphResult>(`/resumes/${encodeURIComponent(id)}/cover-letter/paragraph`, { method: 'POST', token, body: input }),
 };
 
 /* ---------- Thư xin việc (FR-41, specs/thu-xin-viec). ---------- */
@@ -1289,12 +1294,25 @@ export interface CoverLetterInput {
   length: CoverLength;
 }
 
+export interface RewriteParagraphInput {
+  paragraph: string;
+  jdText: string;
+  language: CoverLanguage;
+  tone: CoverTone;
+}
+
+export interface RewriteParagraphResult {
+  paragraph: string;
+  /** Lượt viết lại, đếm riêng với lượt chấm CV và tạo thư. */
+  quota: CvAiQuota;
+}
+
 export interface CoverLetterResult {
   letter: string;
   quota: CvAiQuota;
 }
 
-/* ---------- Góp ý CV (FR-40, specs/gop-y-cv). Không có trường điểm nào. ---------- */
+/* ---------- Chấm và góp ý CV (FR-40, specs/gop-y-cv, specs/cv-day-du GĐ 2). ---------- */
 
 export type ReviewCategory = 'VAGUE' | 'TYPO' | 'MISSING_METRIC' | 'JD_MISMATCH';
 
@@ -1306,12 +1324,31 @@ export interface ReviewItem {
   suggestion: string;
 }
 
+export type CvCriterion = 'STRUCTURE' | 'EXPERIENCE' | 'SKILLS' | 'SPELLING' | 'MACHINE';
+
+export interface CvScores {
+  /** Trung bình 5 tiêu chí, một chữ số sau dấu phẩy. */
+  overall: number;
+  criteria: { key: CvCriterion; score: Score; reason: string }[];
+}
+
+/** Yêu cầu trong JD đã có, còn thiếu trong CV, và từ khóa phụ nên thêm. */
+export interface JobMatch {
+  matched: string[];
+  missing: string[];
+  keywords: string[];
+}
+
 export interface ResumeReview {
   id: string;
   jdText: string | null;
   createdAt: string;
   summary: string;
   items: ReviewItem[];
+  /** null = lần góp ý cũ, chưa có điểm. */
+  scores: CvScores | null;
+  /** null = không có JD, hoặc lần góp ý cũ. */
+  jobMatch: JobMatch | null;
 }
 
 export interface CvAiQuota {

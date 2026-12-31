@@ -81,13 +81,13 @@ export const GOI = {
   free: {
     name: 'Miễn phí',
     price: '0 đ',
-    features: ['3 buổi mỗi ngày', '2 lượt AI cho CV mỗi ngày (góp ý, thư xin việc)', 'Hỏi đáp và vòng code, nhận xét thang 1–4'],
+    features: ['3 buổi mỗi ngày', '2 lượt AI cho CV mỗi ngày (chấm CV, thư xin việc), 10 lượt viết lại đoạn thư', 'Hỏi đáp và vòng code, nhận xét thang 1–4'],
   },
   pro: {
     name: 'Pro 30 ngày',
     price: '99.000 đ',
     period: '/ 30 ngày',
-    features: ['10 buổi mỗi ngày', '10 lượt AI cho CV mỗi ngày (góp ý, thư xin việc)', 'Không tự gia hạn, không trừ tiền định kỳ'],
+    features: ['10 buổi mỗi ngày', '10 lượt AI cho CV mỗi ngày (chấm CV, thư xin việc), 50 lượt viết lại đoạn thư', 'Không tự gia hạn, không trừ tiền định kỳ'],
   },
 };
 
@@ -134,7 +134,7 @@ export const CHINH_SACH: { id: string; title: string; items: string[] }[] = [
     items: [
       'Tài khoản: email, tên, mật khẩu (chỉ lưu dạng đã băm), thời điểm bạn xác nhận đủ 16 tuổi và đồng ý xử lý dữ liệu.',
       'Buổi luyện: vị trí, cấp độ, ngôn ngữ, mô tả công việc nếu bạn dán vào, câu hỏi của AI, câu trả lời hoặc code bạn nộp, và nhận xét.',
-      'CV (nếu bạn tải lên): phần chữ đọc từ CV, các mục AI tách ra và bạn đã sửa, góp ý của AI, mô tả công việc bạn dán vào. Chúng tôi không lưu file gốc; email và số điện thoại trong phần chữ được ẩn, và lưu riêng ở thẻ liên hệ của CV (cùng địa điểm, link nếu bạn điền) để bạn xem và sửa.',
+      'CV (nếu bạn tải lên): phần chữ đọc từ CV, các mục AI tách ra và bạn đã sửa, điểm và góp ý của AI, mô tả công việc bạn dán vào. Chúng tôi không lưu file gốc; email và số điện thoại trong phần chữ được ẩn, và lưu riêng ở thẻ liên hệ của CV (cùng địa điểm, link nếu bạn điền) để bạn xem và sửa.',
       'Mô tả công việc bạn lưu lại để dùng nhiều lần: tên vị trí, công ty, nội dung.',
       'Thư xin việc do AI viết nháp không được lưu.',
       'Thanh toán (nếu bạn mua gói Pro): mã đơn, gói, số tiền, trạng thái, thời điểm. Chúng tôi không lưu số tài khoản hay tên người chuyển.',
@@ -147,7 +147,7 @@ export const CHINH_SACH: { id: string; title: string; items: string[] }[] = [
     title: 'Mục đích sử dụng',
     items: [
       'Tạo câu hỏi, hỏi tiếp và chấm điểm buổi luyện của bạn.',
-      'Tách thông tin từ CV, góp ý CV, viết nháp thư xin việc và đặt câu hỏi theo CV khi bạn yêu cầu.',
+      'Tách thông tin từ CV, chấm điểm và góp ý CV, viết nháp và viết lại từng đoạn thư xin việc, đặt câu hỏi theo CV khi bạn yêu cầu.',
       'Kích hoạt gói Pro bạn đã mua và đối soát thanh toán.',
       'Cho bạn xem lại các buổi đã luyện và tiến bộ qua thời gian.',
       'Giới hạn số buổi mỗi ngày và tổng chi phí AI của hệ thống.',

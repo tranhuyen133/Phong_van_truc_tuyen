@@ -1354,3 +1354,22 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
     trên DB `interview_xem` với AI giả. Chưa chạy `test:e2e:that`, `test:sandbox`; chưa thử tách CV bằng AI thật.
   - Khác Stitch: chưa có điểm (GĐ 2), Tải PDF và tạo từ đầu (GĐ 3); bỏ ảnh chụp CV, GitHub/LinkedIn, Chia sẻ, phần trăm xử lý, ô tìm kiếm; cột
     trái là chữ CV thay cho ảnh trang; gắn JD bằng ô chọn trên thẻ CV; thêm mục Ngoại ngữ.
+
+## 2026-12-31
+- **CV đầy đủ, giai đoạn 2: Chấm CV, Thư xin việc** (`specs/cv-day-du`), nhánh `feat/cv-2-cham-thu` (từ `feat/cv-day-du`). Không thêm thư viện.
+  - Migration `20261231090000_cv_viet_lai`: thêm giá trị `CV_REWRITE` và cột `rewrite_count`. Chỉ thêm, không DELETE. Sao lưu 326.476 byte,
+    chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: một lần gọi AI trả 4 tiêu chí, góp ý và danh sách yêu cầu của JD; tiêu chí "Dễ đọc bằng máy" và phần so khớp do mã nguồn tính
+    (`cv-score.ts`). Viết lại một đoạn thư: che họ tên, liên hệ trước khi gửi AI rồi điền lại (`cover-paragraph.ts`); hạn mức riêng 10 lượt
+    (Pro 50) mỗi ngày.
+  - Frontend: trang Chấm CV (điểm, lý do, so khớp JD, khung góp ý khi rê/chạm/focus vào câu), điểm trên thẻ CV, thư chia đoạn có
+    "Viết lại đoạn này" và "Hoàn tác", ô "Lưu JD này". Sửa câu chữ ở trang giới thiệu và `/chinh-sach-du-lieu`: **cần bạn đọc lại**.
+  - Test: backend 454/454, e2e 420/420; frontend 580/580; Playwright 122/122 (font icon phục vụ từ máy); lint, typecheck, build sạch. Chạy thật
+    trên DB `interview_xem` với AI giả (lần đầu quá giờ khi mở trang, chạy lại thì qua). Chưa chạy `test:e2e:that`, `test:sandbox`; chưa thử
+    chấm bằng AI thật.
+  - Khác Stitch: thang 1–4 thay cho 100; "Đạt x/y yêu cầu" thay cho phần trăm; thêm danh sách yêu cầu đã có; ô JD nằm dưới phần điểm; chưa có
+    "Sửa CV với AI", "Tải DOCX" (GĐ 3); thanh "Đang chọn đoạn" có thêm Hoàn tác và số lượt còn lại.
+  - Giới hạn: AI chấm trên chữ gốc của CV, chưa tính phần bạn sửa ở trang kiểm tra; so khớp JD thì tính cả phần đã sửa.
+- **Tự thử GĐ 2 trên app thật** (AI giả, tài khoản thử, 1366 và 390px): 37 điểm kiểm đều đạt. Xem lại ảnh thì thấy thêm một lỗi kịch bản không bắt được:
+  hai góp ý trích cùng một câu thì "Xem trong CV" của góp ý sau không làm gì và khung góp ý chỉ hiện cái đầu. Đã sửa (`review-highlight.ts`:
+  `markOwners`), viết test đỏ trước. Frontend 582/582, Playwright 122/122.

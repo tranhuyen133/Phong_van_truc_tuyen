@@ -13,7 +13,7 @@ interface CvState {
   suggestions: number | null;
 }
 
-/** CV đã lưu mới nhất và lần góp ý gần nhất của nó. Không có điểm CV: AI chỉ góp ý, không chấm số. */
+/** CV đã lưu mới nhất và lần góp ý gần nhất của nó. Thẻ này chỉ đếm góp ý; điểm xem ở trang Chấm CV. */
 async function loadCv(token: string): Promise<CvState> {
   const saved = (await resumeApi.list(token)).filter((r) => r.confirmedAt !== null);
   const resume = saved.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];

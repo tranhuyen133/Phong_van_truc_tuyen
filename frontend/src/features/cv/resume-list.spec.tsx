@@ -227,3 +227,15 @@ describe('ResumeList: mô tả công việc đã lưu (specs/cv-day-du, GĐ 1)',
     expect(await within(await panel()).findByRole('alert')).toHaveTextContent('Lỗi máy chủ');
   });
 });
+
+describe('ResumeList: điểm trên thẻ CV (specs/cv-day-du, GĐ 2)', () => {
+  it('đã chấm thì hiện điểm x/4 và "Chấm lại"; chưa chấm thì "Chấm"', async () => {
+    vi.spyOn(savedJobApi, 'list').mockResolvedValue([]);
+    vi.spyOn(resumeApi, 'list').mockResolvedValue([summary({ id: 'a', title: 'CV A', latestScore: 2.8 }), summary({ id: 'b', title: 'CV B' })]);
+    render(<ResumeList token="tok" />);
+    expect(await screen.findByText('Điểm 2,8/4')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Điểm /)).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Chấm lại CV A' })).toHaveAttribute('href', '/cv/a/gop-y');
+    expect(screen.getByRole('link', { name: 'Chấm CV B' })).toBeInTheDocument();
+  });
+});

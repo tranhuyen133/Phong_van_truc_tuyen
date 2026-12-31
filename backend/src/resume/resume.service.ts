@@ -15,6 +15,7 @@ import { AiService } from '../ai/ai.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EMPTY_CONTACT, findContact, parseContact, type ResumeContact } from './resume-contact.js';
 import { detailsFromFlat, detailsOf, flattenDetails, parseDetails, type ResumeDetails } from './resume-details.js';
+import type { StoredReview } from './resume-review.service.js';
 import { readResumeText } from './resume-reader.js';
 import { EMPTY_EXTRACTED, parseExtracted, redactContacts, sniffKind, usableText, type ExtractedResume } from './resume-text.js';
 import { ResumeUploadLimiter } from './resume-upload-limiter.js';
@@ -43,6 +44,8 @@ export interface ResumeSummary {
   updatedAt: Date;
   /** JD đang gắn; null = chưa gắn. */
   savedJob: { id: string; title: string; company: string | null } | null;
+  /** Điểm tổng 1–4 của lần chấm gần nhất; null = chưa chấm, hoặc lần gần nhất là góp ý kiểu cũ không có điểm. */
+  latestScore: number | null;
 }
 
 export interface ResumeDetail extends ResumeSummary {
@@ -69,15 +72,22 @@ const SUMMARY_SELECT = {
   createdAt: true,
   updatedAt: true,
   savedJob: { select: { id: true, title: true, company: true } },
-} as const;
-const DETAIL_SELECT = { ...SUMMARY_SELECT, text: true, extracted: true, contact: true } as const;
+  reviews: { orderBy: { createdAt: 'desc' }, take: 1, select: { result: true } },
+} satisfies Prisma.ResumeSelect;
+const DETAIL_SELECT = { ...SUMMARY_SELECT, text: true, extracted: true, contact: true } satisfies Prisma.ResumeSelect;
 
-type DetailRow = Omit<ResumeDetail, 'extracted' | 'details' | 'contact'> & { extracted: Prisma.JsonValue; contact: Prisma.JsonValue };
+type SummaryRow = Prisma.ResumeGetPayload<{ select: typeof SUMMARY_SELECT }>;
+type DetailRow = Prisma.ResumeGetPayload<{ select: typeof DETAIL_SELECT }>;
+
+function toSummary<T extends SummaryRow>({ reviews, ...row }: T): Omit<T, 'reviews'> & { latestScore: number | null } {
+  const latest = reviews[0]?.result as unknown as StoredReview | undefined;
+  return { ...row, latestScore: latest?.scores?.overall ?? null };
+}
 
 /** Cột jsonb đọc ra là JsonValue: kiểm khuôn lại (dòng cũ hỏng thì coi như rỗng, không làm vỡ trang). */
 function toDetail(row: DetailRow): ResumeDetail {
   return {
-    ...row,
+    ...toSummary(row),
     extracted: parseExtracted(row.extracted) ?? EMPTY_EXTRACTED,
     details: detailsOf(row.extracted),
     contact: parseContact(row.contact) ?? EMPTY_CONTACT,
@@ -172,8 +182,9 @@ export class ResumeService {
     return toDetail(row);
   }
 
-  list(userId: string): Promise<ResumeSummary[]> {
-    return this.prisma.resume.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, select: SUMMARY_SELECT });
+  async list(userId: string): Promise<ResumeSummary[]> {
+    const rows = await this.prisma.resume.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, select: SUMMARY_SELECT });
+    return rows.map((r) => toSummary(r));
   }
 
   async get(userId: string, id: string): Promise<ResumeDetail> {

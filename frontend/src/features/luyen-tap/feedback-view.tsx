@@ -12,9 +12,9 @@ import { cn } from '@/components/ui/cn';
 import { Dialog } from '@/components/ui/dialog';
 import { Icon } from '@/components/ui/icon';
 import { RadarChart } from '@/components/ui/radar-chart';
-import { SCORE_LABELS, ScoreBadge } from '@/components/ui/score-badge';
+import { SCORE_LABELS, ScoreBadge, scoreLevel } from '@/components/ui/score-badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ApiError, practiceApi, type Feedback, type Score } from '@/lib/api';
+import { ApiError, practiceApi, type Feedback } from '@/lib/api';
 import { LANGUAGE_LABEL, TestResults } from '../vong-code/test-results';
 import { clock, formatDate, formatScore, levelLabel, messageOf } from './format';
 import { loadQuotaOut, QuotaDialog, type QuotaOut } from './quota-dialog';
@@ -97,7 +97,7 @@ function View({ session }: { session: AppSession }) {
                 <span className="font-mono text-mono-md">/ 4</span>
               </p>
             </div>
-            <Badge tone="accent">{SCORE_LABELS[overall(fb.averageScore)].label}</Badge>
+            <Badge tone="accent">{SCORE_LABELS[scoreLevel(fb.averageScore)].label}</Badge>
           </div>
           <RadarChart
             title="Điểm theo tiêu chí"
@@ -242,10 +242,6 @@ function View({ session }: { session: AppSession }) {
       </div>
     </div>
   );
-}
-
-function overall(average: number): Score {
-  return Math.min(4, Math.max(1, Math.round(average))) as Score;
 }
 
 function CodeBlock({ title, language, code }: { title: string; language: string; code: string }) {

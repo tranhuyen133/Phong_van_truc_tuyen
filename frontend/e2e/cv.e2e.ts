@@ -80,7 +80,7 @@ function backend() {
       return json(
         200,
         s.resumes.map((r) => ({
-          id: r.id, title: r.title, confirmedAt: r.confirmedAt, createdAt: r.createdAt, updatedAt: r.updatedAt, savedJob: r.savedJob,
+          id: r.id, title: r.title, confirmedAt: r.confirmedAt, createdAt: r.createdAt, updatedAt: r.updatedAt, savedJob: r.savedJob, latestScore: null,
         })),
       );
     }
@@ -111,6 +111,7 @@ function backend() {
         details: DETAILS,
         contact: CONTACT,
         savedJob: null,
+        latestScore: null,
       };
       s.resumes = [r];
       return json(201, r);

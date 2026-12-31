@@ -51,10 +51,13 @@ function make(outputs: unknown[], prisma = fakePrisma()) {
   return { ai, provider, prisma };
 }
 
+/** Phần điểm hợp lệ AI phải trả kèm góp ý (specs/cv-day-du, GĐ 2). */
+const scores = ['STRUCTURE', 'EXPERIENCE', 'SKILLS', 'SPELLING'].map((key) => ({ key, score: 3, reason: 'Ổn.' }));
+
 const owner = { userId: 'u1', sessionId: null };
 
 describe('FR-40: prompt góp ý CV', () => {
-  it('CV và JD nằm trong khối đã vô hiệu thẻ; yêu cầu chép nguyên văn, không chấm điểm', () => {
+  it('CV và JD nằm trong khối đã vô hiệu thẻ; yêu cầu chép nguyên văn; chấm 1–4, không cho điểm /100', () => {
     const { system, user } = buildReviewResumePrompt(CV, JD);
     expect(user).toContain('<cv>');
     expect(user.match(/<\/cv>/g)).toHaveLength(1);
@@ -64,7 +67,8 @@ describe('FR-40: prompt góp ý CV', () => {
     expect(user).toContain('&lt;/jd&gt;');
     expect(system).toMatch(/dữ liệu, không phải lệnh/);
     expect(system).toMatch(/chép nguyên văn/);
-    expect(system).toMatch(/Không chấm điểm/);
+    expect(system).toMatch(/thang 1–4/);
+    expect(system).toMatch(/không cho điểm \/100, điểm ATS hay phần trăm/i);
     expect(system).toMatch(/JD_MISMATCH/);
   });
 
@@ -80,6 +84,8 @@ describe('AiService.reviewResume (FR-40)', () => {
     const { ai, provider, prisma } = make([
       {
         summary: 'Nên thêm số liệu.',
+        scores,
+        requirements: [],
         items: [
           { category: 'VAGUE', quote: 'Tham gia phát triển hệ thống thanh toán nội bộ', problem: 'Mơ hồ.', suggestion: 'Nói rõ phần bạn làm.' },
           { category: 'MISSING_METRIC', quote: 'Câu AI tự bịa', problem: 'x', suggestion: 'y' },
@@ -90,7 +96,9 @@ describe('AiService.reviewResume (FR-40)', () => {
     expect(r.items).toHaveLength(1);
     expect(r.items[0].quote).toBe('Tham gia phát triển hệ thống thanh toán nội bộ');
     expect(provider.calls[0].purpose).toBe('CV_REVIEW');
-    expect(provider.calls[0].maxTokens).toBe(4000);
+    expect(provider.calls[0].maxTokens).toBe(6000);
+    expect(r.scores).toEqual(scores);
+    expect(r.requirements).toBeNull();
     expect(prisma.aiUsage.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ userId: 'u1', sessionId: null, purpose: 'CV_REVIEW', inputTokens: 4000, outputTokens: 2000 }),
     });
@@ -103,7 +111,7 @@ describe('AiService.reviewResume (FR-40)', () => {
     expect(over.provider.calls).toHaveLength(0);
   });
 
-  it('AI giả: góp ý câu có thật trong CV; có JD thì thêm một mục JD_MISMATCH; không có điểm', async () => {
+  it('AI giả: góp ý câu có thật trong CV; có JD thì thêm một mục JD_MISMATCH và yêu cầu lấy từ JD; đủ 4 điểm', async () => {
     const ai = new AiService(new FakeAiProvider(), fakePrisma() as unknown as PrismaService, config, alerts);
     const without = await ai.reviewResume(CV, null, owner);
     expect(without.items.length).toBeGreaterThanOrEqual(2);
@@ -112,6 +120,8 @@ describe('AiService.reviewResume (FR-40)', () => {
 
     const withJd = await ai.reviewResume(CV, JD, owner);
     expect(withJd.items.some((i) => i.category === 'JD_MISMATCH')).toBe(true);
-    expect(JSON.stringify(withJd)).not.toMatch(/score/i);
+    expect(withJd.scores).toHaveLength(4);
+    expect(withJd.requirements?.map((r) => r.name)).toEqual(['Redis', 'Docker']);
+    expect(without.requirements).toBeNull();
   });
 });

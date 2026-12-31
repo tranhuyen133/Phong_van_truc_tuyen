@@ -5,14 +5,13 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ProtectedPage } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
-import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
-import { cn } from '@/components/ui/cn';
 import {
   ApiError,
   resumeApi,
@@ -20,27 +19,20 @@ import {
   type CvAiQuota,
   type ResumeDetail,
   type ResumeReview,
-  type ReviewCategory,
   type SavedJob,
 } from '@/lib/api';
 import { formatDate, messageOf } from '../luyen-tap/format';
-import { splitHighlights } from './review-highlight';
+import { CvScoreCard, JobMatchCard } from './cv-score-card';
+import { HighlightedText } from './highlighted-text';
+import { markOwners } from './review-highlight';
+import { CATEGORIES, CATEGORY } from './review-categories';
 import { SavedJobSelect } from './saved-job-select';
-
-/** Tên và màu từng loại góp ý (chỉ token). Thứ tự = thứ tự nhãn đếm ở đầu trang. */
-const CATEGORIES: { key: ReviewCategory; label: string; tone: BadgeTone; mark: string }[] = [
-  { key: 'VAGUE', label: 'Câu mơ hồ', tone: 'accent', mark: 'bg-accent-container text-on-accent-container' },
-  { key: 'TYPO', label: 'Lỗi chính tả', tone: 'error', mark: 'bg-error-container text-on-error-container' },
-  { key: 'MISSING_METRIC', label: 'Thiếu số liệu', tone: 'primary', mark: 'bg-primary-container text-on-primary-container' },
-  { key: 'JD_MISMATCH', label: 'Không khớp JD', tone: 'neutral', mark: 'bg-surface-container-low text-on-surface' },
-];
-const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.key, c])) as Record<ReviewCategory, (typeof CATEGORIES)[number]>;
 
 const MAX_JD = 5000;
 const BACK = 'inline-flex items-center gap-1 font-label text-label-lg text-primary-text hover:underline';
 const SELECT = 'h-10 rounded-md border border-outline bg-surface px-3 font-body text-body-md text-on-surface';
 
-/** Trang /cv/[id]/gop-y (FR-40, màn 18): AI góp ý từng câu trong CV, không chấm điểm. */
+/** Trang /cv/[id]/gop-y (FR-40, màn 18): AI chấm CV thang 1–4, so khớp JD và góp ý từng câu. */
 export function ResumeFeedbackPage() {
   const { id } = useParams<{ id: string }>();
   /** JD chọn sẵn (nút "Đối chiếu CV", "Chấm" ở /cv). */
@@ -138,16 +130,40 @@ export function ResumeFeedback({ token, id, jobId }: { token: string; id: string
 
   const current = reviews.find((r) => r.id === selected) ?? null;
   const items = current?.items ?? [];
-  const parts = splitHighlights(resume.text, items.map((i) => i.quote));
   const counts = CATEGORIES.map((c) => ({ ...c, n: items.filter((i) => i.category === c.key).length })).filter((c) => c.n > 0);
+
+  const owners = markOwners(resume.text, items.map((i) => i.quote));
+  const form = (
+    <Card className="p-gutter-lg">
+      <form onSubmit={(e) => void send(e)} className="flex flex-col gap-gutter-sm" noValidate>
+        <SavedJobSelect jobs={jobs} text={jd} onPick={setJd} />
+        <TextArea
+          label="Dán JD (không bắt buộc)"
+          hint="Có JD thì AI chỉ thêm chỗ CV chưa khớp với vị trí."
+          value={jd}
+          maxLength={MAX_JD}
+          rows={4}
+          onChange={(e) => setJd(e.target.value)}
+        />
+        <Button type="submit" loading={sending} disabled={quota.remaining <= 0}>
+          <Icon name="auto_awesome" className="text-title-md" />
+          {current ? 'Chấm lại' : 'Chấm CV'}
+        </Button>
+        <p className="font-body text-body-sm text-on-surface-variant">
+          {`Còn ${quota.remaining}/${quota.limit} lượt chấm hôm nay (dùng chung với thư xin việc)`}
+        </p>
+        {error && <Alert tone="error">{error}</Alert>}
+      </form>
+    </Card>
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-gutter-lg">
       <header className="flex flex-col gap-2">
         {back}
-        <h1 className="font-headline text-headline-lg text-on-surface">Góp ý CV</h1>
+        <h1 className="font-headline text-headline-lg text-on-surface">Chấm CV</h1>
         <p className="font-body text-body-md text-on-surface-variant">
-          {resume.title} · AI chỉ ra câu nên sửa và gợi ý cách viết lại. Bấm “Xem trong CV” để tới câu đó.
+          {resume.title} · AI chấm thang 1–4, có lý do và chỉ ra câu nên sửa. Rê chuột hoặc chạm vào câu tô màu để xem góp ý.
         </p>
         {counts.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label="Số góp ý theo loại">
@@ -165,54 +181,27 @@ export function ResumeFeedback({ token, id, jobId }: { token: string; id: string
           <h2 id="chu-cv-gop-y" className="border-b border-outline px-gutter-lg py-gutter-md font-title text-title-md text-on-surface">
             Chữ trong CV
           </h2>
-          <p className="whitespace-pre-wrap px-gutter-lg py-gutter-md font-body text-body-md text-on-surface">
-            {parts.map((p, i) =>
-              p.item === null ? (
-                <span key={i}>{p.text}</span>
-              ) : (
-                <mark
-                  key={i}
-                  ref={(el) => {
-                    const n = p.item as number;
-                    if (el) marks.current.set(n, el);
-                    else marks.current.delete(n);
-                  }}
-                  className={cn('rounded-sm px-0.5', CATEGORY[items[p.item].category].mark)}
-                >
-                  {p.text}
-                </mark>
-              ),
-            )}
-          </p>
+          <div className="px-gutter-lg py-gutter-md">
+            {/* key: đổi lần chấm thì đóng khung góp ý đang mở. */}
+            <HighlightedText key={selected} text={resume.text} items={items} marks={marks} />
+          </div>
         </Card>
 
         <div className="order-1 flex flex-col gap-gutter-md lg:order-2">
-          <Card className="p-gutter-lg">
-            <form onSubmit={(e) => void send(e)} className="flex flex-col gap-gutter-sm" noValidate>
-              <SavedJobSelect jobs={jobs} text={jd} onPick={setJd} />
-              <TextArea
-                label="Dán JD (không bắt buộc)"
-                hint="Có JD thì AI chỉ thêm chỗ CV chưa khớp với vị trí."
-                value={jd}
-                maxLength={MAX_JD}
-                rows={4}
-                onChange={(e) => setJd(e.target.value)}
-              />
-              <Button type="submit" loading={sending} disabled={quota.remaining <= 0}>
-                <Icon name="auto_awesome" className="text-title-md" />
-                Góp ý CV
-              </Button>
-              <p className="font-body text-body-sm text-on-surface-variant">
-                {`Còn ${quota.remaining}/${quota.limit} lượt góp ý hôm nay`}
-              </p>
-              {error && <Alert tone="error">{error}</Alert>}
-            </form>
-          </Card>
+          {!current && form}
+          {current &&
+            (current.scores ? (
+              <CvScoreCard scores={current.scores} summary={current.summary} />
+            ) : (
+              <Alert tone="info">Chưa có điểm: đây là lần góp ý trước khi có chấm điểm. Bấm “Chấm lại” để có điểm.</Alert>
+            ))}
+          {current?.jobMatch && <JobMatchCard match={current.jobMatch} />}
+          {current && form}
 
           {reviews.length > 1 && (
             <div className="flex flex-col gap-1">
               <label htmlFor={historyId} className="font-label text-label-lg text-on-surface">
-                Lần góp ý
+                Lần chấm
               </label>
               <select id={historyId} value={selected ?? ''} onChange={(e) => setSelected(e.target.value)} className={SELECT}>
                 {reviews.map((r) => (
@@ -226,7 +215,7 @@ export function ResumeFeedback({ token, id, jobId }: { token: string; id: string
 
           {current ? (
             <section aria-label="Kết quả góp ý" className="flex flex-col gap-gutter-sm">
-              {current.summary && <p className="font-body text-body-md text-on-surface">{current.summary}</p>}
+              {current.summary && !current.scores && <p className="font-body text-body-md text-on-surface">{current.summary}</p>}
               {items.length === 0 && <p className="font-body text-body-md text-on-surface-variant">AI không thấy câu nào cần sửa.</p>}
               {items.map((item, i) => (
                 <article key={i} className="flex flex-col gap-2 rounded-lg border border-outline bg-surface-container p-gutter-md">
@@ -235,7 +224,12 @@ export function ResumeFeedback({ token, id, jobId }: { token: string; id: string
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => marks.current.get(i)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      onClick={() => {
+                        const owner = owners[i];
+                        const el = owner === null ? undefined : marks.current.get(owner);
+                        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el?.focus({ preventScroll: true });
+                      }}
                     >
                       Xem trong CV
                     </Button>
@@ -252,8 +246,8 @@ export function ResumeFeedback({ token, id, jobId }: { token: string; id: string
               ))}
             </section>
           ) : (
-            <EmptyState inline icon="rate_review" title="Chưa có góp ý nào">
-              Bấm “Góp ý CV” để AI đọc CV và chỉ ra câu nên sửa.
+            <EmptyState inline icon="rate_review" title="Chưa có lần chấm nào">
+              Bấm “Chấm CV” để AI đọc CV, cho điểm và chỉ ra câu nên sửa.
             </EmptyState>
           )}
         </div>

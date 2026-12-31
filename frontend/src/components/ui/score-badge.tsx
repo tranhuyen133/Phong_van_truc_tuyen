@@ -9,6 +9,11 @@ export const SCORE_LABELS: Record<Score, { label: string; tone: BadgeTone }> = {
   4: { label: 'Tốt', tone: 'success' },
 };
 
+/** Mức 1–4 gần nhất của một điểm trung bình, để lấy nhãn chữ. */
+export function scoreLevel(average: number): Score {
+  return Math.min(4, Math.max(1, Math.round(average))) as Score;
+}
+
 export function ScoreBadge({ score }: { score: Score }) {
   const s = SCORE_LABELS[score];
   return (

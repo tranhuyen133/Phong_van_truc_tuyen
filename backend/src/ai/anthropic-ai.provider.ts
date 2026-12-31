@@ -16,7 +16,7 @@ import {
 import type { AiPurposeName } from './ai.types.js';
 
 /** Lời gọi nhẹ dùng model lượt hỏi (AI_MODEL_TURN, mặc định Haiku), effort thấp; còn lại dùng model chấm. */
-const LIGHT: ReadonlySet<AiPurposeName> = new Set<AiPurposeName>(['TURN', 'CV_EXTRACT', 'COVER_LETTER']);
+const LIGHT: ReadonlySet<AiPurposeName> = new Set<AiPurposeName>(['TURN', 'CV_EXTRACT', 'COVER_LETTER', 'CV_REWRITE']);
 
 /** Tùy chọn mỗi lời gọi stream (một phần RequestOptions của SDK). */
 export interface StreamRequestOptions {
