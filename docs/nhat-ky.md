@@ -883,3 +883,7 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   503 đã có), thêm 3 test khóa hành vi. Hai file e2e thay AiService bằng bản giả phải thêm `assertEnabled` vào bản giả.
 - Máy rất tải (load ~20, do tiến trình hệ thống contactsd và các ứng dụng khác) nên e2e song song bị quá giờ hoặc không khởi động
   được worker; chạy tuần tự (`--no-file-parallelism`) thì xanh.
+
+## 2026-12-16 — Duyệt spec FR-21 (`quan-tri-cau-hinh`, "Duyệt theo đề xuất")
+- Chốt: bản ra mắt giữ seed (chưa code; làm khi cần ngành thứ hai); 3–8 tiêu chí VERBAL/ALL đang bật mỗi vị trí; chưa có bảng
+  nhật ký, chỉ log `admin.config.changed` có id; sửa được tiêu chí vòng code cùng màn. SRS v2 dòng FR-21 trỏ tới spec.
