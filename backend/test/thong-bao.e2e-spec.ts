@@ -143,7 +143,8 @@ describe('Thông báo (e2e)', () => {
   });
 
   it('housekeeping: Pro còn ≤ 3 ngày → PRO_EXPIRING; Pro vừa hết → PRO_EXPIRED; chạy lại không nhân đôi', async () => {
-    const now = new Date();
+    // Năm 2002, không ai khác dùng: housekeeping quét cả DB chung (xem goi-tra-phi-quan-tri, dùng năm 2001).
+    const now = new Date('2002-06-01T00:00:00.000Z');
     const soonUntil = new Date(now.getTime() + 2 * DAY);
     const pastUntil = new Date(now.getTime() - 1 * DAY);
     const longAgo = new Date(now.getTime() - 30 * DAY);
