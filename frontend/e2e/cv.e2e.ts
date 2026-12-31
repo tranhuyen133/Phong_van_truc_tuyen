@@ -21,6 +21,7 @@ const TRACKS = [
     nameVi: 'Lập trình viên Backend',
     nameEn: 'Backend Developer',
     levels: ['intern', 'fresher', 'junior'],
+    codeRound: true,
     criteria: [],
   },
 ];

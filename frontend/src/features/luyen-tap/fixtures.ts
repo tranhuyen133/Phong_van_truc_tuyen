@@ -10,6 +10,7 @@ export const tracks: Track[] = [
     nameVi: 'Lập trình viên Backend',
     nameEn: 'Backend Developer',
     levels: ['intern', 'fresher', 'junior'],
+    codeRound: true,
     criteria: [],
   },
   {
@@ -19,6 +20,7 @@ export const tracks: Track[] = [
     nameVi: 'Lập trình viên Frontend',
     nameEn: 'Frontend Developer',
     levels: ['intern', 'fresher', 'junior'],
+    codeRound: true,
     criteria: [],
   },
 ];

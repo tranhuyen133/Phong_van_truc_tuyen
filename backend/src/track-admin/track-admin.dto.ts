@@ -17,6 +17,9 @@ const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? val
 export const LEVELS = ['intern', 'fresher', 'junior', 'middle', 'senior'] as const;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SLUG_MSG = 'Chỉ dùng chữ thường không dấu, số và gạch ngang';
+export const MAX_BRIEF = 2000;
+/** Cắt khoảng trắng hai đầu; còn trống thì coi như xóa hướng dẫn (null). */
+const briefValue = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || null : value);
 
 class TrackNames {
   @Transform(trim)
@@ -48,6 +51,13 @@ export class CreateTrackDto extends TrackNames {
   @ArrayMaxSize(LEVELS.length)
   @IsIn(LEVELS, { each: true, message: 'Cấp độ không hợp lệ' })
   levels!: string[];
+
+  /** FR-48: hướng dẫn riêng cho người phỏng vấn AI; chuỗi trống hoặc null = không dùng. */
+  @IsOptional()
+  @Transform(briefValue)
+  @IsString({ message: 'Hướng dẫn phải là chữ' })
+  @MaxLength(MAX_BRIEF, { message: `Hướng dẫn tối đa ${MAX_BRIEF} ký tự` })
+  interviewerBrief?: string | null;
 }
 
 /** Không có `industry`, `slug`: gửi lên thì ValidationPipe trả 400 (forbidNonWhitelisted). */
@@ -76,6 +86,13 @@ export class UpdateTrackDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  /** FR-48: hướng dẫn riêng cho người phỏng vấn AI; chuỗi trống hoặc null = không dùng. */
+  @IsOptional()
+  @Transform(briefValue)
+  @IsString({ message: 'Hướng dẫn phải là chữ' })
+  @MaxLength(MAX_BRIEF, { message: `Hướng dẫn tối đa ${MAX_BRIEF} ký tự` })
+  interviewerBrief?: string | null;
 }
 
 class CriterionTexts {

@@ -7,7 +7,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 
 const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'JOB_SEEKER', emailVerified: true };
 const TRACK = { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' };
-const TRACKS = [{ ...TRACK, industry: 'it', levels: ['intern', 'fresher', 'junior'], criteria: [] }];
+const TRACKS = [{ ...TRACK, industry: 'it', levels: ['intern', 'fresher', 'junior'], codeRound: true, criteria: [] }];
 const T0 = new Date().toISOString();
 const STARTER = 'def two_sum(nums, target):\n    # Viết code ở đây\n    pass\n\nnums = list(map(int, input().split()))\ntarget = int(input())\nprint(*two_sum(nums, target))\n';
 const SOLUTION = [

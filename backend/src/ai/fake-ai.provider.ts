@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
-import type { ResumeContext, ResumeReviewContext, ScoreContext } from './ai.types.js';
+import type { CoverLetterContext, ResumeContext, ResumeReviewContext, ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
 import { resumeHighlight } from '../resume/resume-text.js';
 
@@ -137,7 +137,9 @@ export class FakeAiProvider extends AiProvider {
           ? fakeExtract(c)
           : 'kind' in c && c.kind === 'cv-review'
             ? fakeReview(c)
-            : null;
+            : 'kind' in c && c.kind === 'cover-letter'
+              ? fakeLetter(c)
+              : null;
     return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
   }
 
@@ -193,4 +195,24 @@ function fakeReview(ctx: ResumeReviewContext) {
     items.push({ category: 'JD_MISMATCH', quote: lines[0], problem: '(Góp ý mẫu) JD có yêu cầu mà CV chưa nhắc tới.', suggestion: 'Thêm kinh nghiệm liên quan tới yêu cầu trong JD nếu bạn có.' });
   }
   return { summary: '(Góp ý mẫu của AI giả) CV đọc được, nên thêm số liệu và nói rõ phần việc của bạn.', items };
+}
+
+/** FR-41: thư mẫu dựng từ dòng dự án/kinh nghiệm đầu tiên của bản chép (không bịa thêm), có chỗ trống cho họ tên. */
+function fakeLetter(ctx: CoverLetterContext) {
+  const highlight = resumeHighlight(ctx.snapshot) ?? (ctx.language === 'vi' ? 'các dự án trong CV' : 'the projects in my CV');
+  const letter =
+    ctx.language === 'vi'
+      ? [
+          'Kính gửi Bộ phận Tuyển dụng [Tên công ty],',
+          `(Thư mẫu của AI giả) Tôi xin ứng tuyển vị trí trong mô tả công việc. Kinh nghiệm gần nhất của tôi: ${highlight}.`,
+          'Tôi mong có dịp trao đổi thêm trong buổi phỏng vấn.',
+          'Trân trọng,\n[Họ và tên]',
+        ].join('\n\n')
+      : [
+          'Dear [Tên công ty] Hiring Team,',
+          `(Sample letter from the fake AI) I am applying for the role in your job description. My most relevant work: ${highlight}.`,
+          'I look forward to discussing it in an interview.',
+          'Sincerely,\n[Họ và tên]',
+        ].join('\n\n');
+  return { letter };
 }

@@ -377,7 +377,7 @@ export function TrackEditView({ token, trackId }: { token: string; trackId: stri
 
       <div className="grid gap-gutter-lg lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start">
         <TrackInfoForm
-          key={`${t.nameVi}|${t.nameEn}|${t.levels.join()}`}
+          key={`${t.nameVi}|${t.nameEn}|${t.levels.join()}|${t.interviewerBrief ?? ''}`}
           track={t}
           saving={busy === 'info'}
           onSave={(input) =>
@@ -459,9 +459,10 @@ function TrackInfoForm({
 }: {
   track: AdminTrack;
   saving: boolean;
-  onSave: (input: { nameVi: string; nameEn: string; levels: TrackLevel[] }) => void;
+  onSave: (input: { nameVi: string; nameEn: string; levels: TrackLevel[]; interviewerBrief: string | null }) => void;
 }) {
   const [nameVi, setNameVi] = useState(track.nameVi);
+  const [brief, setBrief] = useState(track.interviewerBrief ?? '');
   const [nameEn, setNameEn] = useState(track.nameEn);
   const [levels, setLevels] = useState<TrackLevel[]>(track.levels as TrackLevel[]);
   const [levelError, setLevelError] = useState<string | undefined>();
@@ -473,7 +474,7 @@ function TrackInfoForm({
       return;
     }
     setLevelError(undefined);
-    onSave({ nameVi: nameVi.trim(), nameEn: nameEn.trim(), levels });
+    onSave({ nameVi: nameVi.trim(), nameEn: nameEn.trim(), levels, interviewerBrief: brief.trim() || null });
   }
 
   return (
@@ -483,6 +484,14 @@ function TrackInfoForm({
         <TextField label="Tên tiếng Việt" value={nameVi} onChange={(e) => setNameVi(e.target.value)} required maxLength={120} />
         <TextField label="Tên tiếng Anh" value={nameEn} onChange={(e) => setNameEn(e.target.value)} required maxLength={120} />
         <LevelPicker value={levels} onChange={setLevels} error={levelError} />
+        <TextArea
+          label="Hướng dẫn cho người phỏng vấn AI"
+          value={brief}
+          onChange={(e) => setBrief(e.target.value)}
+          rows={6}
+          maxLength={2000}
+          hint="Cách AI hỏi riêng cho vị trí này. Để trống thì AI hỏi theo mặc định."
+        />
         <Button type="submit" loading={saving} className="self-start">
           Lưu thông tin
         </Button>

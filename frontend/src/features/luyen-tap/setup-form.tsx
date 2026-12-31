@@ -95,8 +95,8 @@ function Setup({ session }: { session: AppSession }) {
 
   const track = tracks?.find((t) => t.id === trackId);
   const outOfQuota = quota !== null && quota.remaining <= 0;
-  // Spec vong-code: vòng code chỉ có cho vị trí ngành IT.
-  const canCode = track?.industry === 'it';
+  // FR-48: chỉ hiện vòng code khi vị trí có đề code (backend tính từ đề đang bật; vị trí "Thiết kế hệ thống" không có).
+  const canCode = track?.codeRound === true;
   const isCode = canCode && mode === 'CODE';
 
   async function start() {

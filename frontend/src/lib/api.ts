@@ -210,6 +210,8 @@ export interface Track {
   nameVi: string;
   nameEn: string;
   levels: string[];
+  /** FR-48: có đề vòng code cho vị trí này; false thì màn chọn buổi không hiện "Vòng code". */
+  codeRound: boolean;
   criteria: { key: string; nameVi: string; nameEn: string; description: string }[];
 }
 
@@ -719,6 +721,8 @@ export interface AdminTrack {
   nameEn: string;
   levels: string[];
   active: boolean;
+  /** FR-48: hướng dẫn riêng cho người phỏng vấn AI; null = không dùng. */
+  interviewerBrief: string | null;
   sessionCount: number;
   criteria: AdminCriterion[];
 }
@@ -736,6 +740,8 @@ export interface UpdateTrackInput {
   nameEn?: string;
   levels?: TrackLevel[];
   active?: boolean;
+  /** null hoặc chuỗi trống: xóa hướng dẫn. */
+  interviewerBrief?: string | null;
 }
 
 export interface CreateCriterionInput {
@@ -893,7 +899,30 @@ export const resumeApi = {
       token,
       body: jdText?.trim() ? { jdText: jdText.trim() } : {},
     }),
+  /** FR-40, FR-41: lượt AI cho CV còn lại hôm nay (góp ý CV và thư xin việc dùng chung). */
+  aiQuota: (token: string) => request<CvAiQuota>('/me/cv-ai-quota', { token }),
+  /** FR-41: AI viết nháp thư xin việc từ CV đã lưu và JD. Thư trả một lần, server không lưu. */
+  coverLetter: (token: string, id: string, input: CoverLetterInput) =>
+    request<CoverLetterResult>(`/resumes/${encodeURIComponent(id)}/cover-letter`, { method: 'POST', token, body: input }),
 };
+
+/* ---------- Thư xin việc (FR-41, specs/thu-xin-viec). ---------- */
+
+export type CoverLanguage = 'vi' | 'en';
+export type CoverTone = 'FORMAL' | 'FRIENDLY' | 'CONCISE';
+export type CoverLength = 'SHORT' | 'MEDIUM' | 'LONG';
+
+export interface CoverLetterInput {
+  jdText: string;
+  language: CoverLanguage;
+  tone: CoverTone;
+  length: CoverLength;
+}
+
+export interface CoverLetterResult {
+  letter: string;
+  quota: CvAiQuota;
+}
 
 /* ---------- Góp ý CV (FR-40, specs/gop-y-cv). Không có trường điểm nào. ---------- */
 

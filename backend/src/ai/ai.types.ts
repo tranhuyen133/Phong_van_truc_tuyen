@@ -25,6 +25,8 @@ export interface TurnContext {
   jdText: string | null;
   /** FR-39: bản chép tóm tắt CV của buổi; không có = buổi không dùng CV. */
   resumeSnapshot?: string | null;
+  /** FR-48: hướng dẫn riêng của vị trí (cấu hình do quản trị viên đặt); không có = lời nhắc như cũ. */
+  trackBrief?: string | null;
   mainQuestionCount: number;
   /** Câu chính hiện tại, đếm từ 1 (0 khi chưa hỏi câu nào). */
   questionIndex: number;
@@ -75,4 +77,14 @@ export interface ResumeReviewContext {
   kind: 'cv-review';
   text: string;
   jdText: string | null;
+}
+
+/** FR-41: bản chép CV đã lưu (không có liên hệ, họ tên), JD và tùy chọn thư; gửi đi để viết nháp thư xin việc. */
+export interface CoverLetterContext {
+  kind: 'cover-letter';
+  snapshot: string;
+  jdText: string;
+  language: 'vi' | 'en';
+  tone: 'FORMAL' | 'FRIENDLY' | 'CONCISE';
+  length: 'SHORT' | 'MEDIUM' | 'LONG';
 }

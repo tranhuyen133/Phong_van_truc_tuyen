@@ -8,6 +8,8 @@ export interface TrackDto {
   nameVi: string;
   nameEn: string;
   levels: string[];
+  /** FR-48: có ít nhất một đề vòng code đang bật cho vị trí; false thì màn chọn buổi không hiện "Vòng code". */
+  codeRound: boolean;
   criteria: { key: string; nameVi: string; nameEn: string; description: string }[];
 }
 
@@ -18,6 +20,16 @@ export class TracksController {
 
   @Get()
   async list(): Promise<TrackDto[]> {
+    const [tracks, questions] = await Promise.all([
+      this.tracks(),
+      this.prisma.question.findMany({ where: { active: true }, select: { trackSlugs: true } }),
+    ]);
+    const withCode = new Set(questions.flatMap((q) => q.trackSlugs));
+    // Đề gắn vị trí theo slug (không theo ngành); vòng code chỉ có ở ngành IT.
+    return tracks.map((t) => ({ ...t, codeRound: t.industry === 'it' && withCode.has(t.slug) }));
+  }
+
+  private tracks() {
     return this.prisma.interviewTrack.findMany({
       where: { active: true },
       orderBy: [{ industry: 'asc' }, { slug: 'asc' }],

@@ -232,3 +232,27 @@ describe('SetupForm: vòng code (spec vong-code)', () => {
     expect(within(dialog).queryByRole('link', { name: 'Xem gói Pro' })).toBeNull();
   });
 });
+
+describe('SetupForm: vị trí không có vòng code (FR-48)', () => {
+  it('codeRound false: không có "Loại buổi"; đã chọn "Vòng code" ở vị trí khác rồi đổi sang thì vẫn gửi buổi hỏi đáp', async () => {
+    const design = {
+      id: 't-sd',
+      industry: 'it',
+      slug: 'thiet-ke-he-thong',
+      nameVi: 'Thiết kế hệ thống (Backend)',
+      nameEn: 'System Design (Backend)',
+      levels: ['junior'],
+      codeRound: false,
+      criteria: [],
+    };
+    vi.spyOn(practiceApi, 'tracks').mockResolvedValue([...tracks, design]);
+    const create = vi.spyOn(practiceApi, 'create').mockResolvedValue(session({ id: 'sd1' }));
+    render(<SetupForm />);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Vòng code' }));
+    await userEvent.click(screen.getByRole('radio', { name: /Thiết kế hệ thống \(Backend\)/ }));
+    expect(screen.queryByRole('group', { name: 'Loại buổi' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Vòng code' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu buổi luyện' }));
+    expect(create).toHaveBeenCalledWith('tok', { trackId: 't-sd', level: 'junior', language: 'vi', mainQuestionCount: 5 });
+  });
+});
