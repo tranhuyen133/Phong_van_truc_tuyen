@@ -21,6 +21,11 @@ const RESUME = {
   updatedAt: T0,
   text: TEXT,
   extracted: { summary: '', experience: [], projects: [], skills: [], education: [] },
+  details: {
+    fullName: '', targetRole: '', summary: '', experience: [], projects: [], education: [], certificates: [], skills: [], languages: [],
+  },
+  contact: { email: '', phone: '', location: '', link: '' },
+  savedJob: null,
 };
 
 const REVIEW = {

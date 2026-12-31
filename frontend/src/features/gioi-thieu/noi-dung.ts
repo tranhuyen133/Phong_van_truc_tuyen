@@ -134,7 +134,8 @@ export const CHINH_SACH: { id: string; title: string; items: string[] }[] = [
     items: [
       'Tài khoản: email, tên, mật khẩu (chỉ lưu dạng đã băm), thời điểm bạn xác nhận đủ 16 tuổi và đồng ý xử lý dữ liệu.',
       'Buổi luyện: vị trí, cấp độ, ngôn ngữ, mô tả công việc nếu bạn dán vào, câu hỏi của AI, câu trả lời hoặc code bạn nộp, và nhận xét.',
-      'CV (nếu bạn tải lên): phần chữ đọc từ CV, các mục AI tách ra và bạn đã sửa, góp ý của AI, mô tả công việc bạn dán vào. Chúng tôi không lưu file gốc; email và số điện thoại tìm thấy trong CV được ẩn trước khi lưu.',
+      'CV (nếu bạn tải lên): phần chữ đọc từ CV, các mục AI tách ra và bạn đã sửa, góp ý của AI, mô tả công việc bạn dán vào. Chúng tôi không lưu file gốc; email và số điện thoại trong phần chữ được ẩn, và lưu riêng ở thẻ liên hệ của CV (cùng địa điểm, link nếu bạn điền) để bạn xem và sửa.',
+      'Mô tả công việc bạn lưu lại để dùng nhiều lần: tên vị trí, công ty, nội dung.',
       'Thư xin việc do AI viết nháp không được lưu.',
       'Thanh toán (nếu bạn mua gói Pro): mã đơn, gói, số tiền, trạng thái, thời điểm. Chúng tôi không lưu số tài khoản hay tên người chuyển.',
       'Chi phí AI: số token và chi phí của mỗi lần gọi AI, để giới hạn chi phí. Không chứa nội dung câu trả lời.',
@@ -158,7 +159,7 @@ export const CHINH_SACH: { id: string; title: string; items: string[] }[] = [
     title: 'Bên xử lý dữ liệu',
     items: [
       'Anthropic (nhà cung cấp mô hình AI Claude) nhận câu trả lời và mô tả công việc của bạn để hỏi tiếp và chấm điểm, chỉ sau khi bạn bấm đồng ý trước buổi luyện đầu tiên.',
-      'Anthropic cũng nhận nội dung CV của bạn, chỉ sau khi bạn bấm đồng ý riêng cho CV. Email và số điện thoại được ẩn trước khi gửi; họ tên và các thông tin khác bạn ghi trong CV vẫn có trong phần được gửi, nên hãy bỏ những gì bạn không muốn gửi trước khi tải lên.',
+      'Anthropic cũng nhận nội dung CV của bạn, chỉ sau khi bạn bấm đồng ý riêng cho CV. Email và số điện thoại được ẩn trước khi gửi, thông tin ở thẻ liên hệ không được gửi; họ tên và các thông tin khác bạn ghi trong CV vẫn có trong phần được gửi, nên hãy bỏ những gì bạn không muốn gửi trước khi tải lên.',
       'payOS (cổng thanh toán) xử lý việc chuyển khoản khi bạn mua gói Pro. Chúng tôi gửi mã đơn và số tiền, không gửi email hay họ tên của bạn.',
       'Khi có tính năng luyện bằng giọng nói, bên xử lý giọng nói sẽ được nêu tên ở đây và trong hộp đồng ý riêng trước khi bạn dùng.',
     ],
@@ -169,6 +170,7 @@ export const CHINH_SACH: { id: string; title: string; items: string[] }[] = [
     items: [
       'Dữ liệu buổi luyện được xóa hẳn sau 180 ngày kể từ khi buổi kết thúc.',
       'CV và góp ý của CV được xóa hẳn sau 180 ngày kể từ lần sửa cuối.',
+      'Mô tả công việc đã lưu được xóa hẳn sau 180 ngày kể từ lần sửa cuối, nếu không còn CV nào gắn với nó.',
       'Đơn thanh toán được giữ 10 năm để đối chiếu kế toán; khi bạn xóa tài khoản, đơn không còn liên kết với bạn.',
       'Bản ghi chi phí AI được giữ tối đa 12 tháng; khi bạn xóa buổi hoặc tài khoản, bản ghi này không còn liên kết với bạn.',
     ],
@@ -180,7 +182,7 @@ export const CHINH_SACH: { id: string; title: string; items: string[] }[] = [
       'Xem lại mọi buổi luyện của mình ở trang Luyện phỏng vấn.',
       'Xóa một buổi bất kỳ lúc nào.',
       'Xóa từng CV ở trang CV của tôi; góp ý của CV đó bị xóa theo.',
-      'Xóa toàn bộ dữ liệu luyện tập, gồm cả CV, ở trang Tài khoản (nút "Xóa toàn bộ dữ liệu luyện tập").',
+      'Xóa toàn bộ dữ liệu luyện tập, gồm cả CV và mô tả công việc đã lưu, ở trang Tài khoản (nút "Xóa toàn bộ dữ liệu luyện tập").',
       'Xóa tài khoản: xóa hẳn tài khoản, mọi dữ liệu luyện tập và CV.',
       'Rút lại sự đồng ý bằng cách xóa dữ liệu và ngừng dùng dịch vụ.',
     ],

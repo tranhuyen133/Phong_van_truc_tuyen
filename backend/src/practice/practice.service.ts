@@ -638,6 +638,7 @@ export class PracticeService {
       this.prisma.practiceSession.deleteMany({ where: { userId } }),
       // FR-38: "xóa toàn bộ dữ liệu" gồm cả CV đã tải.
       this.prisma.resume.deleteMany({ where: { userId } }),
+      this.prisma.savedJob.deleteMany({ where: { userId } }),
       this.prisma.notification.deleteMany({ where: { userId, type: { in: SESSION_NOTIFICATIONS } } }),
     ]);
   }

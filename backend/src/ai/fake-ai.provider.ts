@@ -178,6 +178,8 @@ const NO_EXPERIENCE = /^(chưa có kinh nghiệm|no (work )?experience)/i;
  * - Phần trước tiêu đề mục đầu tiên: họ tên và vị trí (bỏ dòng ngày tháng, liên hệ). "Tên – Vị trí" trên một dòng cũng nhận.
  * - Mỗi dòng trong mục là một phần tử; dòng tiêu đề không lấy; "Học vấn: …" (tiêu đề kèm nội dung) cũng nhận.
  * - Tóm tắt chỉ lấy từ mục Mục tiêu/Giới thiệu; không có thì rỗng. Mục Kinh nghiệm chỉ ghi "chưa có kinh nghiệm" → rỗng.
+ * - Kinh nghiệm "Vai trò tại Nơi làm (thời gian): việc", dự án "Tên: việc", học vấn "Trường, ngành …" tách thành ô; không khớp mẫu
+ *   thì giữ cả dòng. Thiếu thời gian hoặc năm cấp → đánh dấu cần kiểm tra lại.
  * - Kỹ năng: tách theo dấu phẩy, thêm tên công nghệ quen thuộc có trong CV.
  */
 function fakeExtract(ctx: ResumeContext) {
@@ -214,15 +216,44 @@ function fakeExtract(ctx: ResumeContext) {
   for (const line of sections.skills) line.split(/[,;]/).map((x) => x.trim()).forEach(addSkill);
   FAKE_SKILLS.filter((k) => new RegExp(`(^|[^a-z])${k.toLowerCase().replace(/\./g, '\\.')}($|[^a-z])`).test(lower)).forEach(addSkill);
 
-  const experience = sections.experience.filter((l) => !NO_EXPERIENCE.test(l));
+  const sure = { reason: '', quote: '' };
+  const experience = sections.experience
+    .filter((l) => !NO_EXPERIENCE.test(l))
+    .map((line) => {
+      const m = /^(.+?) tại (.+?)(?: \(([^)]*)\))?(?:: (.+))?$/.exec(line);
+      const period = m?.[3] ?? '';
+      return {
+        role: m?.[1] ?? '',
+        company: m?.[2] ?? '',
+        period,
+        bullets: m ? (m[4] ? [m[4]] : []) : [line],
+        check: period ? sure : { reason: 'Chưa thấy mốc thời gian của công việc này', quote: line },
+      };
+    });
+  const projects = sections.projects.map((line) => {
+    const m = /^(.{2,60}?): (.+)$/.exec(line);
+    return m ? { name: m[1], tech: '', result: m[2], check: sure } : line;
+  });
+  const isCertificate = (l: string) => /TOEIC|IELTS|certified|certificate|chứng chỉ/i.test(l);
+  const education = sections.education
+    .filter((l) => !isCertificate(l))
+    .map((line) => {
+      const m = /^(.+?), ngành ([^,]+)(?:, (.+))?$/.exec(line);
+      return m ? { school: m[1], major: m[2], period: m[3] ?? '', gpa: '', check: sure } : line;
+    });
+  const certificates = sections.education.filter(isCertificate).map((line) => {
+    const year = /\b(?:19|20)\d{2}\b/.exec(line)?.[0] ?? '';
+    return { name: line, year, check: year ? sure : { reason: 'Chưa thấy năm cấp', quote: line } };
+  });
   return {
     fullName,
     targetRole,
     summary: sections.summary.join(' '),
     experience,
-    projects: sections.projects,
+    projects,
     skills,
-    education: sections.education,
+    education,
+    certificates,
     languages: sections.languages,
   };
 }

@@ -20,6 +20,7 @@ import {
   ResumeService,
   type ResumeDetail,
   type ResumeSummary,
+  type UpdateResumeBody,
   type UploadedResumeFile,
 } from './resume.service.js';
 import { CreateCoverLetterDto } from './cover-letter.dto.js';
@@ -46,7 +47,7 @@ export class ResumeController {
     return this.resumes.consent(user.id);
   }
 
-  /** multipart: trường `file` (PDF/DOCX ≤ 2 MB), `title` tùy chọn. File chỉ nằm trong bộ nhớ, không lưu (D1). */
+  /** multipart: trường `file` (PDF/DOCX ≤ 5 MB), `title` tùy chọn. File chỉ nằm trong bộ nhớ, không lưu (D1). */
   @Post('resumes')
   // defParamCharset utf8: tên file tiếng Việt (trình duyệt gửi UTF-8 thô) không bị đọc thành latin1.
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES, files: 1 }, defParamCharset: 'utf8' }))
@@ -69,12 +70,12 @@ export class ResumeController {
   }
 
   @Patch('resumes/:id')
-  confirm(
+  update(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { title?: unknown; extracted?: unknown },
+    @Body() body: UpdateResumeBody,
   ): Promise<ResumeDetail> {
-    return this.resumes.confirm(user.id, id, body ?? {});
+    return this.resumes.update(user.id, id, body ?? {});
   }
 
   /** FR-40: AI góp ý CV (JD tùy chọn). Hạn mức riêng theo ngày (429), AI tắt/chạm trần → 503. */

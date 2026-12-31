@@ -143,10 +143,12 @@ export function buildExtractResumePrompt(text: string): { system: string; user: 
     'fullName: họ tên người viết CV (thường ở dòng đầu). targetRole: vị trí ứng tuyển ghi trong CV (ví dụ "Fresher Tester"). Mỗi ô tối đa 120 ký tự; không có thì để rỗng.',
     'summary: lấy từ mục Mục tiêu nghề nghiệp / Giới thiệu bản thân / Summary (giữ ý chính, 1–3 câu, tối đa 600 ký tự, ngôn ngữ của CV). CV không có mục đó thì để rỗng, không tự viết.',
     'Không đưa ngày sinh, email, số điện thoại, địa chỉ hay đường dẫn vào bất kỳ ô nào.',
-    'experience: mỗi công việc thực tế đã làm một dòng (vai trò, nơi làm, thời gian, việc chính). CV ghi chưa có kinh nghiệm đi làm hoặc không có mục Kinh nghiệm thì để mảng rỗng [], không lấy mục tiêu nghề nghiệp hay dự án học tập đưa vào đây.',
-    'projects: mỗi dự án một dòng (tên dự án, vai trò, việc chính, công nghệ).',
-    'skills: mỗi kỹ năng một phần tử ngắn. education: mỗi bằng cấp, khóa học hoặc chứng chỉ một dòng. languages: mỗi ngoại ngữ một dòng kèm mức độ nếu CV có ghi.',
-    'Mỗi danh sách tối đa 20 phần tử, mỗi phần tử tối đa 400 ký tự, viết trọn câu (không cắt giữa từ).',
+    'experience: mỗi công việc thực tế đã làm một mục: company (nơi làm), role (vai trò), period (thời gian, chép như CV), bullets (mỗi việc hoặc thành tích một dòng). CV ghi chưa có kinh nghiệm đi làm hoặc không có mục Kinh nghiệm thì để mảng rỗng [], không lấy mục tiêu nghề nghiệp hay dự án học tập đưa vào đây.',
+    'projects: mỗi dự án một mục: name (tên dự án), tech (công nghệ), result (vai trò, việc chính, kết quả).',
+    'education: mỗi trường hoặc khóa học một mục: school, major, period, gpa. certificates: mỗi chứng chỉ một mục: name, year (năm cấp). Ô nào CV không ghi thì để "".',
+    'check: dùng khi bạn không chắc về một mục (thiếu năm, thời gian mâu thuẫn, chữ đọc không rõ): reason nói ngắn điều cần người dùng kiểm tra, quote chép nguyên văn đoạn liên quan trong CV (tối đa 300 ký tự). Chắc chắn thì reason và quote đều để "".',
+    'skills: mỗi kỹ năng một phần tử ngắn. languages: mỗi ngoại ngữ một dòng kèm mức độ nếu CV có ghi.',
+    'Mỗi danh sách tối đa 20 phần tử; mỗi dòng bullets, result tối đa 400 ký tự, các ô khác tối đa 120 ký tự, viết trọn câu (không cắt giữa từ).',
   ].join('\n');
   return { system, user: `<cv>\n${escape(text)}\n</cv>` };
 }

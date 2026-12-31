@@ -134,10 +134,10 @@ describe('Tải CV (e2e)', () => {
       expect(await prisma.aiUsage.count({ where: { userId: { in: [a.id, b.id] } } })).toBe(0);
     });
 
-    it('thiếu file → 400; quá 2 MB → 413; ảnh đổi đuôi .pdf → 415; PDF không có chữ → 422', async () => {
+    it('thiếu file → 400; quá 5 MB → 413; ảnh đổi đuôi .pdf → 415; PDF không có chữ → 422', async () => {
       const u = await newUser('loi');
       await http().post('/resumes').set(auth(u.token)).expect(400);
-      await upload(u.token, Buffer.concat([PDF, Buffer.alloc(2 * 1024 * 1024)]), 'to.pdf').expect(413);
+      await upload(u.token, Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]), 'to.pdf').expect(413);
       await upload(u.token, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]), 'anh.pdf').expect(415);
       const r = await upload(u.token, IMAGE_PDF, 'scan.pdf').expect(422);
       expect(r.body.message).toMatch(/ảnh/);

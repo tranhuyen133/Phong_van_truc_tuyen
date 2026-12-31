@@ -15,7 +15,7 @@ import {
 } from './prompts.js';
 import { COVER_LETTER_SCHEMA, normalizeLetter } from '../resume/cover-letter.js';
 import { normalizeReview, REVIEW_SCHEMA, type ReviewResult } from '../resume/review-result.js';
-import { EXTRACT_SCHEMA, normalizeExtracted, type ExtractedResume } from '../resume/resume-text.js';
+import { DETAILS_SCHEMA, normalizeDetails, type ResumeDetails } from '../resume/resume-details.js';
 import { ActionLineParser, type StreamAction } from './turn-protocol.js';
 import { parseScore } from './validate.js';
 
@@ -237,12 +237,12 @@ export class AiService {
   }
 
   /** FR-38: tách CV thành mục (model nhẹ). Lố khuôn thì cắt bớt; sai khung thử lại 1 lần rồi 502; AI tắt hoặc chạm trần → 503. */
-  extractResume(text: string, owner: UsageOwner): Promise<ExtractedResume> {
+  extractResume(text: string, owner: UsageOwner): Promise<ResumeDetails> {
     const { system, user } = buildExtractResumePrompt(text);
     return this.call(
-      { purpose: 'CV_EXTRACT', system, user, schema: EXTRACT_SCHEMA, maxTokens: 1500, context: { kind: 'cv', text } },
+      { purpose: 'CV_EXTRACT', system, user, schema: DETAILS_SCHEMA, maxTokens: 4000, context: { kind: 'cv', text } },
       owner,
-      normalizeExtracted,
+      (json) => normalizeDetails(json, text),
     );
   }
 
