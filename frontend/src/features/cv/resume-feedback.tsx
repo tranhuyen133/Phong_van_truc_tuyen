@@ -24,6 +24,7 @@ import {
 import { formatDate, messageOf } from '../luyen-tap/format';
 import { CvScoreCard, JobMatchCard } from './cv-score-card';
 import { HighlightedText } from './highlighted-text';
+import { markOwners } from './review-highlight';
 import { CATEGORIES, CATEGORY } from './review-categories';
 import { SavedJobSelect } from './saved-job-select';
 
@@ -131,6 +132,7 @@ export function ResumeFeedback({ token, id, jobId }: { token: string; id: string
   const items = current?.items ?? [];
   const counts = CATEGORIES.map((c) => ({ ...c, n: items.filter((i) => i.category === c.key).length })).filter((c) => c.n > 0);
 
+  const owners = markOwners(resume.text, items.map((i) => i.quote));
   const form = (
     <Card className="p-gutter-lg">
       <form onSubmit={(e) => void send(e)} className="flex flex-col gap-gutter-sm" noValidate>
@@ -223,7 +225,8 @@ export function ResumeFeedback({ token, id, jobId }: { token: string; id: string
                       size="sm"
                       variant="ghost"
                       onClick={() => {
-                        const el = marks.current.get(i);
+                        const owner = owners[i];
+                        const el = owner === null ? undefined : marks.current.get(owner);
                         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         el?.focus({ preventScroll: true });
                       }}

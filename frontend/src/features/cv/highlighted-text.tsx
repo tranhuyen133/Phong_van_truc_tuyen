@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { cn } from '@/components/ui/cn';
 import type { ReviewItem } from '@/lib/api';
 import { CATEGORY } from './review-categories';
-import { splitHighlights } from './review-highlight';
+import { markOwners, splitHighlights } from './review-highlight';
 
 const TIP_WIDTH = 320;
 
@@ -49,11 +49,14 @@ export function HighlightedText({ text, items, marks }: { text: string; items: R
     timer.current = setTimeout(() => setTip(null), 150);
   };
 
-  const active = tip && items[tip.item];
+  const quotes = items.map((i) => i.quote);
+  const owners = markOwners(text, quotes);
+  /** Mọi góp ý nằm ở câu đang mở (có thể hơn một). */
+  const active = tip ? items.filter((_, i) => owners[i] === tip.item) : [];
   return (
     <div ref={box} className="relative">
       <p className="whitespace-pre-wrap break-words font-body text-body-md text-on-surface">
-        {splitHighlights(text, items.map((i) => i.quote)).map((p, i) => {
+        {splitHighlights(text, quotes).map((p, i) => {
           const n = p.item;
           if (n === null) return <span key={i}>{p.text}</span>;
           return (
@@ -77,7 +80,7 @@ export function HighlightedText({ text, items, marks }: { text: string; items: R
           );
         })}
       </p>
-      {tip && active && (
+      {tip && (
         <div
           role="tooltip"
           id={tipId}
@@ -86,12 +89,16 @@ export function HighlightedText({ text, items, marks }: { text: string; items: R
           style={{ top: tip.top, left: tip.left, width: `min(${TIP_WIDTH}px, 100%)` }}
           className="absolute z-10 flex flex-col gap-1 rounded-md border border-outline-strong bg-surface-container p-gutter-sm font-body text-body-sm text-on-surface"
         >
-          <span className="font-label text-label-sm">{CATEGORY[active.category].label}</span>
-          <span>{active.problem}</span>
-          <span>
-            <span className="font-label text-label-sm">Gợi ý: </span>
-            {active.suggestion}
-          </span>
+          {active.map((it, i) => (
+            <div key={i} className={cn('flex flex-col gap-1', i > 0 && 'border-t border-outline pt-1')}>
+              <span className="font-label text-label-sm">{CATEGORY[it.category].label}</span>
+              <span>{it.problem}</span>
+              <span>
+                <span className="font-label text-label-sm">Gợi ý: </span>
+                {it.suggestion}
+              </span>
+            </div>
+          ))}
         </div>
       )}
     </div>

@@ -1370,3 +1370,6 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Khác Stitch: thang 1–4 thay cho 100; "Đạt x/y yêu cầu" thay cho phần trăm; thêm danh sách yêu cầu đã có; ô JD nằm dưới phần điểm; chưa có
     "Sửa CV với AI", "Tải DOCX" (GĐ 3); thanh "Đang chọn đoạn" có thêm Hoàn tác và số lượt còn lại.
   - Giới hạn: AI chấm trên chữ gốc của CV, chưa tính phần bạn sửa ở trang kiểm tra; so khớp JD thì tính cả phần đã sửa.
+- **Tự thử GĐ 2 trên app thật** (AI giả, tài khoản thử, 1366 và 390px): 37 điểm kiểm đều đạt. Xem lại ảnh thì thấy thêm một lỗi kịch bản không bắt được:
+  hai góp ý trích cùng một câu thì "Xem trong CV" của góp ý sau không làm gì và khung góp ý chỉ hiện cái đầu. Đã sửa (`review-highlight.ts`:
+  `markOwners`), viết test đỏ trước. Frontend 582/582, Playwright 122/122.

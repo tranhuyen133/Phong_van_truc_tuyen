@@ -193,3 +193,19 @@ describe('ResumeFeedback: điểm và so khớp JD (specs/cv-day-du, GĐ 2)', ()
     expect(screen.getByRole('tooltip')).toBeInTheDocument();
   });
 });
+
+describe('ResumeFeedback: hai góp ý cùng một câu', () => {
+  it('khung góp ý hiện cả hai; "Xem trong CV" của góp ý thứ hai vẫn tới câu đó', async () => {
+    const [first] = review().items;
+    const second = { ...first, category: 'JD_MISMATCH' as const, problem: 'JD cần Docker.', suggestion: 'Thêm Docker nếu đã dùng.' };
+    vi.spyOn(resumeApi, 'reviews').mockResolvedValue(list([review({ items: [first, second] })]));
+    render(<ResumeFeedback token="tok" id="r1" />);
+    const buttons = await screen.findAllByRole('button', { name: /Xem trong CV/ });
+    const marks = screen.getByRole('region', { name: 'Chữ trong CV' }).querySelectorAll('mark');
+    expect(marks).toHaveLength(1);
+    await userEvent.click(buttons[1]);
+    expect(marks[0]).toHaveFocus();
+    expect(screen.getByRole('tooltip')).toHaveTextContent(first.problem);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('JD cần Docker.');
+  });
+});
