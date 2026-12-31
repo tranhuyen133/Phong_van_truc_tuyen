@@ -1,6 +1,6 @@
 import { assertProductionEnv, checkProductionEnv, nodeEnvOf, REQUIRED_IN_PRODUCTION, requiresProductionConfig } from './env-check.js';
 
-const ALL = ['DATABASE_URL', 'JWT_SECRET', 'AI_API_KEY', 'SMTP_HOST', 'MAIL_FROM', 'APP_URL', 'ADMIN_ALERT_EMAIL', 'RUNNER_SECRET'];
+const ALL = ['DATABASE_URL', 'JWT_SECRET', 'AI_API_KEY', 'SMTP_HOST', 'MAIL_FROM', 'APP_URL', 'ADMIN_ALERT_EMAIL', 'RUNNER_SECRET', 'TOTP_ENC_KEY'];
 const NODE_ENV_WARNING = 'NODE_ENV chưa đặt: không kiểm tra biến môi trường production';
 
 /** Cấu hình production hợp lệ đầy đủ (giá trị giả). */
@@ -14,6 +14,7 @@ const valid = (): NodeJS.ProcessEnv => ({
   APP_URL: 'https://luyen.vn',
   ADMIN_ALERT_EMAIL: 'admin@luyen.vn',
   RUNNER_SECRET: 'r'.repeat(16),
+  TOTP_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
 });
 
 /** Thông báo lỗi của assertProductionEnv (ném đúng một Error). */
@@ -27,8 +28,20 @@ function errorOf(env: NodeJS.ProcessEnv): string {
 }
 
 describe('danh sách biến bắt buộc', () => {
-  it('đúng 8 biến (thêm RUNNER_SECRET của vòng code), theo thứ tự cố định', () => {
+  it('đúng 9 biến (thêm RUNNER_SECRET của vòng code, TOTP_ENC_KEY của 2FA), theo thứ tự cố định', () => {
     expect(REQUIRED_IN_PRODUCTION).toEqual(ALL);
+  });
+});
+
+describe('TOTP_ENC_KEY (spec xac-thuc-2-lop)', () => {
+  it('không phải base64 của đúng 32 byte → sai, không in giá trị', () => {
+    const ngan = Buffer.from('linh-gac-16-byte').toString('base64');
+    const msg = errorOf({ ...valid(), TOTP_ENC_KEY: ngan });
+    expect(msg).toContain('TOTP_ENC_KEY (không phải base64 của 32 byte)');
+    expect(msg).not.toContain(ngan);
+    expect(checkProductionEnv({ ...valid(), TOTP_ENC_KEY: 'linh-gac khong phai base64' }).invalid).toEqual([
+      'TOTP_ENC_KEY (không phải base64 của 32 byte)',
+    ]);
   });
 });
 
@@ -60,7 +73,7 @@ describe('thiếu biến (tiêu chí 1–7)', () => {
     expect(msg).toContain('Sửa rồi khởi động lại (xem .env.example).');
   });
 
-  it('3. env chỉ có NODE_ENV=production → đủ 8 tên', () => {
+  it('3. env chỉ có NODE_ENV=production → đủ 9 tên', () => {
     expect(checkProductionEnv({ NODE_ENV: 'production' }).missing).toEqual(ALL);
     expect(errorOf({ NODE_ENV: 'production' })).toContain(`Thiếu: ${ALL.join(', ')}.`);
   });
@@ -88,6 +101,7 @@ describe('thiếu biến (tiêu chí 1–7)', () => {
       APP_URL: 'https://linh-gac-url.luyen.vn',
       ADMIN_ALERT_EMAIL: 'linh-gac-admin@luyen.vn',
       RUNNER_SECRET: 'khoa-runner-linh-gac-123',
+      TOTP_ENC_KEY: Buffer.from('linh gac khoa totp 32 byte dai!!').toString('base64'), // 32 byte: hợp lệ
     };
     const env: NodeJS.ProcessEnv = { NODE_ENV: 'production', ...sentinels }; // thiếu SMTP_HOST → có lỗi
     const msg = errorOf(env);

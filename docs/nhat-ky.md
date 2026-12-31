@@ -992,3 +992,28 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   lint, typecheck sạch.
 - So với Stitch màn 46/50: không có "Cài đặt thông báo"; các loại thông báo kiểu doanh nghiệp (phòng chờ, scorecard) thay
   bằng 5 loại của người tìm việc; máy tính mở trang riêng thay cho bảng nổi.
+
+## 2026-12-16 (khuya) — FR-37 Xác thực 2 lớp (nhánh `feat/fr37-2fa`, chồng trên `feat/fr43-thong-bao`)
+- Spec `specs/xac-thuc-2-lop/spec.md`. Mình chốt:
+  - TOTP tự viết bằng `node:crypto` (D5), kiểm bằng vector chuẩn RFC 6238;
+  - chống dùng lại mã bằng cột `totp_last_step` và UPDATE có điều kiện;
+  - mã dự phòng băm SHA-256 (ngẫu nhiên 40 bit nên không cần argon2);
+  - vé chờ 2FA ký bằng khóa riêng dẫn ra từ `JWT_SECRET`, có `purpose: '2fa'`; RolesGuard từ chối cả hai lớp;
+  - sai 5 lần theo tài khoản → 429 trong 15 phút (ThrottlerGuard có sẵn chỉ đếm theo IP);
+  - `TOTP_ENC_KEY` bắt buộc ở production; dev/test để trống dùng khóa dev và cảnh báo, để `.env` hiện tại không phải sửa;
+  - bước nhập mã nằm trong form đăng nhập, vé chỉ trong bộ nhớ; một ô nhập thay 6 ô rời.
+- Migration `20261216190000_xac_thuc_2_lop` (3 cột `users.totp_*`, bảng `totp_backup_codes`, FK xóa theo tài khoản):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR37-20261216-133452.dump` (277.431 B);
+  - chạy thử trên `interview_thu`: số dòng giữ nguyên, schema khớp; SQL không có lệnh DELETE/DROP/TRUNCATE (chỉ có
+    `ON DELETE CASCADE` của khóa ngoại);
+  - áp lên `interview` và `interview_test`.
+- TDD backend: test đỏ trước `totp.spec` (6 vector + lệch chu kỳ + dùng lại), `secret-cipher.spec`, `backup-codes.spec`,
+  `xac-thuc-2-lop.e2e-spec` (10). Đổi 5 test cũ (env-check: danh sách 9 biến, valid(), lính gác, tên test; auth.e2e: thêm
+  `twoFactorEnabled: false` vào hình dạng user); bảng trong commit 28c8844.
+- TDD frontend: `two-factor-step.spec` (6), `two-factor-setup.spec` (6), `two-factor-section.spec` (4), thêm 2 test vào
+  `login-form.spec`, 3 test vào `protected-page.spec`. Playwright `xac-thuc-2-lop.e2e.ts` (ảnh 65–67). Thư viện `qrcode`.
+- Kiểm: backend unit 357/357, e2e 281/281; frontend unit 395/395, Playwright 76/76; lint, typecheck sạch.
+- So với Stitch màn 6/7: không có chữ "dữ liệu ứng viên"; một ô nhập mã thay 6 ô; trang bật 2FA nằm trong khung ứng dụng
+  (có menu) thay cho trang trống; nút "Xong" thêm vào bước 3; đăng nhập 2 bước không có trang riêng.
+- Biết trước: đổi `TOTP_ENC_KEY` thì mã 6 số của người đã bật không giải mã được (lỗi 500); họ dùng mã dự phòng để vào và
+  tắt rồi bật lại. Ghi trong `.env.example`.

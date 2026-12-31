@@ -17,8 +17,16 @@ export interface AppSession {
  * Trang cần đăng nhập: không có token hoặc token hết hạn (401) thì về /dang-nhap;
  * có rồi thì bọc nội dung trong khung ứng dụng. Sai vai trò (mặc định trang của người tìm việc) thì về trang chính
  * của vai trò đó: quản trị về /quan-tri, người tìm việc về /trang-chu (spec quan-tri-chi-phi).
+ * `role="ANY"`: mọi vai trò đã đăng nhập (trang bật 2FA).
+ * FR-37 (D6): trang quản trị mà tài khoản chưa bật 2FA (`twoFactorEnabled === false`) thì chuyển tới /tai-khoan/2fa.
  */
-export function ProtectedPage({ role = 'JOB_SEEKER', children }: { role?: Role; children: (session: AppSession) => ReactNode }) {
+export function ProtectedPage({
+  role = 'JOB_SEEKER',
+  children,
+}: {
+  role?: Role | 'ANY';
+  children: (session: AppSession) => ReactNode;
+}) {
   const router = useRouter();
   const [session, setSession] = useState<AppSession | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,8 +42,12 @@ export function ProtectedPage({ role = 'JOB_SEEKER', children }: { role?: Role; 
       .me(token)
       .then((user) => {
         if (cancelled) return;
-        if (user.role !== role) {
+        if (role !== 'ANY' && user.role !== role) {
           router.replace(homeFor(user.role));
+          return;
+        }
+        if (role === 'ADMIN' && user.twoFactorEnabled === false) {
+          router.replace('/tai-khoan/2fa');
           return;
         }
         setSession({ token, user });

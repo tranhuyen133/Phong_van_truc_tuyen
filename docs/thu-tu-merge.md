@@ -47,6 +47,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 11 | `feat/fr38-tai-cv` | `feat/fr44-trang-thai` | 6 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr44-trang-thai...feat/fr38-tai-cv |
 | 12 | `feat/fr39-hoi-theo-cv` | `feat/fr38-tai-cv` | 4 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr38-tai-cv...feat/fr39-hoi-theo-cv |
 | 13 | `feat/fr43-thong-bao` | `feat/fr39-hoi-theo-cv` | 5 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr39-hoi-theo-cv...feat/fr43-thong-bao |
+| 14 | `feat/fr37-2fa` | `feat/fr43-thong-bao` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr43-thong-bao...feat/fr37-2fa |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -77,6 +78,10 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 13. **feat/fr43-thong-bao**: FR-43 thông báo trong ứng dụng: chuông có số chưa đọc, trang `/thong-bao` (Tất cả/Chưa đọc,
     đánh dấu đã đọc). Sự kiện: chấm xong, buổi bỏ dở (cả việc quét hằng ngày), thanh toán thành công, Pro sắp/đã hết hạn.
     **Có migration** `20261216170000_thong_bao` (bảng `notifications`; đã áp DB dev theo quy trình sao lưu).
+14. **feat/fr37-2fa**: FR-37 xác thực 2 lớp bằng ứng dụng xác thực (TOTP): bật ở `/tai-khoan/2fa` (QR, mã 6 số, 10 mã dự
+    phòng), đăng nhập 2 bước, tắt ở trang Tài khoản; quản trị viên chưa bật bị chuyển tới trang bật.
+    **Có migration** `20261216190000_xac_thuc_2_lop` (3 cột `users.totp_*`, bảng `totp_backup_codes`).
+    **Biến môi trường mới bắt buộc ở production:** `TOTP_ENC_KEY` (`openssl rand -base64 32`). Thư viện mới `qrcode` (đã duyệt).
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.
