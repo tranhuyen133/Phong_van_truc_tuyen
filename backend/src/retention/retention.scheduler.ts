@@ -64,7 +64,10 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
     }
     this.running = true;
     try {
-      await this.retention.purge(new Date());
+      const now = new Date();
+      await this.retention.purge(now);
+      // FR-43: buổi bỏ dở quá 24 giờ → ABANDONED + thông báo.
+      await this.retention.sweepAbandoned(now);
     } catch (err) {
       const name = err instanceof Error ? err.name : 'UnknownError';
       const code = typeof err === 'object' && err !== null && 'code' in err ? ` ${String(err.code)}` : '';

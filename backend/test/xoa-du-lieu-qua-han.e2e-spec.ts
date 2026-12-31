@@ -213,7 +213,7 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
     expect(a.sessions + b.sessions).toBe(6);
     expect(a.aiUsage + b.aiUsage).toBe(1);
 
-    expect(await retention.purge(NOW)).toEqual({ sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0 });
+    expect(await retention.purge(NOW)).toEqual({ sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0, notifications: 0 });
   });
 
   it('FR-38: CV không sửa quá 180 ngày bị xóa, CV mới giữ lại', async () => {
@@ -229,6 +229,18 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
     expect(r.resumes).toBe(1);
     expect(await prisma.resume.findUnique({ where: { id: old.id } })).toBeNull();
     expect(await prisma.resume.findUnique({ where: { id: fresh.id } })).not.toBeNull();
+  });
+
+  it('FR-43: thông báo quá 90 ngày bị xóa, thông báo mới giữ lại', async () => {
+    const u = await newUser('tb');
+    const old = await prisma.notification.create({ data: { userId: u, type: 'PRO_EXPIRED', targetId: 'cu', createdAt: truoc(91) } });
+    const fresh = await prisma.notification.create({ data: { userId: u, type: 'PRO_EXPIRING', targetId: 'moi', createdAt: truoc(89) } });
+
+    const r = await retention.purge(NOW);
+
+    expect(r.notifications).toBe(1);
+    expect(await prisma.notification.findUnique({ where: { id: old.id } })).toBeNull();
+    expect(await prisma.notification.findUnique({ where: { id: fresh.id } })).not.toBeNull();
   });
 
   it('39. NODE_ENV=development: dựng module rồi close() không để lại timer nào, không chạy purge', async () => {
@@ -267,7 +279,7 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
 
     const dong = logs.filter((l) => l.startsWith('Xóa dữ liệu quá hạn:'));
     expect(dong).toHaveLength(1);
-    expect(dong[0]).toMatch(/^Xóa dữ liệu quá hạn: 1 buổi, 0 dòng ai_usage, 0 hạn mức ngày, 0 token email, 0 CV \(\d+ ms\)$/);
+    expect(dong[0]).toMatch(/^Xóa dữ liệu quá hạn: 1 buổi, 0 dòng ai_usage, 0 hạn mức ngày, 0 token email, 0 CV, 0 thông báo \(\d+ ms\)$/);
     const tatCa = logs.join('\n');
     for (const bimat of [LINH_GAC, u, s, 'xoahan-e2e-', '@test.vn']) expect(tatCa).not.toContain(bimat);
   });

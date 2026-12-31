@@ -20,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { AnswerDto, CreateSessionDto } from './practice.dto.js';
 import { TurnConflictError, type TurnDone } from './practice.errors.js';
 import { SessionLocks } from './session-locks.js';
+import { notificationWrite, SESSION_NOTIFICATIONS } from '../notifications/notifications.service.js';
 import { EMPTY_EXTRACTED, parseExtracted, resumeSnapshot } from '../resume/resume-text.js';
 
 /** Một lượt AI stream: các mẩu chữ, kết thúc bằng lượt đã lưu. Bên gọi phải đọc tới hết (writeTurnStream). */
@@ -488,7 +489,10 @@ export class PracticeService {
           : s.turns.some((t) => t.speaker === 'USER');
       if (!gradable) {
         // Chưa trả lời câu nào: không chấm, không tốn tiền.
-        await this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED', endedAt: new Date() } });
+        await this.prisma.$transaction([
+          this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED', endedAt: new Date() } }),
+          notificationWrite(this.prisma, userId, 'SESSION_ABANDONED', id),
+        ]);
       } else {
         await this.finish(userId, id);
       }
@@ -537,6 +541,8 @@ export class PracticeService {
     await this.prisma.$transaction([
       this.prisma.aiUsage.updateMany({ where: { sessionId: id }, data: { sessionId: null } }),
       this.prisma.practiceSession.delete({ where: { id } }),
+      // FR-43: thông báo về buổi đã xóa không còn chỗ để mở.
+      this.prisma.notification.deleteMany({ where: { userId, type: { in: SESSION_NOTIFICATIONS }, targetId: id } }),
     ]);
   }
 
@@ -546,6 +552,7 @@ export class PracticeService {
       this.prisma.practiceSession.deleteMany({ where: { userId } }),
       // FR-38: "xóa toàn bộ dữ liệu" gồm cả CV đã tải.
       this.prisma.resume.deleteMany({ where: { userId } }),
+      this.prisma.notification.deleteMany({ where: { userId, type: { in: SESSION_NOTIFICATIONS } } }),
     ]);
   }
 
@@ -593,6 +600,8 @@ export class PracticeService {
         },
       }),
       this.prisma.practiceSession.update({ where: { id }, data: { status: 'COMPLETED', endedAt: new Date() } }),
+      // FR-43: báo nhận xét đã xong (người dùng có thể đã rời phòng luyện).
+      notificationWrite(this.prisma, userId, 'FEEDBACK_READY', id),
     ]);
   }
 
@@ -600,7 +609,10 @@ export class PracticeService {
     const s = await this.prisma.practiceSession.findFirst({ where: { id, userId }, include: sessionInclude });
     if (!s) throw new NotFoundException('Không tìm thấy buổi luyện');
     if (this.effectiveStatus(s) === 'ABANDONED' && s.status === 'IN_PROGRESS') {
-      await this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED' } });
+      await this.prisma.$transaction([
+        this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED' } }),
+        notificationWrite(this.prisma, userId, 'SESSION_ABANDONED', id),
+      ]);
       s.status = 'ABANDONED';
     }
     return s;

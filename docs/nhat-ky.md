@@ -965,3 +965,55 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Kiểm: backend unit 334/334, e2e 262/262 (cả bộ 3 lần liền); frontend unit 348/348, Playwright 68/68; lint, typecheck sạch.
 - So với Stitch màn 12: Stitch chọn CV bằng ô thả xuống kèm điểm ATS; bản này dùng thẻ lựa chọn như các mục khác của form và
   không có điểm ATS (FR-40 chưa làm).
+
+## 2026-12-16 (khuya) — FR-43 Thông báo trong ứng dụng (nhánh `feat/fr43-thong-bao`, chồng trên `feat/fr39-hoi-theo-cv`)
+- Spec `specs/thong-bao/spec.md`. Mình chốt:
+  - chuông là link tới trang `/thong-bao` ở mọi cỡ màn, không làm bảng nổi riêng;
+  - `target_id` là chữ: id buổi, id đơn, hoặc mốc `pro_until` (mỗi kỳ Pro một thông báo);
+  - việc quét buổi bỏ dở chạy cùng job 03:00, chỉ xét buổi bắt đầu trong 30 ngày;
+  - không có "Cài đặt thông báo".
+- Migration `20261216170000_thong_bao` (CREATE TYPE, CREATE TABLE, chỉ mục, khóa ngoại) theo quy trình:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR43-20261216-072100.dump` (274.499 B);
+  - chạy thử trên `interview_thu`, số dòng giữ nguyên, schema khớp; không có DELETE/DROP/TRUNCATE;
+  - áp lên `interview` và `interview_test`.
+- TDD backend:
+  - test đỏ trước: `thong-bao.e2e-spec` (8), `notifications.service.spec` (4), quét trong `retention.scheduler.spec` (1),
+    xóa 90 ngày trong `xoa-du-lieu-qua-han` (1);
+  - đổi 4 test cũ vì kết quả/log job xóa có thêm số thông báo và mock cần bảng mới; bảng trong commit ab1dbb9.
+- Lỗi thật tìm thấy khi chạy e2e cả bộ:
+  - `housekeeping` chọn người dùng rồi mới ghi thông báo; tài khoản bị xóa giữa hai bước → lỗi khóa ngoại, cả job dừng,
+    email nhắc hết hạn không gửi.
+  - Sửa bằng `notifyMany`: gặp P2003 thì ghi từng dòng, bỏ qua tài khoản đã xóa. Test đơn vị viết trước, đỏ rồi xanh.
+- Một lần chạy cả bộ, test "thanh toán thành công" của file mới đỏ một lần (196 ms) mà mình không giữ được log. 5 lần chạy
+  sau đều xanh. Còn ca `fr07-stream` "cả lượt quá giới hạn tổng" là lỗi chập chờn cũ (nhánh `fix/e2e-tran-ngan-sach`).
+- TDD frontend: test đỏ trước `format.spec` (12), `notification-bell.spec` (6), `notifications-page.spec` (7),
+  `app-shell.bell.spec` (2). Playwright `thong-bao.e2e.ts` (ảnh 64).
+- Kiểm: backend unit 339/339, e2e 271/271 (4/5 lần, lần đỏ là ca fr07 cũ); frontend unit 374/374, Playwright 70/70;
+  lint, typecheck sạch.
+- So với Stitch màn 46/50: không có "Cài đặt thông báo"; các loại thông báo kiểu doanh nghiệp (phòng chờ, scorecard) thay
+  bằng 5 loại của người tìm việc; máy tính mở trang riêng thay cho bảng nổi.
+
+## 2026-12-16 (khuya) — FR-37 Xác thực 2 lớp (nhánh `feat/fr37-2fa`, chồng trên `feat/fr43-thong-bao`)
+- Spec `specs/xac-thuc-2-lop/spec.md`. Mình chốt:
+  - TOTP tự viết bằng `node:crypto` (D5), kiểm bằng vector chuẩn RFC 6238;
+  - chống dùng lại mã bằng cột `totp_last_step` và UPDATE có điều kiện;
+  - mã dự phòng băm SHA-256 (ngẫu nhiên 40 bit nên không cần argon2);
+  - vé chờ 2FA ký bằng khóa riêng dẫn ra từ `JWT_SECRET`, có `purpose: '2fa'`; RolesGuard từ chối cả hai lớp;
+  - sai 5 lần theo tài khoản → 429 trong 15 phút (ThrottlerGuard có sẵn chỉ đếm theo IP);
+  - `TOTP_ENC_KEY` bắt buộc ở production; dev/test để trống dùng khóa dev và cảnh báo, để `.env` hiện tại không phải sửa;
+  - bước nhập mã nằm trong form đăng nhập, vé chỉ trong bộ nhớ; một ô nhập thay 6 ô rời.
+- Migration `20261216190000_xac_thuc_2_lop` (3 cột `users.totp_*`, bảng `totp_backup_codes`, FK xóa theo tài khoản):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR37-20261216-133452.dump` (277.431 B);
+  - chạy thử trên `interview_thu`: số dòng giữ nguyên, schema khớp; SQL không có lệnh DELETE/DROP/TRUNCATE (chỉ có
+    `ON DELETE CASCADE` của khóa ngoại);
+  - áp lên `interview` và `interview_test`.
+- TDD backend: test đỏ trước `totp.spec` (6 vector + lệch chu kỳ + dùng lại), `secret-cipher.spec`, `backup-codes.spec`,
+  `xac-thuc-2-lop.e2e-spec` (10). Đổi 5 test cũ (env-check: danh sách 9 biến, valid(), lính gác, tên test; auth.e2e: thêm
+  `twoFactorEnabled: false` vào hình dạng user); bảng trong commit 28c8844.
+- TDD frontend: `two-factor-step.spec` (6), `two-factor-setup.spec` (6), `two-factor-section.spec` (4), thêm 2 test vào
+  `login-form.spec`, 3 test vào `protected-page.spec`. Playwright `xac-thuc-2-lop.e2e.ts` (ảnh 65–67). Thư viện `qrcode`.
+- Kiểm: backend unit 357/357, e2e 281/281; frontend unit 395/395, Playwright 76/76; lint, typecheck sạch.
+- So với Stitch màn 6/7: không có chữ "dữ liệu ứng viên"; một ô nhập mã thay 6 ô; trang bật 2FA nằm trong khung ứng dụng
+  (có menu) thay cho trang trống; nút "Xong" thêm vào bước 3; đăng nhập 2 bước không có trang riêng.
+- Biết trước: đổi `TOTP_ENC_KEY` thì mã 6 số của người đã bật không giải mã được (lỗi 500); họ dùng mã dự phòng để vào và
+  tắt rồi bật lại. Ghi trong `.env.example`.

@@ -1,4 +1,4 @@
-# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39
+# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37
 
 **Tóm tắt:** bạn đã duyệt "theo đề xuất". Hai yêu cầu đầu tiên trong thứ tự đã xong, mỗi cái một nhánh đã push:
 - `feat/fr44-trang-thai` (FR-44, chỉ frontend):
@@ -14,7 +14,18 @@
   - Buổi giữ bản chép tóm tắt CV, sửa hay xóa CV sau đó không đổi buổi cũ. Nhận xét cuối buổi không chấm CV.
   - **Có migration** (chỉ thêm cột `resume_snapshot`), làm đúng quy trình sao lưu và chạy thử.
   - Sửa luôn một test chập chờn do FR-38 gây ra (job xóa CV chạy với giờ thật làm hỏng test xóa dữ liệu quá hạn).
-- Kiểm: backend unit 334, e2e 262; frontend unit 348, Playwright 68 (2 cỡ màn). Lint/typecheck sạch.
+- `feat/fr43-thong-bao` (FR-43): chuông thông báo và trang `/thong-bao`.
+  - 5 loại: chấm xong, buổi bỏ dở, thanh toán thành công, Pro còn ≤ 3 ngày, Pro đã hết hạn. Không email mới.
+  - **Có migration** (bảng `notifications`), làm đúng quy trình sao lưu và chạy thử.
+  - Mình tự chốt: chuông là link tới trang `/thong-bao` ở mọi cỡ màn (không làm bảng nổi riêng cho máy tính).
+  - Tìm ra và sửa một lỗi thật: job hằng ngày dừng giữa chừng nếu có người xóa tài khoản đúng lúc job chạy.
+- `feat/fr37-2fa` (FR-37): xác thực 2 lớp bằng ứng dụng xác thực (Google Authenticator, Authy, 1Password).
+  - Bật ở `/tai-khoan/2fa` (3 bước), đăng nhập 2 bước, tắt ở trang Tài khoản, 10 mã dự phòng dùng một lần.
+  - Quản trị viên chưa bật thì không vào được trang quản trị (bị chuyển tới trang bật).
+  - **Có migration**, làm đúng quy trình sao lưu và chạy thử. Thêm thư viện `qrcode` (đã duyệt).
+  - Mình tự chốt: bước nhập mã nằm ngay trong trang đăng nhập (không có trang `/dang-nhap/2fa` riêng); một ô nhập mã thay
+    cho 6 ô rời của Stitch; sai mã 5 lần thì khóa 15 phút theo tài khoản.
+- Kiểm: backend unit 357, e2e 281; frontend unit 395, Playwright 76 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
 ý chính vào một tờ phiếu, bạn sửa tờ phiếu đó, còn bản CV gốc thì không giữ lại.
@@ -22,10 +33,12 @@
 **Một chỗ mình tự chốt (bạn đổi được):** thanh dưới trên điện thoại chỉ đủ chỗ 5 mục nên có "CV", bỏ "Gói". "Gói" vẫn có ở
 menu máy tính, trang Tài khoản và hộp hết lượt.
 
-**Còn lại theo thứ tự:** FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47.
+**Còn lại theo thứ tự:** FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47.
 
 **Bạn cần làm:**
-- Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–12).
+- Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–14).
+- Trước khi ra mắt: đặt `TOTP_ENC_KEY` trên máy chủ (`openssl rand -base64 32`); thiếu thì production không khởi động.
+- Tài khoản quản trị (kể cả `admin@demo.vn` ở máy dev) phải bật 2FA khi vào trang quản trị lần tới.
 - Tài khoản demo `timviec@demo.vn` trên DB `interview_test` đã bấm đồng ý CV khi mình thử; CV thử đã xóa; có thêm 1 buổi luyện thử (dùng CV) trên tài khoản đó.
 
 ---
