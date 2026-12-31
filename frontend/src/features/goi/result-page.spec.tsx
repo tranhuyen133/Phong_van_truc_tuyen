@@ -41,6 +41,20 @@ describe('ResultPage (/goi/ket-qua)', () => {
     expect(screen.getByRole('link', { name: 'Về trang chủ' })).toHaveAttribute('href', '/trang-chu');
   });
 
+  it('tiêu đề "Thanh toán thành công" chỉ khi đơn đã PAID; trang không có thanh bên', async () => {
+    const order = vi.spyOn(billingApi, 'order').mockResolvedValue(orderStatus({ status: 'PAID', proUntil: PRO_UNTIL }));
+    setSearchParams('ma=123');
+    const paid = render(<ResultPage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Thanh toán thành công' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Điều hướng chính' })).toBeNull();
+    paid.unmount();
+    order.mockResolvedValue(orderStatus());
+    render(<ResultPage />);
+    expect(await screen.findByText(/Đang xác nhận thanh toán/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Kết quả thanh toán' })).toBeInTheDocument();
+    expect(screen.queryByText('Thanh toán thành công')).toBeNull();
+  });
+
   it('chưa có webhook: "Đang xác nhận", hỏi lại mỗi 2 giây cho tới khi PAID', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const order = vi

@@ -22,9 +22,12 @@ export interface AppSession {
  */
 export function ProtectedPage({
   role = 'JOB_SEEKER',
+  shell,
   children,
 }: {
   role?: Role | 'ANY';
+  /** Khung riêng thay cho khung ứng dụng (trang thanh toán không có menu). */
+  shell?: (content: ReactNode, user: PublicUser | null) => ReactNode;
   children: (session: AppSession) => ReactNode;
 }) {
   const router = useRouter();
@@ -71,8 +74,8 @@ export function ProtectedPage({
     router.replace('/dang-nhap');
   }
 
-  return (
-    <AppShell user={session?.user ?? null} token={session?.token} onLogout={logout}>
+  const content = (
+    <>
       {error && <Alert tone="error">{error}</Alert>}
       {session ? (
         children(session)
@@ -84,6 +87,12 @@ export function ProtectedPage({
           </div>
         )
       )}
+    </>
+  );
+  if (shell) return <>{shell(content, session?.user ?? null)}</>;
+  return (
+    <AppShell user={session?.user ?? null} token={session?.token} onLogout={logout}>
+      {content}
     </AppShell>
   );
 }

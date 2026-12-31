@@ -1,15 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { BillingService } from '../billing/billing.service.js';
+import { CV_AI_FREE_DAILY, CV_AI_PRO_DAILY, CV_REWRITE_FREE_DAILY, CV_REWRITE_PRO_DAILY } from '../common/cv-limits.js';
 import { vnDay } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-/** FR-40, FR-41: hạn mức lượt AI cho CV mỗi ngày (giờ VN), dùng chung cho góp ý CV và thư xin việc. */
-export const CV_AI_FREE_DAILY = 2;
-export const CV_AI_PRO_DAILY = 10;
-/** Spec cv-day-du: lượt viết lại một đoạn/câu, đếm riêng vì rẻ và hay bấm nhiều lần. */
-export const CV_REWRITE_FREE_DAILY = 10;
-export const CV_REWRITE_PRO_DAILY = 50;
+export { CV_AI_FREE_DAILY, CV_AI_PRO_DAILY };
 
 /** AI: chấm CV và tạo thư. REWRITE: viết lại một đoạn. */
 export type CvQuotaKind = 'AI' | 'REWRITE';

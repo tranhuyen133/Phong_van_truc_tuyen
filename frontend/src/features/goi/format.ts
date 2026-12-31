@@ -13,6 +13,12 @@ export function vnDate(iso: string): string {
   return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 }
 
+/** Hạn Pro sau khi mua thêm `days` ngày: còn hạn thì cộng dồn, hết hạn thì tính từ bây giờ (như backend). Chỉ để hiển thị. */
+export function proEnd(proUntil: string | null, days: number, now: Date): string {
+  const from = Math.max(now.getTime(), proUntil ? new Date(proUntil).getTime() : 0);
+  return new Date(from + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
 export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: BadgeTone }> = {
   PENDING: { label: 'Chờ thanh toán', tone: 'neutral' },
   PAID: { label: 'Đã thanh toán', tone: 'success' },

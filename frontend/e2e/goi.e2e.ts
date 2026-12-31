@@ -9,8 +9,8 @@ const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan',
 const PLANS = {
   purchasable: true,
   plans: [
-    { code: 'FREE', name: 'Miễn phí', priceVnd: 0, days: 0, dailyLimit: 3 },
-    { code: 'PRO_30', name: 'Pro 30 ngày', priceVnd: 99000, days: 30, dailyLimit: 10 },
+    { code: 'FREE', name: 'Miễn phí', priceVnd: 0, days: 0, dailyLimit: 3, cvAiDaily: 2, cvRewriteDaily: 10 },
+    { code: 'PRO_30', name: 'Pro 30 ngày', priceVnd: 99000, days: 30, dailyLimit: 10, cvAiDaily: 10, cvRewriteDaily: 50 },
   ],
 };
 const PRO_UNTIL = '2027-01-14T08:00:00.000Z';
@@ -72,13 +72,20 @@ async function shot(page: Page, name: string) {
 test('Mua Pro: trang Gói → thanh toán giả → kết quả chờ xác nhận rồi kích hoạt → Tài khoản có lịch sử', async ({ page }) => {
   await fakeBackend(page);
   await page.goto('/goi');
-  await expect(page.getByRole('heading', { level: 1, name: 'Gói luyện tập' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Gói dịch vụ cho người tìm việc' })).toBeVisible();
   const pro = page.getByRole('region', { name: 'Pro 30 ngày' });
   await expect(pro.getByText('99.000 đ')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Miễn phí' }).getByText('Đang dùng')).toBeVisible();
   await shot(page, '50-goi');
 
-  await pro.getByRole('button', { name: 'Mua Pro 30 ngày' }).click();
+  await pro.getByRole('link', { name: 'Nâng cấp Pro' }).click();
+  await expect(page).toHaveURL(/\/goi\/thanh-toan$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Thanh toán gói Pro' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tóm tắt đơn hàng' }).getByText('99.000 đ').first()).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await shot(page, '50b-thanh-toan');
+  await page.getByRole('button', { name: 'Thanh toán' }).click();
   await expect(page).toHaveURL(new RegExp(`/goi/thanh-toan-gia\\?ma=${CODE}$`));
   await expect(page.getByText('Trang thanh toán giả')).toBeVisible();
   await shot(page, '51-thanh-toan-gia');
@@ -88,12 +95,15 @@ test('Mua Pro: trang Gói → thanh toán giả → kết quả chờ xác nhậ
   await expect(page.getByText('Đang xác nhận thanh toán…')).toBeVisible();
   await shot(page, '52-ket-qua-cho');
   await expect(page.getByText('Đã kích hoạt Pro đến 14/01/2027')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Thanh toán thành công' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Chi tiết thanh toán' })).toContainText('Chuyển khoản QR (payOS)');
+  const start = await page.getByRole('link', { name: 'Bắt đầu buổi luyện mới' }).boundingBox();
+  expect(start?.height, 'nút không bị bẹp ở khổ hẹp').toBeGreaterThanOrEqual(40);
   await shot(page, '53-ket-qua-pro');
 
   await page.goto('/goi');
   await expect(pro.getByText('Pro đến 14/01/2027')).toBeVisible();
-  await expect(pro.getByRole('button', { name: 'Gia hạn thêm 30 ngày' })).toBeVisible();
+  await expect(pro.getByRole('link', { name: 'Gia hạn thêm 30 ngày' })).toBeVisible();
   await shot(page, '54-goi-dang-pro');
 
   await page.goto('/tai-khoan');

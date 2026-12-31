@@ -1,19 +1,19 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { cn } from '@/components/ui/cn';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { billingApi, practiceApi, type BillingMe, type Plan, type PlansResponse, type Quota } from '@/lib/api';
-import { goToExternal } from '@/lib/navigate';
 import { messageOf } from '../luyen-tap/format';
 import { vnd, vnDate } from './format';
 
-/** /goi — spec goi-tra-phi: so sánh gói, gói đang dùng, mua/gia hạn Pro qua payOS. Không có màn Stitch: dựng theo hệ thống thiết kế. */
+/** /goi — spec goi-tra-phi: so sánh gói, gói đang dùng; mua ở /goi/thanh-toan (Stitch #21, specs/trang-thanh-toan). */
 export function PlansPage() {
   return <ProtectedPage>{(s) => <View session={s} />}</ProtectedPage>;
 }
@@ -21,7 +21,6 @@ export function PlansPage() {
 function View({ session }: { session: AppSession }) {
   const [data, setData] = useState<{ plans: PlansResponse; me: BillingMe } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [buying, setBuying] = useState(false);
   /** Số buổi còn lại hôm nay (Stitch #21): phần phụ, lỗi thì ẩn. */
   const [quota, setQuota] = useState<Quota | null>(null);
 
@@ -46,24 +45,12 @@ function View({ session }: { session: AppSession }) {
     };
   }, [session.token]);
 
-  async function buy(plan: Plan) {
-    setBuying(true);
-    setError(null);
-    try {
-      const order = await billingApi.createOrder(session.token, plan.code);
-      goToExternal(order.checkoutUrl);
-    } catch (err) {
-      setError(messageOf(err));
-      setBuying(false);
-    }
-  }
-
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-gutter-lg">
       <div className="flex flex-col gap-1">
-        <h1 className="font-headline text-headline-lg text-on-surface">Gói luyện tập</h1>
+        <h1 className="font-headline text-headline-lg text-on-surface">Gói dịch vụ cho người tìm việc</h1>
         <p className="font-body text-body-md text-on-surface-variant">
-          Luyện miễn phí mỗi ngày, hoặc mua Pro 30 ngày để luyện nhiều hơn. Thanh toán bằng chuyển khoản QR qua payOS.
+          Luyện phỏng vấn, chấm CV và tạo thư xin việc miễn phí mỗi ngày, hoặc nâng cấp Pro để có nhiều lượt hơn.
         </p>
         {quota && (
           <p className="mt-2 inline-flex w-fit items-center gap-2 rounded-md border border-accent bg-accent-container px-3 py-1 font-label text-label-lg text-on-accent-container">
@@ -87,14 +74,7 @@ function View({ session }: { session: AppSession }) {
           {!data.plans.purchasable && <Alert tone="info">Chưa mở bán gói Pro. Bạn vẫn luyện được với gói miễn phí.</Alert>}
           <div className="grid gap-gutter-lg md:grid-cols-2">
             {data.plans.plans.map((plan) => (
-              <PlanCard
-                key={plan.code}
-                plan={plan}
-                me={data.me}
-                purchasable={data.plans.purchasable}
-                buying={buying}
-                onBuy={() => void buy(plan)}
-              />
+              <PlanCard key={plan.code} plan={plan} me={data.me} purchasable={data.plans.purchasable} />
             ))}
           </div>
           <Comparison plans={data.plans.plans} />
@@ -105,55 +85,62 @@ function View({ session }: { session: AppSession }) {
   );
 }
 
-function PlanCard({
-  plan,
-  me,
-  purchasable,
-  buying,
-  onBuy,
-}: {
-  plan: Plan;
-  me: BillingMe;
-  purchasable: boolean;
-  buying: boolean;
-  onBuy: () => void;
-}) {
+const INTRO = {
+  free: 'Phù hợp để làm quen với phỏng vấn AI và kiểm tra nhanh CV.',
+  paid: 'Dành cho người đang tích cực ứng tuyển và muốn luyện sâu mỗi ngày.',
+};
+
+function PlanCard({ plan, me, purchasable }: { plan: Plan; me: BillingMe; purchasable: boolean }) {
   const current = me.plan === plan.code;
   const paid = plan.priceVnd > 0;
   const titleId = `goi-${plan.code}`;
+  const cta = current ? `Gia hạn thêm ${plan.days} ngày` : 'Nâng cấp Pro';
   return (
-    <Card aria-labelledby={titleId} className={current ? 'flex flex-col border-primary' : 'flex flex-col'}>
-      <div className="flex items-start justify-between gap-gutter-sm border-b border-outline px-gutter-lg py-gutter-md">
-        <h2 id={titleId} className="font-title text-title-lg text-on-surface">
-          {plan.name}
-        </h2>
-        {current && <Badge tone="primary">Đang dùng</Badge>}
+    <section
+      aria-labelledby={titleId}
+      className={cn('flex flex-col gap-gutter-md rounded-lg bg-surface-container p-gutter-lg', paid ? 'border-2 border-primary' : 'border border-outline')}
+    >
+      <div className="flex items-start justify-between gap-gutter-sm">
+        <div className="flex flex-col gap-1">
+          <h2 id={titleId} className="font-headline text-headline-md text-on-surface">
+            {plan.name}
+          </h2>
+          <p className="font-body text-body-sm text-on-surface-variant">{paid ? INTRO.paid : INTRO.free}</p>
+        </div>
+        {paid && (current ? <Badge tone="primary">Đang dùng</Badge> : <Badge tone="accent">Phổ biến</Badge>)}
       </div>
-      <div className="flex flex-1 flex-col gap-gutter-md p-gutter-lg">
-        <p className="flex items-baseline gap-2">
-          <span className="font-headline text-headline-md text-on-surface">{vnd(plan.priceVnd)}</span>
-          {paid && <span className="font-body text-body-sm text-on-surface-variant">/ {plan.days} ngày</span>}
+      <p className="flex items-baseline gap-2 border-b border-outline pb-gutter-md">
+        <span className="font-display text-display-lg text-on-surface">{vnd(plan.priceVnd)}</span>
+        {paid && <span className="font-body text-body-md text-on-surface-variant">/ {plan.days} ngày</span>}
+      </p>
+      <ul className="flex flex-1 flex-col gap-gutter-sm font-body text-body-md text-on-surface">
+        <Feature>{`${plan.dailyLimit} buổi mỗi ngày: hỏi đáp và vòng code`}</Feature>
+        <Feature>{`${plan.cvAiDaily} lượt chấm CV hoặc tạo thư xin việc mỗi ngày`}</Feature>
+        <Feature>{`${plan.cvRewriteDaily} lượt viết lại đoạn thư mỗi ngày`}</Feature>
+        <Feature>Nhận xét thang 1–4 có lý do, theo dõi tiến bộ</Feature>
+        {paid && <Feature>Không tự gia hạn, không trừ tiền định kỳ</Feature>}
+      </ul>
+      {paid && current && me.proUntil && <p className="font-label text-label-lg text-primary-text">Pro đến {vnDate(me.proUntil)}</p>}
+      {paid &&
+        (purchasable ? (
+          <Link
+            href="/goi/thanh-toan"
+            className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 font-label text-label-lg text-on-primary hover:bg-primary-text"
+          >
+            {cta}
+          </Link>
+        ) : (
+          <Button size="lg" fullWidth disabled>
+            {cta}
+          </Button>
+        ))}
+      {paid && current && <p className="font-body text-body-sm text-on-surface-variant">Số ngày mua thêm được cộng vào hạn hiện tại.</p>}
+      {!paid && current && (
+        <p className="flex h-11 items-center justify-center rounded-md border border-outline bg-surface-container-low font-label text-label-lg text-on-surface-variant">
+          Đang dùng
         </p>
-        <ul className="flex flex-col gap-2 font-body text-body-md text-on-surface">
-          <Feature>{`${plan.dailyLimit} buổi mỗi ngày`}</Feature>
-          <Feature>Hỏi đáp và vòng code, nhận xét thang 1–4</Feature>
-          {paid && <Feature>Không tự gia hạn, không trừ tiền định kỳ</Feature>}
-        </ul>
-        {paid && current && me.proUntil && (
-          <p className="font-label text-label-lg text-primary-text">Pro đến {vnDate(me.proUntil)}</p>
-        )}
-        {paid && (
-          <div className="mt-auto flex flex-col gap-2">
-            <Button size="lg" fullWidth onClick={onBuy} loading={buying} disabled={!purchasable}>
-              {current ? `Gia hạn thêm ${plan.days} ngày` : `Mua ${plan.name}`}
-            </Button>
-            {current && (
-              <p className="font-body text-body-sm text-on-surface-variant">Số ngày mua thêm được cộng vào hạn hiện tại.</p>
-            )}
-          </div>
-        )}
-      </div>
-    </Card>
+      )}
+    </section>
   );
 }
 
@@ -183,6 +170,8 @@ function Comparison({ plans }: { plans: Plan[] }) {
   const rows: Array<[string, ReactNode, ReactNode]> = [
     ['Giá', vnd(free.priceVnd), `${vnd(pro.priceVnd)} / ${pro.days} ngày`],
     ['Số buổi mỗi ngày', `${free.dailyLimit} buổi`, `${pro.dailyLimit} buổi`],
+    ['Chấm CV, so khớp JD, tạo thư xin việc', `${free.cvAiDaily} lượt mỗi ngày`, `${pro.cvAiDaily} lượt mỗi ngày`],
+    ['Viết lại từng đoạn thư', `${free.cvRewriteDaily} lượt mỗi ngày`, `${pro.cvRewriteDaily} lượt mỗi ngày`],
     ['Hỏi đáp và vòng code', <Yes key="a" />, <Yes key="b" />],
     ['Nhận xét thang 1–4 có lý do, theo dõi tiến bộ', <Yes key="c" />, <Yes key="d" />],
     ['Thời hạn', 'Không giới hạn', `${pro.days} ngày, gia hạn thì cộng dồn`],

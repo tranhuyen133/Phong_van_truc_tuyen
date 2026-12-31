@@ -1106,6 +1106,10 @@ export interface Plan {
   days: number;
   /** Số buổi mỗi ngày. */
   dailyLimit: number;
+  /** Lượt chấm CV và tạo thư mỗi ngày (dùng chung). */
+  cvAiDaily: number;
+  /** Lượt viết lại một đoạn thư mỗi ngày. */
+  cvRewriteDaily: number;
 }
 
 export interface PlansResponse {

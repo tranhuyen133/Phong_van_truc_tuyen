@@ -29,7 +29,7 @@ const NAV: NavItem[] = [
   { href: '/luyen-tap', label: 'Luyện phỏng vấn', short: 'Luyện tập', icon: 'record_voice_over', ready: true },
   { href: '/cv', label: 'CV của tôi', short: 'CV', icon: 'description', ready: true },
   { href: '/tien-bo', label: 'Tiến bộ', short: 'Tiến bộ', icon: 'trending_up', ready: true },
-  { href: '/goi', label: 'Gói', short: 'Gói', icon: 'workspace_premium', ready: true, quick: false },
+  { href: '/goi', label: 'Gói dịch vụ', short: 'Gói', icon: 'workspace_premium', ready: true, quick: false },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 

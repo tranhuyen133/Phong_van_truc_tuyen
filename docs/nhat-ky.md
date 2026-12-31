@@ -1373,3 +1373,16 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - **Tự thử GĐ 2 trên app thật** (AI giả, tài khoản thử, 1366 và 390px): 37 điểm kiểm đều đạt. Xem lại ảnh thì thấy thêm một lỗi kịch bản không bắt được:
   hai góp ý trích cùng một câu thì "Xem trong CV" của góp ý sau không làm gì và khung góp ý chỉ hiện cái đầu. Đã sửa (`review-highlight.ts`:
   `markOwners`), viết test đỏ trước. Frontend 582/582, Playwright 122/122.
+- **Trang Gói dịch vụ, Thanh toán, Thanh toán thành công, giai đoạn 1** (`specs/trang-thanh-toan`, bạn duyệt), nhánh `feat/trang-thanh-toan`
+  (từ `feat/cv-2-cham-thu`). Không đổi DB, không thêm thư viện, không thêm lượt gọi AI.
+  - Backend: `GET /billing/plans` thêm `cvAiDaily`, `cvRewriteDaily`; hằng số hạn mức CV chuyển sang `common/cv-limits.ts` để `billing` và
+    `resume` cùng đọc mà không import vòng.
+  - Frontend: `/goi` dựng lại thẻ và bảng; trang mới `/goi/thanh-toan` (đơn chỉ tạo khi bấm "Thanh toán"); `/goi/ket-qua` có tiêu đề
+    "Thanh toán thành công" khi đơn `PAID`. Khung `CheckoutLayout` không có menu; `ProtectedPage` nhận `shell` để thay khung.
+  - Tìm thấy khi mua thử: hai cú bấm trong cùng một nhịp tạo hai đơn vì nút chỉ khóa sau khi React vẽ lại. Viết test đỏ trước, sửa bằng `useRef`.
+    Ở 390px nút "Bắt đầu buổi luyện mới" bị bẹp: đã sửa, thêm kiểm chiều cao vào Playwright.
+  - Test: backend 454/454; frontend 593/593; Playwright 122/122; lint, typecheck, build sạch; mua thử trên DB `interview_xem` với cổng giả
+    13/13. **e2e 419/420**: test "bấm đúp" của "Luyện lại" (`goc-luyen-tap.e2e-spec.ts`) đỏ, chạy riêng đỏ 3/4 lần. Chưa chạy
+    `test:e2e:that`, `test:sandbox`; chưa thử payOS thật.
+  - **Lỗi có sẵn, chưa sửa** (`practice.service.ts`, `retry`): khóa chỉ giữ trong lúc yêu cầu đầu chạy, nên yêu cầu thứ hai đến ngay sau
+    khi khóa nhả vẫn tạo thêm một buổi và trừ thêm một lượt. Thuộc phần Góc luyện tập (PR #43), không do thay đổi này.

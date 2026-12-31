@@ -1,8 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, authApi, billingApi, practiceApi } from '@/lib/api';
-import * as nav from '@/lib/navigate';
 import { saveToken } from '@/lib/session';
 import { resetNavigation } from '@/test/mocks';
 import { freeMe, me, plans, proMe } from './fixtures';
@@ -27,7 +25,7 @@ describe('PlansPage (/goi)', () => {
   it('gói miễn phí: hai thẻ gói có giá, lượt/ngày; thẻ Miễn phí "Đang dùng"; menu Gói đang sáng', async () => {
     vi.spyOn(billingApi, 'me').mockResolvedValue(freeMe());
     render(<PlansPage />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Gói luyện tập' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Gói dịch vụ cho người tìm việc' })).toBeInTheDocument();
     const free = await screen.findByRole('region', { name: 'Miễn phí' });
     const pro = screen.getByRole('region', { name: 'Pro 30 ngày' });
     expect(within(free).getByText('0 đ')).toBeInTheDocument();
@@ -36,36 +34,31 @@ describe('PlansPage (/goi)', () => {
     expect(within(pro).getByText('99.000 đ')).toBeInTheDocument();
     expect(within(pro).getByText(/10 buổi mỗi ngày/)).toBeInTheDocument();
     expect(within(pro).getByText(/Không tự gia hạn/)).toBeInTheDocument();
-    expect(within(pro).getByRole('button', { name: 'Mua Pro 30 ngày' })).toBeEnabled();
+    expect(within(pro).getByRole('link', { name: 'Nâng cấp Pro' })).toBeInTheDocument();
     screen.getAllByRole('link', { name: /Gói/ }).forEach((l) => expect(l).toHaveAttribute('aria-current', 'page'));
   });
 
-  it('bấm mua: tạo đơn rồi chuyển sang trang thanh toán', async () => {
+  it('nút nâng cấp dẫn tới trang thanh toán, chưa tạo đơn', async () => {
     vi.spyOn(billingApi, 'me').mockResolvedValue(freeMe());
-    const create = vi.spyOn(billingApi, 'createOrder').mockResolvedValue({
-      orderCode: 123,
-      planCode: 'PRO_30',
-      amountVnd: 99000,
-      status: 'PENDING',
-      paidAt: null,
-      createdAt: '2026-12-15T00:00:00.000Z',
-      checkoutUrl: 'https://pay.payos.vn/web/abc',
-    });
-    const go = vi.spyOn(nav, 'goToExternal').mockImplementation(() => undefined);
+    const create = vi.spyOn(billingApi, 'createOrder');
     render(<PlansPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Mua Pro 30 ngày' }));
-    expect(create).toHaveBeenCalledWith('tok', 'PRO_30');
-    expect(go).toHaveBeenCalledWith('https://pay.payos.vn/web/abc');
+    expect(await screen.findByRole('link', { name: 'Nâng cấp Pro' })).toHaveAttribute('href', '/goi/thanh-toan');
+    expect(create).not.toHaveBeenCalled();
   });
 
-  it('tạo đơn lỗi (quá nhiều đơn, cổng bận): báo lỗi, không chuyển trang', async () => {
+  it('quyền lợi CV lấy từ API: lượt chấm CV, thư xin việc và viết lại đoạn thư, trên thẻ và trong bảng', async () => {
     vi.spyOn(billingApi, 'me').mockResolvedValue(freeMe());
-    vi.spyOn(billingApi, 'createOrder').mockRejectedValue(new ApiError(429, ['Bạn đã tạo quá nhiều đơn trong một giờ. Thử lại sau nhé.']));
-    const go = vi.spyOn(nav, 'goToExternal').mockImplementation(() => undefined);
+    const data = plans();
+    data.plans[1] = { ...data.plans[1], cvAiDaily: 12, cvRewriteDaily: 60 };
+    vi.spyOn(billingApi, 'plans').mockResolvedValue(data);
     render(<PlansPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Mua Pro 30 ngày' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('quá nhiều đơn');
-    expect(go).not.toHaveBeenCalled();
+    const pro = await screen.findByRole('region', { name: 'Pro 30 ngày' });
+    expect(within(pro).getByText(/12 lượt chấm CV hoặc tạo thư/)).toBeInTheDocument();
+    expect(within(pro).getByText(/60 lượt viết lại/)).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'So sánh hai gói' });
+    expect(within(table).getByRole('row', { name: /Chấm CV, so khớp JD, tạo thư/ })).toHaveTextContent(/2 lượt.*12 lượt/);
+    expect(within(table).getByRole('row', { name: /Viết lại từng đoạn thư/ })).toHaveTextContent(/10 lượt.*60 lượt/);
+    expect(document.body.textContent).not.toMatch(/không giới hạn buổi|PDF \/ DOCX|giọng nói/i);
   });
 
   it('đang Pro: thẻ Pro "Đang dùng", hạn dùng; nút gia hạn cộng dồn', async () => {
@@ -74,7 +67,7 @@ describe('PlansPage (/goi)', () => {
     const pro = await screen.findByRole('region', { name: 'Pro 30 ngày' });
     expect(await within(pro).findByText('Đang dùng')).toBeInTheDocument();
     expect(within(pro).getByText(/Pro đến 20\/12\/2026/)).toBeInTheDocument();
-    expect(within(pro).getByRole('button', { name: 'Gia hạn thêm 30 ngày' })).toBeInTheDocument();
+    expect(within(pro).getByRole('link', { name: 'Gia hạn thêm 30 ngày' })).toHaveAttribute('href', '/goi/thanh-toan');
     expect(within(pro).getByText(/cộng vào hạn hiện tại/)).toBeInTheDocument();
   });
 
@@ -82,7 +75,7 @@ describe('PlansPage (/goi)', () => {
     vi.spyOn(billingApi, 'plans').mockResolvedValue(plans({ purchasable: false }));
     vi.spyOn(billingApi, 'me').mockResolvedValue(freeMe());
     render(<PlansPage />);
-    expect(await screen.findByRole('button', { name: 'Mua Pro 30 ngày' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Nâng cấp Pro' })).toBeDisabled();
     expect(screen.getByText(/Chưa mở bán gói Pro/)).toBeInTheDocument();
   });
 
