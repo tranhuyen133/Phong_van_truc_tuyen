@@ -49,6 +49,12 @@ describe('ResumeReview (/cv/[id], FR-38 màn 19)', () => {
     expect(screen.getByText('Đã lưu')).toBeInTheDocument();
   });
 
+  it('FR-40: có link "Góp ý CV" tới /cv/[id]/gop-y', async () => {
+    vi.spyOn(resumeApi, 'get').mockResolvedValue(detail());
+    render(<ResumeReview token="tok" id="r1" />);
+    expect(await screen.findByRole('link', { name: 'Góp ý CV' })).toHaveAttribute('href', '/cv/r1/gop-y');
+  });
+
   it('tên CV rỗng: báo lỗi, không gọi API', async () => {
     vi.spyOn(resumeApi, 'get').mockResolvedValue(detail());
     const save = vi.spyOn(resumeApi, 'save');

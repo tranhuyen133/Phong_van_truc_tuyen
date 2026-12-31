@@ -1017,3 +1017,24 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   (có menu) thay cho trang trống; nút "Xong" thêm vào bước 3; đăng nhập 2 bước không có trang riêng.
 - Biết trước: đổi `TOTP_ENC_KEY` thì mã 6 số của người đã bật không giải mã được (lỗi 500); họ dùng mã dự phòng để vào và
   tắt rồi bật lại. Ghi trong `.env.example`.
+
+## 2026-12-16 (khuya) — FR-40 AI góp ý CV (nhánh `feat/fr40-gop-y-cv`, chồng trên `feat/fr37-2fa`)
+- Spec `specs/gop-y-cv/spec.md`. Mình chốt:
+  - đường dẫn `/cv/[id]/gop-y` (Stitch ghi `/cham`, nhưng tính năng không chấm điểm);
+  - hạn mức miễn phí 2, Pro 10 lần/ngày là hằng số trong code; bộ đếm riêng `resume_ai_daily_usage`, FR-41 dùng chung;
+  - câu trích so khớp bỏ qua khác biệt khoảng trắng, thử thêm dạng NFC; lưu lại đúng đoạn trong CV để giao diện tô màu;
+  - bỏ khỏi màn Stitch: điểm /100, 5 tiêu chí có điểm, "% phù hợp JD", nút "Sửa CV với AI" (FR-42 đã hoãn).
+- Migration `20261216200000_gop_y_cv` (bảng `resume_reviews` xóa theo CV và tài khoản; bảng `resume_ai_daily_usage`):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR40-20261216-135000.dump` (279.503 B);
+  - chạy thử trên `interview_thu`: số dòng giữ nguyên, schema khớp; SQL không có DELETE/DROP/TRUNCATE;
+  - áp lên `interview` và `interview_test`.
+- TDD backend: test đỏ trước `review-result.spec` (11), `ai.service.cv-review.spec` (5), `gop-y-cv.e2e-spec` (6), thêm 1 test
+  xóa bộ đếm quá 180 ngày vào `xoa-du-lieu-qua-han`. Không đổi test cũ nào.
+- TDD frontend: `review-highlight.spec` (3), `resume-feedback.spec` (6), thêm 1 test link vào `resume-list.spec` và
+  `resume-review.spec`. Playwright `gop-y-cv.e2e.ts` (ảnh 68, 69).
+- Kiểm: backend unit 373/373, e2e 289 (1 đỏ là ca `fr07-stream` chập chờn cũ; chạy lại riêng xanh); frontend unit 406/406,
+  Playwright 78/78; lint, typecheck sạch.
+- Ghi chú khi chạy Playwright: cổng 3100 đang có `next dev` của thư mục này (không phải mình mở trong lượt này); Next 16 chỉ cho
+  một dev server mỗi thư mục nên mình dùng lại máy chủ đó (API đều giả trong trình duyệt), không tắt nó.
+- Biết trước: CV đọc từ PDF có dấu dạng tổ hợp (NFD) thì câu khớp sau khi chuẩn hóa không tô màu được trên trang (thẻ góp ý
+  vẫn hiện đủ).

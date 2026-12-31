@@ -5,7 +5,8 @@ import { TURN_FIRST_TOKEN_TIMEOUT_MS, TURN_TIMEOUT_MS, type AiConfig, type Model
 import { AiInvalidOutputError, AiProvider, type AiRequest, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
 import type { AiPurposeName, ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
-import { buildExtractResumePrompt, buildScorePrompt, buildStreamTurnPrompt, SCORE_SCHEMA } from './prompts.js';
+import { buildExtractResumePrompt, buildReviewResumePrompt, buildScorePrompt, buildStreamTurnPrompt, SCORE_SCHEMA } from './prompts.js';
+import { normalizeReview, REVIEW_SCHEMA, type ReviewResult } from '../resume/review-result.js';
 import { EXTRACT_SCHEMA, normalizeExtracted, type ExtractedResume } from '../resume/resume-text.js';
 import { ActionLineParser, type StreamAction } from './turn-protocol.js';
 import { parseScore } from './validate.js';
@@ -234,6 +235,19 @@ export class AiService {
       { purpose: 'CV_EXTRACT', system, user, schema: EXTRACT_SCHEMA, maxTokens: 1500, context: { kind: 'cv', text } },
       owner,
       normalizeExtracted,
+    );
+  }
+
+  /**
+   * FR-40: góp ý CV (model chấm, D4). Chỉ giữ góp ý trích câu có thật trong CV. Sai khung thử lại 1 lần rồi 502;
+   * AI tắt hoặc chạm trần → 503.
+   */
+  reviewResume(text: string, jdText: string | null, owner: UsageOwner): Promise<ReviewResult> {
+    const { system, user } = buildReviewResumePrompt(text, jdText);
+    return this.call(
+      { purpose: 'CV_REVIEW', system, user, schema: REVIEW_SCHEMA, maxTokens: 4000, context: { kind: 'cv-review', text, jdText } },
+      owner,
+      (json) => normalizeReview(json, text, jdText !== null),
     );
   }
 

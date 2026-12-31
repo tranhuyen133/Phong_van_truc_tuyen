@@ -65,6 +65,8 @@ model User {
   resumes            Resume[]
   notifications      Notification[]
   totpBackupCodes    TotpBackupCode[]
+  resumeReviews      ResumeReview[]
+  resumeAiDailyUsage ResumeAiDailyUsage[]
 
   @@map("users")
 }
@@ -82,7 +84,8 @@ model Resume {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviews ResumeReview[]
 
   @@index([userId, createdAt])
   @@index([updatedAt])
@@ -474,4 +477,31 @@ model TotpBackupCode {
 
   @@index([userId])
   @@map("totp_backup_codes")
+}
+
+/// FR-40: một lần AI góp ý CV. Xóa CV (hoặc tài khoản) thì xóa theo. Kết quả không có trường điểm nào.
+model ResumeReview {
+  id        String   @id @default(uuid()) @db.Uuid
+  resumeId  String   @map("resume_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  jdText    String?  @map("jd_text")
+  /// { summary, items: [{ category, quote, problem, suggestion }] }; quote là đoạn có thật trong resumes.text.
+  result    Json
+  createdAt DateTime @default(now()) @map("created_at")
+  resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId, createdAt])
+  @@map("resume_reviews")
+}
+
+/// FR-40 (dùng chung với FR-41): số lần dùng AI cho CV mỗi ngày (giờ Việt Nam), trừ bằng một câu lệnh.
+model ResumeAiDailyUsage {
+  userId String   @map("user_id") @db.Uuid
+  day    DateTime @db.Date
+  count  Int      @default(0)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("resume_ai_daily_usage")
 }

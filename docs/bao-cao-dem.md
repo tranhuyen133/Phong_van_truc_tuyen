@@ -1,4 +1,4 @@
-# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37
+# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40
 
 **Tóm tắt:** bạn đã duyệt "theo đề xuất". Hai yêu cầu đầu tiên trong thứ tự đã xong, mỗi cái một nhánh đã push:
 - `feat/fr44-trang-thai` (FR-44, chỉ frontend):
@@ -25,7 +25,14 @@
   - **Có migration**, làm đúng quy trình sao lưu và chạy thử. Thêm thư viện `qrcode` (đã duyệt).
   - Mình tự chốt: bước nhập mã nằm ngay trong trang đăng nhập (không có trang `/dang-nhap/2fa` riêng); một ô nhập mã thay
     cho 6 ô rời của Stitch; sai mã 5 lần thì khóa 15 phút theo tài khoản.
-- Kiểm: backend unit 357, e2e 281; frontend unit 395, Playwright 76 (2 cỡ màn). Lint/typecheck sạch.
+- `feat/fr40-gop-y-cv` (FR-40): trang "Góp ý CV" (`/cv/[id]/gop-y`, mở từ trang kiểm tra CV hoặc danh sách CV).
+  - Dán JD nếu muốn; AI chỉ ra câu mơ hồ, lỗi chính tả, câu thiếu số liệu, chỗ chưa khớp JD; mỗi góp ý trích đúng một câu trong
+    CV (câu được tô màu) và gợi ý cách viết lại. Không có điểm /100.
+  - Câu AI "trích" mà không có trong CV bị bỏ trước khi lưu. Xem lại được các lần góp ý cũ; xóa CV thì xóa theo.
+  - Hạn mức riêng: miễn phí 2, Pro 10 lần/ngày; hết lượt → báo lỗi, giữ kết quả cũ. FR-41 (thư xin việc) sẽ dùng chung.
+  - **Có migration** (2 bảng mới), làm đúng quy trình sao lưu và chạy thử.
+  - Mình tự chốt: đường dẫn `/gop-y` thay cho `/cham` của Stitch (không chấm điểm); hạn mức là hằng số trong code.
+- Kiểm (sau FR-40): backend unit 373, e2e 289; frontend unit 406, Playwright 78 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
 ý chính vào một tờ phiếu, bạn sửa tờ phiếu đó, còn bản CV gốc thì không giữ lại.
@@ -33,7 +40,7 @@
 **Một chỗ mình tự chốt (bạn đổi được):** thanh dưới trên điện thoại chỉ đủ chỗ 5 mục nên có "CV", bỏ "Gói". "Gói" vẫn có ở
 menu máy tính, trang Tài khoản và hộp hết lượt.
 
-**Còn lại theo thứ tự:** FR-40, FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47.
+**Còn lại theo thứ tự:** FR-46, FR-21 UI, FR-45, FR-48, FR-41, FR-47.
 
 **Bạn cần làm:**
 - Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–14).

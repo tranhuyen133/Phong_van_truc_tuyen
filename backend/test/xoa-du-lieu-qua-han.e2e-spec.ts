@@ -216,6 +216,23 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
     expect(await retention.purge(NOW)).toEqual({ sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0, resumes: 0, notifications: 0 });
   });
 
+  it('FR-40: resume_ai_daily_usage cũ hơn 180 ngày (ngày VN) bị xóa, cộng vào số hạn mức ngày', async () => {
+    const u = await newUser('cvai');
+    const ngay = (d: string) => new Date(`${d}T00:00:00.000Z`);
+    await prisma.resumeAiDailyUsage.createMany({
+      data: [
+        { userId: u, day: ngay('2000-12-02'), count: 2 },
+        { userId: u, day: ngay('2000-12-03'), count: 1 },
+      ],
+    });
+
+    const r = await retention.purge(NOW);
+
+    expect(r.dailyUsage).toBe(1);
+    const con = await prisma.resumeAiDailyUsage.findMany({ where: { userId: u } });
+    expect(con.map((x) => x.day.toISOString().slice(0, 10))).toEqual(['2000-12-03']);
+  });
+
   it('FR-38: CV không sửa quá 180 ngày bị xóa, CV mới giữ lại', async () => {
     const u = await newUser('cv');
     const empty = { summary: '', experience: [], projects: [], skills: [], education: [] };

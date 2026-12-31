@@ -69,3 +69,10 @@ export interface ResumeContext {
   kind: 'cv';
   text: string;
 }
+
+/** FR-40: chữ CV (đã ẩn liên hệ) và JD tùy chọn gửi đi để góp ý. */
+export interface ResumeReviewContext {
+  kind: 'cv-review';
+  text: string;
+  jdText: string | null;
+}

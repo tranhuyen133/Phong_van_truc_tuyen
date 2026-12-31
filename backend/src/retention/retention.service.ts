@@ -54,7 +54,10 @@ export class RetentionService {
     const result: PurgeResult = {
       sessions: await this.inBatches('practice_sessions', batch, () => this.sessionBatch(now, batch)),
       aiUsage: await this.inBatches('ai_usage', batch, () => this.aiUsageBatch(now, batch)),
-      dailyUsage: await this.inBatches('practice_daily_usage', batch, () => this.dailyUsageBatch(now, batch)),
+      // FR-40: bộ đếm lượt AI cho CV cùng mốc 180 ngày, cộng chung vào "hạn mức ngày".
+      dailyUsage:
+        (await this.inBatches('practice_daily_usage', batch, () => this.dailyUsageBatch(now, batch))) +
+        (await this.inBatches('resume_ai_daily_usage', batch, () => this.cvAiUsageBatch(now, batch))),
       emailTokens: await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch)),
       resumes: await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch)),
       notifications: await this.inBatches('notifications', batch, () => this.notificationBatch(now, batch)),
@@ -122,6 +125,23 @@ export class RetentionService {
     });
     if (rows.length === 0) return { found: 0, deleted: 0 };
     const { count } = await this.prisma.practiceDailyUsage.deleteMany({
+      where: { OR: rows.map((r) => ({ userId: r.userId, day: r.day })) },
+    });
+    return { found: rows.length, deleted: count };
+  }
+
+  /** FR-40: bộ đếm lượt AI cho CV, cùng mốc ngày VN như practice_daily_usage. */
+  private async cvAiUsageBatch(now: Date, batch: number): Promise<BatchStep> {
+    const today = new Date(`${vnDay(now)}T00:00:00.000Z`);
+    const cutoff = new Date(today.getTime() - RETENTION_DAYS * DAY_MS);
+    const rows = await this.prisma.resumeAiDailyUsage.findMany({
+      where: { day: { lt: cutoff } },
+      select: { userId: true, day: true },
+      take: batch,
+      orderBy: [{ userId: 'asc' }, { day: 'asc' }],
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.resumeAiDailyUsage.deleteMany({
       where: { OR: rows.map((r) => ({ userId: r.userId, day: r.day })) },
     });
     return { found: rows.length, deleted: count };
