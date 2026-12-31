@@ -26,6 +26,11 @@ function backend() {
 
     if (path === '/auth/me') return json(200, ADMIN);
     if (path === '/notifications/unread-count') return json(200, { count: 0 });
+    if (path === '/admin/audit-logs/actors') return json(200, [ACTOR, { id: 'a2', name: 'Lê Hoàng Phúc' }]);
+    if (path === '/admin/audit-logs/export') {
+      requests.push(url.searchParams);
+      return route.fulfill({ status: 200, contentType: 'text/csv; charset=utf-8', body: '\uFEFF"Thời gian"\r\n' });
+    }
     if (path === '/admin/audit-logs') {
       requests.push(url.searchParams);
       const q = url.searchParams;
@@ -88,4 +93,16 @@ test('Nhật ký thao tác: xem 30 ngày, xem thêm, lọc theo loại; không c
   await page.getByLabel('Loại thao tác').selectOption('TRACK_UPDATE');
   await expect(table.locator('tbody tr')).toHaveCount(1);
   expect(requests.at(-1)?.get('action')).toBe('TRACK_UPDATE');
+
+  // Lọc theo người, khoảng ngày nhanh rồi xuất CSV: file tải về theo đúng bộ lọc đang chọn.
+  await page.getByLabel('Người thực hiện').selectOption({ label: 'Trần Minh' });
+  await page.getByLabel('Khoảng ngày').selectOption({ label: '7 ngày qua' });
+  await expect.poll(() => requests.at(-1)?.get('actorId')).toBe('a1');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Xuất CSV' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^nhat-ky-.*\.csv$/);
+  expect(Object.fromEntries(requests.at(-1) ?? [])).toMatchObject({ action: 'TRACK_UPDATE', actorId: 'a1' });
+  await page.getByLabel('Khoảng ngày').selectOption({ label: 'Tùy chọn' });
+  await expect(page.getByLabel('Từ ngày')).toBeVisible();
+  await shot(page, '71-nhat-ky-tuy-chon');
 });

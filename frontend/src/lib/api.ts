@@ -58,7 +58,7 @@ async function parseJson(res: Response): Promise<unknown> {
   }
 }
 
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function send(path: string, options: RequestOptions): Promise<Response> {
   const { method = 'GET', body, token } = options;
   const headers = new Headers({ Accept: 'application/json' });
   // FormData (tải file): trình duyệt tự đặt Content-Type multipart kèm boundary.
@@ -66,9 +66,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (body !== undefined && !form) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    return await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
@@ -76,10 +75,31 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   } catch {
     throw new ApiError(0, [NETWORK_ERROR]);
   }
+}
 
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await send(path, options);
   const data = await parseJson(res);
   if (!res.ok) throw new ApiError(res.status, readMessages(data), readCode(data));
   return data as T;
+}
+
+/** Tải file (không phải JSON). Lỗi thì backend vẫn trả JSON như thường. */
+async function requestBlob(path: string, token: string): Promise<Blob> {
+  const res = await send(path, { token });
+  if (!res.ok) {
+    const data = await parseJson(res);
+    throw new ApiError(res.status, readMessages(data), readCode(data));
+  }
+  return res.blob();
+}
+
+/** Bỏ trường rỗng; không còn trường nào thì chuỗi rỗng. */
+function query(q: object): string {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
 }
 
 /* ---------- Tài khoản (khớp backend/src/auth) ---------- */
@@ -589,19 +609,43 @@ export const adminApi = {
   /** Cấp Pro tay, cộng dồn như mua; ghi sổ ADMIN kèm lý do. */
   grantPro: (token: string, input: GrantProInput) =>
     request<{ proUntil: string }>('/admin/billing/grants', { method: 'POST', token, body: input }),
-  /** Spec khong-gian-phong-van-vien: danh sách, cấp, thu hồi vai trò phỏng vấn viên. */
-  interviewers: (token: string) => request<Interviewer[]>('/admin/interviewers', { token }),
-  grantInterviewer: (token: string, email: string) =>
-    request<Interviewer>('/admin/interviewers', { method: 'POST', token, body: { email } }),
+  /** Spec cai-dat-phong-van: cài đặt không gian phỏng vấn. */
+  workspace: (token: string) => request<Workspace>('/admin/workspace', { token }),
+  updateWorkspace: (token: string, input: WorkspaceInput) => request<Workspace>('/admin/workspace', { method: 'PATCH', token, body: input }),
+  uploadLogo: (token: string, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request<Workspace>('/admin/workspace/logo', { method: 'PUT', token, body });
+  },
+  removeLogo: (token: string) => request<Workspace>('/admin/workspace/logo', { method: 'DELETE', token }),
+  members: (token: string) => request<MemberList>('/admin/members', { token }),
+  /** Tối đa 10 email; mỗi email một kết quả riêng. */
+  inviteMembers: (token: string, emails: string[]) =>
+    request<{ results: InviteResult[] }>('/admin/members/invites', { method: 'POST', token, body: { emails } }),
+  /** Tạo link mới, link trong thư cũ hết dùng được. */
+  resendInvite: (token: string, id: string) =>
+    request<{ sent: boolean }>(`/admin/members/invites/${encodeURIComponent(id)}/resend`, { method: 'POST', token }),
+  cancelInvite: (token: string, id: string) =>
+    request<void>(`/admin/members/invites/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  scorecardTemplates: (token: string) => request<ScorecardTemplate[]>('/admin/scorecard-templates', { token }),
+  createScorecardTemplate: (token: string, input: ScorecardInput) =>
+    request<ScorecardTemplate>('/admin/scorecard-templates', { method: 'POST', token, body: input }),
+  replaceScorecardTemplate: (token: string, id: string, input: ScorecardInput) =>
+    request<ScorecardTemplate>(`/admin/scorecard-templates/${encodeURIComponent(id)}`, { method: 'PUT', token, body: input }),
+  duplicateScorecardTemplate: (token: string, id: string) =>
+    request<ScorecardTemplate>(`/admin/scorecard-templates/${encodeURIComponent(id)}/duplicate`, { method: 'POST', token }),
+  setDefaultScorecardTemplate: (token: string, id: string) =>
+    request<ScorecardTemplate>(`/admin/scorecard-templates/${encodeURIComponent(id)}/default`, { method: 'POST', token }),
+  deleteScorecardTemplate: (token: string, id: string) =>
+    request<void>(`/admin/scorecard-templates/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  /** Thu hồi vai trò phỏng vấn viên (spec khong-gian-phong-van-vien). */
   revokeInterviewer: (token: string, id: string) =>
     request<void>(`/admin/interviewers/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-46: nhật ký thao tác quản trị, mới nhất trước, 50 dòng một trang. */
-  auditLogs: (token: string, q: AuditLogQuery) => {
-    const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
-    const qs = params.toString();
-    return request<AuditLogPage>(`/admin/audit-logs${qs ? `?${qs}` : ''}`, { token });
-  },
+  auditLogs: (token: string, q: AuditLogQuery) => request<AuditLogPage>(`/admin/audit-logs${query(q)}`, { token }),
+  /** Những người có dòng nhật ký (cho ô lọc). */
+  auditActors: (token: string) => request<{ id: string; name: string }[]>('/admin/audit-logs/actors', { token }),
+  exportAuditLogs: (token: string, q: Omit<AuditLogQuery, 'cursor'>) => requestBlob(`/admin/audit-logs/export${query(q)}`, token),
   /** FR-21: mọi vị trí, cả đã tắt, kèm tiêu chí và số buổi. */
   tracks: (token: string) => request<AdminTrack[]>('/admin/tracks', { token }),
   /** FR-21: vị trí mới luôn tắt cho tới khi có đủ tiêu chí. */
@@ -656,6 +700,118 @@ export const interviewerApi = {
     request<AdminQuestion>(`/interviewer/questions/${encodeURIComponent(id)}`, { method: 'PUT', token, body: input }),
   verifyQuestion: (token: string, id: string) =>
     request<VerifyOutcome>(`/interviewer/questions/${encodeURIComponent(id)}/verify`, { method: 'POST', token }),
+
+  /** 20 người mỗi trang; `from`, `to` lọc theo ngày của buổi, giờ Việt Nam. */
+  candidates: (token: string, q: CandidateQuery) => request<CandidatePage>(`/interviewer/candidates${query({ ...q, page: q.page && String(q.page) })}`, { token }),
+  createCandidate: (token: string, input: CandidateInput) =>
+    request<Candidate>('/interviewer/candidates', { method: 'POST', token, body: input }),
+  updateCandidate: (token: string, id: string, input: CandidateInput) =>
+    request<Candidate>(`/interviewer/candidates/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
+  /** Xóa hẳn, gồm mọi buổi của người này. */
+  deleteCandidate: (token: string, id: string) =>
+    request<void>(`/interviewer/candidates/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  colleagues: (token: string) => request<{ id: string; name: string }[]>('/interviewer/colleagues', { token }),
+  scorecardTemplates: (token: string) => request<ScorecardOption[]>('/interviewer/scorecard-templates', { token }),
+  /** Trùng lịch → 409, mã SCHEDULE_CONFLICT. `emailSent: false`: buổi đã tạo nhưng chưa gửi được email. */
+  createInterview: (token: string, input: InterviewInput) =>
+    request<{ id: string; emailSent: boolean }>('/interviewer/interviews', { method: 'POST', token, body: input }),
+  interview: (token: string, id: string) => request<InterviewDetail>(`/interviewer/interviews/${encodeURIComponent(id)}`, { token }),
+  resendInterviewInvite: (token: string, id: string) =>
+    request<{ emailSent: boolean }>(`/interviewer/interviews/${encodeURIComponent(id)}/resend-invite`, { method: 'POST', token }),
+};
+
+export interface Candidate {
+  id: string;
+  name: string;
+  email: string;
+  position: string;
+  yearsExperience: number | null;
+  skills: string[];
+  note: string | null;
+  interviewCount: number;
+  /** Buổi có giờ muộn nhất, có thể ở tương lai. */
+  lastInterview: { id: string; startsAt: string } | null;
+}
+export interface CandidatePage {
+  items: Candidate[];
+  total: number;
+  positions: string[];
+}
+export interface CandidateQuery {
+  q?: string;
+  position?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+}
+/** `note` rỗng = xóa ghi chú. */
+export type CandidateInput = Pick<Candidate, 'name' | 'email' | 'position' | 'yearsExperience' | 'skills'> & { note: string };
+
+export interface ScorecardOption {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  criteriaCount: number;
+}
+export type InterviewDuration = 30 | 45 | 60 | 90;
+export interface InterviewInput {
+  title: string;
+  position: string;
+  /** ISO kèm múi giờ. */
+  startsAt: string;
+  durationMin: InterviewDuration;
+  meetingUrl: string;
+  note: string;
+  scorecardTemplateId: string;
+  candidate: { name: string; email: string };
+  interviewerIds: string[];
+  observerIds: string[];
+  /** Theo thứ tự hỏi. */
+  questionIds: string[];
+}
+export type InterviewStatus = 'SCHEDULED' | 'ONGOING' | 'ENDED';
+export type InterviewRole = 'HOST' | 'INTERVIEWER' | 'OBSERVER';
+export type InterviewInviteState = 'PENDING' | 'ACCEPTED' | 'DECLINED';
+export interface InterviewDetail {
+  id: string;
+  title: string;
+  position: string;
+  startsAt: string;
+  durationMin: number;
+  status: InterviewStatus;
+  meetingUrl: string;
+  note: string | null;
+  scorecardName: string;
+  criteria: { name: string; required: boolean; levels: string[] }[];
+  candidate: Pick<Candidate, 'id' | 'name' | 'email' | 'position' | 'yearsExperience' | 'skills'>;
+  participants: { id: string; name: string; role: InterviewRole }[];
+  questions: { id: string; title: string; difficulty: Difficulty; tags: string[] }[];
+  /** `sentAt` null = chưa gửi được email. */
+  invite: { state: InterviewInviteState; sentAt: string | null; respondedAt: string | null } | null;
+  /** Buổi khác của cùng ứng viên. */
+  others: { id: string; title: string; startsAt: string; status: InterviewStatus }[];
+}
+
+/** Trang lời mời của ứng viên (không đăng nhập): token trong link là chìa khóa. */
+export interface CandidateInvite {
+  workspaceName: string;
+  hasLogo: boolean;
+  retentionDays: number;
+  candidateName: string;
+  title: string;
+  startsAt: string;
+  durationMin: number;
+  meetingUrl: string;
+  interviewers: string[];
+  state: InterviewInviteState;
+  /** false khi buổi đã bắt đầu. */
+  canRespond: boolean;
+}
+export const candidateInviteApi = {
+  info: (inviteToken: string) => request<CandidateInvite>(`/invites/${encodeURIComponent(inviteToken)}`),
+  respond: (inviteToken: string, answer: 'ACCEPTED' | 'DECLINED') =>
+    request<{ state: InterviewInviteState }>(`/invites/${encodeURIComponent(inviteToken)}/respond`, { method: 'POST', body: { answer } }),
+  calendarUrl: (inviteToken: string) => `${API_BASE}/invites/${encodeURIComponent(inviteToken)}/calendar`,
 };
 
 export interface InterviewerQuestionSummary extends AdminQuestionSummary {
@@ -663,11 +819,73 @@ export interface InterviewerQuestionSummary extends AdminQuestionSummary {
   correctRate: number | null;
 }
 
-export interface Interviewer {
+/* ---------- Cài đặt không gian phỏng vấn (specs/cai-dat-phong-van). ---------- */
+
+export interface Workspace {
+  name: string;
+  /** Không có '@'; null = mời được mọi tên miền. */
+  emailDomain: string | null;
+  language: 'vi' | 'en';
+  retentionDays: 30 | 90 | 180;
+  logoUpdatedAt: string | null;
+}
+export type WorkspaceInput = Partial<Pick<Workspace, 'name' | 'language' | 'retentionDays'> & { emailDomain: string }>;
+
+export interface Member {
   id: string;
   name: string;
   emailMasked: string;
+  role: 'ADMIN' | 'INTERVIEWER';
+  joinedAt: string | null;
 }
+export interface PendingInvite {
+  id: string;
+  emailMasked: string;
+  expiresAt: string;
+  expired: boolean;
+  /** false = email chưa gửi được. */
+  sent: boolean;
+}
+export interface MemberList {
+  members: Member[];
+  invites: PendingInvite[];
+}
+export interface InviteResult {
+  email: string;
+  status: 'INVITED' | 'ALREADY_MEMBER' | 'ALREADY_INVITED' | 'WRONG_DOMAIN' | 'SEND_FAILED';
+}
+
+export interface ScorecardCriterion {
+  name: string;
+  required: boolean;
+  /** Mô tả mức 1 đến 4. */
+  levels: string[];
+}
+export interface ScorecardInput {
+  name: string;
+  criteria: ScorecardCriterion[];
+}
+export interface ScorecardTemplate extends ScorecardInput {
+  id: string;
+  isDefault: boolean;
+}
+
+export interface InviteInfo {
+  workspaceName: string;
+  hasLogo: boolean;
+  emailMasked: string;
+  expiresAt: string;
+}
+
+/** Lời mời làm phỏng vấn viên: xem không cần đăng nhập, nhận thì cần. */
+export const inviteApi = {
+  info: (inviteToken: string) => request<InviteInfo>(`/member-invites/${encodeURIComponent(inviteToken)}`),
+  accept: (token: string, inviteToken: string) =>
+    request<{ ok: true }>(`/member-invites/${encodeURIComponent(inviteToken)}/accept`, { method: 'POST', token }),
+};
+
+/** Địa chỉ ảnh logo; `version` đổi khi thay logo để trình duyệt không dùng ảnh cũ. */
+export const workspaceLogoUrl = (version = '') => `${API_BASE}/workspace/logo${version && `?v=${encodeURIComponent(version)}`}`;
 
 /* ---------- Đề vòng code (FR-45, specs/de-vong-code). Đáp án mẫu chỉ ADMIN và INTERVIEWER thấy. ---------- */
 
@@ -822,8 +1040,15 @@ export type AdminAction =
   | 'CRITERIA_REORDER'
   | 'QUESTION_CREATE'
   | 'QUESTION_UPDATE'
-  | 'USER_ROLE_CHANGE';
-export type AdminTargetType = 'USER' | 'TRACK' | 'CRITERION' | 'QUESTION';
+  | 'USER_ROLE_CHANGE'
+  | 'WORKSPACE_UPDATE'
+  | 'MEMBER_INVITE'
+  | 'MEMBER_INVITE_CANCEL'
+  | 'SCORECARD_CREATE'
+  | 'SCORECARD_UPDATE'
+  | 'SCORECARD_DELETE'
+  | 'AUDIT_EXPORT';
+export type AdminTargetType = 'USER' | 'TRACK' | 'CRITERION' | 'QUESTION' | 'WORKSPACE' | 'INVITE' | 'SCORECARD';
 
 export interface AuditLogEntry {
   id: string;
@@ -842,6 +1067,7 @@ export interface AuditLogPage {
 
 export interface AuditLogQuery {
   action?: AdminAction;
+  actorId?: string;
   /** 'YYYY-MM-DD' giờ VN, tính cả hai đầu. */
   from?: string;
   to?: string;

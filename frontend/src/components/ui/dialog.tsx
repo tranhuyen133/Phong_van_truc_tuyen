@@ -66,7 +66,7 @@ export function Dialog({ open, title, onClose, children, actions }: DialogProps)
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={cn('w-full max-w-md rounded-lg border border-outline bg-surface-container p-gutter-lg shadow-lg')}
+        className={cn('max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-outline bg-surface-container p-gutter-lg shadow-lg')}
       >
         <h2 id={titleId} className="font-headline text-headline-md text-on-surface">
           {title}

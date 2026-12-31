@@ -58,6 +58,8 @@ model User {
   totpEnabledAt     DateTime? @map("totp_enabled_at")
   /// FR-37: chu kỳ 30 giây của mã đã dùng gần nhất; mã của chu kỳ ≤ số này không nhận (chống dùng lại).
   totpLastStep      Int?      @map("totp_last_step")
+  /// Spec cai-dat-phong-van: lúc trở thành phỏng vấn viên; thu hồi thì về null.
+  interviewerSince  DateTime? @map("interviewer_since")
 
   emailTokens        EmailToken[]
   practiceSessions   PracticeSession[]
@@ -70,6 +72,11 @@ model User {
   resumeReviews      ResumeReview[]
   resumeAiDailyUsage ResumeAiDailyUsage[]
   adminAuditLogs     AdminAuditLog[]
+  memberInvites      MemberInvite[]
+  workspaceSettings  WorkspaceSettings[]
+  candidatesCreated  Candidate[]
+  interviewsCreated  Interview[]
+  interviewRoles     InterviewParticipant[]
 
   @@map("users")
 }
@@ -118,6 +125,7 @@ model Question {
   testCases  TestCase[]
   sessions   PracticeSession[]
   references QuestionReference[]
+  interviews InterviewQuestion[]
 
   @@map("questions")
 }
@@ -544,6 +552,15 @@ enum AdminAction {
   QUESTION_UPDATE
   /// Cấp hoặc thu hồi vai trò phỏng vấn viên.
   USER_ROLE_CHANGE
+  /// Spec cai-dat-phong-van.
+  WORKSPACE_UPDATE
+  MEMBER_INVITE
+  MEMBER_INVITE_CANCEL
+  SCORECARD_CREATE
+  SCORECARD_UPDATE
+  SCORECARD_DELETE
+  /// Spec nhat-ky-loc-xuat: xuất nhật ký ra CSV.
+  AUDIT_EXPORT
 }
 
 enum AdminTargetType {
@@ -551,6 +568,9 @@ enum AdminTargetType {
   TRACK
   CRITERION
   QUESTION
+  WORKSPACE
+  INVITE
+  SCORECARD
 }
 
 /// FR-46: nhật ký thao tác của ADMIN, chỉ thêm. Không nội dung, không email, không lý do tự do. Job xóa dòng quá 365 ngày.
@@ -567,4 +587,185 @@ model AdminAuditLog {
   @@index([createdAt])
   @@index([action, createdAt])
   @@map("admin_audit_logs")
+}
+
+// ===== Cài đặt không gian phỏng vấn (spec cai-dat-phong-van) =====
+
+/// Đúng một dòng (CHECK ở migration): một nhóm dùng chung.
+model WorkspaceSettings {
+  id            String    @id @default("00000000-0000-4000-8000-000000000001") @db.Uuid
+  name          String    @db.VarChar(120)
+  /// Có thì chỉ mời được email thuộc tên miền này; lưu không có '@'.
+  emailDomain   String?   @map("email_domain") @db.VarChar(120)
+  /// Ngôn ngữ email mời: 'vi' | 'en'.
+  language      String    @default("vi") @db.VarChar(2)
+  /// Số ngày giữ hồ sơ ứng viên và phiếu chấm: 30 | 90 | 180.
+  retentionDays Int       @default(180) @map("retention_days")
+  /// PNG tối đa 2 MB.
+  logo          Bytes?
+  logoUpdatedAt DateTime? @map("logo_updated_at")
+  updatedById   String?   @map("updated_by") @db.Uuid
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("workspace_settings")
+}
+
+/// Lời mời đang chờ. Nhận hoặc hủy thì xóa dòng (không giữ email thừa); nhật ký quản trị vẫn còn.
+model MemberInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String    @unique @db.VarChar(255)
+  /// SHA-256 của token trong link; gửi lại thì đổi token, link cũ hết dùng được.
+  tokenHash   String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt   DateTime  @map("expires_at")
+  /// null = gửi email chưa thành công.
+  sentAt      DateTime? @map("sent_at")
+  invitedById String?   @map("invited_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  invitedBy User? @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([expiresAt])
+  @@map("member_invites")
+}
+
+/// Mẫu phiếu chấm của người phỏng vấn. Đúng một mẫu mặc định (chỉ mục duy nhất có điều kiện ở migration).
+model ScorecardTemplate {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(80)
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  criteria ScorecardCriterion[]
+
+  @@map("scorecard_templates")
+}
+
+model ScorecardCriterion {
+  id         String  @id @default(uuid()) @db.Uuid
+  templateId String  @map("template_id") @db.Uuid
+  position   Int
+  name       String  @db.VarChar(80)
+  required   Boolean @default(true)
+  level1     String  @db.VarChar(300)
+  level2     String  @db.VarChar(300)
+  level3     String  @db.VarChar(300)
+  level4     String  @db.VarChar(300)
+
+  template ScorecardTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, position])
+  @@map("scorecard_criteria")
+}
+
+// ===== Phỏng vấn thật (spec khong-gian-phong-van-vien, giai đoạn 2) =====
+
+/// Ứng viên: người thứ ba, không có tài khoản. Xóa ứng viên là xóa hẳn mọi buổi của họ.
+model Candidate {
+  id              String   @id @default(uuid()) @db.Uuid
+  name            String   @db.VarChar(120)
+  /// Chữ thường.
+  email           String   @unique @db.VarChar(255)
+  position        String   @db.VarChar(120)
+  yearsExperience Int?     @map("years_experience")
+  skills          String[] @default([])
+  note            String?  @db.VarChar(1000)
+  /// Tên và email bỏ dấu, chữ thường, để tìm "nguyen lan" ra "Nguyễn Lan".
+  searchText      String   @map("search_text") @db.VarChar(400)
+  createdById     String?  @map("created_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
+
+  createdBy  User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  interviews Interview[]
+
+  @@index([createdAt])
+  @@map("candidates")
+}
+
+/// Trạng thái Đã lên lịch / Đang diễn ra / Đã kết thúc tính từ giờ, không lưu.
+model Interview {
+  id            String   @id @default(uuid()) @db.Uuid
+  candidateId   String   @map("candidate_id") @db.Uuid
+  title         String   @db.VarChar(160)
+  position      String   @db.VarChar(120)
+  startsAt      DateTime @map("starts_at")
+  /// 30 | 45 | 60 | 90.
+  durationMin   Int      @map("duration_min")
+  /// Link họp ngoài, luôn https.
+  meetingUrl    String   @map("meeting_url") @db.VarChar(500)
+  /// Ghi chú nội bộ, không gửi cho ứng viên.
+  note          String?  @db.VarChar(1000)
+  /// Chép từ mẫu scorecard lúc tạo: sửa mẫu không đổi buổi đã hẹn. [{ name, required, levels: [4 mô tả] }]
+  scorecardName String   @map("scorecard_name") @db.VarChar(80)
+  criteria      Json
+  createdById   String?  @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  candidate    Candidate              @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  createdBy    User?                  @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  participants InterviewParticipant[]
+  questions    InterviewQuestion[]
+  invite       InterviewInvite?
+
+  @@index([candidateId, startsAt])
+  @@index([startsAt])
+  @@map("interviews")
+}
+
+enum InterviewRole {
+  HOST
+  INTERVIEWER
+  OBSERVER
+}
+
+model InterviewParticipant {
+  interviewId String        @map("interview_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  role        InterviewRole
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([interviewId, userId])
+  @@index([userId])
+  @@map("interview_participants")
+}
+
+model InterviewQuestion {
+  interviewId String @map("interview_id") @db.Uuid
+  position    Int
+  questionId  String @map("question_id") @db.Uuid
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  question  Question  @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@id([interviewId, position])
+  @@unique([interviewId, questionId])
+  @@index([questionId])
+  @@map("interview_questions")
+}
+
+enum InterviewInviteState {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+/// Mỗi buổi một lời mời. Token gốc chỉ nằm trong email, DB giữ bản băm; gửi lại thì đổi token.
+model InterviewInvite {
+  interviewId String               @id @map("interview_id") @db.Uuid
+  tokenHash   String               @unique @map("token_hash") @db.VarChar(64)
+  expiresAt   DateTime             @map("expires_at")
+  state       InterviewInviteState @default(PENDING)
+  /// null = gửi email chưa thành công.
+  sentAt      DateTime?            @map("sent_at")
+  respondedAt DateTime?            @map("responded_at")
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@map("interview_invites")
 }

@@ -153,13 +153,15 @@ export class AuthService {
 
   /** FR-22: xóa thật tài khoản và mọi dữ liệu luyện tập; ai_usage giữ lại ẩn danh. */
   async deleteAccount(userId: string, password: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true, role: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, passwordHash: true, role: true } });
     // Chặn trước khi kiểm mật khẩu: hệ thống không được mất quản trị viên (spec don-dep-huong-cu). Không xóa gì.
     if (user?.role === 'ADMIN') throw new ForbiddenException(ADMIN_CANNOT_SELF_DELETE);
     const ok = user?.passwordHash ? await verifyPassword(user.passwordHash, password) : false;
-    if (!ok) throw new UnauthorizedException('Mật khẩu không đúng');
+    if (!user || !ok) throw new UnauthorizedException('Mật khẩu không đúng');
     await this.prisma.$transaction([
       this.prisma.aiUsage.updateMany({ where: { userId }, data: { userId: null, sessionId: null } }),
+      // Lời mời làm phỏng vấn viên gắn với email, không gắn với tài khoản, nên phải xóa riêng.
+      this.prisma.memberInvite.deleteMany({ where: { email: user.email } }),
       // Buổi, lượt, nhận xét, token email, hạn mức ngày xóa theo (onDelete: Cascade).
       this.prisma.user.delete({ where: { id: userId } }),
     ]);

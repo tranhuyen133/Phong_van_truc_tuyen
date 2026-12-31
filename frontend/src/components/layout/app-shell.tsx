@@ -39,6 +39,8 @@ const NAV_ADMIN: NavItem[] = [
   { href: '/quan-tri/cau-hinh', label: 'Cấu hình', short: 'Cấu hình', icon: 'tune', ready: true },
   // FR-45: chỉ ở thanh bên; trên điện thoại vào từ trang "Cấu hình vị trí" (thanh dưới đã đủ 5 mục).
   { href: '/quan-tri/de', label: 'Đề vòng code', short: 'Đề', icon: 'code', ready: true, quick: false },
+  // Spec cai-dat-phong-van: trên điện thoại vào từ trang Quản trị.
+  { href: '/quan-tri/cai-dat', label: 'Cài đặt', short: 'Cài đặt', icon: 'settings', ready: true, quick: false },
   { href: '/quan-tri/nhat-ky', label: 'Nhật ký', short: 'Nhật ký', icon: 'history', ready: true },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
@@ -47,7 +49,7 @@ const NAV_ADMIN: NavItem[] = [
 const NAV_INTERVIEWER: NavItem[] = [
   { href: '/phong-van', label: 'Bảng điều khiển', short: 'Tổng quan', icon: 'dashboard', ready: false },
   { href: '/phong-van/lich', label: 'Lịch phỏng vấn', short: 'Lịch', icon: 'calendar_month', ready: false },
-  { href: '/phong-van/ung-vien', label: 'Ứng viên', short: 'Ứng viên', icon: 'group', ready: false },
+  { href: '/phong-van/ung-vien', label: 'Ứng viên', short: 'Ứng viên', icon: 'group', ready: true },
   { href: '/phong-van/cau-hoi', label: 'Ngân hàng câu hỏi', short: 'Câu hỏi', icon: 'quiz', ready: true },
   { href: '/phong-van/bao-cao', label: 'Báo cáo', short: 'Báo cáo', icon: 'bar_chart', ready: false, quick: false },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },

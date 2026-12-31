@@ -54,7 +54,12 @@ describe('Schema sau dọn dẹp hướng cũ (e2e)', () => {
   });
 
   describe('M3: xóa bảng, enum, cột hướng doanh nghiệp (tiêu chí 15, 16, 46)', () => {
-    const dropped = ['organizations', 'memberships', 'candidates', 'interviews', 'interview_participants', 'interview_questions'];
+    const dropped = ['organizations', 'memberships'];
+
+    // Spec khong-gian-phong-van-vien (giai đoạn 2) thêm lại bốn bảng cùng tên, cấu trúc mới: một nhóm dùng chung, không có tổ chức.
+    it.each(['candidates', 'interviews', 'interview_participants', 'interview_questions'])('bảng %s bản mới không có cột org_id', async (table) => {
+      expect(await columnExists(table, 'org_id')).toBe(false);
+    });
 
     it.each(dropped)('bảng %s không còn', async (table) => {
       const rows = await prisma.$queryRaw<{ r: string | null }[]>`SELECT to_regclass(${table})::text AS r`;

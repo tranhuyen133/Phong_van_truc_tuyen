@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { CurrentUser, Roles } from '../auth/decorators.js';
 import type { AuthUser } from '../auth/role.js';
+import { InterviewsService } from '../interviews/interviews.service.js';
 import { QuestionContentDto } from '../question-admin/question-admin.dto.js';
 import {
   QuestionAdminService,
@@ -21,12 +22,16 @@ export interface InterviewerQuestionSummary extends AdminQuestionSummary {
 @Roles('INTERVIEWER')
 @Controller('interviewer/questions')
 export class InterviewerQuestionsController {
-  constructor(private readonly questions: QuestionAdminService) {}
+  constructor(
+    private readonly questions: QuestionAdminService,
+    private readonly interviews: InterviewsService,
+  ) {}
 
   @Get()
   async list(): Promise<InterviewerQuestionSummary[]> {
-    const [items, rates] = await Promise.all([this.questions.list({}), this.questions.correctRates()]);
-    return items.map((q) => ({ ...q, correctRate: rates.get(q.id) ?? null }));
+    const [items, rates, uses] = await Promise.all([this.questions.list({}), this.questions.correctRates(), this.interviews.questionUses()]);
+    // "Số lần dùng" ở trang này = buổi luyện + buổi phỏng vấn.
+    return items.map((q) => ({ ...q, sessionCount: q.sessionCount + (uses.get(q.id) ?? 0), correctRate: rates.get(q.id) ?? null }));
   }
 
   @Get(':id')

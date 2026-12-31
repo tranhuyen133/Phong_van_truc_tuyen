@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { vnDay } from '../common/vn-time.js';
 import { notifyMany } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { WORKSPACE_ID } from '../workspace/workspace.service.js';
 
 /** FR-15: dữ liệu luyện tập giữ 180 ngày (tính từ ended_at, hoặc started_at nếu chưa kết thúc). */
 export const RETENTION_DAYS = 180;
@@ -9,6 +10,8 @@ export const RETENTION_DAYS = 180;
 export const AI_USAGE_RETENTION_DAYS = 365;
 /** Token email đã hết hạn quá 1 ngày thì xóa (đã chốt 7). */
 export const EMAIL_TOKEN_GRACE_DAYS = 1;
+/** Spec cai-dat-phong-van: lời mời thành viên hết hạn quá 30 ngày thì xóa (có email của người chưa có tài khoản). */
+export const INVITE_GRACE_DAYS = 30;
 export const DEFAULT_BATCH = 500;
 /** FR-43: thông báo giữ 90 ngày. */
 export const NOTIFICATION_RETENTION_DAYS = 90;
@@ -32,6 +35,8 @@ export interface PurgeResult {
   notifications: number;
   /** FR-46: nhật ký thao tác quản trị quá 365 ngày. */
   auditLogs: number;
+  /** Spec khong-gian-phong-van-vien: ứng viên quá số ngày lưu trong Cài đặt, xóa theo cả buổi. */
+  candidates: number;
 }
 
 /** Một lô: số khóa đã chọn (để biết còn lô sau không) và số dòng thực sự xóa (lần chạy song song có thể xóa 0). */
@@ -60,18 +65,46 @@ export class RetentionService {
       dailyUsage:
         (await this.inBatches('practice_daily_usage', batch, () => this.dailyUsageBatch(now, batch))) +
         (await this.inBatches('resume_ai_daily_usage', batch, () => this.cvAiUsageBatch(now, batch))),
-      emailTokens: await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch)),
+      // Lời mời thành viên cũng là token gửi qua email, cộng chung.
+      emailTokens:
+        (await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch))) +
+        (await this.inBatches('member_invites', batch, () => this.memberInviteBatch(now, batch))),
       resumes: await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch)),
       notifications: await this.inBatches('notifications', batch, () => this.notificationBatch(now, batch)),
       auditLogs: await this.inBatches('admin_audit_logs', batch, () => this.auditLogBatch(now, batch)),
+      candidates: await this.inBatches('candidates', batch, () => this.candidateBatch(now, batch)),
     };
     // Chỉ số đếm, không email, id hay nội dung (NFR-22).
     this.logger.log(
       `Xóa dữ liệu quá hạn: ${result.sessions} buổi, ${result.aiUsage} dòng ai_usage, ` +
         `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email, ${result.resumes} CV, ${result.notifications} thông báo, ` +
-        `${result.auditLogs} dòng nhật ký quản trị (${Date.now() - started} ms)`,
+        `${result.auditLogs} dòng nhật ký quản trị, ${result.candidates} ứng viên (${Date.now() - started} ms)`,
     );
     return result;
+  }
+
+  /** Mốc tính từ buổi muộn nhất, hoặc từ lúc tạo nếu chưa có buổi. Số ngày lưu do quản trị đặt (30/90/180). */
+  private async candidateBatch(now: Date, batch: number): Promise<BatchStep> {
+    const { retentionDays } = await this.prisma.workspaceSettings.findUniqueOrThrow({ where: { id: WORKSPACE_ID }, select: { retentionDays: true } });
+    const cutoff = new Date(now.getTime() - retentionDays * DAY_MS);
+    const expired = { createdAt: { lt: cutoff }, interviews: { none: { startsAt: { gte: cutoff } } } };
+    const rows = await this.prisma.candidate.findMany({ where: expired, select: { id: true }, take: batch, orderBy: { id: 'asc' } });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    // Kiểm lại điều kiện lúc xóa: ứng viên vừa được hẹn buổi mới thì giữ.
+    const { count } = await this.prisma.candidate.deleteMany({ where: { id: { in: rows.map((r) => r.id) }, ...expired } });
+    return { found: rows.length, deleted: count };
+  }
+
+  private async memberInviteBatch(now: Date, batch: number): Promise<BatchStep> {
+    const rows = await this.prisma.memberInvite.findMany({
+      where: { expiresAt: { lt: new Date(now.getTime() - INVITE_GRACE_DAYS * DAY_MS) } },
+      select: { id: true },
+      take: batch,
+      orderBy: { id: 'asc' },
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.memberInvite.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+    return { found: rows.length, deleted: count };
   }
 
   private async inBatches(table: string, batch: number, step: () => Promise<BatchStep>): Promise<number> {

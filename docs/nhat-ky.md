@@ -1292,3 +1292,40 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Khác Stitch: mục menu chọn nền vàng (L3); thẻ nằm dưới tiêu đề; thêm cột Trạng thái; nút Xem/Sửa thay cho "…"; bỏ "Nhập từ file", ô tìm toàn cục,
     chuông, thẻ "Nhịp phỏng vấn tuần này", Java/C++, gợi ý 3 mức. Trang soạn giữ tiêu đề "Soạn đề" chung với trang quản trị.
 - Viết spec nháp `specs/cai-dat-phong-van` (3 màn Cài đặt, giai đoạn 1B). Chờ duyệt, chưa code.
+- Cài đặt không gian phỏng vấn (`specs/cai-dat-phong-van/`, giai đoạn 1B), nhánh `feat/pv-1b-cai-dat`.
+  Backend `src/workspace/`: tổ chức và logo, thành viên và lời mời, mẫu phiếu chấm; email mời tiếng Việt/Anh; 6 loại nhật ký mới.
+  Migration `20261229160000_cai_dat_phong_van` (chỉ thêm; sao lưu 299.627 byte, chạy thử trên `interview_thu`, số dòng cũ không đổi).
+  Frontend: `/quan-tri/cai-dat`, `/thanh-vien`, `/mau-scorecard`, `/tham-gia/[token]`; `/quan-tri/phong-van-vien` chuyển về Thành viên.
+  Sửa thêm: xóa tài khoản thì xóa lời mời của email đó.
+  Test: backend 400/400 và e2e 360/360; frontend 493/493; Playwright 111/112; lint, typecheck, build qua.
+  Test Playwright đỏ: `cau-hinh-quan-tri` khổ 390 "không được cuộn ngang", có từ trước 1B (bản trước cũng đỏ 4/4):
+  trang rộng 514px khi font icon 4 MB chưa tải xong, xong thì 390px. Chưa sửa; cần rút gọn font icon.
+- Chỉnh trang Mẫu scorecard và Nhật ký theo ảnh bạn gửi (chỉ frontend, không đổi API hay DB). Thêm `components/ui/switch.tsx`.
+  Viết spec nháp `specs/nhat-ky-loc-xuat` (lọc theo người, khoảng ngày nhanh, xuất CSV). Chờ duyệt, chưa code.
+  Test: backend 400/400, e2e 360/360; frontend 496/496; Playwright 108/112 (chạy cùng lúc với test backend). 4 test đỏ: 1 lỗi font đã biết
+  (`cau-hinh-quan-tri` khổ 390); 3 test quá 30 giây (`cv`, `goi`, `luyen-tap`), chạy riêng thì xanh. Vết chạy của `goi`: mỗi lần mở trang chờ
+  font icon 4 MB 2–7 giây. Cần rút gọn font icon.
+- Nhật ký thao tác: lọc theo người, khoảng ngày nhanh, xuất CSV (`specs/nhat-ky-loc-xuat`, bạn duyệt).
+  Backend: `GET /admin/audit-logs/actors`, `/export` (tối đa 5.000 dòng, chặn công thức Excel, tự ghi nhật ký), tham số `actorId`.
+  Migration `20261229200000_xuat_nhat_ky` (thêm `AUDIT_EXPORT`; sao lưu 310.429 byte, chạy thử trên `interview_thu`, số dòng không đổi).
+  Test: backend 400/400, e2e 364/364; frontend 499/499; Playwright 111/112 (đỏ: lỗi font đã biết). Chưa chạy `test:e2e:that`, `test:sandbox`.
+
+## 2026-12-30
+- Không gian phỏng vấn viên, **giai đoạn 2** (ứng viên, tạo buổi, chi tiết buổi, trang lời mời), nhánh `feat/pv-2-ung-vien-buoi` (từ
+  `feat/pv-1b-cai-dat`). Phần cụ thể hóa nằm trong `specs/khong-gian-phong-van-vien/spec.md`, mục "Giai đoạn 2, cụ thể hóa".
+  - Migration `20261230100000_ung_vien_va_buoi`: 5 bảng mới, không có DELETE/DROP. Sao lưu 310.542 byte, chạy thử trên `interview_thu`,
+    rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend `src/interviews/`: ứng viên, buổi (kiểm trùng lịch có khóa), lời mời công khai theo token, file `.ics`. Email có Reply-To là người
+    chủ trì. Dọn dữ liệu quá hạn xóa cả ứng viên theo số ngày trong Cài đặt.
+  - Frontend: `/phong-van/ung-vien`, `/phong-van/buoi/moi`, `/phong-van/buoi/[id]`, `/loi-moi/[token]`. Component mới: `tabs`, `select-field`, `initial`.
+    `/chinh-sach-du-lieu` thêm mục cho ứng viên được mời. **Cần bạn đọc lại** (văn bản pháp lý).
+  - Test: backend unit 412/412, e2e 392/392; frontend 529/529; lint, typecheck, build qua. Chạy thử thật (DB `interview_xem`, email in ra log):
+    tạo buổi, báo trùng lịch, xác nhận, tải lịch, gửi lại thì link cũ hết dùng. Chưa chạy `test:e2e:that`, `test:sandbox`; chưa gửi qua SMTP thật.
+  - Playwright: lấy font từ Google thì 67/120 (53 test quá 30 giây khi chờ trang tải). Phục vụ đúng file font icon 4 MB đó từ máy, không
+    sửa test: 120/120 trong 30 giây, kể cả `cau-hinh-quan-tri` khổ 390 vốn luôn đỏ. Người dùng mạng chậm cũng gặp: cần rút gọn font icon.
+  - Lỗi tự tìm ra khi xem ảnh: nút ở trang lời mời bẹp còn 20px trên điện thoại; đã thêm kiểm chiều cao và sửa.
+  - Khác Stitch: thêm Link họp, Ghi chú, Sửa/Xóa ứng viên; "Kiểm tra thiết bị" thành "Mở link họp"; trang lời mời thêm nút xác nhận/từ chối và
+    mục dữ liệu; cột điểm, kết luận và chấm phiếu để giai đoạn 4; đổi giờ, hủy để giai đoạn 3; bỏ ghi hình, ảnh chân dung, chuông.
+- Sửa CI đỏ ngẫu nhiên ở PR #41 (commit nằm ở nhánh `feat/pv-1b-cai-dat`, đã ghép sang nhánh giai đoạn 2). Nguyên nhân: `goi-tra-phi-han-muc`
+  tạm đổi gói Pro trong DB e2e dùng chung, `goi-tra-phi-schema` chạy song song đọc trúng. Nay đổi trong transaction rồi hủy.
+  Đo từ ngoài khi test chạy: trước thấy số 12, sau 16.891 lần đọc đều là 10. Test: backend 412/412, e2e 392/392 (2 lượt); frontend 529/529; lint, typecheck sạch.
