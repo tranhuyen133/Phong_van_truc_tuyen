@@ -63,6 +63,9 @@ function isUniqueViolation(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 }
 
+/** Luyện lại cùng thiết lập trong khoảng này thì coi là bấm đúp. */
+const RETRY_DEDUP_MS = 10_000;
+
 const MAX_FOLLOW_UPS = 2;
 /** Spec vong-code: mỗi câu chính của vòng code tối đa 1 câu hỏi tiếp. */
 const MAX_FOLLOW_UPS_CODE = 1;
@@ -259,7 +262,8 @@ export class PracticeService {
 
   /**
    * Spec goc-luyen-tap: buổi mới cùng thiết lập với buổi đã kết thúc (vòng code: cùng đề). Đi chung mọi kiểm tra và hạn mức
-   * với tạo buổi. Khóa theo buổi gốc nên hai yêu cầu cùng lúc (bấm đúp) chỉ tạo một buổi.
+   * với tạo buổi. Bấm đúp chỉ tạo một buổi: khóa theo buổi gốc chặn yêu cầu đến khi yêu cầu đầu còn chạy; yêu cầu đến ngay sau
+   * đó thì thấy buổi giống hệt vừa tạo.
    */
   async retry(userId: string, id: string): Promise<SessionDetail> {
     const { release, s } = await this.lockAndReload(userId, id);
@@ -269,7 +273,7 @@ export class PracticeService {
       const track = await this.prisma.interviewTrack.findFirst({ where: { id: s.trackId, active: true }, select: { levels: true } });
       if (!track?.levels.includes(s.level)) throw new UnprocessableEntityException('Vị trí hoặc cấp độ của buổi này không còn dùng nữa.');
       if (s.mode === 'CODE') await this.codeRound.assertAvailable(s.questionId, s.codeLanguage);
-      return await this.openSession(userId, {
+      const settings = {
         trackId: s.trackId,
         level: s.level,
         language: s.language,
@@ -279,7 +283,13 @@ export class PracticeService {
         mode: s.mode,
         questionId: s.questionId,
         codeLanguage: s.codeLanguage,
+      };
+      const justMade = await this.prisma.practiceSession.findFirst({
+        where: { userId, ...settings, id: { not: id }, startedAt: { gte: new Date(Date.now() - RETRY_DEDUP_MS) } },
+        select: { id: true },
       });
+      if (justMade) throw new ConflictException('Buổi mới vừa được tạo rồi. Bạn mở buổi đó ở trang Luyện phỏng vấn nhé.');
+      return await this.openSession(userId, settings);
     } finally {
       release();
     }

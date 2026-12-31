@@ -243,7 +243,11 @@ describe('Góc luyện tập (e2e)', () => {
       over.mockRestore();
 
       const { limit } = (await http().get('/me/practice-quota').set(auth(u.token)).expect(200)).body as { limit: number };
-      for (let i = 0; i < limit; i++) await retry(s.id, u.token).expect(201);
+      for (let i = 0; i < limit; i++) {
+        const { body } = await retry(s.id, u.token).expect(201);
+        // Các lần luyện lại cách nhau hơn 10 giây: gần hơn thì bị coi là bấm đúp.
+        await prisma.practiceSession.update({ where: { id: body.id }, data: { startedAt: new Date(Date.now() - 60_000) } });
+      }
       await retry(s.id, u.token).expect(429);
     });
 
@@ -253,6 +257,21 @@ describe('Góc luyện tập (e2e)', () => {
       const codes = (await Promise.all([retry(s.id, u.token), retry(s.id, u.token)])).map((r) => r.status).sort((a, b) => a - b);
       expect(codes).toEqual([201, 409]);
       expect(await prisma.practiceSession.count({ where: { userId: u.id } })).toBe(2);
+    });
+
+    it('yêu cầu thứ hai đến ngay sau khi yêu cầu đầu đã xong: vẫn 409, không trừ thêm lượt; quá 10 giây thì luyện lại được', async () => {
+      const u = await user();
+      const s = await addSession(u.id, 'VERBAL');
+      const first = (await retry(s.id, u.token).expect(201)).body as { id: string };
+      const second = await retry(s.id, u.token).expect(409);
+      expect(second.body.message).toContain('vừa được tạo');
+      expect(await prisma.practiceSession.count({ where: { userId: u.id } })).toBe(2);
+      const used = async () => (await http().get('/me/practice-quota').set(auth(u.token)).expect(200)).body.usedToday as number;
+      expect(await used()).toBe(1);
+
+      await prisma.practiceSession.update({ where: { id: first.id }, data: { startedAt: new Date(Date.now() - 11_000) } });
+      await retry(s.id, u.token).expect(201);
+      expect(await used()).toBe(2);
     });
   });
 

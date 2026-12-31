@@ -1384,5 +1384,8 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Test: backend 454/454; frontend 593/593; Playwright 122/122; lint, typecheck, build sạch; mua thử trên DB `interview_xem` với cổng giả
     13/13. **e2e 419/420**: test "bấm đúp" của "Luyện lại" (`goc-luyen-tap.e2e-spec.ts`) đỏ, chạy riêng đỏ 3/4 lần. Chưa chạy
     `test:e2e:that`, `test:sandbox`; chưa thử payOS thật.
-  - **Lỗi có sẵn, chưa sửa** (`practice.service.ts`, `retry`): khóa chỉ giữ trong lúc yêu cầu đầu chạy, nên yêu cầu thứ hai đến ngay sau
-    khi khóa nhả vẫn tạo thêm một buổi và trừ thêm một lượt. Thuộc phần Góc luyện tập (PR #43), không do thay đổi này.
+  - Lỗi có sẵn tìm thấy từ test đỏ đó: xem mục ngay dưới.
+- **Sửa: bấm đúp "Luyện lại" tạo hai buổi, trừ hai lượt** (`practice.service.ts`, `retry`; có từ PR #43). Khóa chỉ giữ trong lúc yêu cầu đầu
+  chạy, nên yêu cầu thứ hai đến ngay sau khi khóa nhả vẫn lọt. Nay trong khóa còn kiểm: có buổi cùng thiết lập tạo trong 10 giây qua thì 409.
+  Không đổi DB. Test tái hiện viết trước, đỏ rồi mới sửa; file e2e này chạy 6 lần liền đều xanh.
+  Test: backend 454/454, e2e 421/421, frontend 593/593; lint, typecheck sạch. Không đổi frontend nên không chạy lại Playwright.
