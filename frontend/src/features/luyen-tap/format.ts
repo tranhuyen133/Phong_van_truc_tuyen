@@ -48,3 +48,8 @@ export function givenName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
   return parts[parts.length - 1] ?? fullName;
 }
+
+/** Khóa `sessionStorage` giữ thiết lập của buổi (trang thiết lập ghi), để "Thử lại" tạo buổi mới cùng thiết lập (kể cả JD). */
+export function setupKey(id: string): string {
+  return `luyen-tap:thiet-lap:${id}`;
+}

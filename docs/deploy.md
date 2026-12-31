@@ -6,6 +6,23 @@ Tài liệu đang viết dần; hiện chưa có máy chủ production. Mục n�
 Khi `NODE_ENV=production`, backend kiểm tra các biến bắt buộc lúc khởi động và dừng nếu thiếu hoặc sai
 (xem `.env.example` và `specs/kiem-tra-bien-moi-truong/spec.md`). Phải đặt đúng `NODE_ENV=production`.
 
+## Đo độ trễ chữ đầu (FR-07, NFR-01/NFR-03)
+Mỗi lượt hỏi stream ghi `ai_usage.latency_first_token_ms` (từ lúc server nhận yêu cầu tới lúc gửi `delta` đầu cho client).
+P95 theo ngày giờ Việt Nam (chỉ tiêu < 1500 ms), chỉ đọc:
+
+```sql
+SELECT date((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh') AS ngay,
+       percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_first_token_ms) AS p95_ms,
+       count(*)
+FROM ai_usage
+WHERE purpose = 'TURN' AND latency_first_token_ms IS NOT NULL
+GROUP BY 1 ORDER BY 1 DESC;
+```
+
+Chạy thử 2026-12-16: DB dev `interview` chưa có dòng nào (0 dòng, chưa chạy luồng stream trên DB dev); DB `interview_test`
+(sau e2e, AI giả) trả `2026-12-16 | 8 | 3`. Số thật chỉ có ý nghĩa khi chạy với AI thật.
+`created_at` lưu giờ UTC không kèm múi giờ, nên phải đổi `UTC` → giờ Việt Nam hai bước như trên; viết một bước sẽ lệch 14 giờ.
+
 ## Cấp quyền quản trị (ADMIN)
 Không có API nào đổi vai trò; đăng ký công khai luôn là `JOB_SEEKER`. Cấp `ADMIN` bằng SQL tay trên DB
 (spec `specs/don-dep-huong-cu/spec.md`, mục "Bảo mật và Nghị định 13"):

@@ -4,6 +4,8 @@ import { expect, test, type Page, type Route } from '@playwright/test';
  * Tính năng 1 (specs/buoi-luyen-chu): đi hết một buổi luyện dạng chữ trên trình duyệt thật,
  * chụp từng màn ở 1366px và 390px (e2e/anh/<project>/2x-*.png) để đặt cạnh ảnh Stitch.
  * Backend giả có trạng thái (đồng ý dữ liệu, hạn mức, các lượt hỏi) để luồng chạy như thật mà không gọi AI.
+ * FR-07: tạo buổi không có câu hỏi; `/opening` và `/answers` trả SSE (hai mẩu `delta` rồi `done`); lượt CLOSING không tự
+ * chấm, phòng luyện gọi `/end`.
  */
 
 const USER = { id: 'u1', email: 'lan.tran@devmail.vn', name: 'Trần Thị Lan', role: 'JOB_SEEKER', emailVerified: true };
@@ -36,7 +38,7 @@ interface Turn {
   createdAt: string;
 }
 
-function backend() {
+function backend(opts: { closingUngraded?: boolean } = {}) {
   const s = {
     consent: false,
     used: 0,
@@ -61,6 +63,27 @@ function backend() {
     endedAt: s.status === 'IN_PROGRESS' ? null : T0,
     turns: s.turns,
   });
+  if (opts.closingUngraded) {
+    s.consent = true;
+    s.used = 1;
+    add('AI', 'QUESTION', QUESTIONS[0]);
+    add('USER', 'ANSWER', 'Mình làm API đặt hàng.');
+    add('AI', 'CLOSING', 'Cảm ơn bạn, buổi luyện kết thúc tại đây.');
+  }
+  /** SSE giả: chờ chút (thấy "AI đang suy nghĩ"), hai mẩu delta rồi done. */
+  const sse = async (route: Route, turn: Turn) => {
+    await new Promise((r) => setTimeout(r, 300));
+    const half = Math.ceil(turn.text.length / 2);
+    const done = { turnId: `t${turn.seq}`, kind: turn.kind, questionIndex: turn.questionIndex, sessionStatus: s.status, text: turn.text };
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream; charset=utf-8',
+      body:
+        `event: delta\ndata: ${JSON.stringify({ text: turn.text.slice(0, half) })}\n\n` +
+        `event: delta\ndata: ${JSON.stringify({ text: turn.text.slice(half) })}\n\n` +
+        `event: done\ndata: ${JSON.stringify(done)}\n\n`,
+    });
+  };
   const summary = () => ({
     id: 's1',
     trackName: TRACK.nameVi,
@@ -111,8 +134,12 @@ function backend() {
       if (!s.consent) return json(403, { statusCode: 403, message: 'Bạn cần đồng ý xử lý dữ liệu trước khi luyện.' });
       s.main = (req.postDataJSON() as { mainQuestionCount: number }).mainQuestionCount;
       s.used += 1;
-      add('AI', 'QUESTION', QUESTIONS[0]);
       return json(201, detail());
+    }
+    if (path === '/practice-sessions/s1/opening') {
+      if (s.turns.length > 0) return json(409, { statusCode: 409, message: 'Buổi đã có câu hỏi đầu.' });
+      add('AI', 'QUESTION', QUESTIONS[0]);
+      return sse(route, s.turns[s.turns.length - 1]);
     }
     if (path === '/practice-sessions/s1') return json(200, detail());
     if (path === '/practice-sessions/s1/answers') {
@@ -128,11 +155,8 @@ function backend() {
         add('AI', 'QUESTION', QUESTIONS[(s.q - 1) % QUESTIONS.length]);
       } else {
         add('AI', 'CLOSING', 'Cảm ơn bạn, buổi luyện kết thúc tại đây.');
-        s.status = 'COMPLETED';
       }
-      // Chờ chút để thấy trạng thái "AI đang suy nghĩ".
-      await new Promise((r) => setTimeout(r, 300));
-      return json(201, detail());
+      return sse(route, s.turns[s.turns.length - 1]);
     }
     if (path === '/practice-sessions/s1/end') {
       s.status = 'COMPLETED';
@@ -274,4 +298,11 @@ test('Email chưa xác minh: trang chủ có dải nhắc; bắt đầu buổi t
   await expect(notice.getByRole('status')).toContainText('Đã gửi lại email xác minh');
   expect(resent).toBe(1);
   await shot(page, '29-thiet-lap-chua-xac-minh');
+});
+
+test('FR-07: mở lại trang khi lượt cuối là CLOSING mà buổi chưa chấm → tự chấm rồi sang trang nhận xét', async ({ page }) => {
+  await page.route('**/api/**', backend({ closingUngraded: true }));
+  await page.goto('/luyen-tap/s1');
+  await expect(page).toHaveURL(/\/luyen-tap\/s1\/nhan-xet$/);
+  await expect(page.getByText('2,5')).toBeVisible();
 });

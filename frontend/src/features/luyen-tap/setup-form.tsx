@@ -23,7 +23,7 @@ import {
   type Track,
 } from '@/lib/api';
 import { ResendVerification } from '../tai-khoan/resend-verification';
-import { levelHint, levelLabel, messageOf } from './format';
+import { levelHint, levelLabel, messageOf, setupKey } from './format';
 
 const COUNTS = ['3', '4', '5', '6', '7', '8'] as const;
 type Count = (typeof COUNTS)[number];
@@ -89,6 +89,12 @@ function Setup({ session }: { session: AppSession }) {
     setNeedVerify(false);
     try {
       const created = await practiceApi.create(session.token, input);
+      try {
+        // FR-07: câu đầu lỗi thì phòng luyện tạo lại buổi cùng thiết lập (gồm JD, thứ thông tin buổi không trả về).
+        sessionStorage.setItem(setupKey(created.id), JSON.stringify(input));
+      } catch {
+        // Trình duyệt chặn lưu trữ: phòng luyện tạo lại từ thông tin buổi (không có JD).
+      }
       router.push(`/luyen-tap/${created.id}`);
     } catch (err) {
       setLoading(false);

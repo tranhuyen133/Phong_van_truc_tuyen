@@ -5,6 +5,7 @@ import { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { readText, toSseResult, type SseResult } from './sse-e2e.js';
 
 // Cần Postgres đã migrate + seed (pnpm db:migrate && pnpm db:seed).
 // Email tiền tố riêng: auth.e2e-spec xóa mọi email bắt đầu bằng 'e2e-' khi chạy song song.
@@ -92,6 +93,31 @@ describe('Luyện tập (e2e)', () => {
     ...over,
   });
 
+  /** FR-07: tạo buổi (không gọi AI) rồi lấy câu đầu qua /opening, như phòng luyện. */
+  async function started(token: string, over: Record<string, unknown> = {}): Promise<{ id: string }> {
+    const res = await http().post('/practice-sessions').set(auth(token)).send(body(over)).expect(201);
+    const id = res.body.id as string;
+    const opened = await openSse(id, token);
+    expect(opened.done).toMatchObject({ kind: 'QUESTION' });
+    return { id };
+  }
+
+  async function openSse(id: string, token: string): Promise<SseResult> {
+    const res = await http().post(`/practice-sessions/${id}/opening`).set(auth(token)).buffer(true).parse(readText);
+    return toSseResult(res);
+  }
+
+  async function answerSse(id: string, token: string, text: string): Promise<SseResult> {
+    const res = await http()
+      .post(`/practice-sessions/${id}/answers`)
+      .set(auth(token))
+      .set('Accept', 'text/event-stream')
+      .send({ text })
+      .buffer(true)
+      .parse(readText);
+    return toSseResult(res);
+  }
+
   const LONG = 'Mình dùng Redis làm cache cho API danh sách sản phẩm, đặt TTL 5 phút và xóa cache khi admin sửa sản phẩm, nhờ vậy thời gian phản hồi giảm từ 800ms xuống 120ms.';
 
   describe('POST /practice-sessions', () => {
@@ -105,19 +131,25 @@ describe('Luyện tập (e2e)', () => {
         .expect(403);
     });
 
-    it('hợp lệ: 201, có id và câu hỏi đầu tiên của AI; không trả jd_text', async () => {
+    it('hợp lệ: 201, không gọi AI (0 lượt); /opening trả câu hỏi đầu tiên; không trả jd_text', async () => {
       const u = await consentedUser('create');
       const res = await http()
         .post('/practice-sessions')
         .set(auth(u.token))
         .send(body({ jdText: 'Tuyển backend Node.js' }))
         .expect(201);
-      expect(res.body).toMatchObject({ id: expect.any(String), status: 'IN_PROGRESS', currentQuestion: 1, mainQuestionCount: 3 });
-      expect(res.body.turns).toHaveLength(1);
-      expect(res.body.turns[0]).toMatchObject({ speaker: 'AI', kind: 'QUESTION', questionIndex: 1, text: expect.any(String) });
+      expect(res.body).toMatchObject({ id: expect.any(String), status: 'IN_PROGRESS', mainQuestionCount: 3, turns: [] });
       expect(JSON.stringify(res.body)).not.toMatch(/jdText|jd_text|Tuyển backend/);
-      const usage = await prisma.aiUsage.count({ where: { sessionId: res.body.id, purpose: 'TURN' } });
-      expect(usage).toBe(1);
+      expect(await prisma.aiUsage.count({ where: { sessionId: res.body.id } })).toBe(0);
+
+      const opened = await openSse(res.body.id as string, u.token);
+      expect(opened.done).toMatchObject({ kind: 'QUESTION', questionIndex: 1, text: expect.any(String) });
+      expect(opened.raw).not.toMatch(/Tuyển backend/);
+      const detail = await http().get(`/practice-sessions/${res.body.id}`).set(auth(u.token)).expect(200);
+      expect(detail.body).toMatchObject({ currentQuestion: 1 });
+      expect(detail.body.turns).toHaveLength(1);
+      expect(detail.body.turns[0]).toMatchObject({ speaker: 'AI', kind: 'QUESTION', questionIndex: 1 });
+      expect(await prisma.aiUsage.count({ where: { sessionId: res.body.id, purpose: 'TURN' } })).toBe(1);
     });
 
     it('sai dữ liệu: 400 (số câu ngoài 3–8, cấp độ không có trong vị trí)', async () => {
@@ -169,17 +201,23 @@ describe('Luyện tập (e2e)', () => {
   });
 
   describe('trả lời, hỏi tiếp, kết thúc, nhận xét', () => {
-    it('đi hết buổi: một câu chính không quá 2 câu hỏi tiếp; hết câu thì COMPLETED và có nhận xét', async () => {
+    it('đi hết buổi: một câu chính không quá 2 câu hỏi tiếp; hết câu thì CLOSING, /end chấm → COMPLETED và có nhận xét', async () => {
       const u = await consentedUser('flow');
-      const created = await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(201);
-      const id = created.body.id as string;
+      const { id } = await started(u.token);
 
-      let detail = created.body;
-      for (let i = 0; i < 12 && detail.status === 'IN_PROGRESS'; i++) {
-        const res = await http().post(`/practice-sessions/${id}/answers`).set(auth(u.token)).send({ text: 'Ngắn' });
+      let kind = 'QUESTION';
+      for (let i = 0; i < 12 && kind !== 'CLOSING'; i++) {
+        const res = await answerSse(id, u.token, 'Ngắn');
         expect(res.status).toBe(200);
-        detail = res.body;
+        expect(res.error).toBeUndefined();
+        kind = String(res.done?.kind);
       }
+      expect(kind).toBe('CLOSING');
+      // FR-07: lượt CLOSING không tự chấm; phòng luyện gọi /end.
+      const before = await http().get(`/practice-sessions/${id}`).set(auth(u.token)).expect(200);
+      expect(before.body.status).toBe('IN_PROGRESS');
+      const ended = await http().post(`/practice-sessions/${id}/end`).set(auth(u.token)).expect(200);
+      const detail = ended.body;
       expect(detail.status).toBe('COMPLETED');
       const follow = new Map<number, number>();
       for (const t of detail.turns) {
@@ -197,7 +235,7 @@ describe('Luyện tập (e2e)', () => {
       }
       expect(fb.body.improvements).toHaveLength(3);
 
-      await http().post(`/practice-sessions/${id}/answers`).set(auth(u.token)).send({ text: 'Thêm' }).expect(409);
+      expect((await answerSse(id, u.token, 'Thêm')).status).toBe(409);
       // FR-07 spec Q5: /end gọi lại an toàn — buổi đã COMPLETED trả 200 với kết quả có sẵn (trước đây 409).
       const again = await http().post(`/practice-sessions/${id}/end`).set(auth(u.token)).expect(200);
       expect(again.body.status).toBe('COMPLETED');
@@ -205,16 +243,16 @@ describe('Luyện tập (e2e)', () => {
 
     it('câu trả lời rỗng hoặc dài quá 4.000 ký tự: 400', async () => {
       const u = await consentedUser('len');
-      const { body: s } = await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(201);
+      const s = await started(u.token);
       await http().post(`/practice-sessions/${s.id}/answers`).set(auth(u.token)).send({ text: '   ' }).expect(400);
       await http().post(`/practice-sessions/${s.id}/answers`).set(auth(u.token)).send({ text: 'a'.repeat(4001) }).expect(400);
     });
 
     it('kết thúc sớm sau khi đã trả lời: chấm điểm; nhận xét trước khi chấm: 409', async () => {
       const u = await consentedUser('end');
-      const { body: s } = await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(201);
+      const s = await started(u.token);
       await http().get(`/practice-sessions/${s.id}/feedback`).set(auth(u.token)).expect(409);
-      await http().post(`/practice-sessions/${s.id}/answers`).set(auth(u.token)).send({ text: LONG }).expect(200);
+      expect((await answerSse(s.id, u.token, LONG)).done).toBeDefined();
       const ended = await http().post(`/practice-sessions/${s.id}/end`).set(auth(u.token)).expect(200);
       expect(ended.body.status).toBe('COMPLETED');
       await http().get(`/practice-sessions/${s.id}/feedback`).set(auth(u.token)).expect(200);
@@ -222,8 +260,8 @@ describe('Luyện tập (e2e)', () => {
 
     it('danh sách buổi của mình, mới nhất trước, có điểm trung bình khi đã chấm', async () => {
       const u = await consentedUser('list');
-      const { body: s } = await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(201);
-      await http().post(`/practice-sessions/${s.id}/answers`).set(auth(u.token)).send({ text: LONG }).expect(200);
+      const s = await started(u.token);
+      expect((await answerSse(s.id, u.token, LONG)).done).toBeDefined();
       await http().post(`/practice-sessions/${s.id}/end`).set(auth(u.token)).expect(200);
       const res = await http().get('/practice-sessions').set(auth(u.token)).expect(200);
       expect(res.body).toHaveLength(1);
@@ -235,9 +273,9 @@ describe('Luyện tập (e2e)', () => {
     it('người A đọc, gửi, kết thúc, xóa buổi của người B: 404', async () => {
       const a = await consentedUser('a');
       const b = await consentedUser('b');
-      const { body: s } = await http().post('/practice-sessions').set(auth(b.token)).send(body()).expect(201);
+      const s = await started(b.token);
       await http().get(`/practice-sessions/${s.id}`).set(auth(a.token)).expect(404);
-      await http().post(`/practice-sessions/${s.id}/answers`).set(auth(a.token)).send({ text: 'x' }).expect(404);
+      expect((await answerSse(s.id, a.token, 'x')).status).toBe(404);
       await http().post(`/practice-sessions/${s.id}/end`).set(auth(a.token)).expect(404);
       await http().get(`/practice-sessions/${s.id}/feedback`).set(auth(a.token)).expect(404);
       await http().delete(`/practice-sessions/${s.id}`).set(auth(a.token)).expect(404);
@@ -246,7 +284,7 @@ describe('Luyện tập (e2e)', () => {
 
     it('xóa một buổi: mất buổi và các lượt; chi phí AI còn nhưng bỏ liên kết', async () => {
       const u = await consentedUser('del');
-      const { body: s } = await http().post('/practice-sessions').set(auth(u.token)).send(body()).expect(201);
+      const s = await started(u.token);
       await http().delete(`/practice-sessions/${s.id}`).set(auth(u.token)).expect(204);
       await http().get(`/practice-sessions/${s.id}`).set(auth(u.token)).expect(404);
       expect(await prisma.practiceTurn.count({ where: { sessionId: s.id } })).toBe(0);

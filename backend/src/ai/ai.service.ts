@@ -4,10 +4,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TURN_FIRST_TOKEN_TIMEOUT_MS, TURN_TIMEOUT_MS, type AiConfig, type ModelPrice } from './ai-config.js';
 import { AiInvalidOutputError, AiProvider, type AiRequest, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
-import type { ScoreContext, ScoreResult, TurnContext, TurnResult, UsageOwner } from './ai.types.js';
-import { buildScorePrompt, buildStreamTurnPrompt, buildTurnPrompt, SCORE_SCHEMA, TURN_SCHEMA } from './prompts.js';
+import type { ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
+import { buildScorePrompt, buildStreamTurnPrompt, SCORE_SCHEMA } from './prompts.js';
 import { ActionLineParser, type StreamAction } from './turn-protocol.js';
-import { parseScore, parseTurn } from './validate.js';
+import { parseScore } from './validate.js';
 
 /** Kiểu cấu hình nằm ở ai-config.ts (hàm thuần, env-check dùng lại); xuất lại ở đây cho các chỗ import cũ. */
 export type { AiConfig } from './ai-config.js';
@@ -69,16 +69,6 @@ export class AiService {
     @Inject(AI_CONFIG) private readonly config: AiConfig,
     private readonly alerts: BudgetAlertService,
   ) {}
-
-  /** TAM-FR07: xóa ở PR C — lượt hỏi JSON cũ (thay bằng streamTurn). */
-  nextTurn(ctx: TurnContext, owner: UsageOwner): Promise<TurnResult> {
-    const { system, user } = buildTurnPrompt(ctx);
-    return this.call(
-      { purpose: 'TURN', system, user, schema: TURN_SCHEMA, maxTokens: 1024, context: ctx },
-      owner,
-      (json) => parseTurn(json, ctx),
-    );
-  }
 
   /**
    * FR-07: lượt hỏi stream theo giao thức (b). Kiểm trần trước (503, chưa gọi AI) rồi trả về các mẩu chữ cho client

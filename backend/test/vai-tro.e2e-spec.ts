@@ -16,7 +16,7 @@ describe('Vai trò trên users.role (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let jwt: JwtService;
-  const ai = { isOverBudget: vi.fn().mockResolvedValue(false), nextTurn: vi.fn() };
+  const ai = { isOverBudget: vi.fn().mockResolvedValue(false) };
 
   beforeAll(async () => {
     const mod = await Test.createTestingModule({ imports: [AppModule] })
@@ -139,7 +139,6 @@ describe('Vai trò trên users.role (e2e)', () => {
   });
 
   it('T2. người dùng ADMIN (vai trò trong DB) gọi POST /practice-sessions và GET /progress nhận 403', async () => {
-    ai.nextTurn.mockResolvedValue({ action: 'NEXT_QUESTION', text: 'Câu 1: Giới thiệu về bản thân.' });
     const u = await register('admin');
     await makeEligible(u.id);
     await prisma.$executeRaw`UPDATE users SET role = 'ADMIN'::"UserRole" WHERE id = ${u.id}::uuid`;

@@ -5,7 +5,7 @@ Thứ tự chọn để có thứ dùng được sớm nhất, rẻ nhất, rồ
 
 | # | Tính năng | Thư mục spec | Vì sao ở vị trí này | Trạng thái |
 |---|---|---|---|---|
-| 1 | Buổi luyện AI dạng chữ: hỏi đáp, hỏi tiếp, nhận xét 1–4 | `specs/buoi-luyen-chu/` | Lõi sản phẩm; chưa cần giọng nói hay sandbox; dùng được cho mọi ngành | Xong (2026-12-12); AI thật cần `AI_API_KEY` |
+| 1 | Buổi luyện AI dạng chữ: hỏi đáp, hỏi tiếp, nhận xét 1–4 | `specs/buoi-luyen-chu/` | Lõi sản phẩm; chưa cần giọng nói hay sandbox; dùng được cho mọi ngành | Xong (2026-12-12); AI thật cần `AI_API_KEY`. Stream FR-07 xong 2026-12-16 (PR C `feat/fr07-c-giao-dien`, chờ merge) |
 | 2 | Giao diện web cho tính năng 1 (đăng nhập, tạo buổi, phòng luyện, nhận xét) | gộp trong spec 1 | Có người dùng thật thử được | Xong (2026-12-12) |
 | 3 | Lịch sử và tiến bộ qua các buổi | `specs/tien-bo/` | Lý do để quay lại | Xong (2026-12-12) |
 | 4 | Giọng nói: AI hỏi bằng giọng, nghe câu trả lời, chấm cách nói | `specs/giong-noi/` | Đắt và khó hơn; làm khi chữ đã ổn | Spec nháp; chờ bài đo `spikes/voice` (cần khóa Google/ElevenLabs và ghi âm) |

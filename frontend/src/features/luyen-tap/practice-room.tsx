@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -12,9 +12,9 @@ import { Dialog } from '@/components/ui/dialog';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TextArea } from '@/components/ui/text-area';
-import { practiceApi, type SessionDetail, type Turn } from '@/lib/api';
+import { ABORTED, ApiError, practiceApi, type CreateSessionInput, type SessionDetail, type Turn, type TurnDone } from '@/lib/api';
 import { CodeRoom } from '../vong-code/code-room';
-import { levelLabel, messageOf } from './format';
+import { levelLabel, messageOf, setupKey } from './format';
 
 /** /luyen-tap/[id] — phòng luyện dạng chat (màn còn thiếu trong Stitch, dựng theo hệ thống thiết kế). */
 export function PracticeRoom() {
@@ -25,26 +25,239 @@ export function PracticeRoom() {
   );
 }
 
+/** Thời gian chờ trước khi tải lại buổi hoặc gọi lại `/end` khi server báo 409 (khóa buổi chưa nhả). */
+export const RETRY_DELAY_MS = 1500;
+/** Số lần tối đa tự thử lại sau 409, rồi mới báo lỗi. */
+const MAX_AUTO_RETRY = 5;
+
+export { setupKey };
+
+const AI_INVALID_MESSAGE = 'AI trả lời sai định dạng nên lượt này chưa được lưu. Bạn bấm "Thử lại" nhé.';
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+function readSetup(id: string, d: SessionDetail): CreateSessionInput {
+  try {
+    const raw = sessionStorage.getItem(setupKey(id));
+    if (raw) return JSON.parse(raw) as CreateSessionInput;
+  } catch {
+    // Không đọc được: tạo lại từ thông tin buổi (mất JD).
+  }
+  return { trackId: d.track.id, level: d.level, language: d.language, mainQuestionCount: d.mainQuestionCount };
+}
+
+type RoomError = { message: string; retry?: () => void };
+
 function Room({ session }: { session: AppSession }) {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
+  const token = session.token;
   const [detail, setDetail] = useState<SessionDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [pending, setPending] = useState<string | null>(null);
-  const [sendError, setSendError] = useState<{ message: string; text: string } | null>(null);
+  /** Lượt AI đang hiện dần: null = không có; '' = đang chờ mẩu đầu ("AI đang suy nghĩ"). */
+  const [aiText, setAiText] = useState<string | null>(null);
+  const [error, setError] = useState<RoomError | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [grading, setGrading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const streamRef = useRef<AbortController | null>(null);
+  /** Đã bắt đầu tự động một việc cho buổi này (gọi /opening, chấm khi CLOSING): không gọi hai lần. */
+  const autoStarted = useRef(false);
+  const endingRef = useRef(false);
+  /** Còn ở trang này: rời trang thì không chuyển hướng hay gọi tiếp (review PR C lỗi 3). */
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      // Rời trang giữa lượt AI: hủy để server ngắt lời gọi AI (spec Q6), không trả tiền cho chữ không ai đọc.
+      streamRef.current?.abort();
+    };
+  }, []);
+
+  /** Chuyển trang chỉ khi người dùng còn ở phòng luyện. */
+  const go = useCallback(
+    (url: string) => {
+      if (mountedRef.current) router.replace(url);
+    },
+    [router],
+  );
+
+  const reload = useCallback(async () => {
+    const d = await practiceApi.get(token, id);
+    if (d.status === 'COMPLETED') {
+      go(`/luyen-tap/${id}/nhan-xet`);
+      return d;
+    }
+    setDetail(d);
+    return d;
+  }, [token, id, go]);
+
+  /** Gọi /end; 409 (khóa chưa nhả) thì đợi rồi gọi lại. */
+  const finish = useCallback(async () => {
+    setError(null);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const done = await practiceApi.end(token, id);
+        go(done.status === 'COMPLETED' ? `/luyen-tap/${id}/nhan-xet` : '/luyen-tap');
+        return;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409 && attempt < MAX_AUTO_RETRY && mountedRef.current) {
+          await wait(RETRY_DELAY_MS);
+          continue;
+        }
+        throw err;
+      }
+    }
+  }, [token, id, go]);
+
+  /** CLOSING: AI đã chào kết thúc, tự chấm. */
+  const grade = useCallback(async () => {
+    setGrading(true);
+    try {
+      await finish();
+    } catch (err) {
+      setGrading(false);
+      setError({ message: messageOf(err), retry: () => void grade() });
+    }
+  }, [finish]);
+
+  /**
+   * Lượt đã lưu xong trên server: tải lại buổi. Lỗi ở đây KHÔNG được gửi lại câu trả lời hay tạo buổi mới (review PR C
+   * lỗi 1): lượt đã có, chỉ cần tải lại.
+   */
+  const afterTurn = useCallback(
+    async (done: TurnDone): Promise<void> => {
+      setError(null);
+      if (done.sessionStatus === 'COMPLETED') {
+        go(`/luyen-tap/${id}/nhan-xet`);
+        return;
+      }
+      try {
+        await reload();
+      } catch (err) {
+        if (mountedRef.current) {
+          setError({ message: `Không tải lại được buổi. ${messageOf(err)}`, retry: () => void afterTurn(done) });
+        }
+        return;
+      }
+      if (done.kind === 'CLOSING' && mountedRef.current) void grade();
+    },
+    [go, id, reload, grade],
+  );
+
+  const recreate = useCallback(
+    async (d: SessionDetail) => {
+      setError(null);
+      try {
+        const input = readSetup(id, d);
+        const created = await practiceApi.create(token, input);
+        try {
+          sessionStorage.setItem(setupKey(created.id), JSON.stringify(input));
+        } catch {
+          // Không lưu được: lần lỗi sau vẫn tạo lại được từ thông tin buổi.
+        }
+        go(`/luyen-tap/${created.id}`);
+      } catch (err) {
+        setError({ message: messageOf(err), retry: () => void recreate(d) });
+      }
+    },
+    [token, id, go],
+  );
+
+  /**
+   * "Thử lại" sau khi câu đầu lỗi (review PR C lỗi 2): tải lại buổi trước. Server chỉ xóa buổi khi AI lỗi giữa stream
+   * (404 → tạo buổi mới cùng thiết lập); lỗi mạng, 503 chạm trần, 409 thì buổi còn → gọi lại /opening cùng buổi, không
+   * trừ thêm lượt ngày.
+   */
+  const resume = useCallback(
+    async (d: SessionDetail) => {
+      setError(null);
+      let again: SessionDetail;
+      try {
+        again = await reload();
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return recreate(d);
+        if (mountedRef.current) setError({ message: messageOf(err), retry: () => void resume(d) });
+        return;
+      }
+      if (again.status === 'IN_PROGRESS' && again.turns.length === 0) void openRef.current?.(again);
+    },
+    [reload, recreate],
+  );
+  const openRef = useRef<((d: SessionDetail, attempt?: number) => Promise<void>) | null>(null);
+
+  const open = useCallback(
+    async (d: SessionDetail, attempt = 0): Promise<void> => {
+      setError(null);
+      setAiText('');
+      const ac = new AbortController();
+      streamRef.current = ac;
+      let done: TurnDone;
+      try {
+        done = await practiceApi.opening(token, id, (t) => setAiText((p) => (p ?? '') + t), ac.signal);
+      } catch (err) {
+        setAiText(null);
+        if (err instanceof ApiError && err.code === ABORTED) {
+          // Bị hủy khi rời trang (StrictMode mount lại): lần mount sau được tự gọi /opening lại.
+          if (!mountedRef.current) autoStarted.current = false;
+          return;
+        }
+        if (!mountedRef.current) return;
+        // 409: một yêu cầu khác (tab khác, lần gọi trước) đang tạo câu đầu: đợi rồi tải lại.
+        if (err instanceof ApiError && err.status === 409 && attempt < MAX_AUTO_RETRY) {
+          await wait(RETRY_DELAY_MS);
+          if (!mountedRef.current) return;
+          try {
+            const again = await reload();
+            if (again.status === 'IN_PROGRESS' && again.turns.length === 0) void open(again, attempt + 1);
+          } catch (reloadErr) {
+            if (mountedRef.current) setError({ message: messageOf(reloadErr), retry: () => void resume(d) });
+          }
+          return;
+        }
+        setError({ message: `Chưa tạo được câu hỏi đầu. ${messageOf(err)}`, retry: () => void resume(d) });
+        return;
+      } finally {
+        if (streamRef.current === ac) streamRef.current = null;
+      }
+      setAiText(null);
+      // Thiết lập (có thể có JD) chỉ cần cho "Thử lại" câu đầu: xong thì xóa (review PR C lỗi 6).
+      try {
+        sessionStorage.removeItem(setupKey(id));
+      } catch {
+        // Không truy cập được sessionStorage: không có gì để xóa.
+      }
+      await afterTurn(done);
+    },
+    [token, id, afterTurn, reload, resume],
+  );
+  openRef.current = open;
 
   useEffect(() => {
     let cancelled = false;
     practiceApi
-      .get(session.token, id)
+      .get(token, id)
       .then((d) => {
         if (cancelled) return;
-        if (d.status === 'COMPLETED') router.replace(`/luyen-tap/${id}/nhan-xet`);
+        if (d.status === 'COMPLETED') {
+          go(`/luyen-tap/${id}/nhan-xet`);
+          return;
+        }
         setDetail(d);
+        if (d.mode === 'CODE' || d.status !== 'IN_PROGRESS' || autoStarted.current) return;
+        if (d.turns.length === 0) {
+          autoStarted.current = true;
+          void open(d);
+        } else if (d.turns.at(-1)?.kind === 'CLOSING') {
+          autoStarted.current = true;
+          void grade();
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) setLoadError(messageOf(err));
@@ -52,42 +265,68 @@ function Room({ session }: { session: AppSession }) {
     return () => {
       cancelled = true;
     };
-  }, [session.token, id, router]);
+  }, [token, id, go, open, grade]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ block: 'end' });
-  }, [detail, pending]);
+  }, [detail, pending, aiText]);
 
   async function send(answer: string) {
     const clean = answer.trim();
-    if (!clean || pending) return;
+    if (!clean || pending !== null || aiText !== null) return;
     setPending(clean);
-    setSendError(null);
+    setError(null);
+    setNotice(null);
     setText('');
+    setAiText('');
+    const ac = new AbortController();
+    streamRef.current = ac;
+    let done: TurnDone;
     try {
-      const next = await practiceApi.answer(session.token, id, clean);
+      done = await practiceApi.answerStream(token, id, clean, (t) => setAiText((p) => (p ?? '') + t), ac.signal);
+    } catch (err) {
+      setAiText(null);
       setPending(null);
-      if (next.status === 'COMPLETED') {
-        router.replace(`/luyen-tap/${id}/nhan-xet`);
+      if (err instanceof ApiError && err.code === ABORTED) {
+        // "Kết thúc" giữa lượt: lượt dở không được lưu; giữ câu trong ô phòng khi /end lỗi (review PR C lỗi 7).
+        if (mountedRef.current) setText(clean);
         return;
       }
-      setDetail(next);
-    } catch (err) {
-      setPending(null);
+      if (err instanceof ApiError && (err.status === 409 || err.code === 'CONFLICT')) {
+        // Câu đầu đang được tạo, hoặc lượt đã lưu ở yêu cầu khác: đợi rồi tải lại buổi (giữ câu trả lời trong ô).
+        setText(clean);
+        setNotice(err.messages.join('. '));
+        await wait(RETRY_DELAY_MS);
+        await reload().catch(() => undefined);
+        setNotice(null);
+        return;
+      }
       setText(clean);
-      setSendError({ message: messageOf(err), text: clean });
+      const message = err instanceof ApiError && err.code === 'AI_INVALID' ? AI_INVALID_MESSAGE : messageOf(err);
+      setError({ message, retry: () => void send(clean) });
+      return;
+    } finally {
+      if (streamRef.current === ac) streamRef.current = null;
     }
+    // Lượt đã lưu trên server: từ đây lỗi chỉ là lỗi tải lại (afterTurn tự báo), không gửi lại câu trả lời.
+    setAiText(null);
+    setPending(null);
+    await afterTurn(done);
   }
 
   async function end() {
+    if (endingRef.current) return;
+    endingRef.current = true;
     setEnding(true);
+    // "Kết thúc" giữa stream: hủy lượt đang chạy (server không lưu lượt dở).
+    streamRef.current?.abort();
     try {
-      const done = await practiceApi.end(session.token, id);
-      router.replace(done.status === 'COMPLETED' ? `/luyen-tap/${id}/nhan-xet` : '/luyen-tap');
+      await finish();
     } catch (err) {
+      endingRef.current = false;
       setEnding(false);
       setConfirmEnd(false);
-      setSendError({ message: messageOf(err), text });
+      setError({ message: messageOf(err) });
     }
   }
 
@@ -118,8 +357,9 @@ function Room({ session }: { session: AppSession }) {
   // Spec vong-code: buổi vòng code có phòng riêng (đề, editor, trao đổi sau khi nộp).
   if (detail.mode === 'CODE') return <CodeRoom session={session} initial={detail} />;
 
-  const open = detail.status === 'IN_PROGRESS';
+  const inProgress = detail.status === 'IN_PROGRESS';
   const closing = detail.turns.at(-1)?.kind === 'CLOSING';
+  const busy = pending !== null || aiText !== null;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-gutter-md">
@@ -132,7 +372,7 @@ function Room({ session }: { session: AppSession }) {
             {detail.hasJd && <Badge tone="primary">Theo JD</Badge>}
           </p>
         </div>
-        {open && (
+        {inProgress && !grading && (
           <Button variant="secondary" size="sm" onClick={() => setConfirmEnd(true)}>
             <Icon name="stop_circle" className="text-title-md" />
             Kết thúc buổi
@@ -146,33 +386,26 @@ function Room({ session }: { session: AppSession }) {
         {detail.turns.map((t) => (
           <Bubble key={t.seq} turn={t} />
         ))}
-        {pending && <Bubble turn={{ speaker: 'USER', kind: 'ANSWER', text: pending }} />}
-        {pending && (
-          <li role="status" className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant">
-            <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            AI đang suy nghĩ…
-          </li>
-        )}
+        {pending !== null && <Bubble turn={{ speaker: 'USER', kind: 'ANSWER', text: pending }} />}
+        {aiText === '' && <Waiting>AI đang suy nghĩ…</Waiting>}
+        {aiText && <Bubble turn={{ speaker: 'AI', kind: 'QUESTION', text: aiText }} live />}
+        {grading && <Waiting>Đang chấm điểm buổi luyện…</Waiting>}
       </ol>
 
-      {sendError && (
+      {notice && <Alert tone="info">{notice}</Alert>}
+
+      {error && (
         <Alert tone="error">
-          <p>{sendError.message}</p>
-          {!closing && sendError.text && (
-            <Button variant="secondary" size="sm" className="mt-2" onClick={() => void send(sendError.text)}>
+          <p>{error.message}</p>
+          {error.retry && (
+            <Button variant="secondary" size="sm" className="mt-2" onClick={error.retry}>
               Thử lại
             </Button>
           )}
         </Alert>
       )}
 
-      {open && closing && (
-        <Alert tone="info">
-          AI đã kết thúc phần hỏi. Bấm <strong>Kết thúc buổi</strong> để nhận nhận xét.
-        </Alert>
-      )}
-
-      {open && !closing && (
+      {inProgress && !closing && detail.turns.length > 0 && (
         <form
           onSubmit={onSubmit}
           className="sticky bottom-16 flex flex-col gap-gutter-sm rounded-lg border border-outline bg-surface-container p-gutter-md md:bottom-gutter-md"
@@ -186,10 +419,10 @@ function Room({ session }: { session: AppSession }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
-            disabled={pending !== null}
+            disabled={busy}
           />
           <div className="flex justify-end">
-            <Button type="submit" disabled={!text.trim() || pending !== null}>
+            <Button type="submit" disabled={!text.trim() || busy}>
               <Icon name="send" className="text-title-md" />
               Gửi
             </Button>
@@ -252,10 +485,23 @@ function Progress({ current, total }: { current: number; total: number }) {
   );
 }
 
-function Bubble({ turn }: { turn: Pick<Turn, 'speaker' | 'kind' | 'text'> }) {
+function Waiting({ children }: { children: string }) {
+  return (
+    <li role="status" className="flex items-center gap-2 font-body text-body-sm text-on-surface-variant">
+      <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      {children}
+    </li>
+  );
+}
+
+/** `live`: lượt AI đang hiện dần (chưa lưu), `aria-busy` để trình đọc màn hình đợi đọc khi xong. */
+function Bubble({ turn, live = false }: { turn: Pick<Turn, 'speaker' | 'kind' | 'text'>; live?: boolean }) {
   const ai = turn.speaker === 'AI';
   return (
-    <li className={cn('flex gap-gutter-sm', ai ? 'justify-start' : 'justify-end')}>
+    <li
+      className={cn('flex gap-gutter-sm', ai ? 'justify-start' : 'justify-end')}
+      {...(live ? { 'data-testid': 'ai-dang-viet', 'aria-busy': true } : {})}
+    >
       {ai && (
         <span
           aria-hidden="true"

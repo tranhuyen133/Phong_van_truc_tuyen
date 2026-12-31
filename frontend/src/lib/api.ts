@@ -265,11 +265,25 @@ function parseSseEvent(block: string): { event: string; data: string } {
   return { event, data: data.join('\n') };
 }
 
+/** Mã của ApiError khi bên gọi tự hủy stream (bấm "Kết thúc", rời trang): giao diện không báo lỗi. */
+export const ABORTED = 'ABORTED';
+
+function abortedError(): ApiError {
+  return new ApiError(0, ['Đã hủy.'], ABORTED);
+}
+
 /**
  * FR-07: một lượt AI qua SSE trên POST. `onDelta` nhận từng mẩu chữ; trả lượt đã lưu ở `done`.
  * Lỗi trước stream (JSON 4xx/5xx), sự kiện `error`, hay stream đứt khi chưa có `done` đều thành ApiError.
  */
-async function streamTurn(path: string, token: string, body: unknown, onDelta: (text: string) => void): Promise<TurnDone> {
+async function streamTurn(
+  path: string,
+  token: string,
+  body: unknown,
+  onDelta: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<TurnDone> {
+  if (signal?.aborted) throw abortedError();
   const headers = new Headers({ Accept: 'text/event-stream', Authorization: `Bearer ${token}` });
   if (body !== undefined) headers.set('Content-Type', 'application/json');
   let res: Response;
@@ -278,9 +292,10 @@ async function streamTurn(path: string, token: string, body: unknown, onDelta: (
       method: 'POST',
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
   } catch {
-    throw new ApiError(0, [NETWORK_ERROR]);
+    throw signal?.aborted ? abortedError() : new ApiError(0, [NETWORK_ERROR]);
   }
   if (!res.ok || !res.body) {
     const data = await parseJson(res);
@@ -288,6 +303,9 @@ async function streamTurn(path: string, token: string, body: unknown, onDelta: (
   }
 
   const reader = res.body.getReader();
+  // Hủy thì dừng bộ đọc ngay (không trông vào việc fetch tự làm lỗi stream): read() đang chờ trả done.
+  const onAbort = () => void reader.cancel().catch(() => undefined);
+  signal?.addEventListener('abort', onAbort, { once: true });
   const decoder = new TextDecoder();
   let buffer = '';
   try {
@@ -313,12 +331,14 @@ async function streamTurn(path: string, token: string, body: unknown, onDelta: (
       if (done) break;
     }
   } catch (err) {
+    if (signal?.aborted) throw abortedError();
     if (err instanceof ApiError) throw err;
     throw new ApiError(0, [NETWORK_ERROR]);
   } finally {
+    signal?.removeEventListener('abort', onAbort);
     reader.releaseLock();
   }
-  throw new ApiError(0, [NETWORK_ERROR]);
+  throw signal?.aborted ? abortedError() : new ApiError(0, [NETWORK_ERROR]);
 }
 
 export const practiceApi = {
@@ -329,8 +349,6 @@ export const practiceApi = {
     request<SessionDetail>('/practice-sessions', { method: 'POST', body: input, token }),
   list: (token: string) => request<SessionSummary[]>('/practice-sessions', { token }),
   get: (token: string, id: string) => request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}`, { token }),
-  answer: (token: string, id: string, text: string) =>
-    request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/answers`, { method: 'POST', body: { text }, token }),
   end: (token: string, id: string) =>
     request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/end`, { method: 'POST', token }),
   feedback: (token: string, id: string) =>
@@ -338,11 +356,11 @@ export const practiceApi = {
   remove: (token: string, id: string) =>
     request<void>(`/practice-sessions/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
   /** FR-07: câu hỏi đầu qua stream. Vòng code: gọi sau khi nộp bài (trước đó → 409). */
-  opening: (token: string, id: string, onDelta: (text: string) => void) =>
-    streamTurn(`/practice-sessions/${encodeURIComponent(id)}/opening`, token, undefined, onDelta),
-  /** FR-07: trả lời, nhận lượt AI tiếp theo qua stream. */
-  answerStream: (token: string, id: string, text: string, onDelta: (text: string) => void) =>
-    streamTurn(`/practice-sessions/${encodeURIComponent(id)}/answers`, token, { text }, onDelta),
+  opening: (token: string, id: string, onDelta: (text: string) => void, signal?: AbortSignal) =>
+    streamTurn(`/practice-sessions/${encodeURIComponent(id)}/opening`, token, undefined, onDelta, signal),
+  /** FR-07: trả lời, nhận lượt AI tiếp theo qua stream. `signal`: hủy giữa chừng (lỗi mã `ABORTED`). */
+  answerStream: (token: string, id: string, text: string, onDelta: (text: string) => void, signal?: AbortSignal) =>
+    streamTurn(`/practice-sessions/${encodeURIComponent(id)}/answers`, token, { text }, onDelta, signal),
 };
 
 /* ---------- Vòng code (khớp backend/src/code-round, spec vong-code) ---------- */

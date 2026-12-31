@@ -265,7 +265,7 @@ describe('Vòng code: AI sau khi nộp và chấm (e2e)', () => {
     const t = await user('verbal');
     const id = (
       await http()
-        .post('/practice-sessions?opening=later')
+        .post('/practice-sessions')
         .set(auth(t))
         .send({ trackId, level: 'intern', language: 'vi', mainQuestionCount: 3 })
         .expect(201)
@@ -293,7 +293,7 @@ describe('Vòng code: AI sau khi nộp và chấm (e2e)', () => {
     const t = await user('tienbo');
     const verbal = (
       await http()
-        .post('/practice-sessions?opening=later')
+        .post('/practice-sessions')
         .set(auth(t))
         .send({ trackId, level: 'intern', language: 'vi', mainQuestionCount: 3 })
         .expect(201)
