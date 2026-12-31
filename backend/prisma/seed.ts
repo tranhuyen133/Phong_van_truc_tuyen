@@ -1,4 +1,6 @@
-import { PrismaClient, QuestionType, Difficulty, type UserRole } from '@prisma/client';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { PrismaClient, QuestionType, type Difficulty, type UserRole } from '@prisma/client';
 import argon2 from 'argon2';
 import { nodeEnvOf } from '../src/config/env-check.js';
 
@@ -16,34 +18,79 @@ const DEMO_ACCOUNTS: { email: string; name: string; role: UserRole; consent: boo
   { email: 'timviec@demo.vn', name: 'Người tìm việc Demo', role: 'JOB_SEEKER', consent: true },
 ];
 
-async function seedConfig() {
-  // Câu hỏi mẫu không thuộc tổ chức nào (M2); tìm trùng theo tiêu đề.
-  const exists = await prisma.question.findFirst({ where: { title: 'Tổng hai số' } });
-  if (!exists) {
+/** Một đề trong `de-mau.json` (sinh bằng `scripts/sinh-de-mau.py`; đáp án lấy từ lời giải mẫu). */
+interface DeMau {
+  slug: string;
+  title: string;
+  levels: string[];
+  difficulty: Difficulty;
+  tags: string[];
+  bodyMd: string;
+  solutionMd: string;
+  templates: Record<'python' | 'javascript', string>;
+  /** Đáp án mẫu (FR-45: lưu vào `question_references`, chỉ ADMIN thấy). */
+  reference: Record<'python' | 'javascript', string>;
+  tests: { input: string; expectedOutput: string; isHidden: boolean }[];
+}
+
+function loadDeMau(): DeMau[] {
+  return JSON.parse(readFileSync(path.join(import.meta.dirname, 'de-mau.json'), 'utf8')) as DeMau[];
+}
+
+/**
+ * Spec vong-code: 12 đề cho backend và frontend. Tìm trùng theo tiêu đề.
+ * FR-45: đề đã có thì không ghi đè (quản trị viên có thể đã sửa trên trang `/quan-tri/de`); chỉ bổ sung đáp án mẫu còn thiếu.
+ */
+async function seedCodeProblems() {
+  for (const d of loadDeMau()) {
+    const references = Object.entries(d.reference).map(([language, code]) => ({ language, code }));
+    const exists = await prisma.question.findFirst({ where: { title: d.title }, select: { id: true } });
+    if (exists) {
+      for (const r of references) {
+        await prisma.questionReference.upsert({
+          where: { questionId_language: { questionId: exists.id, language: r.language } },
+          update: {},
+          create: { questionId: exists.id, ...r },
+        });
+      }
+      continue;
+    }
     await prisma.question.create({
       data: {
-        title: 'Tổng hai số',
-        bodyMd: 'Đọc hai số nguyên a, b từ một dòng. In ra a + b.',
+        title: d.title,
+        bodyMd: d.bodyMd,
         type: QuestionType.ALGORITHM,
-        difficulty: Difficulty.EASY,
-        tags: ['cơ bản'],
-        solutionMd: 'Đọc dòng, tách bằng khoảng trắng, cộng lại.',
-        templates: {
-          create: [
-            { language: 'python', starterCode: 'a, b = map(int, input().split())\n# in kết quả\n' },
-            { language: 'javascript', starterCode: "const [a, b] = require('fs').readFileSync(0, 'utf8').trim().split(' ').map(Number);\n// in kết quả\n" },
-          ],
-        },
-        testCases: {
-          create: [
-            { input: '1 2', expectedOutput: '3' },
-            { input: '-5 5', expectedOutput: '0' },
-            { input: '1000000 2000000', expectedOutput: '3000000', isHidden: true },
-          ],
-        },
+        difficulty: d.difficulty,
+        tags: d.tags,
+        solutionMd: d.solutionMd,
+        trackSlugs: ['backend', 'frontend'],
+        levels: d.levels,
+        active: true,
+        templates: { create: Object.entries(d.templates).map(([language, starterCode]) => ({ language, starterCode })) },
+        references: { create: references },
+        testCases: { create: d.tests.map((t, i) => ({ ...t, sortOrder: i })) },
       },
     });
   }
+}
+
+/**
+ * Spec goi-tra-phi: hai gói. Chạy lại thì cập nhật giá/lượt theo đây (đơn đã tạo giữ số tiền riêng nên không ảnh hưởng).
+ * FREE không có daily_limit: lượt miễn phí đọc PRACTICE_DAILY_LIMIT (FR-05).
+ */
+async function seedPlans() {
+  const plans = [
+    { code: 'FREE', name: 'Miễn phí', priceVnd: 0, days: 0, dailyLimit: null },
+    { code: 'PRO_30', name: 'Pro 30 ngày', priceVnd: 99000, days: 30, dailyLimit: 10 },
+  ];
+  for (const p of plans) {
+    await prisma.plan.upsert({ where: { code: p.code }, update: p, create: p });
+  }
+}
+
+async function seedConfig() {
+  await seedPlans();
+  await seedCodeProblems();
 
   // Cấu hình luyện tập: ngành IT, vị trí backend/frontend, mỗi vị trí 4 tiêu chí (thang 1–4).
   const criteria = [
@@ -56,22 +103,88 @@ async function seedConfig() {
     { key: 'experience_depth', nameVi: 'Độ sâu kinh nghiệm', nameEn: 'Depth of experience',
       description: 'Ví dụ cụ thể từ dự án thật, nói được vai trò và kết quả của bản thân.' },
   ];
+  // Spec vong-code: tiêu chí riêng cho buổi CODE (khóa khác tiêu chí hỏi đáp vì khóa duy nhất theo vị trí).
+  const codeCriteria = [
+    { key: 'code_correctness', nameVi: 'Đúng đắn', nameEn: 'Correctness',
+      description: 'Code chạy đúng, qua các test kể cả trường hợp biên; biết vì sao test chưa đạt.' },
+    { key: 'code_problem_solving', nameVi: 'Giải quyết vấn đề', nameEn: 'Problem solving',
+      description: 'Chọn cách giải hợp lý, nói được độ phức tạp thời gian và bộ nhớ, biết cách cải thiện.' },
+    { key: 'code_quality', nameVi: 'Chất lượng code', nameEn: 'Code quality',
+      description: 'Tên biến rõ, cấu trúc gọn, dễ đọc, không lặp thừa.' },
+    { key: 'code_explanation', nameVi: 'Giải thích', nameEn: 'Explanation',
+      description: 'Giải thích cách làm rõ ràng, trả lời đúng trọng tâm câu hỏi về code.' },
+  ];
   for (const t of [
     { slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' },
     { slug: 'frontend', nameVi: 'Lập trình viên Frontend', nameEn: 'Frontend Developer' },
   ]) {
     const track = await prisma.interviewTrack.upsert({
       where: { industry_slug: { industry: 'it', slug: t.slug } },
-      update: { nameVi: t.nameVi, nameEn: t.nameEn },
+      // FR-21: chỉ tạo khi chưa có; không ghi đè chỉnh sửa của quản trị viên.
+      update: {},
       create: { industry: 'it', ...t, levels: ['intern', 'fresher', 'junior'] },
     });
     for (const [i, c] of criteria.entries()) {
       await prisma.rubricCriterion.upsert({
         where: { trackId_key: { trackId: track.id, key: c.key } },
-        update: { ...c, sortOrder: i },
-        create: { trackId: track.id, ...c, sortOrder: i },
+        update: {},
+        create: { trackId: track.id, ...c, sortOrder: i, appliesTo: 'VERBAL' },
       });
     }
+    for (const [i, c] of codeCriteria.entries()) {
+      const sortOrder = criteria.length + i;
+      await prisma.rubricCriterion.upsert({
+        where: { trackId_key: { trackId: track.id, key: c.key } },
+        update: {},
+        create: { trackId: track.id, ...c, sortOrder, appliesTo: 'CODE' },
+      });
+    }
+  }
+  await seedSystemDesign();
+}
+
+/**
+ * FR-48 (specs/thiet-ke-he-thong): buổi thiết kế hệ thống chỉ là dữ liệu cấu hình: một vị trí, 4 tiêu chí hỏi đáp riêng và
+ * hướng dẫn cho người phỏng vấn AI. Không có đề code nên màn chọn buổi không hiện "Vòng code". Chỉ tạo khi chưa có (FR-21).
+ */
+const SYSTEM_DESIGN_BRIEF = [
+  'Đây là buổi thiết kế hệ thống, không có bảng vẽ: ứng viên mô tả bằng lời.',
+  'Ở câu chính đầu tiên, đưa một bài thiết kế vừa sức Junior (ví dụ: dịch vụ rút gọn link, hệ thống đặt vé xem phim, '
+    + 'bảng tin của mạng xã hội nhỏ). Nói đề trong hai, ba câu và mời ứng viên hỏi lại những gì còn chưa rõ.',
+  'Cả buổi xoay quanh đúng bài đó. Mỗi câu chính đi sâu một khía cạnh, lần lượt: làm rõ yêu cầu; ước lượng quy mô '
+    + '(số người dùng, số yêu cầu mỗi giây, dung lượng); chọn thành phần và đánh đổi; điểm nghẽn và cách xử lý.',
+  'Khi ứng viên nói chung chung, hỏi tiếp bằng con số hoặc tình huống cụ thể. Không đưa lời giải mẫu trong lúc hỏi.',
+].join('\n');
+
+async function seedSystemDesign() {
+  const track = await prisma.interviewTrack.upsert({
+    where: { industry_slug: { industry: 'it', slug: 'thiet-ke-he-thong' } },
+    update: {},
+    create: {
+      industry: 'it',
+      slug: 'thiet-ke-he-thong',
+      nameVi: 'Thiết kế hệ thống (Backend)',
+      nameEn: 'System Design (Backend)',
+      levels: ['junior'],
+      interviewerBrief: SYSTEM_DESIGN_BRIEF,
+    },
+  });
+  const criteria = [
+    { key: 'sd_requirements', nameVi: 'Làm rõ yêu cầu', nameEn: 'Clarifying requirements',
+      description: 'Hỏi lại để chốt yêu cầu chức năng và phi chức năng, nói rõ giả định trước khi thiết kế.' },
+    { key: 'sd_estimation', nameVi: 'Ước lượng quy mô', nameEn: 'Capacity estimation',
+      description: 'Ước lượng số người dùng, số yêu cầu mỗi giây, dung lượng lưu trữ bằng con số hợp lý và dùng chúng để chọn thiết kế.' },
+    { key: 'sd_components', nameVi: 'Chọn thành phần và đánh đổi', nameEn: 'Components and trade-offs',
+      description: 'Chọn thành phần (API, cơ sở dữ liệu, cache, hàng đợi) phù hợp yêu cầu, nói được vì sao và đánh đổi so với phương án khác.' },
+    { key: 'sd_bottlenecks', nameVi: 'Xử lý điểm nghẽn', nameEn: 'Handling bottlenecks',
+      description: 'Chỉ ra điểm nghẽn và điểm lỗi đơn lẻ, đề xuất cách mở rộng, nhân bản, chịu lỗi khi tải tăng.' },
+  ];
+  for (const [i, c] of criteria.entries()) {
+    await prisma.rubricCriterion.upsert({
+      where: { trackId_key: { trackId: track.id, key: c.key } },
+      update: {},
+      create: { trackId: track.id, ...c, sortOrder: i, appliesTo: 'VERBAL' },
+    });
   }
 }
 
@@ -107,11 +220,11 @@ async function main() {
         ? 'Bỏ qua tài khoản demo (NODE_ENV=production)'
         : 'Bỏ qua tài khoản demo (NODE_ENV trống hoặc không hợp lệ; đặt NODE_ENV=development để tạo)',
     );
-    console.log('Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu');
+    console.log('Seed xong: 3 vị trí luyện tập, 20 tiêu chí (12 hỏi đáp, 8 vòng code), 12 đề vòng code');
     return;
   }
   await seedDemoAccounts();
-  console.log(`Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
+  console.log(`Seed xong: 3 vị trí luyện tập, 20 tiêu chí (12 hỏi đáp, 8 vòng code), 12 đề vòng code, 2 tài khoản demo (mật khẩu dev ${DEV_PASSWORD})`);
 }
 
 main()

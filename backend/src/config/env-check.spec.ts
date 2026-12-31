@@ -1,6 +1,6 @@
 import { assertProductionEnv, checkProductionEnv, nodeEnvOf, REQUIRED_IN_PRODUCTION, requiresProductionConfig } from './env-check.js';
 
-const ALL = ['DATABASE_URL', 'JWT_SECRET', 'AI_API_KEY', 'SMTP_HOST', 'MAIL_FROM', 'APP_URL', 'ADMIN_ALERT_EMAIL'];
+const ALL = ['DATABASE_URL', 'JWT_SECRET', 'AI_API_KEY', 'SMTP_HOST', 'MAIL_FROM', 'APP_URL', 'ADMIN_ALERT_EMAIL', 'RUNNER_SECRET', 'TOTP_ENC_KEY'];
 const NODE_ENV_WARNING = 'NODE_ENV chưa đặt: không kiểm tra biến môi trường production';
 
 /** Cấu hình production hợp lệ đầy đủ (giá trị giả). */
@@ -13,6 +13,8 @@ const valid = (): NodeJS.ProcessEnv => ({
   MAIL_FROM: 'Luyện phỏng vấn với AI <no-reply@luyen.vn>',
   APP_URL: 'https://luyen.vn',
   ADMIN_ALERT_EMAIL: 'admin@luyen.vn',
+  RUNNER_SECRET: 'r'.repeat(16),
+  TOTP_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
 });
 
 /** Thông báo lỗi của assertProductionEnv (ném đúng một Error). */
@@ -26,8 +28,29 @@ function errorOf(env: NodeJS.ProcessEnv): string {
 }
 
 describe('danh sách biến bắt buộc', () => {
-  it('đúng 7 biến, theo thứ tự cố định', () => {
+  it('đúng 9 biến (thêm RUNNER_SECRET của vòng code, TOTP_ENC_KEY của 2FA), theo thứ tự cố định', () => {
     expect(REQUIRED_IN_PRODUCTION).toEqual(ALL);
+  });
+});
+
+describe('TOTP_ENC_KEY (spec xac-thuc-2-lop)', () => {
+  it('không phải base64 của đúng 32 byte → sai, không in giá trị', () => {
+    const ngan = Buffer.from('linh-gac-16-byte').toString('base64');
+    const msg = errorOf({ ...valid(), TOTP_ENC_KEY: ngan });
+    expect(msg).toContain('TOTP_ENC_KEY (không phải base64 của 32 byte)');
+    expect(msg).not.toContain(ngan);
+    expect(checkProductionEnv({ ...valid(), TOTP_ENC_KEY: 'linh-gac khong phai base64' }).invalid).toEqual([
+      'TOTP_ENC_KEY (không phải base64 của 32 byte)',
+    ]);
+  });
+});
+
+describe('RUNNER_SECRET (spec vong-code)', () => {
+  it('ngắn hơn 16 ký tự → sai, không in giá trị; 16 ký tự → hợp lệ', () => {
+    const msg = errorOf({ ...valid(), RUNNER_SECRET: 'khoa-ngan-15-kt' });
+    expect(msg).toContain('RUNNER_SECRET (ngắn hơn 16 ký tự)');
+    expect(msg).not.toContain('khoa-ngan-15-kt');
+    expect(checkProductionEnv({ ...valid(), RUNNER_SECRET: 'x'.repeat(16) }).invalid).toEqual([]);
   });
 });
 
@@ -50,7 +73,7 @@ describe('thiếu biến (tiêu chí 1–7)', () => {
     expect(msg).toContain('Sửa rồi khởi động lại (xem .env.example).');
   });
 
-  it('3. env chỉ có NODE_ENV=production → đủ 7 tên', () => {
+  it('3. env chỉ có NODE_ENV=production → đủ 9 tên', () => {
     expect(checkProductionEnv({ NODE_ENV: 'production' }).missing).toEqual(ALL);
     expect(errorOf({ NODE_ENV: 'production' })).toContain(`Thiếu: ${ALL.join(', ')}.`);
   });
@@ -77,6 +100,8 @@ describe('thiếu biến (tiêu chí 1–7)', () => {
       MAIL_FROM: 'Nguoi gui <linh-gac-mail@luyen.vn>',
       APP_URL: 'https://linh-gac-url.luyen.vn',
       ADMIN_ALERT_EMAIL: 'linh-gac-admin@luyen.vn',
+      RUNNER_SECRET: 'khoa-runner-linh-gac-123',
+      TOTP_ENC_KEY: Buffer.from('linh gac khoa totp 32 byte dai!!').toString('base64'), // 32 byte: hợp lệ
     };
     const env: NodeJS.ProcessEnv = { NODE_ENV: 'production', ...sentinels }; // thiếu SMTP_HOST → có lỗi
     const msg = errorOf(env);
@@ -384,5 +409,25 @@ describe('kiểm tra giá trị và cảnh báo (tiêu chí 18–24)', () => {
       invalid: [],
       warnings: [],
     });
+  });
+});
+
+describe('AI_ENABLED (R3, specs/chuan-bi-ra-mat)', () => {
+  const sai = 'AI_ENABLED (chỉ nhận true hoặc false)';
+  it('production: true / false / không đặt → không lỗi; giá trị khác → lỗi đúng chuỗi, không in giá trị', () => {
+    for (const v of [undefined, 'true', 'false']) {
+      expect(checkProductionEnv({ ...valid(), AI_ENABLED: v }).invalid).toEqual([]);
+    }
+    const r = checkProductionEnv({ ...valid(), AI_ENABLED: 'tat-di' });
+    expect(r.invalid).toEqual([sai]);
+    expect(JSON.stringify(r)).not.toContain('tat-di');
+  });
+
+  it('development / test: giá trị sai chỉ cảnh báo', () => {
+    for (const NODE_ENV of ['development', 'test']) {
+      const r = checkProductionEnv({ NODE_ENV, AI_ENABLED: 'False' });
+      expect(r.invalid).toEqual([]);
+      expect(r.warnings).toContain(sai);
+    }
   });
 });

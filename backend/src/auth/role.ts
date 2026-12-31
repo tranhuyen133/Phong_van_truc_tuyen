@@ -1,7 +1,7 @@
 import type { UserRole } from '@prisma/client';
 
-/** 2 vai trò, khớp enum UserRole (cột users.role). JOB_SEEKER = người tìm việc; ADMIN = quản trị. */
-export const ROLES = ['JOB_SEEKER', 'ADMIN'] as const satisfies readonly UserRole[];
+/** 3 vai trò, khớp enum UserRole (cột users.role). JOB_SEEKER = người tìm việc; ADMIN = quản trị; INTERVIEWER = phỏng vấn viên, chỉ ADMIN cấp. */
+export const ROLES = ['JOB_SEEKER', 'ADMIN', 'INTERVIEWER'] as const satisfies readonly UserRole[];
 export type Role = (typeof ROLES)[number];
 
 /**

@@ -1,5 +1,4 @@
 /** Kiểu dữ liệu trao đổi giữa nghiệp vụ luyện tập và AI Service. */
-export type TurnAction = 'FOLLOW_UP' | 'NEXT_QUESTION' | 'CLOSE';
 
 export interface TranscriptLine {
   speaker: 'AI' | 'USER';
@@ -7,23 +6,33 @@ export interface TranscriptLine {
   text: string;
 }
 
+/** Vòng code (spec vong-code): bài đã nộp, đưa vào khối dữ liệu của prompt. */
+export interface CodeContext {
+  problemTitle: string;
+  problemBody: string;
+  language: string;
+  code: string;
+  passed: number;
+  total: number;
+  /** Trạng thái các test chưa đạt (không có input hay đáp án của test ẩn). */
+  failedStatuses: string[];
+}
+
 export interface TurnContext {
   language: 'vi' | 'en';
   trackName: string;
   level: string;
   jdText: string | null;
+  /** FR-39: bản chép tóm tắt CV của buổi; không có = buổi không dùng CV. */
+  resumeSnapshot?: string | null;
+  /** FR-48: hướng dẫn riêng của vị trí (cấu hình do quản trị viên đặt); không có = lời nhắc như cũ. */
+  trackBrief?: string | null;
   mainQuestionCount: number;
   /** Câu chính hiện tại, đếm từ 1 (0 khi chưa hỏi câu nào). */
   questionIndex: number;
   followUpsOnCurrent: number;
-  /** Nghiệp vụ quyết định hành động nào hợp lệ; AI chỉ được chọn trong số này. */
-  allowedActions: TurnAction[];
   transcript: TranscriptLine[];
-}
-
-export interface TurnResult {
-  action: TurnAction;
-  text: string;
+  code?: CodeContext;
 }
 
 export interface ScoreContext {
@@ -33,6 +42,7 @@ export interface ScoreContext {
   jdText: string | null;
   criteria: { key: string; name: string; description: string }[];
   transcript: TranscriptLine[];
+  code?: CodeContext;
 }
 
 export interface Rating {
@@ -51,4 +61,30 @@ export interface ScoreResult {
 export interface UsageOwner {
   userId: string;
   sessionId: string | null;
+}
+
+/** Mục đích lời gọi AI, khớp enum AiPurpose trong DB. */
+export type AiPurposeName = 'TURN' | 'FEEDBACK' | 'CV_EXTRACT' | 'CV_REVIEW' | 'COVER_LETTER';
+
+/** FR-38: chữ CV (đã ẩn email, số điện thoại) gửi đi để tách thành mục. */
+export interface ResumeContext {
+  kind: 'cv';
+  text: string;
+}
+
+/** FR-40: chữ CV (đã ẩn liên hệ) và JD tùy chọn gửi đi để góp ý. */
+export interface ResumeReviewContext {
+  kind: 'cv-review';
+  text: string;
+  jdText: string | null;
+}
+
+/** FR-41: bản chép CV đã lưu (không có liên hệ, họ tên), JD và tùy chọn thư; gửi đi để viết nháp thư xin việc. */
+export interface CoverLetterContext {
+  kind: 'cover-letter';
+  snapshot: string;
+  jdText: string;
+  language: 'vi' | 'en';
+  tone: 'FORMAL' | 'FRIENDLY' | 'CONCISE';
+  length: 'SHORT' | 'MEDIUM' | 'LONG';
 }

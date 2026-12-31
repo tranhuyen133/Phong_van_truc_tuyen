@@ -5,12 +5,12 @@
  * Hàm thuần: nhận `env` làm tham số, không đọc process.env, không in gì, không import Nest.
  *
  * Lưu ý: danh sách nằm ở hai nơi. Từng module vẫn tự kiểm biến của mình (mail.module: SMTP_HOST, auth.module: JWT_SECRET,
- * budgetAlertConfig: ADMIN_ALERT_EMAIL, createAiProvider: AI_API_KEY) làm lớp phòng thủ thứ hai cho đường không qua main.ts
+ * budgetAlertConfig: ADMIN_ALERT_EMAIL, createAiProvider: AI_API_KEY, totpKeyFromEnv: TOTP_ENC_KEY) làm lớp phòng thủ thứ hai cho đường không qua main.ts
  * (e2e, seed). Thêm biến bắt buộc mới: cập nhật cả REQUIRED_IN_PRODUCTION. Mọi nơi đọc NODE_ENV dùng nodeEnvOf /
  * requiresProductionConfig ở đây. Giá trị NODE_ENV ngoài development/test/production (Production, prod, staging…) là lỗi:
  * gõ sai một chữ không được bỏ qua toàn bộ kiểm tra.
  */
-import { aiModelsFromEnv, isPricedModel, parseMonthlyBudgetUsd } from '../ai/ai-config.js';
+import { aiModelsFromEnv, isPricedModel, parseAiEnabled, parseMonthlyBudgetUsd } from '../ai/ai-config.js';
 
 /** Thứ tự cố định: thông báo lỗi liệt kê theo thứ tự này. */
 export const REQUIRED_IN_PRODUCTION: readonly string[] = [
@@ -21,11 +21,15 @@ export const REQUIRED_IN_PRODUCTION: readonly string[] = [
   'MAIL_FROM',
   'APP_URL',
   'ADMIN_ALERT_EMAIL',
+  'RUNNER_SECRET',
+  'TOTP_ENC_KEY',
 ];
 
 /** Chuỗi mẫu của JWT_SECRET trong .env.example: ai cũng biết, dùng ở production thì ai cũng ký được token. */
 export const JWT_SECRET_SAMPLE = 'doi-chuoi-nay';
 const JWT_SECRET_MIN_LENGTH = 32;
+/** Khóa chung giữa backend và runner vòng code (spec vong-code). */
+const RUNNER_SECRET_MIN_LENGTH = 16;
 
 export interface EnvCheckResult {
   /** Tên biến bắt buộc còn thiếu (chỉ production). */
@@ -94,6 +98,11 @@ function mailDomain(mailFrom: string): string {
   return withoutTrailingDot(address.slice(address.lastIndexOf('@') + 1).trim().toLowerCase());
 }
 
+/** Khóa mã hóa 2FA: base64 của đúng 32 byte (`openssl rand -base64 32`). Cùng quy tắc với secret-cipher.parseEncKey. */
+function isBase64Key32(value: string): boolean {
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(value) && Buffer.from(value, 'base64').length === 32;
+}
+
 /** Giá trị đã bỏ khoảng trắng; rỗng thì coi như không có. */
 function valueOf(env: NodeJS.ProcessEnv, name: string): string | undefined {
   return env[name]?.trim() || undefined;
@@ -107,6 +116,8 @@ function aiCostConfigProblems(env: NodeJS.ProcessEnv): string[] {
   if (!isPricedModel(models.feedback)) problems.push('AI_MODEL_FEEDBACK (model không có trong bảng giá)');
   // Trần sai thì hoặc chặn mọi lượt (0) hoặc làm lỗi mọi lượt (NaN): cùng nhóm "cấu hình chi phí AI".
   if (parseMonthlyBudgetUsd(env.AI_MONTHLY_BUDGET_USD) === null) problems.push('AI_MONTHLY_BUDGET_USD (không phải số dương)');
+  // R3: công tắc gõ sai ("False", "0") không được đoán ý: production chặn, dev/test cảnh báo và coi như bật.
+  if (parseAiEnabled(env.AI_ENABLED) === null) problems.push('AI_ENABLED (chỉ nhận true hoặc false)');
   return problems;
 }
 
@@ -143,6 +154,14 @@ export function checkProductionEnv(env: NodeJS.ProcessEnv): EnvCheckResult {
   const jwtSecret = valueOf(env, 'JWT_SECRET');
   if (jwtSecret === JWT_SECRET_SAMPLE) invalid.push('JWT_SECRET (đang dùng chuỗi mẫu)');
   else if (jwtSecret && jwtSecret.length < JWT_SECRET_MIN_LENGTH) invalid.push(`JWT_SECRET (ngắn hơn ${JWT_SECRET_MIN_LENGTH} ký tự)`);
+
+  const runnerSecret = valueOf(env, 'RUNNER_SECRET');
+  if (runnerSecret && runnerSecret.length < RUNNER_SECRET_MIN_LENGTH) {
+    invalid.push(`RUNNER_SECRET (ngắn hơn ${RUNNER_SECRET_MIN_LENGTH} ký tự)`);
+  }
+
+  const totpKey = valueOf(env, 'TOTP_ENC_KEY');
+  if (totpKey && !isBase64Key32(totpKey)) invalid.push('TOTP_ENC_KEY (không phải base64 của 32 byte)');
 
   const appUrl = valueOf(env, 'APP_URL');
   if (appUrl) {

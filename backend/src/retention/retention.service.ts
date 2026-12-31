@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { vnDay } from '../common/vn-time.js';
+import { notifyMany } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** FR-15: dữ liệu luyện tập giữ 180 ngày (tính từ ended_at, hoặc started_at nếu chưa kết thúc). */
@@ -9,6 +10,12 @@ export const AI_USAGE_RETENTION_DAYS = 365;
 /** Token email đã hết hạn quá 1 ngày thì xóa (đã chốt 7). */
 export const EMAIL_TOKEN_GRACE_DAYS = 1;
 export const DEFAULT_BATCH = 500;
+/** FR-43: thông báo giữ 90 ngày. */
+export const NOTIFICATION_RETENTION_DAYS = 90;
+/** FR-43: buổi IN_PROGRESS quá chừng này coi là bỏ dở (cùng luật effectiveStatus của PracticeService). */
+export const ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;
+/** FR-43: chỉ quét buổi bắt đầu trong 30 ngày gần đây; buổi cũ hơn không đáng báo nữa (và job 180 ngày sẽ xóa). */
+export const SWEEP_WINDOW_DAYS = 30;
 /** Giới hạn an toàn mỗi bảng mỗi lần chạy; còn thì lần sau xóa tiếp. */
 export const MAX_BATCHES = 200;
 
@@ -19,6 +26,12 @@ export interface PurgeResult {
   aiUsage: number;
   dailyUsage: number;
   emailTokens: number;
+  /** FR-38: CV không sửa quá 180 ngày. */
+  resumes: number;
+  /** FR-43: thông báo quá 90 ngày. */
+  notifications: number;
+  /** FR-46: nhật ký thao tác quản trị quá 365 ngày. */
+  auditLogs: number;
 }
 
 /** Một lô: số khóa đã chọn (để biết còn lô sau không) và số dòng thực sự xóa (lần chạy song song có thể xóa 0). */
@@ -43,13 +56,20 @@ export class RetentionService {
     const result: PurgeResult = {
       sessions: await this.inBatches('practice_sessions', batch, () => this.sessionBatch(now, batch)),
       aiUsage: await this.inBatches('ai_usage', batch, () => this.aiUsageBatch(now, batch)),
-      dailyUsage: await this.inBatches('practice_daily_usage', batch, () => this.dailyUsageBatch(now, batch)),
+      // FR-40: bộ đếm lượt AI cho CV cùng mốc 180 ngày, cộng chung vào "hạn mức ngày".
+      dailyUsage:
+        (await this.inBatches('practice_daily_usage', batch, () => this.dailyUsageBatch(now, batch))) +
+        (await this.inBatches('resume_ai_daily_usage', batch, () => this.cvAiUsageBatch(now, batch))),
       emailTokens: await this.inBatches('email_tokens', batch, () => this.emailTokenBatch(now, batch)),
+      resumes: await this.inBatches('resumes', batch, () => this.resumeBatch(now, batch)),
+      notifications: await this.inBatches('notifications', batch, () => this.notificationBatch(now, batch)),
+      auditLogs: await this.inBatches('admin_audit_logs', batch, () => this.auditLogBatch(now, batch)),
     };
     // Chỉ số đếm, không email, id hay nội dung (NFR-22).
     this.logger.log(
       `Xóa dữ liệu quá hạn: ${result.sessions} buổi, ${result.aiUsage} dòng ai_usage, ` +
-        `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email (${Date.now() - started} ms)`,
+        `${result.dailyUsage} hạn mức ngày, ${result.emailTokens} token email, ${result.resumes} CV, ${result.notifications} thông báo, ` +
+        `${result.auditLogs} dòng nhật ký quản trị (${Date.now() - started} ms)`,
     );
     return result;
   }
@@ -111,6 +131,94 @@ export class RetentionService {
     const { count } = await this.prisma.practiceDailyUsage.deleteMany({
       where: { OR: rows.map((r) => ({ userId: r.userId, day: r.day })) },
     });
+    return { found: rows.length, deleted: count };
+  }
+
+  /** FR-40: bộ đếm lượt AI cho CV, cùng mốc ngày VN như practice_daily_usage. */
+  private async cvAiUsageBatch(now: Date, batch: number): Promise<BatchStep> {
+    const today = new Date(`${vnDay(now)}T00:00:00.000Z`);
+    const cutoff = new Date(today.getTime() - RETENTION_DAYS * DAY_MS);
+    const rows = await this.prisma.resumeAiDailyUsage.findMany({
+      where: { day: { lt: cutoff } },
+      select: { userId: true, day: true },
+      take: batch,
+      orderBy: [{ userId: 'asc' }, { day: 'asc' }],
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.resumeAiDailyUsage.deleteMany({
+      where: { OR: rows.map((r) => ({ userId: r.userId, day: r.day })) },
+    });
+    return { found: rows.length, deleted: count };
+  }
+
+  /** FR-38: CV có updated_at quá RETENTION_DAYS (sửa hoặc lưu lại thì tính lại từ đầu). */
+  /**
+   * FR-43: buổi IN_PROGRESS bắt đầu quá 24 giờ (trong cửa sổ 30 ngày) → ABANDONED, kèm thông báo. Một lô tối đa `batch`.
+   * Chạy song song an toàn: UPDATE có điều kiện status = IN_PROGRESS; thông báo trùng thì bỏ qua (khóa duy nhất).
+   */
+  async sweepAbandoned(now: Date, batch = DEFAULT_BATCH): Promise<number> {
+    const rows = await this.prisma.practiceSession.findMany({
+      where: {
+        status: 'IN_PROGRESS',
+        startedAt: { lt: new Date(now.getTime() - ABANDON_AFTER_MS), gte: new Date(now.getTime() - SWEEP_WINDOW_DAYS * DAY_MS) },
+      },
+      select: { id: true },
+      take: batch,
+      orderBy: { startedAt: 'asc' },
+    });
+    if (rows.length === 0) return 0;
+    // UPDATE có điều kiện + RETURNING: chỉ báo cho buổi thực sự vừa đổi (buổi vừa được chấm xong ở chỗ khác thì bỏ qua).
+    const ids = rows.map((r) => r.id);
+    const changed = await this.prisma.$queryRaw<{ id: string; user_id: string }[]>`
+      UPDATE practice_sessions SET status = 'ABANDONED'
+      WHERE id = ANY(${ids}::uuid[]) AND status = 'IN_PROGRESS'
+      RETURNING id, user_id`;
+    await notifyMany(
+      this.prisma,
+      changed.map((r) => ({ userId: r.user_id, type: 'SESSION_ABANDONED' as const, targetId: r.id })),
+    );
+    const count = changed.length;
+    if (count) this.logger.log(`Buổi bỏ dở: ${count} buổi chuyển ABANDONED`);
+    return count;
+  }
+
+  private async notificationBatch(now: Date, batch: number): Promise<BatchStep> {
+    const cutoff = new Date(now.getTime() - NOTIFICATION_RETENTION_DAYS * DAY_MS);
+    const rows = await this.prisma.notification.findMany({
+      where: { createdAt: { lt: cutoff } },
+      select: { id: true },
+      take: batch,
+      orderBy: { id: 'asc' },
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.notification.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+    return { found: rows.length, deleted: count };
+  }
+
+  /** FR-46: 12 tháng, tính là 365 ngày như ai_usage. */
+  private async auditLogBatch(now: Date, batch: number): Promise<BatchStep> {
+    const cutoff = new Date(now.getTime() - AI_USAGE_RETENTION_DAYS * DAY_MS);
+    const rows = await this.prisma.adminAuditLog.findMany({
+      where: { createdAt: { lt: cutoff } },
+      select: { id: true },
+      take: batch,
+      orderBy: { id: 'asc' },
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.adminAuditLog.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
+    return { found: rows.length, deleted: count };
+  }
+
+  private async resumeBatch(now: Date, batch: number): Promise<BatchStep> {
+    const cutoff = new Date(now.getTime() - RETENTION_DAYS * DAY_MS);
+    const rows = await this.prisma.resume.findMany({
+      where: { updatedAt: { lt: cutoff } },
+      select: { id: true },
+      take: batch,
+      orderBy: { id: 'asc' },
+    });
+    if (rows.length === 0) return { found: 0, deleted: 0 };
+    const { count } = await this.prisma.resume.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
     return { found: rows.length, deleted: count };
   }
 

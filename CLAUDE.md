@@ -5,6 +5,8 @@ AI đóng vai người phỏng vấn thật: hỏi bằng giọng nói, hỏi ti
 trả lời, hỏi vặn. Hai loại buổi: hỏi đáp bằng lời (chính) và vòng code (cho IT).
 Nhận xét thang 1–4 có lý do, chấm cả cách nói. Tiếng Việt và tiếng Anh.
 Dự án cá nhân, làm một mình, ra mắt nhỏ cho người dùng thật.
+Phần phụ (từ 2026-12-29): không gian cho phỏng vấn viên thật (lịch, ứng viên, phiếu chấm, báo cáo), một nhóm dùng chung;
+xem `specs/khong-gian-phong-van-vien/spec.md`.
 
 # Ràng buộc
 - Một máy chủ nhỏ; sandbox chạy code tách riêng.
@@ -29,7 +31,8 @@ Chạy từ thư mục gốc, sau khi `cp .env.example .env`:
 - DB: `pnpm --filter backend db:migrate`, `pnpm --filter backend db:seed`
   - Không dùng `prisma migrate dev` trên DB có dữ liệu (`db:migrate` chính là lệnh này; nó có thể đòi reset DB). Sinh SQL bằng
     `prisma migrate diff`, chạy thử trên bản sao, rồi áp bằng `prisma migrate deploy`.
-- Chưa có: `pnpm dev:runner` (script `runner:dev` chưa tồn tại trong backend).
+- Runner chạy code (vòng code): `bash backend/scripts/dung-sandbox.sh` (dựng image, một lần), rồi `pnpm dev:runner`
+  (cần `RUNNER_SECRET`, cổng 4300); test sandbox thật trên Docker: `pnpm --filter backend test:sandbox`.
 
 # Quy trình bắt buộc
 1. Không code khi chưa có specs/<tinh-nang>/spec.md được mình duyệt.

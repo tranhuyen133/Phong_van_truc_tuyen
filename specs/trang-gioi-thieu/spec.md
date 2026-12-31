@@ -86,5 +86,32 @@ Không có. Trang tĩnh, không gọi API, không đọc token. Danh sách vị 
 3. Chỉ nói điều đang dùng được; tính năng chưa có chỉ nhắc trong câu hỏi thường gặp ("giọng nói đang làm, sắp có").
 4. Đã đăng nhập vẫn xem trang giới thiệu; nút thanh trên đổi thành "Vào trang chủ".
 
+## Cập nhật theo tính năng mới (2026-12-22, người dùng: "Duyệt đề xuất")
+Lý do: từ 13/12 sản phẩm có thêm CV (FR-38–41), vòng code (FR-34–36) và gói Pro (`goi-tra-phi`), nhưng trang chưa nhắc tới và
+trang chính sách chưa nói về CV. Phần này **thay** các chỗ trái với nó ở trên (3 thẻ, "không bảng giá", "không CV", "không code").
+
+1. **Khối "Luyện tập cùng AI" thành 6 thẻ** (`id="tinh-nang"`): giữ 3 thẻ cũ, thêm
+   - Góp ý CV: chỉ ra từng câu nên sửa và cách viết lại, so với mô tả công việc; **không** chấm điểm;
+   - Thư xin việc theo mô tả công việc: viết nháp từ CV đã lưu, tiếng Việt hoặc English;
+   - Vòng code: Python hoặc JavaScript, chạy thử với test, nộp bài rồi trả lời AI hỏi về cách làm.
+2. **Mục "Bảng giá"** (`id="bang-gia"`), 2 thẻ, trang vẫn tĩnh và không gọi API:
+   - Miễn phí: 0 đ, 3 buổi/ngày, 2 lượt AI cho CV/ngày;
+   - Pro: 10 buổi/ngày, 10 lượt AI cho CV/ngày. Giá 99.000 đ / 30 ngày **chỉ hiện khi** `NEXT_PUBLIC_MO_BAN_PRO=true` lúc build.
+     Chưa bật thì thẻ ghi "Sắp mở bán", không có giá, và câu hỏi "Có mất phí không?" không nhắc mua Pro.
+   - Số liệu viết trong `noi-dung.ts`; đổi giá hoặc lượt ở backend (`plans`, `PRACTICE_DAILY_LIMIT`, hạn mức CV) thì sửa cả ở đây.
+3. **Thanh trên**: Tính năng · Cách hoạt động · Bảng giá · Câu hỏi thường gặp. Hiện từ 1280px (hẹp hơn thì chữ bị xuống dòng).
+4. **Tiêu đề phần đầu**: gạch chân vàng (token `accent`) dưới cụm "người phỏng vấn thật".
+5. **Chính sách dữ liệu**: thêm CV (thu gì, ẩn email và số điện thoại trước khi gửi AI và lưu, họ tên và phần còn lại vẫn được
+   gửi, không lưu file gốc, thư không lưu, đồng ý riêng, xóa sau 180 ngày không sửa), code đã nộp, và thanh toán (payOS, đơn
+   không có email/họ tên, giữ 10 năm không còn liên kết sau khi xóa tài khoản). Người dùng đọc lại trước khi ra mắt.
+
+Vẫn **không** có: khối doanh nghiệp, gọi video, "12+ ngôn ngữ", điểm /100, xuất PDF/DOCX, giọng nói (trừ "sắp có" trong hỏi đáp).
+
+Tiêu chí nghiệm thu thêm:
+- [ ] 6 thẻ tính năng, có góp ý CV, thư xin việc, vòng code; không hứa chấm điểm CV hay xuất file.
+- [ ] Chưa bật cờ: không có "99.000", thẻ Pro ghi "Sắp mở bán". Bật cờ: có "99.000 đ / 30 ngày".
+- [ ] 4 liên kết thanh trên trỏ tới mục có thật; không tràn ở 768px, 1366px.
+- [ ] Chính sách nêu CV, payOS, việc ẩn liên hệ, xóa CV, thời gian giữ đơn.
+
 ## Câu hỏi mở
 - Email liên hệ ở chân trang và trang chính sách: dùng địa chỉ nào? (Mình sẽ để chỗ trống `LIEN_HE_EMAIL` trong cấu hình cho tới khi bạn điền.)

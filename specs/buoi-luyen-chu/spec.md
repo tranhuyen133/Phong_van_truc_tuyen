@@ -200,8 +200,10 @@ chữ không ai đọc; không lưu lượt.
   server nhận yêu cầu (`/opening` hoặc `/answer`) tới lúc gửi `delta` đầu tiên cho client; gồm cả kiểm trần, đọc DB và chờ nhà
   cung cấp. Không có `delta` nào (lỗi, hủy, sai khuôn trước chữ đầu) → `null`. Lượt chấm để `null`.
   Log có cấu trúc một dòng mỗi lượt: mã buổi, mục đích, độ trễ, số token; **không** có nội dung.
-- P95 theo ngày (giờ Việt Nam) bằng SQL, ghi vào tài liệu vận hành:
-  `SELECT date(created_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS ngay, percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_first_token_ms) AS p95_ms, count(*) FROM ai_usage WHERE purpose = 'TURN' AND latency_first_token_ms IS NOT NULL GROUP BY 1 ORDER BY 1 DESC;`
+- P95 theo ngày (giờ Việt Nam) bằng SQL, ghi vào tài liệu vận hành (`docs/deploy.md`):
+  `SELECT date((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Ho_Chi_Minh') AS ngay, percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_first_token_ms) AS p95_ms, count(*) FROM ai_usage WHERE purpose = 'TURN' AND latency_first_token_ms IS NOT NULL GROUP BY 1 ORDER BY 1 DESC;`
+  - Sửa 2026-12-16: `created_at` lưu giờ UTC không kèm múi giờ, nên phải đổi hai bước (UTC → giờ VN). Bản cũ viết một bước
+    nên lệch 14 giờ.
 
 **Q8. Bản giả.** `FakeAiProvider` stream theo kịch bản giao thức (b): dòng `ACTION` rồi chữ, cắt thành từng mẩu (kể cả cắt
 giữa dòng `ACTION`), có thể đặt độ trễ, lỗi sau mẩu thứ n, dòng đầu sai khuôn, treo trước chữ đầu (thử giới hạn 10 giây) hoặc

@@ -4,15 +4,28 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { TURN_FIRST_TOKEN_TIMEOUT_MS, TURN_TIMEOUT_MS, type AiConfig, type ModelPrice } from './ai-config.js';
 import { AiInvalidOutputError, AiProvider, type AiRequest, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
 import { BudgetAlertService } from './budget-alert.service.js';
-import type { ScoreContext, ScoreResult, TurnContext, TurnResult, UsageOwner } from './ai.types.js';
-import { buildScorePrompt, buildStreamTurnPrompt, buildTurnPrompt, SCORE_SCHEMA, TURN_SCHEMA } from './prompts.js';
+import type { AiPurposeName, CoverLetterContext, ScoreContext, ScoreResult, TurnContext, UsageOwner } from './ai.types.js';
+import {
+  buildCoverLetterPrompt,
+  buildExtractResumePrompt,
+  buildReviewResumePrompt,
+  buildScorePrompt,
+  buildStreamTurnPrompt,
+  SCORE_SCHEMA,
+} from './prompts.js';
+import { COVER_LETTER_SCHEMA, normalizeLetter } from '../resume/cover-letter.js';
+import { normalizeReview, REVIEW_SCHEMA, type ReviewResult } from '../resume/review-result.js';
+import { EXTRACT_SCHEMA, normalizeExtracted, type ExtractedResume } from '../resume/resume-text.js';
 import { ActionLineParser, type StreamAction } from './turn-protocol.js';
-import { parseScore, parseTurn } from './validate.js';
+import { parseScore } from './validate.js';
 
 /** Kiểu cấu hình nằm ở ai-config.ts (hàm thuần, env-check dùng lại); xuất lại ở đây cho các chỗ import cũ. */
 export type { AiConfig } from './ai-config.js';
 
 export const AI_CONFIG = Symbol('AI_CONFIG');
+
+/** R3: thông báo khi AI_ENABLED=false (người dùng thấy nguyên câu này). */
+export const AI_DISABLED_MESSAGE = 'Hệ thống đang tạm dừng luyện tập. Bạn quay lại sau nhé.';
 
 /**
  * FR-07, spec Q3: mã lỗi của lượt hỏi stream (T5 gửi thành sự kiện `error`).
@@ -68,16 +81,18 @@ export class AiService {
     private readonly prisma: PrismaService,
     @Inject(AI_CONFIG) private readonly config: AiConfig,
     private readonly alerts: BudgetAlertService,
-  ) {}
+  ) {
+    if (config.enabled === false) this.log.log('AI đang tắt (AI_ENABLED=false)');
+  }
 
-  /** TAM-FR07: xóa ở PR C — lượt hỏi JSON cũ (thay bằng streamTurn). */
-  nextTurn(ctx: TurnContext, owner: UsageOwner): Promise<TurnResult> {
-    const { system, user } = buildTurnPrompt(ctx);
-    return this.call(
-      { purpose: 'TURN', system, user, schema: TURN_SCHEMA, maxTokens: 1024, context: ctx },
-      owner,
-      (json) => parseTurn(json, ctx),
-    );
+  /**
+   * R3: AI_ENABLED=false → 503 `AI_DISABLED`. Gọi trước mọi chỗ kiểm trần tháng (tạo buổi, lượt hỏi, chấm): không gọi
+   * nhà cung cấp, không ghi ai_usage, không trừ lượt ngày.
+   */
+  assertEnabled(): void {
+    if (this.config.enabled === false) {
+      throw new ServiceUnavailableException({ statusCode: 503, code: 'AI_DISABLED', message: AI_DISABLED_MESSAGE });
+    }
   }
 
   /**
@@ -92,6 +107,7 @@ export class AiService {
     opts: StreamTurnOptions = {},
   ): Promise<AsyncGenerator<string, StreamTurnResult, undefined>> {
     const receivedAt = opts.receivedAt ?? Date.now();
+    this.assertEnabled();
     if (await this.isOverBudget()) {
       throw new ServiceUnavailableException('Hệ thống tạm ngưng luyện tập vì đã dùng hết ngân sách AI tháng này.');
     }
@@ -220,6 +236,49 @@ export class AiService {
     );
   }
 
+  /** FR-38: tách CV thành mục (model nhẹ). Lố khuôn thì cắt bớt; sai khung thử lại 1 lần rồi 502; AI tắt hoặc chạm trần → 503. */
+  extractResume(text: string, owner: UsageOwner): Promise<ExtractedResume> {
+    const { system, user } = buildExtractResumePrompt(text);
+    return this.call(
+      { purpose: 'CV_EXTRACT', system, user, schema: EXTRACT_SCHEMA, maxTokens: 1500, context: { kind: 'cv', text } },
+      owner,
+      normalizeExtracted,
+    );
+  }
+
+  /**
+   * FR-40: góp ý CV (model chấm, D4). Chỉ giữ góp ý trích câu có thật trong CV. Sai khung thử lại 1 lần rồi 502;
+   * AI tắt hoặc chạm trần → 503.
+   */
+  reviewResume(text: string, jdText: string | null, owner: UsageOwner): Promise<ReviewResult> {
+    const { system, user } = buildReviewResumePrompt(text, jdText);
+    return this.call(
+      { purpose: 'CV_REVIEW', system, user, schema: REVIEW_SCHEMA, maxTokens: 4000, context: { kind: 'cv-review', text, jdText } },
+      owner,
+      (json) => normalizeReview(json, text, jdText !== null),
+    );
+  }
+
+  /**
+   * FR-41: viết nháp thư xin việc (model nhẹ). Sai khung thử lại 1 lần rồi 502; AI tắt hoặc chạm trần → 503.
+   * Thư không được ghi log hay lưu.
+   */
+  writeCoverLetter(ctx: Omit<CoverLetterContext, 'kind'>, owner: UsageOwner): Promise<string> {
+    const { system, user } = buildCoverLetterPrompt(ctx.snapshot, ctx.jdText, ctx);
+    return this.call(
+      {
+        purpose: 'COVER_LETTER',
+        system,
+        user,
+        schema: COVER_LETTER_SCHEMA,
+        maxTokens: 1500,
+        context: { kind: 'cover-letter', ...ctx },
+      },
+      owner,
+      normalizeLetter,
+    );
+  }
+
   /** Tổng chi phí tháng này (giờ VN, micro-USD) đã chạm trần chưa. Có cận trên: dòng mang ngày tương lai không tính vào tháng này. */
   async isOverBudget(now: Date = new Date()): Promise<boolean> {
     const { gte, lt } = monthRangeVn(now);
@@ -232,6 +291,7 @@ export class AiService {
   }
 
   private async call<T>(req: AiRequest, owner: UsageOwner, parse: (json: unknown) => T | null): Promise<T> {
+    this.assertEnabled();
     if (await this.isOverBudget()) {
       throw new ServiceUnavailableException('Hệ thống tạm ngưng luyện tập vì đã dùng hết ngân sách AI tháng này.');
     }
@@ -271,7 +331,7 @@ export class AiService {
   }
 
   private async record(
-    purpose: 'TURN' | 'FEEDBACK',
+    purpose: AiPurposeName,
     owner: UsageOwner,
     model: string,
     inputTokens: number,

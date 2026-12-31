@@ -1,3 +1,4 @@
+import { BillingService } from '../billing/billing.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -10,13 +11,17 @@ import {
 } from '@nestjs/common';
 import { Prisma, type PracticeTurn, type TurnKind } from '@prisma/client';
 import { AiService, AiTurnError, type StreamTurnResult } from '../ai/ai.service.js';
-import type { Rating, TranscriptLine, TurnAction, TurnContext } from '../ai/ai.types.js';
+import { CodeRoundService } from '../code-round/code-round.service.js';
+import type { CodeContext, Rating, TranscriptLine, TurnContext } from '../ai/ai.types.js';
+import type { TestResult } from '../code-round/code-round.service.js';
 import type { StreamAction } from '../ai/turn-protocol.js';
 import { vnDay } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AnswerDto, CreateSessionDto } from './practice.dto.js';
 import { TurnConflictError, type TurnDone } from './practice.errors.js';
 import { SessionLocks } from './session-locks.js';
+import { notificationWrite, SESSION_NOTIFICATIONS } from '../notifications/notifications.service.js';
+import { EMPTY_EXTRACTED, parseExtracted, resumeSnapshot } from '../resume/resume-text.js';
 
 /** Một lượt AI stream: các mẩu chữ, kết thúc bằng lượt đã lưu. Bên gọi phải đọc tới hết (writeTurnStream). */
 export type TurnStream = AsyncGenerator<string, TurnDone, undefined>;
@@ -31,7 +36,7 @@ export interface StreamOptions {
 const BUSY = 'Buổi luyện đang có một lượt AI chưa xong. Đợi một chút rồi tải lại trang.';
 /** Review T5 lỗi 1: buổi đổi giữa lúc đọc và lúc lấy khóa (yêu cầu khác vừa lưu lượt hoặc kết thúc buổi). */
 const CHANGED = 'Buổi luyện vừa thay đổi ở một yêu cầu khác. Tải lại trang để xem lượt mới nhất.';
-/** Review T5 lỗi 5: answers khi /opening chưa xong (buổi tạo bằng `?opening=later`). */
+/** Review T5 lỗi 5: answers khi /opening chưa xong (buổi mới tạo chưa có câu đầu). */
 const FIRST_PENDING = 'Câu hỏi đầu đang được tạo, đợi một chút rồi tải lại trang.';
 
 /** Lượt cuối phải là câu hỏi của AI (chưa kết) thì mới nhận câu trả lời; trả lượt đó. */
@@ -58,6 +63,18 @@ function isUniqueViolation(e: unknown): boolean {
 }
 
 const MAX_FOLLOW_UPS = 2;
+/** Spec vong-code: mỗi câu chính của vòng code tối đa 1 câu hỏi tiếp. */
+const MAX_FOLLOW_UPS_CODE = 1;
+const NOT_SUBMITTED = 'Hãy nộp bài trước khi trao đổi với người phỏng vấn.';
+
+function maxFollowUps(mode: 'VERBAL' | 'CODE'): number {
+  return mode === 'CODE' ? MAX_FOLLOW_UPS_CODE : MAX_FOLLOW_UPS;
+}
+
+/** Tiêu chí áp dụng cho loại buổi: ALL + đúng loại (spec vong-code). */
+function criteriaScope(mode: 'VERBAL' | 'CODE'): { appliesTo: { in: ('ALL' | 'VERBAL' | 'CODE')[] } } {
+  return { appliesTo: { in: ['ALL', mode] } };
+}
 const ABANDON_AFTER_MS = 24 * 60 * 60 * 1000;
 
 export interface TurnDto {
@@ -69,13 +86,20 @@ export interface TurnDto {
   createdAt: Date;
 }
 
+/** Spec vong-code: buổi CODE luôn 3 câu chính (AI hỏi về code sau khi nộp). */
+const CODE_MAIN_QUESTIONS = 3;
+
 export interface SessionDetail {
   id: string;
+  mode: 'VERBAL' | 'CODE';
+  codeLanguage: string | null;
   track: { id: string; slug: string; nameVi: string; nameEn: string };
   level: string;
   language: 'vi' | 'en';
   mainQuestionCount: number;
   hasJd: boolean;
+  /** FR-39: buổi có bản chép CV (nội dung không trả về client). */
+  hasResume: boolean;
   status: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
   currentQuestion: number;
   startedAt: Date;
@@ -85,6 +109,7 @@ export interface SessionDetail {
 
 export interface SessionSummary {
   id: string;
+  mode: 'VERBAL' | 'CODE';
   trackName: string;
   level: string;
   language: 'vi' | 'en';
@@ -97,6 +122,9 @@ export interface SessionSummary {
 
 export interface FeedbackDto {
   sessionId: string;
+  mode: 'VERBAL' | 'CODE';
+  /** Vòng code: bài đã nộp (test ẩn chỉ có trạng thái). Buổi hỏi đáp: null. */
+  submission: { language: string; code: string; passed: number; total: number; results: TestResult[] } | null;
   trackName: string;
   level: string;
   ratings: (Rating & { name: string; description: string })[];
@@ -113,7 +141,7 @@ export interface Quota {
 }
 
 const sessionInclude = {
-  track: { select: { id: true, slug: true, nameVi: true, nameEn: true } },
+  track: { select: { id: true, slug: true, nameVi: true, nameEn: true, interviewerBrief: true } },
   turns: { orderBy: { seq: 'asc' } },
 } as const satisfies Prisma.PracticeSessionInclude;
 type SessionRow = Prisma.PracticeSessionGetPayload<{ include: typeof sessionInclude }>;
@@ -138,11 +166,9 @@ export class PracticeService {
     private readonly prisma: PrismaService,
     private readonly ai: AiService,
     private readonly locks: SessionLocks,
+    private readonly codeRound: CodeRoundService,
+    private readonly billing: BillingService,
   ) {}
-
-  private get dailyLimit(): number {
-    return Number(process.env.PRACTICE_DAILY_LIMIT ?? 3);
-  }
 
   async quota(userId: string): Promise<Quota> {
     const row = await this.prisma.practiceDailyUsage.findUnique({
@@ -150,7 +176,8 @@ export class PracticeService {
       select: { count: true },
     });
     const usedToday = row?.count ?? 0;
-    const limit = this.dailyLimit;
+    // Spec goi-tra-phi: hạn mức theo gói đang hiệu lực.
+    const limit = await this.billing.dailyLimitFor(userId);
     return { limit, usedToday, remaining: Math.max(0, limit - usedToday) };
   }
 
@@ -179,10 +206,9 @@ export class PracticeService {
   }
 
   /**
-   * FR-07 spec Q2: tạo buổi, trừ lượt ngày. `deferOpening` (luồng mới, `?opening=later`): không gọi AI, `turns: []`,
-   * phòng luyện gọi `/opening`. TAM-FR07: xóa ở PR C — luồng cũ (gọi AI lấy câu đầu ngay) và tham số `deferOpening`.
+   * FR-07 spec Q2: tạo buổi, trừ lượt ngày, không gọi AI (`turns: []`); phòng luyện gọi `/opening` lấy câu đầu.
    */
-  async create(userId: string, dto: CreateSessionDto, opts: { deferOpening?: boolean } = {}): Promise<SessionDetail> {
+  async create(userId: string, dto: CreateSessionDto): Promise<SessionDetail> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { dataConsentAt: true, emailVerifiedAt: true },
@@ -201,61 +227,48 @@ export class PracticeService {
     const track = await this.prisma.interviewTrack.findFirst({ where: { id: dto.trackId, active: true } });
     if (!track) throw new BadRequestException('Vị trí không tồn tại');
     if (!track.levels.includes(dto.level)) throw new BadRequestException('Cấp độ không hợp lệ cho vị trí này');
+    // Spec vong-code: chọn đề trước khi trừ lượt (vị trí chưa có đề → 422, không mất lượt).
+    const isCode = dto.mode === 'CODE';
+    // FR-39: kiểm CV trước khi trừ lượt (lỗi không làm mất lượt).
+    const resumeSnapshotText = dto.resumeId ? await this.resumeSnapshotFor(userId, dto.resumeId, isCode) : null;
+    const questionId = isCode ? await this.codeRound.pickQuestion(track.slug, dto.level, dto.codeLanguage ?? '') : null;
 
+    // R3: AI tắt → 503 AI_DISABLED, không trừ lượt (cùng lý do với kiểm trần ngay dưới).
+    this.ai.assertEnabled();
     // Kiểm trần tháng TRƯỚC khi trừ lượt: hệ thống tạm ngưng thì không ai bị trừ lượt oan.
     // Bước này không nguyên tử với các lời gọi AI đang chạy: vài yêu cầu sát trần vẫn có thể lọt qua.
     // Chấp nhận được vì trần tháng là giới hạn mềm (NFR-07: vượt tối đa ≈ số lời gọi đồng thời × chi phí một lời gọi).
     if (await this.ai.isOverBudget()) {
       throw new ServiceUnavailableException('Hệ thống tạm ngưng luyện tập vì đã dùng hết ngân sách AI tháng này.');
     }
-    const limit = this.dailyLimit;
+    const limit = await this.billing.dailyLimitFor(userId);
     const day = await this.reserveDailySlot(userId, limit);
     if (!day) {
       throw new HttpException(`Bạn đã dùng hết ${limit} buổi hôm nay. Quay lại sau 0h nhé.`, HttpStatus.TOO_MANY_REQUESTS);
     }
 
-    let sessionId: string | null = null;
+    let session;
     try {
-      const session = await this.prisma.practiceSession.create({
+      session = await this.prisma.practiceSession.create({
         data: {
           userId,
           trackId: track.id,
           level: dto.level,
           language: dto.language,
-          mainQuestionCount: dto.mainQuestionCount,
+          mainQuestionCount: isCode ? CODE_MAIN_QUESTIONS : dto.mainQuestionCount,
           jdText: dto.jdText || null,
+          // CV đã lưu mà trống hết thì coi như không dùng CV.
+          resumeSnapshot: resumeSnapshotText || null,
+          ...(isCode ? { mode: 'CODE' as const, questionId, codeLanguage: dto.codeLanguage } : {}),
         },
-      });
-      sessionId = session.id;
-      if (opts.deferOpening) return this.detail(userId, session.id);
-      // TAM-FR07: xóa ở PR C (câu đầu lấy bằng /opening).
-      const first = await this.ai.nextTurn(
-        {
-          language: dto.language,
-          trackName: dto.language === 'vi' ? track.nameVi : track.nameEn,
-          level: dto.level,
-          jdText: session.jdText,
-          mainQuestionCount: dto.mainQuestionCount,
-          questionIndex: 0,
-          followUpsOnCurrent: 0,
-          allowedActions: ['NEXT_QUESTION'],
-          transcript: [],
-        },
-        { userId, sessionId: session.id },
-      );
-      await this.prisma.practiceTurn.create({
-        data: { sessionId: session.id, seq: 1, speaker: 'AI', kind: 'QUESTION', questionIndex: 1, text: first.text },
       });
     } catch (e) {
-      // Không có câu hỏi đầu tiên thì buổi vô nghĩa: xóa buổi và trả lượt (chi phí lời gọi lỗi, nếu có, vẫn nằm trong ai_usage).
-      if (sessionId) {
-        await this.prisma.aiUsage.updateMany({ where: { sessionId }, data: { sessionId: null } });
-        await this.prisma.practiceSession.delete({ where: { id: sessionId } });
-      }
+      // Không tạo được buổi: trả lượt ngày vừa trừ.
       await this.releaseDailySlot(userId, day);
       throw e;
     }
-    return this.detail(userId, sessionId);
+    // Vòng code: AI hỏi sau khi nộp bài; buổi chữ: phòng luyện gọi /opening.
+    return this.detail(userId, session.id);
   }
 
   async list(userId: string): Promise<SessionSummary[]> {
@@ -266,6 +279,7 @@ export class PracticeService {
     });
     return rows.map((r) => ({
       id: r.id,
+      mode: r.mode,
       trackName: r.language === 'vi' ? r.track.nameVi : r.track.nameEn,
       level: r.level,
       language: r.language,
@@ -290,10 +304,12 @@ export class PracticeService {
     const first = seen.turns[0];
     if (first) return replayTurn(first, seen.status);
     if (seen.status !== 'IN_PROGRESS') throw new ConflictException('Buổi luyện đã kết thúc');
+    // Vòng code: AI chỉ hỏi sau khi nộp bài (bài nộp đã khóa, không đổi nữa nên đọc trước khi lấy khóa được).
+    const code = seen.mode === 'CODE' ? await this.codeContext(seen.id) : undefined;
     const { release, s } = await this.lockAndReload(userId, id);
     try {
       if (!unchanged(seen, s)) throw new ConflictException(CHANGED);
-      const turn = await this.ai.streamTurn(this.turnContext(s, 0, 0), ['ASK'], { userId, sessionId: s.id }, opts);
+      const turn = await this.ai.streamTurn(this.turnContext(s, 0, 0, code), ['ASK'], { userId, sessionId: s.id }, opts);
       return this.persistOpening(turn, s, userId, release);
     } catch (e) {
       release();
@@ -317,11 +333,12 @@ export class PracticeService {
     const followUps = s.turns.filter((t) => t.kind === 'FOLLOW_UP' && t.questionIndex === qi).length;
     // Spec Q1: danh sách hành động hợp lệ của lượt (nghiệp vụ quyết, kiểm ở server).
     const allowed: StreamAction[] = [];
-    if (followUps < MAX_FOLLOW_UPS) allowed.push('FOLLOW_UP');
+    if (followUps < maxFollowUps(s.mode)) allowed.push('FOLLOW_UP');
     allowed.push(qi < s.mainQuestionCount ? 'NEXT' : 'CLOSE');
 
     try {
-      const ctx = this.turnContext(s, qi, followUps);
+      const code = s.mode === 'CODE' ? await this.codeContext(s.id) : undefined;
+      const ctx = this.turnContext(s, qi, followUps, code);
       ctx.transcript.push({ speaker: 'USER', kind: 'ANSWER', text: dto.text });
       const turn = await this.ai.streamTurn(ctx, allowed, { userId, sessionId: s.id }, opts);
       return this.persistAnswer(turn, s.id, last.seq, qi, dto.text, release);
@@ -351,7 +368,8 @@ export class PracticeService {
     } catch (e) {
       // Câu hỏi mở 6: lượt đầu lỗi → trả lượt ngày, xóa buổi 0 lượt (ai_usage của lời gọi lỗi còn, bỏ liên kết).
       // Bị hủy (client ngắt) thì giữ buổi: tải lại trang sẽ gọi lại /opening.
-      if (e instanceof AiTurnError && e.code !== 'CANCELLED') await this.discardEmptySession(userId, s);
+      // Vòng code: buổi đã có bài nộp, không xóa; gọi lại /opening để hỏi lại.
+      if (e instanceof AiTurnError && e.code !== 'CANCELLED' && s.mode === 'VERBAL') await this.discardEmptySession(userId, s);
       throw e;
     } finally {
       release();
@@ -417,77 +435,40 @@ export class PracticeService {
     if (deleted) await this.releaseDailySlot(userId, vnDay(s.startedAt));
   }
 
-  private turnContext(s: SessionRow, questionIndex: number, followUps: number): TurnContext {
+  /** Vòng code: đề + bài nộp cho prompt. Chưa nộp → 409. Không đưa input hay đáp án test ẩn (chỉ trạng thái). */
+  private async codeContext(sessionId: string): Promise<CodeContext> {
+    const row = await this.prisma.practiceSession.findUnique({
+      where: { id: sessionId },
+      select: { question: { select: { title: true, bodyMd: true } }, codeRuns: { where: { kind: 'SUBMIT' }, take: 1 } },
+    });
+    const sub = row?.codeRuns[0];
+    if (!sub || !row.question) throw new ConflictException(NOT_SUBMITTED);
+    const results = sub.results as unknown as TestResult[];
+    return {
+      problemTitle: row.question.title,
+      problemBody: row.question.bodyMd,
+      language: sub.language,
+      code: sub.code,
+      passed: sub.passed,
+      total: sub.total,
+      failedStatuses: results.filter((r) => r.status !== 'PASSED').map((r) => r.status),
+    };
+  }
+
+  private turnContext(s: SessionRow, questionIndex: number, followUps: number, code?: CodeContext): TurnContext {
     return {
       language: s.language,
       trackName: s.language === 'vi' ? s.track.nameVi : s.track.nameEn,
       level: s.level,
       jdText: s.jdText,
+      resumeSnapshot: s.resumeSnapshot,
+      trackBrief: s.track.interviewerBrief,
       mainQuestionCount: s.mainQuestionCount,
       questionIndex,
       followUpsOnCurrent: followUps,
-      // Lượt stream dùng danh sách StreamAction riêng (tham số của streamTurn); trường này của lượt JSON cũ.
-      allowedActions: [],
       transcript: toTranscript(s.turns),
+      ...(code ? { code } : {}),
     };
-  }
-
-  /** TAM-FR07: xóa ở PR C — lượt JSON cũ (answers không có `Accept: text/event-stream`). */
-  async answer(userId: string, id: string, dto: AnswerDto): Promise<SessionDetail> {
-    const seen = await this.loadInProgress(userId, id);
-    awaitingAnswer(seen);
-    // Review T5 lỗi 2: nhánh cũ cũng lấy khóa buổi (CLOSE ở đây gọi finish, không được đua với /end).
-    const { release, s } = await this.lockAndReload(userId, id);
-    try {
-      if (!unchanged(seen, s)) throw new ConflictException(CHANGED);
-      return await this.answerLocked(userId, s, dto);
-    } finally {
-      release();
-    }
-  }
-
-  /** TAM-FR07: xóa ở PR C — thân lượt JSON cũ, chạy khi đã giữ khóa buổi. */
-  private async answerLocked(userId: string, s: SessionRow, dto: AnswerDto): Promise<SessionDetail> {
-    const last = awaitingAnswer(s);
-    const qi = last.questionIndex;
-    const followUps = s.turns.filter((t) => t.kind === 'FOLLOW_UP' && t.questionIndex === qi).length;
-    const allowed: TurnAction[] = [];
-    if (followUps < MAX_FOLLOW_UPS) allowed.push('FOLLOW_UP');
-    allowed.push(qi < s.mainQuestionCount ? 'NEXT_QUESTION' : 'CLOSE');
-
-    const answerLine: TranscriptLine = { speaker: 'USER', kind: 'ANSWER', text: dto.text };
-    // Gọi AI trước, lưu sau: AI lỗi thì không mất gì và gửi lại được.
-    const next = await this.ai.nextTurn(
-      {
-        language: s.language,
-        trackName: s.language === 'vi' ? s.track.nameVi : s.track.nameEn,
-        level: s.level,
-        jdText: s.jdText,
-        mainQuestionCount: s.mainQuestionCount,
-        questionIndex: qi,
-        followUpsOnCurrent: followUps,
-        allowedActions: allowed,
-        transcript: [...toTranscript(s.turns), answerLine],
-      },
-      { userId, sessionId: s.id },
-    );
-    const kind: TurnKind = next.action === 'FOLLOW_UP' ? 'FOLLOW_UP' : next.action === 'CLOSE' ? 'CLOSING' : 'QUESTION';
-    const nextQi = next.action === 'NEXT_QUESTION' ? qi + 1 : qi;
-    try {
-      await this.prisma.practiceTurn.createMany({
-        data: [
-          { sessionId: s.id, seq: last.seq + 1, speaker: 'USER', kind: 'ANSWER', questionIndex: qi, text: dto.text },
-          { sessionId: s.id, seq: last.seq + 2, speaker: 'AI', kind, questionIndex: nextQi, text: next.text },
-        ],
-      });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new ConflictException('Câu trả lời này đã được gửi.');
-      }
-      throw e;
-    }
-    if (next.action === 'CLOSE') await this.finish(userId, s.id);
-    return this.detail(userId, s.id);
   }
 
   /**
@@ -502,9 +483,17 @@ export class PracticeService {
     try {
       // Review T5 lỗi 1: yêu cầu khác có thể vừa chấm xong (không chấm lần hai) hoặc vừa lưu câu trả lời đầu (không bỏ dở).
       if (s.status !== 'IN_PROGRESS') return this.toDetail(s);
-      if (!s.turns.some((t) => t.speaker === 'USER')) {
+      // Vòng code: có bài nộp thì chấm (code là bằng chứng chính, kể cả chưa trả lời AI); chưa nộp thì bỏ dở.
+      const gradable =
+        s.mode === 'CODE'
+          ? (await this.prisma.codeRun.count({ where: { sessionId: id, kind: 'SUBMIT' } })) > 0
+          : s.turns.some((t) => t.speaker === 'USER');
+      if (!gradable) {
         // Chưa trả lời câu nào: không chấm, không tốn tiền.
-        await this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED', endedAt: new Date() } });
+        await this.prisma.$transaction([
+          this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED', endedAt: new Date() } }),
+          notificationWrite(this.prisma, userId, 'SESSION_ABANDONED', id),
+        ]);
       } else {
         await this.finish(userId, id);
       }
@@ -517,17 +506,31 @@ export class PracticeService {
   async feedback(userId: string, id: string): Promise<FeedbackDto> {
     const s = await this.prisma.practiceSession.findFirst({
       where: { id, userId },
-      include: { feedback: true, track: { include: { criteria: { orderBy: { sortOrder: 'asc' } } } } },
+      include: {
+        feedback: true,
+        track: { include: { criteria: { orderBy: { sortOrder: 'asc' } } } },
+        codeRuns: { where: { kind: 'SUBMIT' }, take: 1 },
+      },
     });
     if (!s) throw new NotFoundException('Không tìm thấy buổi luyện');
     if (!s.feedback) throw new ConflictException('Buổi luyện chưa được chấm');
     const vi = s.language === 'vi';
-    const ratings = (s.feedback.ratings as unknown as Rating[]).map((r) => {
+    // FR-21: ưu tiên tên đã lưu lúc chấm; buổi chấm trước FR-21 chưa có thì tra cấu hình hiện tại.
+    const ratings = (s.feedback.ratings as unknown as (Rating & { name?: string; description?: string })[]).map((r) => {
       const c = s.track.criteria.find((x) => x.key === r.criterionKey);
-      return { ...r, name: c ? (vi ? c.nameVi : c.nameEn) : r.criterionKey, description: c?.description ?? '' };
+      return {
+        ...r,
+        name: r.name ?? (c ? (vi ? c.nameVi : c.nameEn) : r.criterionKey),
+        description: r.description ?? c?.description ?? '',
+      };
     });
+    const sub = s.codeRuns[0];
     return {
       sessionId: s.id,
+      mode: s.mode,
+      submission: sub
+        ? { language: sub.language, code: sub.code, passed: sub.passed, total: sub.total, results: sub.results as unknown as TestResult[] }
+        : null,
       trackName: vi ? s.track.nameVi : s.track.nameEn,
       level: s.level,
       ratings,
@@ -544,6 +547,8 @@ export class PracticeService {
     await this.prisma.$transaction([
       this.prisma.aiUsage.updateMany({ where: { sessionId: id }, data: { sessionId: null } }),
       this.prisma.practiceSession.delete({ where: { id } }),
+      // FR-43: thông báo về buổi đã xóa không còn chỗ để mở.
+      this.prisma.notification.deleteMany({ where: { userId, type: { in: SESSION_NOTIFICATIONS }, targetId: id } }),
     ]);
   }
 
@@ -551,25 +556,45 @@ export class PracticeService {
     await this.prisma.$transaction([
       this.prisma.aiUsage.updateMany({ where: { userId }, data: { sessionId: null } }),
       this.prisma.practiceSession.deleteMany({ where: { userId } }),
+      // FR-38: "xóa toàn bộ dữ liệu" gồm cả CV đã tải.
+      this.prisma.resume.deleteMany({ where: { userId } }),
+      this.prisma.notification.deleteMany({ where: { userId, type: { in: SESSION_NOTIFICATIONS } } }),
     ]);
   }
 
   // ===== nội bộ =====
 
+  /** FR-39: bản chép từ CV đã lưu của chính người dùng. Người khác → 404, chưa lưu → 409, vòng code → 400. */
+  private async resumeSnapshotFor(userId: string, resumeId: string, isCode: boolean): Promise<string> {
+    if (isCode) throw new BadRequestException('CV chỉ dùng cho buổi hỏi đáp.');
+    const cv = await this.prisma.resume.findFirst({ where: { id: resumeId, userId }, select: { extracted: true, confirmedAt: true } });
+    if (!cv) throw new NotFoundException('Không tìm thấy CV.');
+    if (!cv.confirmedAt) throw new ConflictException('Bạn cần kiểm tra và lưu CV trước khi dùng để luyện.');
+    return resumeSnapshot(parseExtracted(cv.extracted) ?? EMPTY_EXTRACTED);
+  }
+
   private async finish(userId: string, id: string): Promise<void> {
+    const mode = (await this.prisma.practiceSession.findFirstOrThrow({ where: { id, userId }, select: { mode: true } })).mode;
     const s = await this.prisma.practiceSession.findFirstOrThrow({
       where: { id, userId },
-      include: { turns: { orderBy: { seq: 'asc' } }, track: { include: { criteria: { orderBy: { sortOrder: 'asc' } } } } },
+      include: {
+        turns: { orderBy: { seq: 'asc' } },
+        // FR-21: tiêu chí đã tắt không chấm buổi mới.
+        track: { include: { criteria: { where: { ...criteriaScope(mode), active: true }, orderBy: { sortOrder: 'asc' } } } },
+      },
     });
+    const code = mode === 'CODE' ? await this.codeContext(id) : undefined;
     const vi = s.language === 'vi';
+    const criteria = s.track.criteria.map((c) => ({ key: c.key, name: vi ? c.nameVi : c.nameEn, description: c.description }));
     const result = await this.ai.scoreSession(
       {
         language: s.language,
         trackName: vi ? s.track.nameVi : s.track.nameEn,
         level: s.level,
         jdText: s.jdText,
-        criteria: s.track.criteria.map((c) => ({ key: c.key, name: vi ? c.nameVi : c.nameEn, description: c.description })),
+        criteria,
         transcript: toTranscript(s.turns),
+        ...(code ? { code } : {}),
       },
       { userId, sessionId: id },
     );
@@ -577,12 +602,18 @@ export class PracticeService {
       this.prisma.practiceFeedback.create({
         data: {
           sessionId: id,
-          ratings: result.ratings as unknown as Prisma.InputJsonValue,
+          // FR-21: lưu tên và mô tả tiêu chí lúc chấm, để quản trị đổi tên sau không làm đổi nhận xét cũ.
+          ratings: result.ratings.map((r) => {
+            const c = criteria.find((x) => x.key === r.criterionKey);
+            return c ? { ...r, name: c.name, description: c.description } : r;
+          }) as unknown as Prisma.InputJsonValue,
           strengths: result.strengths,
           improvements: result.improvements,
         },
       }),
       this.prisma.practiceSession.update({ where: { id }, data: { status: 'COMPLETED', endedAt: new Date() } }),
+      // FR-43: báo nhận xét đã xong (người dùng có thể đã rời phòng luyện).
+      notificationWrite(this.prisma, userId, 'FEEDBACK_READY', id),
     ]);
   }
 
@@ -590,7 +621,10 @@ export class PracticeService {
     const s = await this.prisma.practiceSession.findFirst({ where: { id, userId }, include: sessionInclude });
     if (!s) throw new NotFoundException('Không tìm thấy buổi luyện');
     if (this.effectiveStatus(s) === 'ABANDONED' && s.status === 'IN_PROGRESS') {
-      await this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED' } });
+      await this.prisma.$transaction([
+        this.prisma.practiceSession.update({ where: { id }, data: { status: 'ABANDONED' } }),
+        notificationWrite(this.prisma, userId, 'SESSION_ABANDONED', id),
+      ]);
       s.status = 'ABANDONED';
     }
     return s;
@@ -612,11 +646,14 @@ export class PracticeService {
     const lastAi = [...s.turns].reverse().find((t) => t.speaker === 'AI');
     return {
       id: s.id,
+      mode: s.mode,
+      codeLanguage: s.codeLanguage,
       track: s.track,
       level: s.level,
       language: s.language,
       mainQuestionCount: s.mainQuestionCount,
       hasJd: s.jdText !== null,
+      hasResume: s.resumeSnapshot !== null,
       status: s.status,
       currentQuestion: lastAi?.questionIndex ?? 0,
       startedAt: s.startedAt,

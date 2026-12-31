@@ -10,6 +10,7 @@ import { Icon } from '@/components/ui/icon';
 import { ScoreBadge } from '@/components/ui/score-badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { practiceApi, type Feedback } from '@/lib/api';
+import { LANGUAGE_LABEL, TestResults } from '../vong-code/test-results';
 import { formatDate, formatScore, levelLabel, messageOf } from './format';
 
 const LINK = 'inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 font-label text-label-lg';
@@ -71,6 +72,20 @@ function View({ session }: { session: AppSession }) {
           Điểm trung bình trên {fb.ratings.length} tiêu chí. Thang: 1 chưa đạt · 2 cần cải thiện · 3 đạt · 4 tốt.
         </p>
       </Card>
+
+      {fb.submission && (
+        // Spec vong-code: khối "Bài nộp" (code chỉ đọc, kết quả test) nằm trên khối tiêu chí.
+        <Card aria-label="Bài nộp" className="flex flex-col gap-gutter-md p-gutter-lg">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-headline text-headline-md text-on-surface">Bài nộp</h2>
+            <span className="font-label text-label-lg text-on-surface-variant">{LANGUAGE_LABEL[fb.submission.language]}</span>
+          </div>
+          <pre className="max-h-96 overflow-auto rounded-md bg-code-surface p-gutter-md font-mono text-mono-md text-on-code-surface">
+            <code>{fb.submission.code}</code>
+          </pre>
+          <TestResults passed={fb.submission.passed} total={fb.submission.total} results={fb.submission.results} />
+        </Card>
+      )}
 
       <section aria-labelledby="tieu-chi" className="flex flex-col gap-gutter-md">
         <h2 id="tieu-chi" className="font-headline text-headline-md text-on-surface">

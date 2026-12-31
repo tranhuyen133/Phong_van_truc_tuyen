@@ -68,6 +68,36 @@ describe('LoginForm', () => {
     expect(router.replace).toHaveBeenCalledWith('/tai-khoan');
   });
 
+  it('FR-37: đã bật 2FA → chưa lưu token, hiện bước nhập mã; mã đúng → lưu token, chuyển trang', async () => {
+    vi.spyOn(authApi, 'login').mockResolvedValue({ twoFactorRequired: true, ticket: 've', email: 'lan@devmail.vn' });
+    const second = vi.spyOn(authApi, 'loginTwoFactor').mockResolvedValue({ accessToken: 'tok', user });
+    render(<LoginForm />);
+    await userEvent.type(screen.getByLabelText('Email'), 'lan@devmail.vn');
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'matkhau123');
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+
+    expect(await screen.findByRole('heading', { name: 'Nhập mã xác thực 2 lớp' })).toBeInTheDocument();
+    expect(getToken()).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText('Mã 6 số từ ứng dụng xác thực'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
+    expect(second).toHaveBeenCalledWith({ ticket: 've', code: '123456' });
+    expect(getToken()).toBe('tok');
+    expect(router.replace).toHaveBeenCalledWith('/trang-chu');
+  });
+
+  it('FR-37: "Quay lại đăng nhập" về form mật khẩu, mật khẩu đã xóa', async () => {
+    vi.spyOn(authApi, 'login').mockResolvedValue({ twoFactorRequired: true, ticket: 've', email: 'lan@devmail.vn' });
+    render(<LoginForm />);
+    await userEvent.type(screen.getByLabelText('Email'), 'lan@devmail.vn');
+    await userEvent.type(screen.getByLabelText('Mật khẩu'), 'matkhau123');
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Quay lại đăng nhập' }));
+    expect(screen.getByLabelText('Email')).toHaveValue('lan@devmail.vn');
+    expect(screen.getByLabelText('Mật khẩu')).toHaveValue('');
+  });
+
   it('sai mật khẩu: hiện câu báo của backend, đánh dấu cả hai ô', async () => {
     vi.spyOn(authApi, 'login').mockRejectedValue(new ApiError(401, ['Email hoặc mật khẩu không đúng']));
     render(<LoginForm />);

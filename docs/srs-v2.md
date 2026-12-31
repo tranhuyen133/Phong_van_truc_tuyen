@@ -49,7 +49,7 @@ Vai trò hệ thống:
 |---|---|---|
 | `JOB_SEEKER` | Người tìm việc; mặc định khi đăng ký | Code hiện là `CANDIDATE`; đổi tên ở spec dọn dẹp (mục 9) |
 | `ADMIN` | Quản lý cấu hình ngành/vị trí/tiêu chí, xem chi phí AI | Không tự đăng ký được; hiện suy ra từ `memberships`, cần cách cấp mới (mục 9) |
-| ~~`INTERVIEWER`~~ | — | Bỏ: thuộc hướng doanh nghiệp |
+| `INTERVIEWER` | Phỏng vấn viên thật: lịch, ứng viên, phiếu chấm, ngân hàng câu hỏi | Bỏ 2026-12-14, mở lại 2026-12-29 (`specs/khong-gian-phong-van-vien`). Chỉ ADMIN cấp |
 | ~~Ứng viên vào phòng bằng link, quan sát viên, tổ chức~~ | — | Bỏ: thuộc hướng doanh nghiệp |
 
 ## 3. Luồng chính
@@ -87,7 +87,7 @@ Trường hợp lỗi:
 
 | Mã | Yêu cầu (kiểm tra được) | Ưu tiên | Spec |
 |---|---|---|---|
-| FR-01 | Đăng ký, đăng nhập email + mật khẩu; đăng ký công khai luôn ra vai trò `JOB_SEEKER`. **Đã có** (`backend/src/auth/`), chỉ đổi tên vai trò | Bắt buộc | dọn dẹp |
+| FR-01 | Đăng ký, đăng nhập email + mật khẩu; đăng ký công khai luôn ra vai trò `JOB_SEEKER`. **Đã có** (`backend/src/auth/`), chỉ đổi tên vai trò | Bắt buộc | don-dep-huong-cu (xong) |
 | FR-01a | Đăng ký phải tích ô "Tôi đủ 16 tuổi"; thiếu → 400. Lưu thời điểm xác nhận | Bắt buộc | tai-khoan |
 | FR-01b | Xác minh email: sau đăng ký gửi link xác minh (hết hạn sau 24 giờ, gửi lại được); chưa xác minh thì tạo buổi trả 403 | Bắt buộc | tai-khoan |
 | FR-02 | Người dùng đồng ý xử lý dữ liệu một lần (`POST /me/consent`); chưa đồng ý thì tạo buổi trả 403 | Bắt buộc | buoi-luyen-chu |
@@ -95,7 +95,7 @@ Trường hợp lỗi:
 | FR-04 | Tạo buổi với vị trí, cấp độ, ngôn ngữ vi/en, số câu chính 3–8, JD tùy chọn; AI hỏi bằng ngôn ngữ đã chọn | Bắt buộc | buoi-luyen-chu |
 | FR-05 | Hạn mức 3 buổi/người/ngày theo giờ Việt Nam (cấu hình bằng biến môi trường); buổi thứ 4 trong ngày trả 429; hai yêu cầu tạo buổi đồng thời không vượt hạn mức; **buổi đã xóa vẫn được tính** (không "xóa để lấy lại lượt") | Bắt buộc | buoi-luyen-chu |
 | FR-06 | Trần ngân sách AI toàn hệ thống 20 USD/tháng (`AI_MONTHLY_BUDGET_USD`); tổng chi phí tháng ≥ trần thì tạo buổi và gửi lượt mới trả 503, AI Service không được gọi. Ngoại lệ: buổi đang dở vẫn được chấm (1 lời gọi chấm) | Bắt buộc | buoi-luyen-chu |
-| FR-07 | Mỗi lượt AI (câu hỏi, hỏi tiếp) trả về dạng stream; giao diện hiện chữ dần. AI lỗi giữa chừng → lượt đó không được lưu dở, người dùng gửi lại được | Bắt buộc | buoi-luyen-chu (cần cập nhật, mục 9) |
+| FR-07 | Mỗi lượt AI (câu hỏi, hỏi tiếp) trả về dạng stream; giao diện hiện chữ dần. AI lỗi giữa chừng → lượt đó không được lưu dở, người dùng gửi lại được | Bắt buộc | buoi-luyen-chu (spec FR-07 stream đã cập nhật; code PR A, B, C) |
 | FR-08 | AI hỏi tiếp / hỏi vặn dựa trên câu trả lời; mỗi câu chính tối đa 2 câu hỏi tiếp; hiện tiến độ "Câu x/n" | Bắt buộc | buoi-luyen-chu |
 | FR-09 | Buổi kết thúc khi hết câu chính hoặc người dùng bấm "Kết thúc"; gửi trả lời vào buổi đã kết thúc trả 409 | Bắt buộc | buoi-luyen-chu |
 | FR-10 | Nhận xét: mỗi tiêu chí của vị trí một điểm 1–4, có lý do và trích câu trả lời làm bằng chứng; điểm mạnh; đúng 3 việc cần cải thiện | Bắt buộc | buoi-luyen-chu |
@@ -103,13 +103,13 @@ Trường hợp lỗi:
 | FR-12 | Danh sách buổi của chính mình, mở lại các lượt và nhận xét | Bắt buộc | buoi-luyen-chu |
 | FR-13 | Xóa một buổi: xóa thật lượt, nhận xét, JD; bản ghi chi phí giữ lại nhưng bỏ liên kết tới buổi | Bắt buộc | buoi-luyen-chu |
 | FR-14 | Xóa toàn bộ dữ liệu luyện tập của mình (`DELETE /me/practice-data`); dữ liệu người khác không đổi | Bắt buộc | buoi-luyen-chu |
-| FR-15 | Dữ liệu luyện tập quá 180 ngày (tính từ `ended_at`, hoặc `started_at` nếu không có) bị xóa thật bằng job định kỳ; dòng `ai_usage` quá 12 tháng cũng bị xóa | Bắt buộc | dọn dẹp |
+| FR-15 | Dữ liệu luyện tập quá 180 ngày (tính từ `ended_at`, hoặc `started_at` nếu không có) bị xóa thật bằng job định kỳ; dòng `ai_usage` quá 12 tháng cũng bị xóa | Bắt buộc | don-dep-huong-cu (xong: job xóa dữ liệu quá hạn) |
 | FR-16 | Mỗi lời gọi AI ghi đúng một dòng `ai_usage`: người dùng, buổi, mục đích, mô hình, token vào/ra, chi phí | Bắt buộc | buoi-luyen-chu |
 | FR-17 | Tiến bộ: với mỗi vị trí, trả điểm từng tiêu chí theo thời gian qua các buổi `COMPLETED` của chính mình | Bắt buộc | tien-bo |
 | FR-18 | Biểu đồ tiến bộ theo tiêu chí trên giao diện | Nên có | tien-bo |
 | FR-19 | Giao diện web đi hết một buổi: đăng nhập → đồng ý → tạo buổi → phòng luyện → nhận xét → lịch sử; xử lý trạng thái chờ AI, lỗi thử lại, hết hạn mức, tạm ngưng | Bắt buộc | buoi-luyen-chu |
-| FR-20 | `ADMIN` xem tổng chi phí AI tháng hiện tại và số buổi theo ngày (không xem nội dung buổi) | Nên có | chưa có |
-| FR-21 | `ADMIN` thêm/sửa/tắt ngành, vị trí, tiêu chí qua API; bản đầu có thể chỉ dùng seed | Nên có | chưa có |
+| FR-20 | `ADMIN` xem tổng chi phí AI tháng hiện tại và số buổi theo ngày (không xem nội dung buổi) | Nên có | quan-tri-chi-phi (xong, nhánh `feat/chuan-bi-ra-mat`) |
+| FR-21 | `ADMIN` thêm/sửa/tắt ngành, vị trí, tiêu chí qua API; bản đầu có thể chỉ dùng seed | Nên có | quan-tri-cau-hinh (spec đã duyệt 2026-12-16; bản ra mắt chỉ dùng seed) |
 | FR-22 | Xóa tài khoản (`DELETE /me`, nhập lại mật khẩu): xóa thật tài khoản và mọi dữ liệu luyện tập; dòng `ai_usage` giữ lại ẩn danh (`user_id` = null) | Bắt buộc | tai-khoan |
 | FR-23 | Khi tổng chi phí tháng chạm 80% trần, gửi một email cảnh báo cho quản trị (mỗi tháng tối đa 1 lần) | Bắt buộc | buoi-luyen-chu |
 
@@ -124,6 +124,9 @@ Trường hợp lỗi:
 | FR-34 | Vòng code cho IT: AI đưa đề, người dùng viết code trong editor, chạy thử với test case | Sau | vong-code |
 | FR-35 | Chạy code trong sandbox tách riêng khỏi máy chủ ứng dụng (dùng lại `infra/sandbox/`) | Sau | vong-code |
 | FR-36 | AI đọc code đã nộp, hỏi về độ phức tạp, cách mở rộng; chấm chất lượng code | Sau | vong-code |
+
+FR-37–FR-48 (CV, 2FA, thông báo, trạng thái hệ thống, quản lý đề, nhật ký, báo cáo, thiết kế hệ thống): xem
+`docs/srs-v2-bo-sung.md` (đã duyệt 2026-12-16).
 
 **Nhà cung cấp giọng nói (chốt 2026-12-11): thử phương án B trước, phương án A dự phòng.**
 - **B (ưu tiên, ≈ 0,16 USD/buổi 20 phút):** STT bằng ElevenLabs Scribe realtime (0,22 USD/giờ), TTS bằng Google Chirp 3 HD.
@@ -143,11 +146,14 @@ Trường hợp lỗi:
 
 - Gói trả phí, thanh toán (lộ trình tính năng 6).
 - Mentor (lộ trình tính năng 7, **chưa chốt** có làm hay không).
+- (Cập nhật 2026-12-29: phỏng vấn viên, đặt lịch, email .ics, phiếu chấm và báo cáo đã đưa vào phạm vi theo
+  `specs/khong-gian-phong-van-vien/spec.md`; phần còn lại vẫn ngoài phạm vi.)
 - Toàn bộ hướng doanh nghiệp của `docs/srs.md`: tổ chức, mời thành viên, phỏng vấn viên, ứng viên vào bằng link, đặt lịch,
   email .ics, phòng chờ, video/audio/chat người–người, editor cộng tác (Yjs), ghi hình và phát lại, bảng vẽ,
   tín hiệu liêm chính, scorecard người chấm, báo cáo tổ chức (FR1–FR12 cũ).
-- Từ phần mở rộng cũ: luyện cặp với người thật (FR15), đọc/chấm CV (FR16), viết CV (FR17), các mở rộng FR18.
-- Đăng nhập Google/GitHub, 2FA.
+- Từ phần mở rộng cũ: luyện cặp với người thật (FR15), viết CV (FR17, hoãn: FR-42), các mở rộng FR18. Đọc/góp ý CV đã đưa vào
+  phạm vi (FR-38–FR-41, `docs/srs-v2-bo-sung.md`, duyệt 2026-12-16).
+- Đăng nhập Google/GitHub. (2FA đã đưa vào phạm vi: FR-37.)
 - Giao diện tiếng Anh (đã chốt: giao diện chỉ tiếng Việt; nội dung buổi vẫn chọn được tiếng Anh).
 - Ngành ngoài IT (khung cấu hình có sẵn, chưa có dữ liệu).
 
@@ -261,7 +267,8 @@ Lượt AI dạng stream (đề xuất SSE, `Content-Type: text/event-stream`):
 
 ## 9. Việc kéo theo
 
-1. **Cập nhật `specs/buoi-luyen-chu/spec.md`** (không sửa trong lần này):
+1. **Cập nhật `specs/buoi-luyen-chu/spec.md`** — **đã làm** (spec FR-07 stream, duyệt 2026-12-15; code xong 2026-12-16: PR A, PR B,
+   PR C nhánh `feat/fr07-c-giao-dien`; giao thức chọn: dòng đầu `ACTION: …` rồi chữ thuần, mục Q1 của spec):
    - `POST /practice-sessions/:id/answers` từ "trả trọn lượt AI" sang stream (mục 7); lượt đầu cũng stream.
    - `nextTurn` hiện trả JSON `{ action, text }` một lần — không stream được nguyên dạng. Cần cách cho biết `action` mà vẫn stream `text`
      (ví dụ quyết định action trước hoặc tách theo sự kiện); chọn ở spec.

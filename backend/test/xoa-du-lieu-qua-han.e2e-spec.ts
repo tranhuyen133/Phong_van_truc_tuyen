@@ -213,7 +213,77 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
     expect(a.sessions + b.sessions).toBe(6);
     expect(a.aiUsage + b.aiUsage).toBe(1);
 
-    expect(await retention.purge(NOW)).toEqual({ sessions: 0, aiUsage: 0, dailyUsage: 0, emailTokens: 0 });
+    expect(await retention.purge(NOW)).toEqual({
+      sessions: 0,
+      aiUsage: 0,
+      dailyUsage: 0,
+      emailTokens: 0,
+      resumes: 0,
+      notifications: 0,
+      auditLogs: 0,
+    });
+  });
+
+  it('FR-40: resume_ai_daily_usage cũ hơn 180 ngày (ngày VN) bị xóa, cộng vào số hạn mức ngày', async () => {
+    const u = await newUser('cvai');
+    const ngay = (d: string) => new Date(`${d}T00:00:00.000Z`);
+    await prisma.resumeAiDailyUsage.createMany({
+      data: [
+        { userId: u, day: ngay('2000-12-02'), count: 2 },
+        { userId: u, day: ngay('2000-12-03'), count: 1 },
+      ],
+    });
+
+    const r = await retention.purge(NOW);
+
+    expect(r.dailyUsage).toBe(1);
+    const con = await prisma.resumeAiDailyUsage.findMany({ where: { userId: u } });
+    expect(con.map((x) => x.day.toISOString().slice(0, 10))).toEqual(['2000-12-03']);
+  });
+
+  it('FR-38: CV không sửa quá 180 ngày bị xóa, CV mới giữ lại', async () => {
+    const u = await newUser('cv');
+    const empty = { summary: '', experience: [], projects: [], skills: [], education: [] };
+    const old = await prisma.resume.create({ data: { userId: u, title: 'cũ', text: 'x', extracted: empty } });
+    const fresh = await prisma.resume.create({ data: { userId: u, title: 'mới', text: 'x', extracted: empty } });
+    // updated_at do Prisma tự đặt; lùi bằng SQL để giả CV cũ.
+    await prisma.$executeRaw`UPDATE resumes SET updated_at = ${truoc(181)} WHERE id = ${old.id}::uuid`;
+
+    const r = await retention.purge(NOW);
+
+    expect(r.resumes).toBe(1);
+    expect(await prisma.resume.findUnique({ where: { id: old.id } })).toBeNull();
+    expect(await prisma.resume.findUnique({ where: { id: fresh.id } })).not.toBeNull();
+  });
+
+  it('FR-46: nhật ký quản trị quá 365 ngày bị xóa, dòng mới giữ lại', async () => {
+    const u = await newUser('nk');
+    const old = await prisma.adminAuditLog.create({
+      data: { actorId: u, action: 'PRO_GRANT', targetType: 'USER', targetId: u, createdAt: truoc(366) },
+    });
+    const fresh = await prisma.adminAuditLog.create({
+      data: { actorId: u, action: 'PRO_GRANT', targetType: 'USER', targetId: u, createdAt: truoc(364) },
+    });
+
+    const r = await retention.purge(NOW);
+
+    expect(r.auditLogs).toBe(1);
+    expect(await prisma.adminAuditLog.findUnique({ where: { id: old.id } })).toBeNull();
+    expect(await prisma.adminAuditLog.findUnique({ where: { id: fresh.id } })).not.toBeNull();
+    // Nhật ký không có khóa ngoại tới đối tượng: dọn dòng còn lại ở đây.
+    await prisma.adminAuditLog.delete({ where: { id: fresh.id } });
+  });
+
+  it('FR-43: thông báo quá 90 ngày bị xóa, thông báo mới giữ lại', async () => {
+    const u = await newUser('tb');
+    const old = await prisma.notification.create({ data: { userId: u, type: 'PRO_EXPIRED', targetId: 'cu', createdAt: truoc(91) } });
+    const fresh = await prisma.notification.create({ data: { userId: u, type: 'PRO_EXPIRING', targetId: 'moi', createdAt: truoc(89) } });
+
+    const r = await retention.purge(NOW);
+
+    expect(r.notifications).toBe(1);
+    expect(await prisma.notification.findUnique({ where: { id: old.id } })).toBeNull();
+    expect(await prisma.notification.findUnique({ where: { id: fresh.id } })).not.toBeNull();
   });
 
   it('39. NODE_ENV=development: dựng module rồi close() không để lại timer nào, không chạy purge', async () => {
@@ -252,7 +322,7 @@ describe('Xóa dữ liệu quá hạn (e2e)', () => {
 
     const dong = logs.filter((l) => l.startsWith('Xóa dữ liệu quá hạn:'));
     expect(dong).toHaveLength(1);
-    expect(dong[0]).toMatch(/^Xóa dữ liệu quá hạn: 1 buổi, 0 dòng ai_usage, 0 hạn mức ngày, 0 token email \(\d+ ms\)$/);
+    expect(dong[0]).toMatch(/^Xóa dữ liệu quá hạn: 1 buổi, 0 dòng ai_usage, 0 hạn mức ngày, 0 token email, 0 CV, 0 thông báo, 0 dòng nhật ký quản trị \(\d+ ms\)$/);
     const tatCa = logs.join('\n');
     for (const bimat of [LINH_GAC, u, s, 'xoahan-e2e-', '@test.vn']) expect(tatCa).not.toContain(bimat);
   });

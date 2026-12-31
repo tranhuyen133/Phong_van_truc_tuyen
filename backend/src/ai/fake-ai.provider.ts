@@ -1,7 +1,9 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type TurnStreamEvent } from './ai.provider.js';
-import type { ScoreContext, TurnAction, TurnContext, TurnResult } from './ai.types.js';
+import type { CoverLetterContext, ResumeContext, ResumeReviewContext, ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
+import { resumeHighlight } from '../resume/resume-text.js';
+import { headingOf, inlineHeading, type SectionKey } from '../resume/resume-sections.js';
 
 const QUESTIONS = {
   vi: [
@@ -92,42 +94,54 @@ export class FakeAiProvider extends AiProvider {
     yield { type: 'usage', outputTokens: 100 };
   }
 
-  /** Cùng logic với lượt kiểu cũ, đổi sang hành động của giao thức (b). */
+  /** Kịch bản lượt hỏi giả theo hành động được phép (giao thức b): trả lời ngắn → hỏi tiếp; còn câu → hỏi câu mới; hết → chào. */
   private streamScript(req: AiStreamRequest): { action: StreamAction; text: string } {
+    const ctx = req.context;
     const a = req.allowed;
-    const allowedActions: TurnAction[] = [
-      ...(a.includes('FOLLOW_UP') ? (['FOLLOW_UP'] as const) : []),
-      ...(a.includes('ASK') || a.includes('NEXT') ? (['NEXT_QUESTION'] as const) : []),
-      ...(a.includes('CLOSE') ? (['CLOSE'] as const) : []),
-    ];
-    const old = this.turn({ ...req.context, allowedActions });
-    const action: StreamAction = old.action === 'NEXT_QUESTION' ? (a.includes('ASK') ? 'ASK' : 'NEXT') : old.action;
-    return { action, text: old.text };
-  }
-
-  complete(req: AiRequest): Promise<AiResponse> {
-    const json = 'criteria' in req.context ? this.score(req.context) : this.turn(req.context);
-    return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
-  }
-
-  private turn(ctx: TurnContext): TurnResult {
     const lastAnswer = [...ctx.transcript].reverse().find((l) => l.speaker === 'USER')?.text ?? '';
     const vi = ctx.language === 'vi';
-    if (ctx.allowedActions.includes('FOLLOW_UP') && ctx.followUpsOnCurrent === 0 && lastAnswer.length < 80) {
+    if (a.includes('FOLLOW_UP') && ctx.followUpsOnCurrent === 0 && lastAnswer.length < 80) {
       return {
         action: 'FOLLOW_UP',
         text: vi ? 'Bạn nói cụ thể hơn được không? Cho mình một ví dụ thật.' : 'Could you be more specific? Give me a real example.',
       };
     }
-    if (ctx.allowedActions.includes('NEXT_QUESTION')) {
+    const ask = a.includes('ASK') ? 'ASK' : a.includes('NEXT') ? 'NEXT' : null;
+    if (ask) {
+      // FR-39: có CV thì câu chính số 2 hỏi về một dòng trong CV (để thử bằng tay thấy được).
+      const highlight = ask === 'NEXT' && ctx.questionIndex === 1 && ctx.resumeSnapshot ? resumeHighlight(ctx.resumeSnapshot) : null;
+      if (highlight) {
+        return {
+          action: ask,
+          text: vi
+            ? `Trong CV bạn có ghi: "${highlight}". Bạn kể cụ thể vai trò của bạn và một khó khăn đã gặp nhé.`
+            : `Your CV mentions: "${highlight}". Tell me your role there and one problem you solved.`,
+        };
+      }
       const q = QUESTIONS[ctx.language][ctx.questionIndex % QUESTIONS.vi.length];
       const hello = ctx.questionIndex === 0 ? (vi ? 'Chào bạn, mình bắt đầu nhé. ' : "Hi, let's begin. ") : '';
-      return { action: 'NEXT_QUESTION', text: hello + q };
+      return { action: ask, text: hello + q };
     }
     return {
       action: 'CLOSE',
       text: vi ? 'Cảm ơn bạn, buổi luyện đến đây là hết. Mình đang chấm điểm.' : "Thanks, that's the end. Scoring now.",
     };
+  }
+
+  complete(req: AiRequest): Promise<AiResponse> {
+    // Lời gọi JSON: chấm buổi, tách CV (lượt hỏi đi qua streamTurn).
+    const c = req.context;
+    const json =
+      'criteria' in c
+        ? this.score(c)
+        : 'kind' in c && c.kind === 'cv'
+          ? fakeExtract(c)
+          : 'kind' in c && c.kind === 'cv-review'
+            ? fakeReview(c)
+            : 'kind' in c && c.kind === 'cover-letter'
+              ? fakeLetter(c)
+              : null;
+    return Promise.resolve({ json, model: 'fake', inputTokens: 500, outputTokens: 100 });
   }
 
   private score(ctx: ScoreContext) {
@@ -149,4 +163,101 @@ export class FakeAiProvider extends AiProvider {
         : ['Give concrete examples.', 'Structure answers: situation, action, result.', 'Explain why you chose that approach.'],
     };
   }
+}
+
+/** Kỹ năng AI giả nhận ra được (đủ cho dữ liệu mẫu và test). */
+const FAKE_SKILLS = ['TypeScript', 'JavaScript', 'Node.js', 'NestJS', 'React', 'Next.js', 'Java', 'Spring', 'Python', 'Go',
+  'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes', 'Git', 'AWS', 'SQL', 'HTML', 'CSS'];
+
+/** Dòng đầu CV không phải họ tên/vị trí: ngày tháng, liên hệ (đã ẩn), đường dẫn. */
+const NOT_NAME = /\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|@|:\/\/|\[đã ẩn\]|^www\.|\.(com|vn|io|dev|net|org)\b/i;
+const NO_EXPERIENCE = /^(chưa có kinh nghiệm|no (work )?experience)/i;
+
+/**
+ * FR-38 (specs/tai-cv, "Sửa lỗi tách CV 2 cột"): tách CV theo tiêu đề mục, không gọi mạng; luôn đúng khuôn.
+ * - Phần trước tiêu đề mục đầu tiên: họ tên và vị trí (bỏ dòng ngày tháng, liên hệ). "Tên – Vị trí" trên một dòng cũng nhận.
+ * - Mỗi dòng trong mục là một phần tử; dòng tiêu đề không lấy; "Học vấn: …" (tiêu đề kèm nội dung) cũng nhận.
+ * - Tóm tắt chỉ lấy từ mục Mục tiêu/Giới thiệu; không có thì rỗng. Mục Kinh nghiệm chỉ ghi "chưa có kinh nghiệm" → rỗng.
+ * - Kỹ năng: tách theo dấu phẩy, thêm tên công nghệ quen thuộc có trong CV.
+ */
+function fakeExtract(ctx: ResumeContext) {
+  const lines = ctx.text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const sections: Record<SectionKey, string[]> = { summary: [], experience: [], projects: [], skills: [], education: [], languages: [] };
+  const header: string[] = [];
+  let current: SectionKey | null = null;
+  for (const line of lines) {
+    const heading = headingOf(line);
+    if (heading) {
+      current = heading;
+      continue;
+    }
+    const inline = inlineHeading(line);
+    if (inline) {
+      current = inline.key;
+      sections[inline.key].push(inline.rest);
+    } else if (current) {
+      sections[current].push(line);
+    } else {
+      header.push(line);
+    }
+  }
+
+  const named = header.filter((l) => !NOT_NAME.test(l) && l.length <= 120);
+  const split = named[0]?.split(/\s+[–|-]\s+/);
+  const [fullName, targetRole] = split && split.length >= 2 ? [split[0], split.slice(1).join(' – ')] : [named[0] ?? '', named[1] ?? ''];
+
+  const lower = ctx.text.toLowerCase();
+  const skills: string[] = [];
+  const addSkill = (k: string) => {
+    if (k && !skills.some((x) => x.toLowerCase() === k.toLowerCase())) skills.push(k);
+  };
+  for (const line of sections.skills) line.split(/[,;]/).map((x) => x.trim()).forEach(addSkill);
+  FAKE_SKILLS.filter((k) => new RegExp(`(^|[^a-z])${k.toLowerCase().replace(/\./g, '\\.')}($|[^a-z])`).test(lower)).forEach(addSkill);
+
+  const experience = sections.experience.filter((l) => !NO_EXPERIENCE.test(l));
+  return {
+    fullName,
+    targetRole,
+    summary: sections.summary.join(' '),
+    experience,
+    projects: sections.projects,
+    skills,
+    education: sections.education,
+    languages: sections.languages,
+  };
+}
+
+/** FR-40: góp ý mẫu, trích các dòng có thật trong CV (bỏ dòng đầu là họ tên/vị trí). Có JD thì thêm một mục không khớp JD. */
+function fakeReview(ctx: ResumeReviewContext) {
+  const lines = ctx.text.split('\n').map((l) => l.trim()).filter((l) => l.length >= 20 && l.length <= 300).slice(1);
+  const kinds = [
+    { category: 'VAGUE', problem: '(Góp ý mẫu) Câu chưa nói rõ phần việc của bạn.', suggestion: 'Bắt đầu bằng động từ và nêu phần bạn tự làm.' },
+    { category: 'MISSING_METRIC', problem: '(Góp ý mẫu) Chưa có số liệu cho kết quả.', suggestion: 'Thêm con số, ví dụ: giảm [X%] thời gian phản hồi.' },
+    { category: 'TYPO', problem: '(Góp ý mẫu) Kiểm tra lại chính tả và tên công nghệ.', suggestion: 'Viết đúng tên công nghệ, ví dụ: PostgreSQL.' },
+  ];
+  const items = lines.slice(0, 3).map((quote, i) => ({ ...kinds[i], quote }));
+  if (ctx.jdText && lines[0]) {
+    items.push({ category: 'JD_MISMATCH', quote: lines[0], problem: '(Góp ý mẫu) JD có yêu cầu mà CV chưa nhắc tới.', suggestion: 'Thêm kinh nghiệm liên quan tới yêu cầu trong JD nếu bạn có.' });
+  }
+  return { summary: '(Góp ý mẫu của AI giả) CV đọc được, nên thêm số liệu và nói rõ phần việc của bạn.', items };
+}
+
+/** FR-41: thư mẫu dựng từ dòng dự án/kinh nghiệm đầu tiên của bản chép (không bịa thêm), có chỗ trống cho họ tên. */
+function fakeLetter(ctx: CoverLetterContext) {
+  const highlight = resumeHighlight(ctx.snapshot) ?? (ctx.language === 'vi' ? 'các dự án trong CV' : 'the projects in my CV');
+  const letter =
+    ctx.language === 'vi'
+      ? [
+          'Kính gửi Bộ phận Tuyển dụng [Tên công ty],',
+          `(Thư mẫu của AI giả) Tôi xin ứng tuyển vị trí trong mô tả công việc. Kinh nghiệm gần nhất của tôi: ${highlight}.`,
+          'Tôi mong có dịp trao đổi thêm trong buổi phỏng vấn.',
+          'Trân trọng,\n[Họ và tên]',
+        ].join('\n\n')
+      : [
+          'Dear [Tên công ty] Hiring Team,',
+          `(Sample letter from the fake AI) I am applying for the role in your job description. My most relevant work: ${highlight}.`,
+          'I look forward to discussing it in an interview.',
+          'Sincerely,\n[Họ và tên]',
+        ].join('\n\n');
+  return { letter };
 }

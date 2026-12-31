@@ -11,9 +11,10 @@ import { FakeAiProvider } from '../src/ai/fake-ai.provider.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { readText, toSseResult, type SseResult } from './sse-e2e.js';
 
 // FR-07 T5: API stream + gọi lại an toàn (spec buoi-luyen-chu, mục "Stream lượt AI (FR-07)", tiêu chí "Bổ sung cho FR-07").
-// Chỉ kiểm luồng mới: POST /practice-sessions?opening=later, /opening, answers có Accept: text/event-stream, /end gọi lại.
+// Luồng FR-07: POST /practice-sessions (không gọi AI), /opening, answers có Accept: text/event-stream, /end gọi lại.
 // Cần Postgres đã migrate + seed. Email tiền tố riêng 'fr07-e2e-' (auth.e2e-spec dọn 'e2e-' khi chạy song song).
 
 // ===== Nhà cung cấp AI giả có kịch bản =====
@@ -123,78 +124,6 @@ async function waitUntil(cond: () => boolean | Promise<boolean>, timeoutMs = 300
   }
 }
 
-// ===== Đọc SSE =====
-
-interface SseEvent {
-  event: string;
-  data: Record<string, unknown>;
-}
-
-/** Tách thân SSE thành các sự kiện `event: <tên>\ndata: <JSON một dòng>\n\n`. */
-function parseSse(body: string): SseEvent[] {
-  return body
-    .split('\n\n')
-    .map((b) => b.trim())
-    .filter((b) => b.length > 0)
-    .map((block) => {
-      let event = 'message';
-      let data = '';
-      for (const line of block.split('\n')) {
-        if (line.startsWith('event:')) event = line.slice(6).trim();
-        else if (line.startsWith('data:')) data += line.slice(5).trim();
-      }
-      return { event, data: JSON.parse(data) as Record<string, unknown> };
-    });
-}
-
-interface SseResult {
-  status: number;
-  contentType: string;
-  cacheControl: string;
-  raw: string;
-  /** Chỉ có khi là stream (200 text/event-stream). */
-  events: SseEvent[];
-  deltas: string[];
-  done: Record<string, unknown> | undefined;
-  error: Record<string, unknown> | undefined;
-  /** Chỉ có khi là JSON (lỗi trước stream). */
-  json: Record<string, unknown> | undefined;
-}
-
-type ParseCallback = (err: Error | null, body: unknown) => void;
-type TextStream = { setEncoding(e: BufferEncoding): void; on(ev: string, fn: (chunk?: string) => void): void };
-
-/** Đọc toàn bộ thân trả về thành chuỗi (cho cả SSE lẫn JSON lỗi). */
-function readText(res: unknown, cb: ParseCallback): void {
-  const stream = res as TextStream;
-  let d = '';
-  stream.setEncoding('utf8');
-  stream.on('data', (c) => {
-    d += c ?? '';
-  });
-  stream.on('end', () => cb(null, d));
-}
-
-function toSseResult(res: request.Response): SseResult {
-  const raw = typeof res.body === 'string' ? res.body : '';
-  const contentType = String(res.headers['content-type'] ?? '');
-  const isStream = contentType.startsWith('text/event-stream');
-  const events = isStream ? parseSse(raw) : [];
-  let json: Record<string, unknown> | undefined;
-  if (contentType.includes('application/json')) json = JSON.parse(raw) as Record<string, unknown>;
-  return {
-    status: res.status,
-    contentType,
-    cacheControl: String(res.headers['cache-control'] ?? ''),
-    raw,
-    events,
-    deltas: events.filter((e) => e.event === 'delta').map((e) => String(e.data.text)),
-    done: events.find((e) => e.event === 'done')?.data,
-    error: events.find((e) => e.event === 'error')?.data,
-    json,
-  };
-}
-
 describe('FR-07: API stream + gọi lại an toàn (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -228,7 +157,9 @@ describe('FR-07: API stream + gọi lại an toàn (e2e)', () => {
     await app.close();
   });
 
-  const httpReq = () => request(app.getHttpServer());
+  /** App đang nhận yêu cầu: app chung, hoặc app "chạm trần" trong ca trần ngân sách. */
+  let via: INestApplication<App> | null = null;
+  const httpReq = () => request((via ?? app).getHttpServer());
   const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
   interface U {
@@ -272,7 +203,7 @@ describe('FR-07: API stream + gọi lại an toàn (e2e)', () => {
   const usageCount = (userId: string) => prisma.aiUsage.count({ where: { userId } });
 
   async function createLater(u: U, over: Record<string, unknown> = {}): Promise<string> {
-    const res = await httpReq().post('/practice-sessions?opening=later').set(auth(u.token)).send(body(over)).expect(201);
+    const res = await httpReq().post('/practice-sessions').set(auth(u.token)).send(body(over)).expect(201);
     return res.body.id as string;
   }
 
@@ -345,13 +276,13 @@ describe('FR-07: API stream + gọi lại an toàn (e2e)', () => {
 
   // ===== Tạo buổi không gọi AI =====
 
-  describe('POST /practice-sessions?opening=later', () => {
+  describe('POST /practice-sessions', () => {
     it('POST /practice-sessions hợp lệ trả 201, turns: [], không gọi AI (số dòng ai_usage không đổi)', async () => {
       const u = await consentedUser('later');
       const before = await usedToday(u);
       const calls = fake.streamCalls.length;
       const completes = fake.completeCalls;
-      const res = await httpReq().post('/practice-sessions?opening=later').set(auth(u.token)).send(body()).expect(201);
+      const res = await httpReq().post('/practice-sessions').set(auth(u.token)).send(body()).expect(201);
       expect(res.body).toMatchObject({ id: expect.any(String), status: 'IN_PROGRESS', turns: [] });
       expect(await usageCount(u.id)).toBe(0);
       expect(fake.streamCalls.length).toBe(calls);
@@ -911,23 +842,33 @@ describe('FR-07: API stream + gọi lại an toàn (e2e)', () => {
     });
   });
 
-  // Để cuối: thay đổi chi phí toàn hệ thống tạm thời.
+  // Chạm trần nằm trong cấu hình của một app riêng (trần 0: spent >= 0 luôn đúng), không thêm chi phí giả vào DB:
+  // file e2e khác chạy song song trên cùng DB, một dòng chi phí lớn làm chúng nhận 503 (CI 2026-12-15).
   describe('trần ngân sách tháng', () => {
     it('chạm trần: /opening và answers (stream) trả 503 JSON trước khi mở stream, AI không được gọi', async () => {
       const u = await consentedUser('budget');
       const later = await createLater(u);
       const { id } = await openFirst(u);
-      const big = await prisma.aiUsage.create({
-        data: { userId: u.id, purpose: 'TURN', model: 'test', inputTokens: 0, outputTokens: 0, costUsdMicros: 10_000_000_000n },
-      });
+      const mod = await NestTest.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(AiProvider)
+        .useValue(fake)
+        .overrideProvider(AI_CONFIG)
+        .useValue({ ...aiConfigFromEnv(process.env), monthlyBudgetUsd: 0 })
+        .compile();
+      const capped = mod.createNestApplication<INestApplication<App>>();
+      configureApp(capped);
+      await capped.init();
       try {
         const calls = fake.streamCalls.length;
+        via = capped;
         expectJsonError(await openSse(later, u.token), 503);
         expectJsonError(await answerSse(id, u.token, LONG), 503);
+        via = null;
         expect(fake.streamCalls.length).toBe(calls);
         expect((await getSession(id, u.token)).turns).toHaveLength(1);
       } finally {
-        await prisma.aiUsage.delete({ where: { id: big.id } });
+        via = null;
+        await capped.close();
       }
     });
   });

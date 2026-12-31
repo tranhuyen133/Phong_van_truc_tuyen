@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { Logo } from '@/components/ui/logo';
 import type { Role } from '@/lib/api';
 import { homeFor } from '@/lib/session';
+import { NotificationBell } from '@/features/thong-bao/notification-bell';
 
 interface NavItem {
   href: string;
@@ -17,25 +18,51 @@ interface NavItem {
   short: string;
   /** Trang chưa làm: hiện nhưng khóa (spec Q4). */
   ready: boolean;
+  /** false: không đặt ở thanh dưới điện thoại (tối đa 5 mục cho khổ 390px; FR-38 thêm CV nên Gói rời thanh dưới). */
+  quick?: boolean;
 }
 
 /** Menu người tìm việc (he-thong-thiet-ke 5.4, spec D22). */
 const NAV: NavItem[] = [
   { href: '/trang-chu', label: 'Trang chủ', short: 'Trang chủ', icon: 'home', ready: true },
   { href: '/luyen-tap', label: 'Luyện phỏng vấn', short: 'Luyện tập', icon: 'record_voice_over', ready: true },
+  { href: '/cv', label: 'CV của tôi', short: 'CV', icon: 'description', ready: true },
   { href: '/tien-bo', label: 'Tiến bộ', short: 'Tiến bộ', icon: 'trending_up', ready: true },
+  { href: '/goi', label: 'Gói', short: 'Gói', icon: 'workspace_premium', ready: true, quick: false },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
 /** Menu quản trị (spec quan-tri-chi-phi): không có các mục luyện tập. */
 const NAV_ADMIN: NavItem[] = [
   { href: '/quan-tri', label: 'Quản trị', short: 'Quản trị', icon: 'monitoring', ready: true },
+  { href: '/quan-tri/thanh-toan', label: 'Thanh toán', short: 'Thanh toán', icon: 'payments', ready: true },
+  { href: '/quan-tri/cau-hinh', label: 'Cấu hình', short: 'Cấu hình', icon: 'tune', ready: true },
+  // FR-45: chỉ ở thanh bên; trên điện thoại vào từ trang "Cấu hình vị trí" (thanh dưới đã đủ 5 mục).
+  { href: '/quan-tri/de', label: 'Đề vòng code', short: 'Đề', icon: 'code', ready: true, quick: false },
+  { href: '/quan-tri/nhat-ky', label: 'Nhật ký', short: 'Nhật ký', icon: 'history', ready: true },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
-/** Mục menu sáng khi đang ở đúng trang hoặc trang con (/luyen-tap/abc thuộc Luyện phỏng vấn). */
-function isActive(pathname: string, href: string): boolean {
+/** Menu phỏng vấn viên (spec khong-gian-phong-van-vien); mục chưa làm thì khóa. */
+const NAV_INTERVIEWER: NavItem[] = [
+  { href: '/phong-van', label: 'Bảng điều khiển', short: 'Tổng quan', icon: 'dashboard', ready: false },
+  { href: '/phong-van/lich', label: 'Lịch phỏng vấn', short: 'Lịch', icon: 'calendar_month', ready: false },
+  { href: '/phong-van/ung-vien', label: 'Ứng viên', short: 'Ứng viên', icon: 'group', ready: false },
+  { href: '/phong-van/cau-hoi', label: 'Ngân hàng câu hỏi', short: 'Câu hỏi', icon: 'quiz', ready: true },
+  { href: '/phong-van/bao-cao', label: 'Báo cáo', short: 'Báo cáo', icon: 'bar_chart', ready: false, quick: false },
+  { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
+];
+
+/** Trang hiện tại thuộc mục khi đúng trang hoặc trang con (/luyen-tap/abc thuộc Luyện phỏng vấn). */
+function matches(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Mục đang sáng: mục khớp dài nhất, để /quan-tri/thanh-toan chỉ sáng "Thanh toán", không sáng cả "Quản trị". */
+function activeHref(pathname: string, items: NavItem[]): string | undefined {
+  return items
+    .filter((i) => matches(pathname, i.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
 export interface AppShellUser {
@@ -49,12 +76,24 @@ export interface AppShellUser {
  * Khung ứng dụng: thanh bên trên desktop; dưới 768px thay bằng thanh trên 56px + thanh dưới cố định (L10, spec D31).
  * Mục đang chọn: nền vàng, viền đậm (L3).
  */
-export function AppShell({ user, onLogout, children }: { user: AppShellUser | null; onLogout: () => void; children: ReactNode }) {
+export function AppShell({
+  user,
+  token,
+  onLogout,
+  children,
+}: {
+  user: AppShellUser | null;
+  /** Có token thì người tìm việc thấy chuông thông báo (FR-43). */
+  token?: string;
+  onLogout: () => void;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const initial = user?.name.trim().charAt(0).toUpperCase() ?? '';
-  const isAdmin = user?.role === 'ADMIN';
-  const nav = isAdmin ? NAV_ADMIN : NAV;
-  const home = homeFor(isAdmin ? 'ADMIN' : 'JOB_SEEKER');
+  const role = user?.role ?? 'JOB_SEEKER';
+  const nav = role === 'ADMIN' ? NAV_ADMIN : role === 'INTERVIEWER' ? NAV_INTERVIEWER : NAV;
+  const home = homeFor(role);
+  const current = activeHref(pathname, nav);
 
   return (
     <div className="flex min-h-screen w-full">
@@ -65,7 +104,7 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
           </div>
           <nav aria-label="Điều hướng chính" className="flex flex-col gap-1 p-gutter-md">
             {nav.map((item) => (
-              <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+              <NavLink key={item.href} item={item} active={item.href === current} />
             ))}
           </nav>
         </div>
@@ -88,6 +127,7 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
           </div>
           {user && (
             <div className="flex items-center gap-3">
+              {token && role === 'JOB_SEEKER' && <NotificationBell token={token} />}
               <div className="hidden text-right sm:block">
                 <p className="font-label text-label-lg text-on-surface">{user.name}</p>
                 <p className="font-body text-body-sm text-on-surface-variant">{user.email}</p>
@@ -107,12 +147,12 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
       <nav
         aria-label="Điều hướng nhanh"
         className={cn(
-          'fixed inset-x-0 bottom-0 z-10 grid h-16 border-t border-outline bg-surface-container md:hidden',
-          isAdmin ? 'grid-cols-2' : 'grid-cols-4',
+          // Mọi vai trò hiện có 5 mục ở thanh dưới (quản trị thêm "Cấu hình" từ FR-21).
+          'fixed inset-x-0 bottom-0 z-10 grid h-16 grid-cols-5 border-t border-outline bg-surface-container md:hidden',
         )}
       >
-        {nav.map((item) => (
-          <MobileNavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+        {nav.filter((item) => item.quick !== false).map((item) => (
+          <MobileNavLink key={item.href} item={item} active={item.href === current} />
         ))}
       </nav>
     </div>

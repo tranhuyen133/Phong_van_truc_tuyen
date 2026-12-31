@@ -61,7 +61,9 @@ async function parseJson(res: Response): Promise<unknown> {
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, token } = options;
   const headers = new Headers({ Accept: 'application/json' });
-  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  // FormData (tải file): trình duyệt tự đặt Content-Type multipart kèm boundary.
+  const form = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !form) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
   let res: Response;
@@ -69,7 +71,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     res = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, [NETWORK_ERROR]);
@@ -83,7 +85,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 /* ---------- Tài khoản (khớp backend/src/auth) ---------- */
 
 /** Khớp enum UserRole của backend (cột users.role): người tìm việc hoặc quản trị. */
-export type Role = 'JOB_SEEKER' | 'ADMIN';
+export type Role = 'JOB_SEEKER' | 'ADMIN' | 'INTERVIEWER';
 
 export interface PublicUser {
   id: string;
@@ -92,11 +94,34 @@ export interface PublicUser {
   role: Role;
   /** FR-01b: chưa xác minh thì không tạo được buổi luyện. */
   emailVerified: boolean;
+  /** FR-37: đã bật xác thực 2 lớp. Backend luôn gửi; thiếu (bản cũ) thì coi như không biết. */
+  twoFactorEnabled?: boolean;
 }
 
 export interface AuthResult {
   accessToken: string;
   user: PublicUser;
+}
+
+/** FR-37: mật khẩu đúng nhưng tài khoản đã bật 2FA: cần bước 2 với vé (hạn 5 phút). */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  ticket: string;
+  email: string;
+}
+
+export type LoginResult = AuthResult | TwoFactorChallenge;
+
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return 'twoFactorRequired' in result && result.twoFactorRequired === true;
+}
+
+/** Bước 2 của đăng nhập: đúng một trong hai loại mã. */
+export type LoginTwoFactorInput = { ticket: string } & ({ code: string } | { backupCode: string });
+
+export interface TwoFactorSetup {
+  secret: string;
+  otpauthUrl: string;
 }
 
 export interface LoginInput {
@@ -131,7 +156,10 @@ export interface DeleteAccountInput {
 }
 
 export const authApi = {
-  login: (input: LoginInput) => request<AuthResult>('/auth/login', { method: 'POST', body: input }),
+  /** FR-37: tài khoản đã bật 2FA thì nhận TwoFactorChallenge thay cho token. */
+  login: (input: LoginInput) => request<LoginResult>('/auth/login', { method: 'POST', body: input }),
+  /** FR-37: vé + mã 6 số hoặc mã dự phòng. Sai → 401; sai 5 lần → 429; vé hết hạn → 401. */
+  loginTwoFactor: (input: LoginTwoFactorInput) => request<AuthResult>('/auth/login/2fa', { method: 'POST', body: input }),
   register: (input: RegisterInput) => request<AuthResult>('/auth/register', { method: 'POST', body: input }),
   me: (token: string) => request<PublicUser>('/auth/me', { token }),
   /** FR-01b: bấm link trong email. */
@@ -154,11 +182,26 @@ export const authApi = {
   deletePracticeData: (token: string) => request<void>('/me/practice-data', { method: 'DELETE', token }),
 };
 
+/** FR-37: bật/tắt xác thực 2 lớp (specs/xac-thuc-2-lop). */
+export const twoFactorApi = {
+  /** Khóa mới (lần duy nhất khóa được trả ra). Đã bật → 409. */
+  setup: (token: string) => request<TwoFactorSetup>('/me/2fa/setup', { method: 'POST', token }),
+  /** Mã đúng → bật, trả 10 mã dự phòng (hiện một lần). Mã sai → 400. */
+  enable: (token: string, code: string) =>
+    request<{ backupCodes: string[] }>('/me/2fa/enable', { method: 'POST', body: { code }, token }),
+  /** Mật khẩu + mã 6 số hoặc mã dự phòng. Sai → 401. */
+  disable: (token: string, input: { password: string; code: string }) =>
+    request<void>('/me/2fa/disable', { method: 'POST', body: input, token }),
+};
+
 /* ---------- Luyện phỏng vấn (khớp backend/src/practice) ---------- */
 
 export type PracticeLanguage = 'vi' | 'en';
 export type PracticeStatus = 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED';
 export type TurnKind = 'QUESTION' | 'FOLLOW_UP' | 'ANSWER' | 'CLOSING';
+/** Spec vong-code: buổi hỏi đáp (mặc định) hay vòng code. */
+export type PracticeMode = 'VERBAL' | 'CODE';
+export type CodeLanguage = 'python' | 'javascript';
 
 export interface Track {
   id: string;
@@ -167,6 +210,8 @@ export interface Track {
   nameVi: string;
   nameEn: string;
   levels: string[];
+  /** FR-48: có đề vòng code cho vị trí này; false thì màn chọn buổi không hiện "Vòng code". */
+  codeRound: boolean;
   criteria: { key: string; nameVi: string; nameEn: string; description: string }[];
 }
 
@@ -181,11 +226,16 @@ export interface Turn {
 
 export interface SessionDetail {
   id: string;
+  mode: PracticeMode;
+  /** Chỉ có ở buổi vòng code. */
+  codeLanguage: CodeLanguage | null;
   track: { id: string; slug: string; nameVi: string; nameEn: string };
   level: string;
   language: PracticeLanguage;
   mainQuestionCount: number;
   hasJd: boolean;
+  /** FR-39: buổi có dùng CV. */
+  hasResume: boolean;
   status: PracticeStatus;
   currentQuestion: number;
   startedAt: string;
@@ -195,6 +245,7 @@ export interface SessionDetail {
 
 export interface SessionSummary {
   id: string;
+  mode: PracticeMode;
   trackName: string;
   level: string;
   language: PracticeLanguage;
@@ -209,6 +260,9 @@ export type Score = 1 | 2 | 3 | 4;
 
 export interface Feedback {
   sessionId: string;
+  mode: PracticeMode;
+  /** Vòng code: bài đã nộp và kết quả chấm; buổi hỏi đáp: null. */
+  submission: { language: CodeLanguage; code: string; passed: number; total: number; results: TestResult[] } | null;
   trackName: string;
   level: string;
   ratings: { criterionKey: string; name: string; description: string; score: Score; reason: string; evidence: string }[];
@@ -230,6 +284,107 @@ export interface CreateSessionInput {
   language: PracticeLanguage;
   mainQuestionCount: number;
   jdText?: string;
+  /** FR-39: CV đã lưu dùng cho buổi hỏi đáp. */
+  resumeId?: string;
+  mode?: PracticeMode;
+  /** Bắt buộc khi `mode` là CODE. */
+  codeLanguage?: CodeLanguage;
+}
+
+/** Lượt AI đã lưu, gửi ở sự kiện `done` cuối stream (khớp backend TurnDone). */
+export interface TurnDone {
+  turnId: string;
+  kind: TurnKind;
+  questionIndex: number;
+  sessionStatus: PracticeStatus;
+  text: string;
+}
+
+/** Tách một sự kiện SSE: dòng `event:` và các dòng `data:`. */
+function parseSseEvent(block: string): { event: string; data: string } {
+  let event = 'message';
+  const data: string[] = [];
+  for (const line of block.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim();
+    else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+  }
+  return { event, data: data.join('\n') };
+}
+
+/** Mã của ApiError khi bên gọi tự hủy stream (bấm "Kết thúc", rời trang): giao diện không báo lỗi. */
+export const ABORTED = 'ABORTED';
+
+function abortedError(): ApiError {
+  return new ApiError(0, ['Đã hủy.'], ABORTED);
+}
+
+/**
+ * FR-07: một lượt AI qua SSE trên POST. `onDelta` nhận từng mẩu chữ; trả lượt đã lưu ở `done`.
+ * Lỗi trước stream (JSON 4xx/5xx), sự kiện `error`, hay stream đứt khi chưa có `done` đều thành ApiError.
+ */
+async function streamTurn(
+  path: string,
+  token: string,
+  body: unknown,
+  onDelta: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<TurnDone> {
+  if (signal?.aborted) throw abortedError();
+  const headers = new Headers({ Accept: 'text/event-stream', Authorization: `Bearer ${token}` });
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+  } catch {
+    throw signal?.aborted ? abortedError() : new ApiError(0, [NETWORK_ERROR]);
+  }
+  if (!res.ok || !res.body) {
+    const data = await parseJson(res);
+    throw new ApiError(res.status, readMessages(data), readCode(data));
+  }
+
+  const reader = res.body.getReader();
+  // Hủy thì dừng bộ đọc ngay (không trông vào việc fetch tự làm lỗi stream): read() đang chờ trả done.
+  const onAbort = () => void reader.cancel().catch(() => undefined);
+  signal?.addEventListener('abort', onAbort, { once: true });
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      buffer += value ? decoder.decode(value, { stream: !done }) : '';
+      buffer = buffer.replace(/\r\n/g, '\n');
+      let cut = buffer.indexOf('\n\n');
+      while (cut >= 0) {
+        const { event, data } = parseSseEvent(buffer.slice(0, cut));
+        buffer = buffer.slice(cut + 2);
+        cut = buffer.indexOf('\n\n');
+        if (event === 'delta') {
+          const d = JSON.parse(data) as { text?: unknown };
+          if (typeof d.text === 'string') onDelta(d.text);
+        } else if (event === 'done') {
+          return JSON.parse(data) as TurnDone;
+        } else if (event === 'error') {
+          const e = JSON.parse(data) as unknown;
+          throw new ApiError(503, readMessages(e), readCode(e));
+        }
+      }
+      if (done) break;
+    }
+  } catch (err) {
+    if (signal?.aborted) throw abortedError();
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(0, [NETWORK_ERROR]);
+  } finally {
+    signal?.removeEventListener('abort', onAbort);
+    reader.releaseLock();
+  }
+  throw signal?.aborted ? abortedError() : new ApiError(0, [NETWORK_ERROR]);
 }
 
 export const practiceApi = {
@@ -240,14 +395,80 @@ export const practiceApi = {
     request<SessionDetail>('/practice-sessions', { method: 'POST', body: input, token }),
   list: (token: string) => request<SessionSummary[]>('/practice-sessions', { token }),
   get: (token: string, id: string) => request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}`, { token }),
-  answer: (token: string, id: string, text: string) =>
-    request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/answers`, { method: 'POST', body: { text }, token }),
   end: (token: string, id: string) =>
     request<SessionDetail>(`/practice-sessions/${encodeURIComponent(id)}/end`, { method: 'POST', token }),
   feedback: (token: string, id: string) =>
     request<Feedback>(`/practice-sessions/${encodeURIComponent(id)}/feedback`, { token }),
   remove: (token: string, id: string) =>
     request<void>(`/practice-sessions/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  /** FR-07: câu hỏi đầu qua stream. Vòng code: gọi sau khi nộp bài (trước đó → 409). */
+  opening: (token: string, id: string, onDelta: (text: string) => void, signal?: AbortSignal) =>
+    streamTurn(`/practice-sessions/${encodeURIComponent(id)}/opening`, token, undefined, onDelta, signal),
+  /** FR-07: trả lời, nhận lượt AI tiếp theo qua stream. `signal`: hủy giữa chừng (lỗi mã `ABORTED`). */
+  answerStream: (token: string, id: string, text: string, onDelta: (text: string) => void, signal?: AbortSignal) =>
+    streamTurn(`/practice-sessions/${encodeURIComponent(id)}/answers`, token, { text }, onDelta, signal),
+};
+
+/* ---------- Vòng code (khớp backend/src/code-round, spec vong-code) ---------- */
+
+export type TestStatus = 'PASSED' | 'WRONG_ANSWER' | 'RUNTIME_ERROR' | 'TIMEOUT' | 'MEMORY_LIMIT' | 'OUTPUT_LIMIT';
+
+export interface PublicTestResult {
+  hidden: false;
+  input: string;
+  expectedOutput: string;
+  /** Cắt ở 2 KB (`truncated`). */
+  stdout: string;
+  stderr: string;
+  status: TestStatus;
+  timeMs: number;
+  truncated: boolean;
+}
+
+/** Test ẩn: chỉ trạng thái, không có input, đáp án hay output. */
+export interface HiddenTestResult {
+  hidden: true;
+  status: TestStatus;
+  timeMs: number;
+}
+
+export type TestResult = PublicTestResult | HiddenTestResult;
+
+export interface RunOutcome {
+  kind: 'RUN' | 'SUBMIT';
+  passed: number;
+  total: number;
+  results: TestResult[];
+  createdAt: string;
+}
+
+export interface CodeProblem {
+  title: string;
+  bodyMd: string;
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+  language: CodeLanguage;
+  starterCode: string;
+  publicTests: { input: string; expectedOutput: string }[];
+  hiddenTestCount: number;
+  runsUsed: number;
+  runsLimit: number;
+  /** Giờ bắt đầu + 45 phút. */
+  deadlineAt: string;
+  submission: (RunOutcome & { code: string }) | null;
+  /** Code của lần chạy thử gần nhất (khôi phục khi mất bản nháp). */
+  lastRunCode: string | null;
+  /** Kết quả lần chạy thử gần nhất (chỉ test công khai), để tải lại trang vẫn thấy. */
+  lastRun: RunOutcome | null;
+}
+
+export const codeApi = {
+  problem: (token: string, id: string) => request<CodeProblem>(`/practice-sessions/${encodeURIComponent(id)}/problem`, { token }),
+  /** Chạy test công khai. Hết 30 lượt → 429; đã nộp → 409; máy chấm bận → 503. */
+  run: (token: string, id: string, code: string) =>
+    request<RunOutcome>(`/practice-sessions/${encodeURIComponent(id)}/runs`, { method: 'POST', body: { code }, token }),
+  /** Nộp một lần: chạy cả test ẩn, khóa code. Nộp lần hai → 409. */
+  submit: (token: string, id: string, code: string) =>
+    request<RunOutcome>(`/practice-sessions/${encodeURIComponent(id)}/submit`, { method: 'POST', body: { code }, token }),
 };
 
 // ===== Tiến bộ (backend/src/progress, spec tien-bo) =====
@@ -299,6 +520,23 @@ export const progressApi = {
 
 /* ---------- Quản trị (khớp backend/src/admin, spec quan-tri-chi-phi) ---------- */
 
+/** FR-47 (specs/bao-cao-quan-tri): chỉ số tổng, không có thông tin cá nhân. */
+export interface AdminReportDay {
+  day: string;
+  sessions: number;
+  completed: number;
+  aiCostUsd: number;
+  activeUsers: number;
+}
+
+export interface AdminReport {
+  from: string;
+  to: string;
+  /** completionRate: phần trăm, 1 chữ số thập phân. activeUsers: người khác nhau trong cả khoảng. */
+  totals: { sessions: number; completed: number; completionRate: number; aiCostUsd: number; activeUsers: number };
+  days: AdminReportDay[];
+}
+
 export interface UsageReport {
   /** 'YYYY-MM' theo giờ Việt Nam. */
   month: string;
@@ -312,8 +550,486 @@ export interface UsageReport {
   sessionsByDay: Array<{ day: string; count: number }>;
 }
 
+/** Đơn trong trang quản trị (không có email/tên người mua, spec goi-tra-phi quyết định 4). */
+export interface AdminOrder {
+  orderCode: number;
+  planCode: string;
+  amountVnd: number;
+  status: 'PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED' | 'FAILED' | 'AMOUNT_MISMATCH';
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface AdminOrdersReport {
+  /** 'YYYY-MM' theo giờ Việt Nam. */
+  month: string;
+  /** Tổng đơn PAID có ngày trả trong tháng. */
+  revenueVnd: number;
+  paidCount: number;
+  /** Đơn tạo trong tháng, mới trước, tối đa 500. */
+  orders: AdminOrder[];
+}
+
+export interface GrantProInput {
+  email: string;
+  days: number;
+  reason: string;
+}
+
 export const adminApi = {
+  /** FR-47: báo cáo theo khoảng ngày giờ VN (hai đầu đều tính, tối đa 366 ngày). */
+  report: (token: string, from: string, to: string) =>
+    request<AdminReport>(`/admin/report?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { token }),
   /** FR-20: chỉ ADMIN; không gửi tháng = tháng hiện tại. */
   usage: (token: string, month?: string) =>
     request<UsageReport>(month ? `/admin/usage?month=${encodeURIComponent(month)}` : '/admin/usage', { token }),
+  /** Spec quan-tri-don: đơn và doanh thu tháng; không gửi tháng = tháng hiện tại. */
+  orders: (token: string, month?: string) =>
+    request<AdminOrdersReport>(month ? `/admin/billing/orders?month=${encodeURIComponent(month)}` : '/admin/billing/orders', { token }),
+  /** Cấp Pro tay, cộng dồn như mua; ghi sổ ADMIN kèm lý do. */
+  grantPro: (token: string, input: GrantProInput) =>
+    request<{ proUntil: string }>('/admin/billing/grants', { method: 'POST', token, body: input }),
+  /** Spec khong-gian-phong-van-vien: danh sách, cấp, thu hồi vai trò phỏng vấn viên. */
+  interviewers: (token: string) => request<Interviewer[]>('/admin/interviewers', { token }),
+  grantInterviewer: (token: string, email: string) =>
+    request<Interviewer>('/admin/interviewers', { method: 'POST', token, body: { email } }),
+  revokeInterviewer: (token: string, id: string) =>
+    request<void>(`/admin/interviewers/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  /** FR-46: nhật ký thao tác quản trị, mới nhất trước, 50 dòng một trang. */
+  auditLogs: (token: string, q: AuditLogQuery) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+    const qs = params.toString();
+    return request<AuditLogPage>(`/admin/audit-logs${qs ? `?${qs}` : ''}`, { token });
+  },
+  /** FR-21: mọi vị trí, cả đã tắt, kèm tiêu chí và số buổi. */
+  tracks: (token: string) => request<AdminTrack[]>('/admin/tracks', { token }),
+  /** FR-21: vị trí mới luôn tắt cho tới khi có đủ tiêu chí. */
+  createTrack: (token: string, input: CreateTrackInput) =>
+    request<AdminTrack>('/admin/tracks', { method: 'POST', token, body: input }),
+  updateTrack: (token: string, id: string, input: UpdateTrackInput) =>
+    request<AdminTrack>(`/admin/tracks/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
+  createCriterion: (token: string, trackId: string, input: CreateCriterionInput) =>
+    request<AdminCriterion>(`/admin/tracks/${encodeURIComponent(trackId)}/criteria`, { method: 'POST', token, body: input }),
+  /** Không gửi `key`, `appliesTo`: server không cho đổi. */
+  updateCriterion: (token: string, trackId: string, id: string, input: UpdateCriterionInput) =>
+    request<AdminCriterion>(`/admin/tracks/${encodeURIComponent(trackId)}/criteria/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      token,
+      body: input,
+    }),
+  /** `ids`: đủ mọi tiêu chí của vị trí theo thứ tự mới. */
+  reorderCriteria: (token: string, trackId: string, ids: string[]) =>
+    request<AdminTrack>(`/admin/tracks/${encodeURIComponent(trackId)}/criteria/order`, { method: 'PUT', token, body: { ids } }),
+  /** FR-45: danh sách đề vòng code, lọc loại và độ khó. */
+  questions: (token: string, q: QuestionListQuery) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, v);
+    const qs = params.toString();
+    return request<AdminQuestionSummary[]>(`/admin/questions${qs ? `?${qs}` : ''}`, { token });
+  },
+  /** FR-45: đủ đề, gồm test ẩn và đáp án mẫu (chỉ ADMIN). */
+  question: (token: string, id: string) => request<AdminQuestion>(`/admin/questions/${encodeURIComponent(id)}`, { token }),
+  /** Đề mới luôn tắt và chưa kiểm. */
+  createQuestion: (token: string, input: QuestionContent) =>
+    request<AdminQuestion>('/admin/questions', { method: 'POST', token, body: input }),
+  /** Thay toàn bộ nội dung; đề có buổi làm dở → 409. Sửa xong mất trạng thái đã kiểm. */
+  replaceQuestion: (token: string, id: string, input: QuestionContent) =>
+    request<AdminQuestion>(`/admin/questions/${encodeURIComponent(id)}`, { method: 'PUT', token, body: input }),
+  setQuestionActive: (token: string, id: string, active: boolean) =>
+    request<AdminQuestion>(`/admin/questions/${encodeURIComponent(id)}/active`, { method: 'PATCH', token, body: { active } }),
+  /** Chạy đáp án mẫu qua mọi test bằng runner (không gọi AI). */
+  verifyQuestion: (token: string, id: string) =>
+    request<VerifyOutcome>(`/admin/questions/${encodeURIComponent(id)}/verify`, { method: 'POST', token }),
+};
+
+/* ---------- Phỏng vấn viên (specs/khong-gian-phong-van-vien). Chỉ vai trò INTERVIEWER. ---------- */
+
+export const interviewerApi = {
+  questions: (token: string) => request<InterviewerQuestionSummary[]>('/interviewer/questions', { token }),
+  question: (token: string, id: string) => request<AdminQuestion>(`/interviewer/questions/${encodeURIComponent(id)}`, { token }),
+  /** Câu hỏi mới luôn tắt; chỉ quản trị viên bật. */
+  createQuestion: (token: string, input: QuestionContent) =>
+    request<AdminQuestion>('/interviewer/questions', { method: 'POST', token, body: input }),
+  /** Đề đang bật → 403. */
+  replaceQuestion: (token: string, id: string, input: QuestionContent) =>
+    request<AdminQuestion>(`/interviewer/questions/${encodeURIComponent(id)}`, { method: 'PUT', token, body: input }),
+  verifyQuestion: (token: string, id: string) =>
+    request<VerifyOutcome>(`/interviewer/questions/${encodeURIComponent(id)}/verify`, { method: 'POST', token }),
+};
+
+export interface InterviewerQuestionSummary extends AdminQuestionSummary {
+  /** % buổi có lần nộp cuối qua mọi test; null khi chưa ai nộp. */
+  correctRate: number | null;
+}
+
+export interface Interviewer {
+  id: string;
+  name: string;
+  emailMasked: string;
+}
+
+/* ---------- Đề vòng code (FR-45, specs/de-vong-code). Đáp án mẫu chỉ ADMIN và INTERVIEWER thấy. ---------- */
+
+export type QuestionType = 'ALGORITHM' | 'DEBUG' | 'SQL' | 'SYSTEM_DESIGN';
+export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export type QuestionLanguage = 'python' | 'javascript';
+
+export interface QuestionListQuery {
+  type?: QuestionType;
+  difficulty?: Difficulty;
+}
+
+export interface AdminQuestionSummary {
+  id: string;
+  title: string;
+  type: QuestionType;
+  difficulty: Difficulty;
+  tags: string[];
+  trackSlugs: string[];
+  levels: string[];
+  languages: string[];
+  publicTests: number;
+  hiddenTests: number;
+  sessionCount: number;
+  active: boolean;
+  verifiedAt: string | null;
+  updatedAt: string;
+  /** Có buổi đang làm dở dùng đề này: không sửa nội dung được. */
+  inUse: boolean;
+}
+
+export interface QuestionLanguageContent {
+  language: QuestionLanguage;
+  starterCode: string;
+  referenceCode: string;
+}
+
+export interface QuestionTest {
+  input: string;
+  expectedOutput: string;
+  isHidden: boolean;
+}
+
+export interface QuestionContent {
+  title: string;
+  bodyMd: string;
+  type: QuestionType;
+  difficulty: Difficulty;
+  tags: string[];
+  solutionMd: string;
+  trackSlugs: string[];
+  levels: string[];
+  languages: QuestionLanguageContent[];
+  tests: QuestionTest[];
+}
+
+export interface AdminQuestion extends Omit<QuestionContent, 'solutionMd'> {
+  id: string;
+  solutionMd: string | null;
+  active: boolean;
+  verifiedAt: string | null;
+  updatedAt: string;
+  inUse: boolean;
+}
+
+export interface VerifyTestResult {
+  input: string;
+  expectedOutput: string;
+  isHidden: boolean;
+  status: TestStatus;
+  stdout: string;
+  stderr: string;
+  timeMs: number;
+}
+
+export interface VerifyOutcome {
+  ok: boolean;
+  verifiedAt: string | null;
+  languages: { language: string; passed: number; total: number; results: VerifyTestResult[] }[];
+}
+
+/* ---------- Cấu hình vị trí và tiêu chí (FR-21, specs/quan-tri-cau-hinh) ---------- */
+
+export type CriterionScope = 'ALL' | 'VERBAL' | 'VOICE' | 'CODE';
+export type TrackLevel = 'intern' | 'fresher' | 'junior' | 'middle' | 'senior';
+
+export interface AdminCriterion {
+  id: string;
+  key: string;
+  nameVi: string;
+  nameEn: string;
+  description: string;
+  appliesTo: CriterionScope;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface AdminTrack {
+  id: string;
+  industry: string;
+  slug: string;
+  nameVi: string;
+  nameEn: string;
+  levels: string[];
+  active: boolean;
+  /** FR-48: hướng dẫn riêng cho người phỏng vấn AI; null = không dùng. */
+  interviewerBrief: string | null;
+  sessionCount: number;
+  criteria: AdminCriterion[];
+}
+
+export interface CreateTrackInput {
+  industry: string;
+  slug: string;
+  nameVi: string;
+  nameEn: string;
+  levels: TrackLevel[];
+}
+
+export interface UpdateTrackInput {
+  nameVi?: string;
+  nameEn?: string;
+  levels?: TrackLevel[];
+  active?: boolean;
+  /** null hoặc chuỗi trống: xóa hướng dẫn. */
+  interviewerBrief?: string | null;
+}
+
+export interface CreateCriterionInput {
+  key: string;
+  nameVi: string;
+  nameEn: string;
+  description: string;
+  appliesTo: CriterionScope;
+}
+
+export interface UpdateCriterionInput {
+  nameVi?: string;
+  nameEn?: string;
+  description?: string;
+  active?: boolean;
+}
+
+/* ---------- Nhật ký quản trị (FR-46, specs/nhat-ky-quan-tri). Không có email. ---------- */
+
+export type AdminAction =
+  | 'PRO_GRANT'
+  | 'TRACK_CREATE'
+  | 'TRACK_UPDATE'
+  | 'CRITERION_CREATE'
+  | 'CRITERION_UPDATE'
+  | 'CRITERIA_REORDER'
+  | 'QUESTION_CREATE'
+  | 'QUESTION_UPDATE'
+  | 'USER_ROLE_CHANGE';
+export type AdminTargetType = 'USER' | 'TRACK' | 'CRITERION' | 'QUESTION';
+
+export interface AuditLogEntry {
+  id: string;
+  action: AdminAction;
+  targetType: AdminTargetType;
+  targetId: string;
+  createdAt: string;
+  /** null khi tài khoản người làm đã bị xóa. */
+  actor: { id: string; name: string } | null;
+}
+
+export interface AuditLogPage {
+  items: AuditLogEntry[];
+  nextCursor: string | null;
+}
+
+export interface AuditLogQuery {
+  action?: AdminAction;
+  /** 'YYYY-MM-DD' giờ VN, tính cả hai đầu. */
+  from?: string;
+  to?: string;
+  cursor?: string;
+}
+
+/* ---------- Gói trả phí (khớp backend/src/billing, spec goi-tra-phi) ---------- */
+
+export type PlanCode = 'FREE' | 'PRO_30';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED' | 'FAILED' | 'AMOUNT_MISMATCH';
+
+export interface Plan {
+  code: PlanCode;
+  name: string;
+  priceVnd: number;
+  days: number;
+  /** Số buổi mỗi ngày. */
+  dailyLimit: number;
+}
+
+export interface PlansResponse {
+  /** false: chưa mở bán (production chưa cấu hình payOS). */
+  purchasable: boolean;
+  plans: Plan[];
+}
+
+export interface PaymentOrder {
+  orderCode: number;
+  planCode: PlanCode;
+  amountVnd: number;
+  status: PaymentStatus;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface BillingMe {
+  plan: PlanCode;
+  /** Chỉ có khi đang Pro. */
+  proUntil: string | null;
+  orders: PaymentOrder[];
+}
+
+export interface OrderStatus {
+  orderCode: number;
+  planCode: PlanCode;
+  amountVnd: number;
+  status: PaymentStatus;
+  paidAt: string | null;
+  proUntil: string | null;
+}
+
+export const billingApi = {
+  plans: () => request<PlansResponse>('/billing/plans'),
+  me: (token: string) => request<BillingMe>('/billing/me', { token }),
+  createOrder: (token: string, planCode: PlanCode) =>
+    request<PaymentOrder & { checkoutUrl: string }>('/billing/orders', { method: 'POST', token, body: { planCode } }),
+  order: (token: string, orderCode: string) => request<OrderStatus>(`/billing/orders/${encodeURIComponent(orderCode)}`, { token }),
+  cancel: (token: string, orderCode: string) =>
+    request<OrderStatus>(`/billing/orders/${encodeURIComponent(orderCode)}/cancel`, { method: 'POST', token }),
+  /** Chỉ khi backend dùng nhà cung cấp giả (dev/test). */
+  fakePay: (token: string, orderCode: string) =>
+    request<OrderStatus>(`/billing/fake/pay/${encodeURIComponent(orderCode)}`, { method: 'POST', token }),
+};
+
+/* ---------- CV (khớp backend/src/resume, spec tai-cv) ---------- */
+
+export interface ExtractedResume {
+  /** Ba ô thêm sau (spec tai-cv, "Sửa lỗi tách CV 2 cột"): CV lưu trước đó có thể không có. */
+  fullName?: string;
+  targetRole?: string;
+  summary: string;
+  experience: string[];
+  projects: string[];
+  skills: string[];
+  education: string[];
+  languages?: string[];
+}
+
+export interface ResumeSummary {
+  id: string;
+  title: string;
+  /** null = chưa kiểm tra (chưa bấm Lưu). */
+  confirmedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResumeDetail extends ResumeSummary {
+  /** Chữ CV đã ẩn email, số điện thoại. */
+  text: string;
+  extracted: ExtractedResume;
+}
+
+export const resumeApi = {
+  consent: (token: string) => request<{ resumeConsentAt: string }>('/me/resume-consent', { method: 'POST', token }),
+  list: (token: string) => request<ResumeSummary[]>('/resumes', { token }),
+  get: (token: string, id: string) => request<ResumeDetail>(`/resumes/${encodeURIComponent(id)}`, { token }),
+  upload: (token: string, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request<ResumeDetail>('/resumes', { method: 'POST', token, body });
+  },
+  save: (token: string, id: string, input: { title: string; extracted: ExtractedResume }) =>
+    request<ResumeDetail>(`/resumes/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: input }),
+  remove: (token: string, id: string) => request<void>(`/resumes/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  /** FR-40: các lần góp ý (mới nhất trước) và lượt AI cho CV còn lại hôm nay. */
+  reviews: (token: string, id: string) => request<ResumeReviewList>(`/resumes/${encodeURIComponent(id)}/reviews`, { token }),
+  /** FR-40: nhờ AI góp ý; JD rỗng thì không gửi. */
+  createReview: (token: string, id: string, jdText?: string) =>
+    request<ResumeReview>(`/resumes/${encodeURIComponent(id)}/reviews`, {
+      method: 'POST',
+      token,
+      body: jdText?.trim() ? { jdText: jdText.trim() } : {},
+    }),
+  /** FR-40, FR-41: lượt AI cho CV còn lại hôm nay (góp ý CV và thư xin việc dùng chung). */
+  aiQuota: (token: string) => request<CvAiQuota>('/me/cv-ai-quota', { token }),
+  /** FR-41: AI viết nháp thư xin việc từ CV đã lưu và JD. Thư trả một lần, server không lưu. */
+  coverLetter: (token: string, id: string, input: CoverLetterInput) =>
+    request<CoverLetterResult>(`/resumes/${encodeURIComponent(id)}/cover-letter`, { method: 'POST', token, body: input }),
+};
+
+/* ---------- Thư xin việc (FR-41, specs/thu-xin-viec). ---------- */
+
+export type CoverLanguage = 'vi' | 'en';
+export type CoverTone = 'FORMAL' | 'FRIENDLY' | 'CONCISE';
+export type CoverLength = 'SHORT' | 'MEDIUM' | 'LONG';
+
+export interface CoverLetterInput {
+  jdText: string;
+  language: CoverLanguage;
+  tone: CoverTone;
+  length: CoverLength;
+}
+
+export interface CoverLetterResult {
+  letter: string;
+  quota: CvAiQuota;
+}
+
+/* ---------- Góp ý CV (FR-40, specs/gop-y-cv). Không có trường điểm nào. ---------- */
+
+export type ReviewCategory = 'VAGUE' | 'TYPO' | 'MISSING_METRIC' | 'JD_MISMATCH';
+
+export interface ReviewItem {
+  category: ReviewCategory;
+  /** Đoạn có thật trong chữ CV (backend đã lọc). */
+  quote: string;
+  problem: string;
+  suggestion: string;
+}
+
+export interface ResumeReview {
+  id: string;
+  jdText: string | null;
+  createdAt: string;
+  summary: string;
+  items: ReviewItem[];
+}
+
+export interface CvAiQuota {
+  limit: number;
+  usedToday: number;
+  remaining: number;
+}
+
+export interface ResumeReviewList {
+  items: ResumeReview[];
+  quota: CvAiQuota;
+}
+
+// ===== Thông báo (FR-43, specs/thong-bao) =====
+
+export type NotificationType = 'FEEDBACK_READY' | 'SESSION_ABANDONED' | 'PAYMENT_SUCCEEDED' | 'PRO_EXPIRING' | 'PRO_EXPIRED';
+
+/** Thông báo chỉ có loại và id đối tượng; chữ hiển thị do frontend dựng (features/thong-bao/format.ts). */
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  targetId: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export const notificationsApi = {
+  list: (token: string, filter: 'all' | 'unread' = 'all') =>
+    request<{ items: AppNotification[]; unreadCount: number }>(`/notifications?filter=${filter}`, { token }),
+  unreadCount: (token: string) => request<{ count: number }>('/notifications/unread-count', { token }),
+  markRead: (token: string, id: string) =>
+    request<void>(`/notifications/${encodeURIComponent(id)}/read`, { method: 'POST', token }),
+  markAllRead: (token: string) => request<{ count: number }>('/notifications/read-all', { method: 'POST', token }),
 };

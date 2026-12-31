@@ -66,11 +66,11 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       lúc tạo buổi. Buổi tạo sát 0h (giờ VN) có thể trả lượt vào ngày kế bên (lệch tối đa vài mili giây, một lượt).
 
 ## PR C: frontend và tài liệu (nhánh tách từ `main` sau khi PR B merge)
-- [ ] T6. `frontend/src/lib/api.ts`: đọc stream.
+- [x] T6. `frontend/src/lib/api.ts`: đọc stream.
       Test (unit, `fetch` giả trả `ReadableStream`): `practiceApi.open` / `answerStream` gọi `onDelta` theo thứ tự, trả `done`
       (có `text`); sự kiện bị cắt giữa hai mẩu vẫn đọc đúng; mã HTTP lỗi trước stream → `ApiError` như cũ (giữ 409); `error`
       trong stream → `ApiError` có `code`; hủy bằng `AbortSignal`. Test quét "chỉ `api.ts` gọi `fetch`" vẫn xanh.
-- [ ] T7. Giao diện phòng luyện.
+- [x] T7. Giao diện phòng luyện.
       Test (unit): "AI đang suy nghĩ" tới `delta` đầu; bong bóng dài dần, `aria-busy`; `done` thay bong bóng bằng `text` đã lưu,
       cập nhật "Câu x/n"; `error` bỏ bong bóng dở, giữ câu trả lời, nút "Thử lại", `AI_INVALID` có thông báo riêng rõ ràng;
       buổi 0 lượt thì tự gọi `/opening`; `/opening` lỗi thì báo rõ, "Thử lại" tạo buổi mới cùng thiết lập (có thể 429); 409 thì
@@ -80,10 +80,10 @@ Ba PR **tuần tự, không xếp chồng**: PR A merge vào `main` xong mới t
       "Kết thúc" giữa stream: `/end` có thể 409 vì khóa chưa nhả kịp → đợi rồi gọi `/end` lại.
       Playwright API giả: phản hồi SSE giả, ca mở lại trang có `CLOSING` chưa chấm, chụp lại 1366/390, so ảnh Stitch màn 13.
       Playwright backend thật (`luong-chinh.that.ts`) chạy với FakeAi stream.
-- [ ] T7a. Xóa luồng cũ (sau T7, khi giao diện đã chuyển sang stream; trước khi merge PR C).
+- [x] T7a. Xóa luồng cũ (sau T7, khi giao diện đã chuyển sang stream; trước khi merge PR C).
       Bỏ `nextTurn`, `buildTurnPrompt`, `TURN_SCHEMA`, `parseTurn` và nhánh JSON của `answers`; `POST /practice-sessions` luôn
       không gọi AI (bỏ tham số `opening=later`, frontend thôi gửi). Test e2e cũ của luồng JSON chuyển sang luồng stream hoặc
       xóa, ghi bảng "test cũ / test mới / điều kiểm" vào commit. **Tiêu chí: `grep -rn "TAM-FR07" backend frontend` ra 0 dòng.**
-- [ ] T8. Đo và tài liệu.
+- [x] T8. Đo và tài liệu.
       Câu SQL P95 (spec Q7) vào tài liệu vận hành, chạy thử trên DB dev; `docs/srs-v2.md` mục 9.1 ghi đã cập nhật spec;
       `docs/lo-trinh.md`, `docs/thiet-ke/danh-sach.md` màn 13 đổi "Một phần" thành "Có"; `/review` toàn bộ thay đổi FR-07.

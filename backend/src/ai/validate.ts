@@ -1,4 +1,4 @@
-import type { Rating, ScoreContext, ScoreResult, TurnContext, TurnResult } from './ai.types.js';
+import type { Rating, ScoreContext, ScoreResult } from './ai.types.js';
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -6,16 +6,6 @@ function isObject(v: unknown): v is Record<string, unknown> {
 
 function nonEmpty(v: unknown): v is string {
   return typeof v === 'string' && v.trim().length > 0;
-}
-
-/** Kiểm tra lượt AI trả về; null = sai khuôn hoặc hành động không được phép. */
-// TAM-FR07: xóa ở PR C — kiểm khuôn lượt hỏi JSON cũ.
-export function parseTurn(json: unknown, ctx: TurnContext): TurnResult | null {
-  if (!isObject(json) || !nonEmpty(json.text)) return null;
-  const action = json.action;
-  if (action !== 'FOLLOW_UP' && action !== 'NEXT_QUESTION' && action !== 'CLOSE') return null;
-  if (!ctx.allowedActions.includes(action)) return null;
-  return { action, text: json.text.trim() };
 }
 
 /** Kiểm tra nhận xét: đủ đúng các tiêu chí, điểm 1–4, đúng 3 việc cần cải thiện. */

@@ -84,18 +84,38 @@ describe('Seed mới (e2e, DB tạm)', () => {
     await quanTri.$disconnect();
   }, GIOI_HAN_MS);
 
-  it('20. chạy hai lần liên tiếp: thoát 0 cả hai, số dòng không đổi (2 vị trí, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo)', async () => {
+  it('20. chạy hai lần liên tiếp: thoát 0 cả hai, số dòng không đổi (3 vị trí, 20 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo)', async () => {
     const lan1 = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
     expect(lan1.maThoat, lan1.stderr).toBe(0);
     const sau1 = await demSeed(dbDev);
     const lan2 = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
     expect(lan2.maThoat, lan2.stderr).toBe(0);
     const sau2 = await demSeed(dbDev);
-    expect(sau1).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 2 });
+    expect(sau1).toEqual({ tracks: 3, criteria: 20, questions: 1, demo: 2 });
     expect(sau2).toEqual(sau1);
     expect(lan2.stdout).toContain(
-      'Seed xong: 2 vị trí luyện tập, 8 tiêu chí, 1 câu hỏi mẫu, 2 tài khoản demo (mật khẩu dev Matkhau@123)',
+      'Seed xong: 3 vị trí luyện tập, 20 tiêu chí (12 hỏi đáp, 8 vòng code), 12 đề vòng code, 2 tài khoản demo (mật khẩu dev Matkhau@123)',
     );
+  }, GIOI_HAN_MS);
+
+  it('20b. 12 đề vòng code (spec vong-code): đủ intern/fresher/junior, mỗi đề 2 ngôn ngữ, ≥ 3 test công khai, ≥ 5 test ẩn, 4 tiêu chí hỏi đáp + 4 tiêu chí vòng code mỗi vị trí', async () => {
+    const de = await dbDev.question.findMany({
+      where: { active: true, trackSlugs: { hasEvery: ['backend', 'frontend'] } },
+      include: { templates: true, testCases: true },
+    });
+    expect(de).toHaveLength(12);
+    for (const level of ['intern', 'fresher', 'junior']) expect(de.filter((q) => q.levels.includes(level)).length).toBeGreaterThanOrEqual(4);
+    for (const q of de) {
+      expect(q.templates.map((t) => t.language).sort()).toEqual(['javascript', 'python']);
+      expect(q.testCases.filter((t) => !t.isHidden).length).toBeGreaterThanOrEqual(3);
+      expect(q.testCases.filter((t) => t.isHidden).length).toBeGreaterThanOrEqual(5);
+    }
+    for (const slug of ['backend', 'frontend']) {
+      const c = await dbDev.rubricCriterion.findMany({ where: { track: { slug } }, orderBy: { sortOrder: 'asc' } });
+      expect(c.filter((x) => x.appliesTo === 'VERBAL').map((x) => x.key)).toEqual(['problem_solving', 'fundamentals', 'communication', 'experience_depth']);
+      expect(c.filter((x) => x.appliesTo === 'CODE').map((x) => x.key)).toEqual(['code_correctness', 'code_problem_solving', 'code_quality', 'code_explanation']);
+      expect(c).toHaveLength(8);
+    }
   }, GIOI_HAN_MS);
 
   it('21. admin@demo.vn là ADMIN, timviec@demo.vn là JOB_SEEKER; cả hai đã xác minh email, xác nhận tuổi; timviec đã đồng ý dữ liệu', async () => {
@@ -134,7 +154,7 @@ describe('Seed mới (e2e, DB tạm)', () => {
     expect(r.maThoat, r.stderr).toBe(0);
     expect(r.stdout).toContain('Bỏ qua tài khoản demo (NODE_ENV=production)');
     expect(r.stdout).not.toContain('Matkhau@123');
-    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 0 });
+    expect(await demSeed(dbProd)).toEqual({ tracks: 3, criteria: 20, questions: 1, demo: 0 });
   }, GIOI_HAN_MS);
 
   // Sau review gộp (người dùng chốt 2026-12-15): chỉ development/test mới tạo tài khoản demo; trống hay giá trị khác thì không.
@@ -150,14 +170,74 @@ describe('Seed mới (e2e, DB tạm)', () => {
     expect(r.maThoat, r.stderr).toBe(0);
     expect(r.stdout).toContain('Bỏ qua tài khoản demo');
     expect(r.stdout).not.toContain('Matkhau@123');
-    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 0 });
+    expect(await demSeed(dbProd)).toEqual({ tracks: 3, criteria: 20, questions: 1, demo: 0 });
   }, GIOI_HAN_MS);
 
   it('26. NODE_ENV=test: tạo tài khoản demo (CI đặt NODE_ENV=test cho bước seed)', async () => {
     await dbProd.user.deleteMany({ where: { email: { endsWith: '@demo.vn' } } });
     const r = await chay(['db', 'seed'], { DATABASE_URL: urlProd, NODE_ENV: 'test' });
     expect(r.maThoat, r.stderr).toBe(0);
-    expect(await demSeed(dbProd)).toEqual({ tracks: 2, criteria: 8, questions: 1, demo: 2 });
+    expect(await demSeed(dbProd)).toEqual({ tracks: 3, criteria: 20, questions: 1, demo: 2 });
     await dbProd.user.deleteMany({ where: { email: { endsWith: '@demo.vn' } } });
+  }, GIOI_HAN_MS);
+
+  it('27. FR-21: quản trị đã sửa tên, tắt vị trí và tiêu chí → chạy lại seed giữ nguyên chỉnh sửa', async () => {
+    const track = await dbDev.interviewTrack.findFirstOrThrow({ where: { slug: 'backend' } });
+    const c = await dbDev.rubricCriterion.findFirstOrThrow({ where: { trackId: track.id, key: 'communication' } });
+    await dbDev.interviewTrack.update({ where: { id: track.id }, data: { nameVi: 'Backend (đã sửa)', active: false } });
+    await dbDev.rubricCriterion.update({
+      where: { id: c.id },
+      data: { nameVi: 'Giao tiếp (đã sửa)', description: 'Mô tả đã sửa', sortOrder: 99, active: false },
+    });
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    expect(await dbDev.interviewTrack.findUniqueOrThrow({ where: { id: track.id } })).toMatchObject({
+      nameVi: 'Backend (đã sửa)',
+      active: false,
+    });
+    expect(await dbDev.rubricCriterion.findUniqueOrThrow({ where: { id: c.id } })).toMatchObject({
+      nameVi: 'Giao tiếp (đã sửa)',
+      description: 'Mô tả đã sửa',
+      sortOrder: 99,
+      active: false,
+    });
+  }, GIOI_HAN_MS);
+
+  it('28. FR-45: 12 đề sẵn có đủ đáp án mẫu (2 ngôn ngữ); đề quản trị đã sửa giữ nguyên khi chạy lại seed; thiếu đáp án thì bổ sung', async () => {
+    expect(await dbDev.questionReference.count()).toBe(24);
+    const q = await dbDev.question.findFirstOrThrow({ where: { title: 'Tổng hai số' }, include: { testCases: true } });
+    await dbDev.question.update({ where: { id: q.id }, data: { bodyMd: 'Đề đã sửa', active: false } });
+    await dbDev.testCase.deleteMany({ where: { questionId: q.id, isHidden: true } });
+    await dbDev.questionReference.deleteMany({ where: { questionId: q.id, language: 'javascript' } });
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    const after = await dbDev.question.findUniqueOrThrow({ where: { id: q.id }, include: { testCases: true, references: true } });
+    expect(after).toMatchObject({ bodyMd: 'Đề đã sửa', active: false });
+    expect(after.testCases.length).toBe(q.testCases.filter((t) => !t.isHidden).length);
+    expect(after.references.map((x) => x.language).sort()).toEqual(['javascript', 'python']);
+  }, GIOI_HAN_MS);
+
+  it('29. FR-48: vị trí "Thiết kế hệ thống" (junior, 4 tiêu chí hỏi đáp riêng, có hướng dẫn); vị trí cũ không có hướng dẫn; chạy lại seed giữ chỉnh sửa', async () => {
+    const t = await dbDev.interviewTrack.findFirstOrThrow({
+      where: { industry: 'it', slug: 'thiet-ke-he-thong' },
+      include: { criteria: { orderBy: { sortOrder: 'asc' } } },
+    });
+    expect(t).toMatchObject({ nameVi: 'Thiết kế hệ thống (Backend)', nameEn: 'System Design (Backend)', levels: ['junior'], active: true });
+    expect(t.criteria.map((c) => [c.key, c.appliesTo])).toEqual([
+      ['sd_requirements', 'VERBAL'],
+      ['sd_estimation', 'VERBAL'],
+      ['sd_components', 'VERBAL'],
+      ['sd_bottlenecks', 'VERBAL'],
+    ]);
+    expect(t.criteria.map((c) => c.nameVi)).toEqual(['Làm rõ yêu cầu', 'Ước lượng quy mô', 'Chọn thành phần và đánh đổi', 'Xử lý điểm nghẽn']);
+    expect(t.interviewerBrief).toMatch(/một bài/);
+    for (const slug of ['backend', 'frontend']) {
+      expect((await dbDev.interviewTrack.findFirstOrThrow({ where: { slug } })).interviewerBrief).toBeNull();
+    }
+    await dbDev.interviewTrack.update({ where: { id: t.id }, data: { interviewerBrief: 'Hướng dẫn đã sửa', active: false } });
+    const r = await chay(['db', 'seed'], { DATABASE_URL: urlDev, NODE_ENV: 'development' });
+    expect(r.maThoat, r.stderr).toBe(0);
+    expect(await dbDev.interviewTrack.findUniqueOrThrow({ where: { id: t.id } })).toMatchObject({ interviewerBrief: 'Hướng dẫn đã sửa', active: false });
+    expect(await dbDev.rubricCriterion.count({ where: { trackId: t.id } })).toBe(4);
   }, GIOI_HAN_MS);
 });

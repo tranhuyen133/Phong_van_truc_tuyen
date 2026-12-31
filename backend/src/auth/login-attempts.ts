@@ -3,15 +3,19 @@ const MAX_FAILS = 10;
 
 /**
  * Đếm lần đăng nhập sai theo email + IP, trong bộ nhớ (một máy chủ là đủ; khởi động lại thì đếm lại).
- * Quá 10 lần sai trong 15 phút → khóa tới khi lần sai cũ nhất ra khỏi cửa sổ.
+ * Quá `maxFails` lần sai (mặc định 10) trong 15 phút → khóa tới khi lần sai cũ nhất ra khỏi cửa sổ.
+ * 2FA dùng 5 lần, đếm theo tài khoản (specs/xac-thuc-2-lop).
  */
 export class LoginAttempts {
   private readonly fails = new Map<string, number[]>();
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(
+    private readonly now: () => number = Date.now,
+    private readonly maxFails = MAX_FAILS,
+  ) {}
 
   isLocked(key: string): boolean {
-    return this.recent(key).length >= MAX_FAILS;
+    return this.recent(key).length >= this.maxFails;
   }
 
   fail(key: string): void {

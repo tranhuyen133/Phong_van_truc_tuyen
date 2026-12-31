@@ -10,6 +10,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PasswordField, TextField } from '@/components/ui/text-field';
 import { ApiError, authApi, type PublicUser } from '@/lib/api';
+import { BillingSection } from '@/features/goi/billing-section';
+import { TwoFactorSection } from './two-factor-section';
 import { clearToken, getToken, replaceToken } from '@/lib/session';
 import { validateName, validateNewPassword, validatePasswordRequired } from '@/lib/validation';
 
@@ -60,7 +62,7 @@ export function AccountPage() {
   }
 
   return (
-    <AppShell user={session?.user ?? null} onLogout={logout}>
+    <AppShell user={session?.user ?? null} token={session?.token} onLogout={logout}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-gutter-lg">
         <div className="flex flex-col gap-1">
           <h1 className="font-headline text-headline-lg text-on-surface">Tài khoản của tôi</h1>
@@ -77,6 +79,15 @@ export function AccountPage() {
               token={session.token}
               user={session.user}
               onSaved={(user) => setSession((s) => (s ? { ...s, user } : s))}
+            />
+            {session.user.role === 'JOB_SEEKER' && <BillingSection token={session.token} />}
+            <TwoFactorSection
+              token={session.token}
+              user={session.user}
+              onChanged={(user) => {
+                setSession((s) => (s ? { ...s, user } : s));
+                setNotice({ tone: 'success', text: 'Đã tắt xác thực 2 lớp.' });
+              }}
             />
             <ChangePassword
               token={session.token}

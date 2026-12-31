@@ -8,6 +8,7 @@ import type { LoginDto, RegisterDto } from './auth.dto.js';
 import { EmailTokenService } from './email-token.service.js';
 import { LoginAttempts } from './login-attempts.js';
 import type { JwtPayload, Role } from './role.js';
+import { TwoFactorService, type TwoFactorCodes } from './two-factor/two-factor.service.js';
 
 export interface PublicUser {
   id: string;
@@ -15,11 +16,20 @@ export interface PublicUser {
   name: string;
   role: Role;
   emailVerified: boolean;
+  /** FR-37: đã bật xác thực 2 lớp. */
+  twoFactorEnabled: boolean;
 }
 
 export interface AuthResult {
   accessToken: string;
   user: PublicUser;
+}
+
+/** specs/xac-thuc-2-lop: mật khẩu đúng nhưng còn bước 2. Không có accessToken. */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  ticket: string;
+  email: string;
 }
 
 const INVALID_CREDENTIALS = 'Email hoặc mật khẩu không đúng';
@@ -30,6 +40,7 @@ const userSelect = {
   name: true,
   emailVerifiedAt: true,
   role: true,
+  totpEnabledAt: true,
 } as const;
 const DUMMY_HASH: Promise<string> = argon2.hash('dummy-password-for-timing');
 type SelectedUser = Prisma.UserGetPayload<{ select: typeof userSelect }>;
@@ -47,6 +58,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly tokens: EmailTokenService,
     private readonly mail: MailService,
+    private readonly twoFactor: TwoFactorService,
   ) {}
 
   /** Đăng ký công khai luôn tạo người tìm việc (users.role mặc định JOB_SEEKER), rồi gửi email xác minh. */
@@ -69,7 +81,7 @@ export class AuthService {
     return this.issue(user);
   }
 
-  async login(dto: LoginDto, ip = ''): Promise<AuthResult> {
+  async login(dto: LoginDto, ip = ''): Promise<AuthResult | TwoFactorChallenge> {
     const key = `${dto.email}|${ip}`;
     if (this.attempts.isLocked(key)) {
       throw new HttpException('Bạn đã nhập sai quá nhiều lần. Thử lại sau 15 phút.', HttpStatus.TOO_MANY_REQUESTS);
@@ -87,6 +99,17 @@ export class AuthService {
     }
     this.attempts.clear(key);
     const { passwordHash: _omit, ...user } = found;
+    // FR-37: đã bật 2FA thì chỉ phát vé chờ 2FA (5 phút), chưa phát JWT.
+    if (user.totpEnabledAt) {
+      return { twoFactorRequired: true, ticket: await this.twoFactor.issueTicket(user.id, user.email), email: user.email };
+    }
+    return this.issue(user);
+  }
+
+  /** FR-37 bước 2: vé + mã đúng → JWT. */
+  async loginTwoFactor(ticket: string, codes: TwoFactorCodes): Promise<AuthResult> {
+    const userId = await this.twoFactor.verifyLogin(ticket, codes);
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: userSelect });
     return this.issue(user);
   }
 
@@ -196,5 +219,6 @@ function toPublic(user: SelectedUser): PublicUser {
     name: user.name,
     role: user.role,
     emailVerified: user.emailVerifiedAt !== null,
+    twoFactorEnabled: user.totpEnabledAt !== null,
   };
 }

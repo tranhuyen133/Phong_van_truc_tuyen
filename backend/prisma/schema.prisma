@@ -13,6 +13,8 @@ datasource db {
 enum UserRole {
   JOB_SEEKER
   ADMIN
+  /// Phỏng vấn viên thật (spec khong-gian-phong-van-vien); chỉ ADMIN cấp.
+  INTERVIEWER
 }
 
 enum QuestionType {
@@ -44,15 +46,56 @@ model User {
   emailVerifiedAt   DateTime? @map("email_verified_at")
   /// JWT phát trước mốc này bị từ chối (đặt lại mật khẩu = đăng xuất mọi nơi).
   passwordChangedAt DateTime? @map("password_changed_at")
+  /// Spec goi-tra-phi: Pro còn hiệu lực khi pro_until > now(); null = gói miễn phí.
+  proUntil          DateTime? @map("pro_until")
+  /// Đã gửi email nhắc hết hạn cho mốc pro_until này (gia hạn → mốc mới → nhắc lại).
+  proRemindedUntil  DateTime? @map("pro_reminded_until")
+  /// FR-38 (D8): lúc đồng ý gửi CV tới nhà cung cấp AI; null = chưa đồng ý, chưa tải CV được.
+  resumeConsentAt   DateTime? @map("resume_consent_at")
+  /// FR-37: khóa TOTP đã mã hóa AES-256-GCM (TOTP_ENC_KEY). Có khóa mà totp_enabled_at null = đang bật dở.
+  totpSecretEnc     String?   @map("totp_secret_enc")
+  /// FR-37: khác null là đã bật 2FA.
+  totpEnabledAt     DateTime? @map("totp_enabled_at")
+  /// FR-37: chu kỳ 30 giây của mã đã dùng gần nhất; mã của chu kỳ ≤ số này không nhận (chống dùng lại).
+  totpLastStep      Int?      @map("totp_last_step")
 
   emailTokens        EmailToken[]
   practiceSessions   PracticeSession[]
   practiceDailyUsage PracticeDailyUsage[]
+  paymentOrders      PaymentOrder[]
+  proGrants          ProGrant[]
+  resumes            Resume[]
+  notifications      Notification[]
+  totpBackupCodes    TotpBackupCode[]
+  resumeReviews      ResumeReview[]
+  resumeAiDailyUsage ResumeAiDailyUsage[]
+  adminAuditLogs     AdminAuditLog[]
 
   @@map("users")
 }
 
-// ===== Ngân hàng câu hỏi (giữ tạm cho vòng code, quyết ở spec vong-code) =====
+/// FR-38: CV đã tải. Không lưu file gốc (D1): chỉ chữ đã ẩn email/số điện thoại và phần AI tách.
+model Resume {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  title       String    @db.VarChar(120)
+  text        String
+  /// { summary, experience[], projects[], skills[], education[] }; người dùng sửa ở màn kiểm tra.
+  extracted   Json
+  /// null = chưa kiểm tra; chỉ CV đã lưu mới dùng để hỏi (FR-39).
+  confirmedAt DateTime? @map("confirmed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviews ResumeReview[]
+
+  @@index([userId, createdAt])
+  @@index([updatedAt])
+  @@map("resumes")
+}
+
+// ===== Kho đề vòng code (spec vong-code): đề stdin/stdout, code khởi đầu theo ngôn ngữ, test công khai và ẩn =====
 model Question {
   id         String       @id @default(uuid()) @db.Uuid
   title      String       @db.VarChar(200)
@@ -62,9 +105,19 @@ model Question {
   tags       String[]
   solutionMd String?      @map("solution_md") @db.Text
   createdAt  DateTime     @default(now()) @map("created_at")
+  /// Vị trí (slug của interview_tracks) và cấp độ dùng đề này; thêm đề = thêm dữ liệu.
+  trackSlugs String[]     @default([]) @map("track_slugs")
+  levels     String[]     @default([])
+  active     Boolean      @default(true)
+  /// FR-45: đặt tay mỗi lần sửa nội dung (không đổi khi bật/tắt); để biết nội dung có đổi trong lúc chạy thử đáp án.
+  updatedAt  DateTime     @default(now()) @map("updated_at")
+  /// FR-45: đáp án mẫu đã qua mọi test với nội dung hiện tại; null = chưa kiểm (không bật được).
+  verifiedAt DateTime?    @map("verified_at")
 
-  templates QuestionTemplate[]
-  testCases TestCase[]
+  templates  QuestionTemplate[]
+  testCases  TestCase[]
+  sessions   PracticeSession[]
+  references QuestionReference[]
 
   @@map("questions")
 }
@@ -80,12 +133,26 @@ model QuestionTemplate {
   @@map("question_templates")
 }
 
+/// FR-45: đáp án mẫu theo ngôn ngữ. Chỉ ADMIN đọc; không bao giờ trả cho người tìm việc.
+model QuestionReference {
+  questionId String @map("question_id") @db.Uuid
+  language   String @db.VarChar(20)
+  code       String @db.Text
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, language])
+  @@map("question_references")
+}
+
 model TestCase {
   id             String  @id @default(uuid()) @db.Uuid
   questionId     String  @map("question_id") @db.Uuid
   input          String  @default("") @db.Text
   expectedOutput String  @map("expected_output") @db.Text
   isHidden       Boolean @default(false) @map("is_hidden")
+  /// Thứ tự hiển thị và chạy (spec vong-code): test công khai trước, rồi test ẩn.
+  sortOrder      Int     @default(0) @map("sort_order")
 
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
@@ -98,6 +165,43 @@ enum PracticeStatus {
   IN_PROGRESS
   COMPLETED
   ABANDONED
+}
+
+enum PracticeMode {
+  VERBAL
+  CODE
+}
+
+/// Tiêu chí dùng cho loại buổi nào (spec vong-code; VOICE dành cho spec giọng nói).
+enum CriterionScope {
+  ALL
+  VERBAL
+  VOICE
+  CODE
+}
+
+enum CodeRunKind {
+  RUN
+  SUBMIT
+}
+
+/// Một lần chạy thử (test công khai) hoặc nộp bài (cả test ẩn) của buổi vòng code. Xóa theo buổi.
+model CodeRun {
+  id        String      @id @default(uuid()) @db.Uuid
+  sessionId String      @map("session_id") @db.Uuid
+  kind      CodeRunKind
+  language  String      @db.VarChar(20)
+  code      String
+  passed    Int
+  total     Int
+  /// Từng test: { status, timeMs, stdout?, stderr? }; test ẩn không lưu output.
+  results   Json
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("code_runs")
 }
 
 enum PracticeLanguage {
@@ -120,17 +224,25 @@ enum TurnKind {
 enum AiPurpose {
   TURN
   FEEDBACK
+  /// FR-38: tách CV thành mục.
+  CV_EXTRACT
+  /// FR-40: góp ý CV.
+  CV_REVIEW
+  /// FR-41: viết nháp thư xin việc.
+  COVER_LETTER
 }
 
 /// Cấu hình vị trí luyện tập; thêm ngành/vị trí bằng dữ liệu, không sửa code.
 model InterviewTrack {
-  id       String   @id @default(uuid()) @db.Uuid
-  industry String   @db.VarChar(40)
-  slug     String   @db.VarChar(60)
-  nameVi   String   @map("name_vi") @db.VarChar(120)
-  nameEn   String   @map("name_en") @db.VarChar(120)
-  levels   String[]
-  active   Boolean  @default(true)
+  id               String   @id @default(uuid()) @db.Uuid
+  industry         String   @db.VarChar(40)
+  slug             String   @db.VarChar(60)
+  nameVi           String   @map("name_vi") @db.VarChar(120)
+  nameEn           String   @map("name_en") @db.VarChar(120)
+  levels           String[]
+  active           Boolean  @default(true)
+  /// FR-48: hướng dẫn riêng cho người phỏng vấn AI (cấu hình, quản trị viên sửa). Null = không dùng.
+  interviewerBrief String?  @map("interviewer_brief")
 
   criteria RubricCriterion[]
   sessions PracticeSession[]
@@ -140,13 +252,16 @@ model InterviewTrack {
 }
 
 model RubricCriterion {
-  id          String @id @default(uuid()) @db.Uuid
-  trackId     String @map("track_id") @db.Uuid
-  key         String @db.VarChar(60)
-  nameVi      String @map("name_vi") @db.VarChar(120)
-  nameEn      String @map("name_en") @db.VarChar(120)
+  id          String         @id @default(uuid()) @db.Uuid
+  trackId     String         @map("track_id") @db.Uuid
+  key         String         @db.VarChar(60)
+  nameVi      String         @map("name_vi") @db.VarChar(120)
+  nameEn      String         @map("name_en") @db.VarChar(120)
   description String
-  sortOrder   Int    @map("sort_order")
+  sortOrder   Int            @map("sort_order")
+  appliesTo   CriterionScope @default(ALL) @map("applies_to")
+  /// FR-21: tiêu chí tắt không chấm buổi mới, không hiện ở GET /tracks; buổi cũ giữ tên đã lưu trong ratings.
+  active      Boolean        @default(true)
 
   track InterviewTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
@@ -162,16 +277,26 @@ model PracticeSession {
   language          PracticeLanguage
   mainQuestionCount Int              @map("main_question_count")
   jdText            String?          @map("jd_text")
+  /// FR-39: bản chép tóm tắt CV lúc tạo buổi (≤ 3.600 ký tự). Không khóa ngoại: sửa/xóa CV không đổi buổi cũ.
+  resumeSnapshot    String?          @map("resume_snapshot")
   status            PracticeStatus   @default(IN_PROGRESS)
   startedAt         DateTime         @default(now()) @map("started_at")
   endedAt           DateTime?        @map("ended_at")
+  /// Vòng code (spec vong-code): đề của buổi và ngôn ngữ lập trình; buổi hỏi đáp để trống.
+  mode              PracticeMode     @default(VERBAL)
+  questionId        String?          @map("question_id") @db.Uuid
+  codeLanguage      String?          @map("code_language") @db.VarChar(20)
 
   user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   track    InterviewTrack    @relation(fields: [trackId], references: [id])
+  question Question?         @relation(fields: [questionId], references: [id])
   turns    PracticeTurn[]
   feedback PracticeFeedback?
+  codeRuns CodeRun[]
 
   @@index([userId, startedAt])
+  /// FR-47: báo cáo quản trị lọc theo khoảng ngày bắt đầu (mọi người dùng).
+  @@index([startedAt])
   @@map("practice_sessions")
 }
 
@@ -270,4 +395,176 @@ model EmailToken {
 
   @@index([userId, purpose, createdAt])
   @@map("email_tokens")
+}
+
+// ===== Gói trả phí (spec goi-tra-phi) =====
+
+/// Gói bán. FREE: lượt/ngày lấy từ PRACTICE_DAILY_LIMIT (FR-05) nên daily_limit null. Đổi giá không ảnh hưởng đơn đã tạo.
+model Plan {
+  code       String  @id @db.VarChar(20)
+  name       String  @db.VarChar(60)
+  priceVnd   Int     @map("price_vnd")
+  days       Int
+  dailyLimit Int?    @map("daily_limit")
+  active     Boolean @default(true)
+
+  @@map("plans")
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  CANCELLED
+  EXPIRED
+  FAILED
+  AMOUNT_MISMATCH
+}
+
+/// Một lần mua. Không lưu email, tên, hay tài khoản ngân hàng người chuyển. Xóa tài khoản: giữ đơn (kế toán), user_id = null.
+model PaymentOrder {
+  id            String        @id @default(uuid()) @db.Uuid
+  /// Mã đơn gửi payOS (số nguyên dương < 2^53).
+  orderCode     BigInt        @unique @map("order_code")
+  userId        String?       @map("user_id") @db.Uuid
+  planCode      String        @map("plan_code") @db.VarChar(20)
+  amountVnd     Int           @map("amount_vnd")
+  status        PaymentStatus @default(PENDING)
+  paymentLinkId String?       @map("payment_link_id") @db.VarChar(64)
+  checkoutUrl   String?       @map("checkout_url")
+  paidAt        DateTime?     @map("paid_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  user   User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  grants ProGrant[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("payment_orders")
+}
+
+enum ProGrantSource {
+  ORDER
+  ADMIN
+}
+
+/// Sổ ghi mọi lần cộng ngày Pro (từ đơn đã trả hoặc quản trị cấp tay), để đối soát.
+model ProGrant {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String?        @map("user_id") @db.Uuid
+  days      Int
+  source    ProGrantSource
+  orderId   String?        @map("order_id") @db.Uuid
+  reason    String?        @db.VarChar(300)
+  adminId   String?        @map("admin_id") @db.Uuid
+  /// pro_until sau khi cộng.
+  proUntil  DateTime?      @map("pro_until")
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  user  User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  order PaymentOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("pro_grants")
+}
+
+/// FR-43: thông báo trong ứng dụng. Chỉ có loại và id đối tượng; chữ hiển thị do frontend dựng.
+enum NotificationType {
+  FEEDBACK_READY
+  SESSION_ABANDONED
+  PAYMENT_SUCCEEDED
+  PRO_EXPIRING
+  PRO_EXPIRED
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  /// id buổi, id đơn, hoặc mốc pro_until (ISO) cho thông báo về Pro.
+  targetId  String           @map("target_id") @db.VarChar(64)
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, targetId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+/// FR-37: mã dự phòng 2FA, mỗi mã dùng một lần. Chỉ lưu SHA-256 của mã đã chuẩn hóa.
+model TotpBackupCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash") @db.VarChar(64)
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("totp_backup_codes")
+}
+
+/// FR-40: một lần AI góp ý CV. Xóa CV (hoặc tài khoản) thì xóa theo. Kết quả không có trường điểm nào.
+model ResumeReview {
+  id        String   @id @default(uuid()) @db.Uuid
+  resumeId  String   @map("resume_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  jdText    String?  @map("jd_text")
+  /// { summary, items: [{ category, quote, problem, suggestion }] }; quote là đoạn có thật trong resumes.text.
+  result    Json
+  createdAt DateTime @default(now()) @map("created_at")
+  resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId, createdAt])
+  @@map("resume_reviews")
+}
+
+/// FR-40 (dùng chung với FR-41): số lần dùng AI cho CV mỗi ngày (giờ Việt Nam), trừ bằng một câu lệnh.
+model ResumeAiDailyUsage {
+  userId String   @map("user_id") @db.Uuid
+  day    DateTime @db.Date
+  count  Int      @default(0)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("resume_ai_daily_usage")
+}
+
+/// FR-46: loại thao tác ghi của ADMIN. Khai báo sẵn loại của FR-21 và FR-45.
+enum AdminAction {
+  PRO_GRANT
+  TRACK_CREATE
+  TRACK_UPDATE
+  CRITERION_CREATE
+  CRITERION_UPDATE
+  CRITERIA_REORDER
+  QUESTION_CREATE
+  QUESTION_UPDATE
+  /// Cấp hoặc thu hồi vai trò phỏng vấn viên.
+  USER_ROLE_CHANGE
+}
+
+enum AdminTargetType {
+  USER
+  TRACK
+  CRITERION
+  QUESTION
+}
+
+/// FR-46: nhật ký thao tác của ADMIN, chỉ thêm. Không nội dung, không email, không lý do tự do. Job xóa dòng quá 365 ngày.
+/// Xóa tài khoản người làm: dòng còn, actor_id = null.
+model AdminAuditLog {
+  id         String          @id @default(uuid()) @db.Uuid
+  actorId    String?         @map("actor_id") @db.Uuid
+  action     AdminAction
+  targetType AdminTargetType @map("target_type")
+  targetId   String          @map("target_id") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at")
+  actor      User?           @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@map("admin_audit_logs")
 }

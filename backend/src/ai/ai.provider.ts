@@ -1,15 +1,15 @@
-import type { ScoreContext, TurnContext } from './ai.types.js';
+import type { AiPurposeName, CoverLetterContext, ResumeContext, ResumeReviewContext, ScoreContext, TurnContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
 
 export interface AiRequest {
-  purpose: 'TURN' | 'FEEDBACK';
+  purpose: AiPurposeName;
   system: string;
   user: string;
   /** JSON Schema của kết quả, gửi cho nhà cung cấp để ép khuôn trả về. */
   schema: Record<string, unknown>;
   maxTokens: number;
   /** Ngữ cảnh gốc; nhà cung cấp thật bỏ qua, bản giả dùng để trả lời có kịch bản. */
-  context: TurnContext | ScoreContext;
+  context: TurnContext | ScoreContext | ResumeContext | ResumeReviewContext | CoverLetterContext;
 }
 
 export interface AiResponse {

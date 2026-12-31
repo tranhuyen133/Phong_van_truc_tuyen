@@ -62,6 +62,7 @@ function makeWorld(turns: Turn[]) {
       }),
     },
     practiceFeedback: { create: vi.fn(async () => ({})) },
+    notification: { createMany: vi.fn(async () => ({ count: 1 })) },
     practiceTurn: {
       createMany: vi.fn(async ({ data }: { data: Omit<Turn, 'id' | 'createdAt'>[] }) => {
         for (const d of data) state.turns.push({ ...d, id: `t${d.seq}`, createdAt: new Date() });
@@ -76,13 +77,13 @@ function makeWorld(turns: Turn[]) {
     return { action: 'NEXT', text: 'x' };
   }
   const ai = {
+    assertEnabled: vi.fn(),
     isOverBudget: vi.fn(async () => false),
     streamTurn: vi.fn(async () => noTurn()),
-    nextTurn: vi.fn(async () => ({ action: 'NEXT_QUESTION', text: 'Câu tiếp?' })),
     scoreSession: vi.fn(async () => scoreResult),
   };
   const locks = new SessionLocks();
-  const service = new PracticeService(prisma as never, ai as never, locks);
+  const service = new PracticeService(prisma as never, ai as never, locks, {} as never, { dailyLimitFor: async () => 3 } as never);
   /** Lần findFirst kế tiếp lấy ảnh chụp ngay rồi chờ tới khi gọi hàm trả về. */
   const holdNextLoad = (): (() => void) => {
     let open!: () => void;
@@ -167,26 +168,10 @@ describe('Lỗi 1: sau khi lấy khóa phải đọc lại buổi', () => {
   });
 });
 
-describe('Lỗi 2 (TAM-FR07): nhánh JSON cũ answer() lấy cùng khóa buổi', () => {
-  it('đang có khóa (chấm ở /end hoặc lượt stream): 409, không gọi AI', async () => {
-    const w = makeWorld([turn(1, 'AI', 'QUESTION')]);
-    w.locks.acquire(S);
-    await expect(w.service.answer(U, S, { text: 'Trả lời' })).rejects.toBeInstanceOf(ConflictException);
-    expect(w.ai.nextTurn).not.toHaveBeenCalled();
-  });
-
-  it('xong thì nhả khóa', async () => {
-    const w = makeWorld([turn(1, 'AI', 'QUESTION')]);
-    await w.service.answer(U, S, { text: 'Trả lời' });
-    expect(w.locks.acquire(S)).not.toBeNull();
-  });
-});
-
 describe('Lỗi 5: thông báo 409', () => {
-  it('answers khi chưa có câu đầu (stream và JSON): "Câu hỏi đầu đang được tạo"', async () => {
+  it('answers khi chưa có câu đầu: "Câu hỏi đầu đang được tạo"', async () => {
     const w = makeWorld([]);
     await expect(w.service.answerStream(U, S, { text: 'a' }, opts())).rejects.toThrow(/Câu hỏi đầu đang được tạo/);
-    await expect(w.service.answer(U, S, { text: 'a' })).rejects.toThrow(/Câu hỏi đầu đang được tạo/);
     expect(w.ai.streamTurn).not.toHaveBeenCalled();
   });
 

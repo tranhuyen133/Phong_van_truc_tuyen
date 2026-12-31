@@ -615,6 +615,18 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - CI của `7b0e0bb` xanh, gồm Playwright với backend thật (`test:e2e:that`).
 - Kiểm tra: typecheck, lint sạch; unit backend 245/245, frontend 207/207; e2e backend 169/169.
 
+## 2026-12-15 — Sửa e2e chập chờn: test trần ngân sách làm file khác nhận 503
+- CI của `a2055b7` đỏ: `fr07-stream.e2e-spec.ts` (ca "cả lượt quá giới hạn tổng") nhận 503 khi tạo buổi. Nguyên nhân: hai test
+  trần (`practice.e2e-spec.ts`, `fr07-stream.e2e-spec.ts`) thêm tạm một dòng `ai_usage` 10.000 USD vào tháng hiện tại; trần tính
+  trên tổng cả DB, các file e2e chạy song song trên cùng DB nên file khác thấy "chạm trần". "Để cuối" chỉ có tác dụng trong
+  một file. Tái hiện: chạy lặp test trần của `practice.e2e` ở nền trong lúc chạy `fr07-stream` → 2 test đỏ, có 503.
+- Sửa: mỗi test trần dựng một app riêng (cùng DB) có `AI_CONFIG` với `monthlyBudgetUsd: 0` (dựng trực tiếp, vì
+  `parseMonthlyBudgetUsd` không nhận 0), không thêm chi phí giả. Điều kiểm giữ nguyên (xem bảng trong commit).
+- Grep thư mục test: các chỗ khác thêm `ai_usage` chỉ 0 hoặc 1 micro-USD (`fr07-schema`, `tai-khoan`, `xoa-du-lieu-qua-han`)
+  hoặc ngày năm 2098 (`canh-bao-chi-phi*`), không ảnh hưởng trần.
+- Sau sửa: cùng kịch bản tranh chấp, cả hai chiều, 7/7 lượt xanh. Typecheck, lint sạch; unit backend 245/245, frontend
+  207/207; e2e backend 169/169.
+
 ## 2026-12-15 — Spec + T1 hồ sơ, đổi mật khẩu (nhánh `feat/doi-mat-khau-ho-so`, worktree `../interview-app-ho-so`)
 - Spec `specs/ho-so-mat-khau/spec.md` duyệt: đổi mật khẩu đăng xuất mọi nơi khác; không gửi email báo đổi; sai mật khẩu hiện
   tại trả 401 như `DELETE /me`. Làm ở worktree riêng vì thư mục chính đang ở nhánh FR-07 của phiên khác.
@@ -690,3 +702,593 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   Khác màn Stitch "Báo cáo" (hướng doanh nghiệp): chỉ lấy bố cục thẻ số liệu + biểu đồ cột; không có tỷ lệ hire, scorecard,
   người phỏng vấn, xuất CSV (ngoài phạm vi).
 - Kiểm tra: lint, typecheck sạch; unit backend 254/254, frontend 231/231.
+## 2026-12-15 — Vòng code T1: runner + sandbox (nhánh `docs/spec-vong-code`)
+- Spec `specs/vong-code/` duyệt ("Duyệt theo đề xuất"): CodeMirror 6, Python + JavaScript, runner riêng, 12 đề mẫu, tự nộp hết 45 phút.
+- Test trước (đỏ: thiếu module): `sandbox-args.spec.ts` (rào chắn docker run), `run-queue.spec.ts` (2 lượt cùng lúc, chờ quá hạn
+  → bận, lỗi vẫn trả chỗ), `runner-server.spec.ts` (khóa sai → 401, đầu vào sai → 400, bận → 503, lỗi Docker → 500 không lộ chi tiết);
+  `test/runner.sandbox-spec.ts` chạy thật trên Docker (9 ca: stdin/stdout, lỗi chạy, vòng lặp vô hạn, mạng, ghi ngoài /tmp,
+  /etc/shadow, uid 1000, fork bomb, 1 GB RAM, in 10 MB).
+- Code: `backend/src/runner/` (tiến trình riêng `runner-main.ts`, không import vào AppModule; `node:http` nghe 127.0.0.1:4300),
+  `scripts/dung-sandbox.sh`, `vitest.config.sandbox.ts`, script `test:sandbox`/`runner:dev`/`runner:start`, job CI `sandbox`,
+  `.env.example` (`RUNNER_SECRET`, `RUNNER_PORT`).
+- Lỗi bắt được: `infra/sandbox/node/Dockerfile` cũ không dựng được (`node:20-alpine` đã có user `node` uid 1000, `adduser -u 1000`
+  lỗi) → dùng `USER node`. Đổi cổng mặc định runner sang 4300 (4100 là backend thật của Playwright trong CI).
+- Kiểm: unit 12/12, sandbox thật 9/9 (không còn container `runner-*` sót), chạy thử bản build: đúng khóa → kết quả, sai → 401,
+  `RUNNER_SECRET` ngắn → thoát mã 1. Toàn bộ: backend 257/257, frontend 216/216; lint, typecheck sạch.
+
+## 2026-12-15 — Vòng code T2: DB, 12 đề mẫu, API chạy thử/nộp bài (nhánh `feat/vong-code`)
+- Đổi gốc nhánh sang `feat/chuan-bi-ra-mat` (cần e2e chạy DB `_test` riêng để thử migration, không đụng DB dev dùng chung);
+  đổi tên nhánh `docs/spec-vong-code` → `feat/vong-code`. Gỡ xung đột `docs/nhat-ky.md` (giữ cả hai phần).
+- Test trước (đỏ): `output-compare.spec.ts`, `code-runner.spec.ts`, `env-check.spec.ts` (+RUNNER_SECRET), `test/vong-code.e2e-spec.ts`
+  (13 ca: tạo buổi CODE/400/422 không trừ lượt, đề không lộ test ẩn và lời giải, chạy Đạt/Sai/Lỗi, 400, lần 31 → 429, máy chấm bận
+  → 503, nộp chỉ trả trạng thái test ẩn, nộp lại/chạy sau nộp → 409, nộp đồng thời chỉ lưu một, xóa buổi xóa lần chạy),
+  `seed.e2e-spec.ts` (20b: 12 đề, đủ 3 cấp, 2 ngôn ngữ, ≥ 3 công khai, ≥ 5 ẩn; tiêu chí cũ VERBAL).
+- Migration `20261215170000_vong_code` (sinh bằng `prisma migrate diff`, thử trên DB `interview_test`, chưa áp lên DB dev):
+  `practice_sessions.mode/question_id/code_language`, `questions.track_slugs/levels/active`, `test_cases.sort_order`, bảng
+  `code_runs`, `rubric_criteria.applies_to` (tiêu chí cũ → VERBAL). Đã xóa và dựng lại DB `interview_test` một lần (DB test riêng
+  của e2e, setup tự tạo lại) vì sửa migration chưa ra ngoài nhánh.
+- 12 đề: `scripts/sinh-de-mau.py` sinh `prisma/de-mau.json` (đáp án = output lời giải mẫu Python); `test/de-mau.sandbox-spec.ts`
+  chạy lời giải mẫu Python và JavaScript qua cả 96 test trong sandbox thật: 24/24. Thu nhỏ 2 test lớn vượt 64 KB input.
+- Sửa test cũ vì dữ liệu đổi theo spec: `schema-don-dep` "Tổng hai số" có 3 test → ít nhất 3 (giờ 8); `env-check.spec` danh sách
+  7 → 8 biến; `practice.service.spec` thêm tham số hàm dựng.
+- Kiểm: lint, typecheck sạch; unit 272/272; e2e 203/203 (một lần chạy trước đỏ 2 ca: "Tổng hai số" (đã sửa) và một ca vòng code
+  503 khi tạo buổi, cùng nguyên nhân lỗi chập chờn trần ngân sách của `fr07-stream`, sửa ở PR `fix/e2e-tran-ngan-sach`; chạy riêng
+  file 6 lần đều 13/13); sandbox 9/9 + 24/24; smoke xanh.
+
+## 2026-12-15 — Vòng code T3: AI hỏi về code sau khi nộp, chấm theo tiêu chí vòng code (nhánh `feat/vong-code`)
+- Test trước (đỏ): `src/ai/prompts.code.spec.ts` (3 ca: prompt có đề/code/kết quả test trong khối dữ liệu, thẻ đóng giả bị vô
+  hiệu; buổi hỏi đáp không nhắc vòng code), `test/vong-code-ai.e2e-spec.ts` (8 ca: `/opening` chưa nộp → 409; ngữ cảnh AI có code
+  và kết quả, không lộ test ẩn hay lời giải; tối đa 1 câu hỏi tiếp; AI lỗi không xóa buổi CODE; `/end` chấm theo tiêu chí
+  CODE + ALL; chưa nộp → bỏ dở; nhận xét có khối bài nộp; `/tracks` và tiến bộ chỉ dùng tiêu chí hỏi đáp).
+- Code: `ai.types.ts` (`CodeContext`), `prompts.ts` (khối code, luật vòng code), `practice.service.ts` (opening/answers/end/
+  finish/feedback theo loại buổi), `tracks.controller.ts`, `progress.service.ts`, seed thêm 4 tiêu chí vòng code mỗi vị trí.
+- Sửa test cũ vì yêu cầu đổi theo spec: `seed.e2e-spec` 8 → 16 tiêu chí và câu log seed; `progress.e2e-spec` lấy tiêu chí
+  hỏi đáp làm mốc. Một kỳ vọng trong test mới của mình sai (tiến bộ không có buổi hỏi đáp nào thì rỗng), sửa lại cho đúng ý.
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 231/231; e2e 211/211.
+
+## 2026-12-15 — Vòng code T4: giao diện phòng code, thiết lập, nhận xét (nhánh `feat/vong-code`)
+- Thêm thư viện (đã duyệt ở spec Q1): `codemirror`, `@codemirror/{state,view,language,lang-python,lang-javascript}`,
+  `@lezer/highlight`. Nạp bằng `import()` khi editor hiện lần đầu nên chỉ phòng code tải.
+- Test trước (đỏ): `api.spec` (+6: route chạy/nộp/đề, đọc SSE kể cả sự kiện bị cắt giữa hai mẩu, sự kiện `error`, lỗi JSON
+  trước stream, stream đứt), `vong-code/code-room.spec` (14), `setup-form.spec` (+2), `feedback-view.spec` (+2),
+  `session-list.spec` (+1).
+- Code: `lib/api.ts` (kiểu vòng code, `codeApi`, `practiceApi.opening/answerStream` đọc SSE), `features/vong-code/`
+  (`code-room`, `code-editor`, `test-results`), `practice-room` chuyển buổi CODE sang phòng code, `setup-form` thêm "Loại buổi"
+  và "Ngôn ngữ lập trình", `feedback-view` thêm khối "Bài nộp", `session-list` thêm nhãn "Vòng code".
+- Quyết định nhỏ: frontend nhánh này chưa có phần đọc stream (thuộc PR C của FR-07) nên viết `streamTurn` gọn trong `api.ts`;
+  khi gộp với PR C thì giữ một bản. Phòng code dùng stream cho cả `/opening` và `/answers`.
+- Playwright `e2e/vong-code.e2e.ts` (CodeMirror thật, backend giả trả SSE), ảnh 40–47 ở 1366px và 390px. So với Stitch màn 35:
+  cùng bố cục 3 cột; bỏ video, ghi chú riêng, tín hiệu gian lận, "Đổi đề", "Khóa editor" (theo spec); thêm khung trao đổi AI ở
+  cột phải thay cho video; nút "Chạy"/"Chạy test" gộp thành "Chạy thử" + "Nộp bài"; bảng màu cú pháp theo token (bảng mặc định của
+  CodeMirror cho nền sáng, đọc không được trên nền tối). Ảnh chụp tắt hiệu ứng chuyển màu (Chrome chạy ngầm chụp giữa hiệu ứng).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 256/256; Playwright 50/50; `next build` qua.
+
+## 2026-12-15 — Vòng code: chạy thật trên bản sao DB, sửa 2 lỗi giao diện (nhánh `feat/vong-code`)
+- Bản sao DB dev `interview_vong_code` (pg_dump → DB mới, DB dev không đổi): `prisma migrate deploy` áp `20261215170000_vong_code`
+  sạch; 2 buổi cũ thành `VERBAL`; seed 2 lần vẫn 12 đề, 96 test, 16 tiêu chí (không nhân đôi).
+- Chạy thật runner (Docker) + backend + frontend trên bản sao, đi hết luồng trên trình duyệt: code sai thụt dòng → "Lỗi" kèm
+  `IndentationError`; thiếu nhánh FizzBuzz → 2/3, test 2 "Sai"; tải lại trang còn nháp; nộp → 8/8, test ẩn chỉ trạng thái;
+  nộp lần hai → 409; AI hỏi và trả lời qua stream (AI giả, máy không có khóa); kết thúc → nhận xét có "Bài nộp" và 4 tiêu chí
+  vòng code; danh sách có nhãn "Vòng code". Sandbox Node: vòng lặp vô hạn → TIMEOUT ~5 s; in 30 MB → OUTPUT_LIMIT, cắt 2 KB;
+  không có mạng (`ENETUNREACH`).
+- Lỗi tìm thấy và sửa (test trước, thấy đỏ):
+  - Khổ 784px: "Kết thúc buổi" xuống 3 dòng, tràn khỏi nút (nút cao cố định nên đo chiều cao không bắt được; test so
+    `scrollHeight` với `clientHeight`). Sửa: hàng tiêu đề chỉ chia ngang từ `lg`, nút và đồng hồ không ngắt dòng.
+  - Trang Tiến bộ báo "chưa có buổi luyện nào được chấm" dù vừa chấm xong buổi vòng code (trang chỉ tính buổi hỏi đáp, chốt ở
+    T3). Đổi câu chữ: "chưa có buổi hỏi đáp nào", kèm chỉ chỗ xem kết quả vòng code. Sửa kỳ vọng ở `progress-page.spec`,
+    `e2e/tien-bo` vì yêu cầu đổi theo spec vòng code.
+- Còn để ý (chưa sửa): kết quả lần chạy thử gần nhất không hiện lại sau khi tải trang (code vẫn còn).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 256/256; Playwright 52/52. Đã dừng runner, backend, frontend tạm.
+
+## 2026-12-15 — Áp migration vòng code lên DB dev (người dùng: "Áp migration DB dev")
+- Trước khi áp: danh sách migration của DB dev khớp bản sao đã chạy thử; sao lưu DB dev bằng `pg_dump` (file trong scratchpad
+  của phiên, không commit).
+- `prisma migrate deploy` áp `20261215170000_vong_code`; `prisma migrate status`: "Database schema is up to date".
+- Seed: 12 đề vòng code, tiêu chí 8 `VERBAL` + 8 `CODE`; 2 buổi cũ là `VERBAL`; 4 người dùng không đổi.
+- Lưu ý: code ở thư mục chính (nhánh chưa có vòng code) không lọc tiêu chí theo `applies_to`, nên trên DB dev nó sẽ thấy cả 8 tiêu
+  chí vòng code (hiện ở `/tracks`, chấm buổi hỏi đáp mới theo 16 tiêu chí) cho tới khi nhánh đó có code vòng code.
+
+## 2026-12-15 — Vòng code: hiện lại kết quả chạy thử, phòng code cho buổi đã dừng (nhánh `feat/vong-code`)
+- Test trước (đỏ): `vong-code.e2e-spec` (`/problem` có `lastRun`: null lúc đầu, sau khi chạy là kết quả lần gần nhất, chỉ test
+  công khai), `code-room.spec` (+2: tải lại trang thấy kết quả chạy thử; buổi bỏ dở báo rõ, không còn nút, không đồng hồ, có
+  link luyện buổi mới).
+- Code: `code-round.service.ts` (`lastRun`), `api.ts`, `code-room.tsx` (hiện `lastRun` khi tải; buổi không còn diễn ra thì
+  khóa editor, ẩn nút và đồng hồ, không tự nộp khi hết giờ vì backend sẽ trả 409).
+- Kiểm: lint, typecheck sạch; unit backend 275/275, frontend 258/258; e2e backend 211/211; Playwright 52/52.
+
+## 2026-12-15 — Spec nháp gói trả phí (nhánh `feat/goi-tra-phi`, tách từ `feat/vong-code`)
+- Viết `specs/goi-tra-phi/spec.md` (Nháp): gói Miễn phí / Pro 30 ngày trong bảng `plans`; mua một lần qua link payOS, chỉ bật Pro
+  khi nhận webhook đúng chữ ký và số tiền, idempotent theo `order_code`; hạn mức ngày theo gói; sổ `pro_grants`; quản trị cấp tay.
+- 8 câu hỏi mở chờ chốt: giá/lượt Pro, payOS có nhận cá nhân không, hóa đơn/thuế, giữ đơn khi xóa tài khoản, trần chi phí cho Pro,
+  email nhắc hết hạn, giao diện Stitch, SDK hay tự gọi HTTP. Chưa code.
+
+## 2026-12-15 — Gói trả phí: duyệt spec, plan, T1 DB (nhánh `feat/goi-tra-phi`)
+- Người dùng: "Duyệt theo đề xuất". Spec ghi mục "Quyết định đã chốt": Pro 99.000 đ / 30 ngày / 10 buổi/ngày; không thêm thư viện
+  (`fetch` + `node:crypto`); dùng chung trần tháng; email nhắc hết hạn; giữ đơn 10 năm khi xóa tài khoản; payOS cá nhân và
+  hóa đơn/thuế là điều kiện trước khi bật bán thật. `specs/goi-tra-phi/plan.md`: T1–T6.
+- T1: test trước (`goi-tra-phi-schema.e2e-spec.ts`, đỏ 3/3) → migration `20261215200000_goi_tra_phi` (sinh bằng
+  `prisma migrate diff`, chỉ thêm: `plans`, `payment_orders`, `pro_grants`, `users.pro_until`) → seed 2 gói (upsert).
+- Kiểm: typecheck sạch; unit backend 275/275; e2e backend 214/214.
+- T2: test trước (`goi-tra-phi-han-muc.e2e-spec.ts`, đỏ 2/3) → `BillingModule`/`BillingService.dailyLimitFor`: Pro còn hạn → lượt của
+  `PRO_30` trong `plans`, ngược lại `PRACTICE_DAILY_LIMIT`. `PracticeService` dùng nó cho `quota` và lúc trừ lượt (câu lệnh nguyên tử
+  giữ nguyên). Unit `practice.service.spec` chỉ thêm tham số hàm dựng. Kiểm: lint, typecheck sạch; unit 275/275; e2e 217/217.
+- T3: test trước (unit chữ ký payOS 3, nhà cung cấp 7; e2e `goi-tra-phi-don` 8, đều đỏ) → `payos-signature.ts` (HMAC-SHA256,
+  `timingSafeEqual`), `payment-provider.ts` (payOS thật qua `fetch`, giả cho dev/test, tắt mua khi production thiếu khóa),
+  `BillingController`: `GET /billing/plans` (công khai), `GET /billing/me`, `POST /billing/orders` (xác minh email, 5 đơn/giờ,
+  payOS lỗi → 503 + FAILED), `GET /billing/orders/:mã`, `POST …/cancel`. Không thêm thư viện.
+- Kiểm: lint, typecheck sạch; unit backend 285/285; e2e 224/225 lần đầu: `fr07-stream` "cả lượt quá giới hạn tổng" đỏ một lần
+  (test đo thời gian của FR-07, không đụng tới), chạy lại riêng 3 lần đều 27/27.
+- T4: test trước (`goi-tra-phi-webhook.e2e-spec.ts`, đỏ 9/9) → `POST /billing/payos/webhook` (công khai, kiểm chữ ký), lệch tiền →
+  `AMOUNT_MISMATCH` + email quản trị, đã trả → `PAID` + cộng 30 ngày + `pro_grants` + email xác nhận (idempotent kể cả 5 webhook
+  cùng lúc), đơn đã hủy vẫn ghi nhận, người mua đã xóa tài khoản: đơn PAID không cộng cho ai; `POST /billing/fake/pay/:mã` chỉ có
+  với nhà cung cấp giả. Sửa lần đầu: `make_interval` cần ép `::int`; `pro_until` không múi giờ nên so với `now() AT TIME ZONE 'UTC'`.
+- Kiểm: lint, typecheck sạch; unit 285/285; e2e 234/234.
+- T5: test trước (`goi-tra-phi-quan-tri.e2e-spec.ts` 4, `billing.scheduler.spec.ts` 2, đỏ) → `GET /admin/billing/orders` (tháng giờ VN,
+  doanh thu theo `paid_at`, không email/tên), `POST /admin/billing/grants` (theo email, 1–365 ngày, lý do bắt buộc, sổ ADMIN),
+  `BillingService.housekeeping` (PENDING > 24 giờ → EXPIRED; nhắc một lần khi Pro còn ≤ 3 ngày, giành quyền bằng UPDATE … RETURNING),
+  `BillingScheduler`; migration mới `20261215210000_nhac_het_han_pro`.
+- Sửa test của mình khi chạy cả bộ: dọn dẹp của test quản trị xóa nhầm đơn của file khác (lọc theo mã ≥ 9e11) → chỉ xóa mã tự tạo;
+  test T2 đôi khi 503 vì file cảnh báo chi phí chạy song song đẩy chi phí tháng quá trần → AiService giả "chưa chạm trần".
+- Còn chập chờn (không phải code gói trả phí): `fr07-stream` "cả lượt quá giới hạn tổng" đỏ khoảng 1/2 lần chạy cả bộ e2e
+  (test đo thời gian của FR-07, nhánh `feat/fr07-b-stream`); chạy riêng luôn xanh.
+- Kiểm: lint, typecheck sạch; unit 287/287; e2e 238/238 (1 trong 3 lần), 2 lần còn lại chỉ đỏ `fr07-stream`.
+- T6: test trước (unit `features/goi` 15, Tài khoản 1, thiết lập buổi 1; đều đỏ) → `billingApi` trong `lib/api.ts`, trang `/goi` (hai
+  thẻ gói, mua/gia hạn, khóa khi chưa mở bán), `/goi/ket-qua` (hỏi trạng thái mỗi 2 giây tới 60 giây; `huy=1` → hủy đơn; lệch tiền,
+  hết hạn), `/goi/thanh-toan-gia` (chỉ dev, gọi `fake/pay`), khối "Gói và thanh toán" ở Tài khoản (chỉ người tìm việc), mục "Gói"
+  trên menu, link "Xem gói Pro" khi hết lượt. Playwright `e2e/goi.e2e.ts` (luồng mua đủ, hủy, thanh dưới 5 mục) ở 1366/390.
+- Sửa khi chạy: test Playwright chập chờn vì backend giả đếm số lần hỏi mà React dev chạy effect hai lần → tính theo thời gian;
+  bảng lịch sử bị cắt cột ở 390px → ẩn cột mã đơn trên điện thoại.
+- Kiểm: lint, typecheck sạch; unit frontend 274/274, backend 287/287; Playwright 58/58; e2e backend 238/238.
+
+## 2026-12-15 — Áp migration gói trả phí lên DB dev (người dùng: "làm toàn bộ dự án")
+- Sao lưu DB dev bằng `pg_dump` (file trong scratchpad của phiên, không commit), nạp vào bản sao `interview_thu`
+  (`pg_restore --clean`); đếm số dòng hai bên khớp (users 4, practice_sessions 2, practice_turns 10, ai_usage 44, …, migrations 11).
+- Chạy thử trên bản sao: `migrate deploy` áp `20261215200000_goi_tra_phi`, `20261215210000_nhac_het_han_pro`; seed 2 lần vẫn 2 gói
+  (FREE, PRO_30 99.000 đ/30 ngày/10 buổi); dữ liệu cũ không đổi; `migrate diff --exit-code` schema ↔ bản sao rỗng.
+- Áp lên DB dev bằng `migrate deploy` + seed; `migrate status`: "Database schema is up to date"; số dòng trùng bản thử.
+- Lưu ý: code ở thư mục chính (chưa có gói trả phí) không đọc các bảng mới nên không bị ảnh hưởng.
+
+
+## 2026-12-16 — Spec nháp: trang quản trị đơn và doanh thu
+- `specs/quan-tri-don/spec.md`: giao diện cho API quản trị đơn đã có (T5 gói trả phí): thẻ Doanh thu ở `/quan-tri`, trang
+  `/quan-tri/thanh-toan` (đơn theo tháng, lọc, tìm mã, cấp Pro tay). Không thêm API/DB. 3 câu hỏi mở (lãi/lỗ, sổ cấp Pro, vị trí).
+
+## 2026-12-16 — Trang quản trị đơn và doanh thu (spec `quan-tri-don`, duyệt "Duyệt theo đề xuất")
+- Spec chốt: không quy đổi tỷ giá, chưa làm sổ cấp Pro, trang riêng + thẻ tóm tắt. Sửa bảng API spec `goi-tra-phi`: cấp Pro nhận email.
+- Test trước (đỏ): `billing-admin-page.spec` 11, `admin-page.spec` +2 (thẻ Doanh thu; lỗi thì ẩn thẻ).
+- Code (chỉ frontend, không thêm API/DB): `adminApi.orders`/`grantPro`; `RevenueCard` ở `/quan-tri`; trang `/quan-tri/thanh-toan`
+  (tóm tắt, đếm theo trạng thái, lọc/tìm mã ở trình duyệt, lệch tiền "Cần xử lý tay", cảnh báo 500 đơn, `?thang=`, form cấp Pro có
+  hộp thoại xác nhận); `thang.ts` dùng chung; menu quản trị "Thanh toán", sáng theo mục khớp dài nhất.
+- Playwright `e2e/quan-tri-thanh-toan.e2e.ts` 1366/390 (ảnh 60–62), không cuộn ngang, console sạch.
+- Sửa test chập chờn `result-page.spec` (T6 gói trả phí): tua đồng hồ trước khi lần hỏi đầu xong; giờ chờ từng lần rồi mới tua.
+- Kiểm: lint, typecheck sạch; unit frontend 287/287, backend 287/287; Playwright 62/62; e2e backend 238/238.
+
+
+## 2026-12-16 — Đối chiếu toàn bộ màn Stitch, bổ sung màn 21 và 23
+- Người dùng: "xem giao diện đã làm xong hết chưa nếu chưa làm đầy đủ". Đối chiếu 51 màn (bản xuất Stitch trong Downloads, khớp
+  `docs/thiet-ke/`) với route hiện có; điền cột "Đã dựng" cho mọi màn ở `docs/thiet-ke/danh-sach.md` kèm lý do.
+- Phát hiện: spec `goi-tra-phi` ghi nhầm "không có màn Stitch" cho trang Gói, nên T6 chưa đối chiếu màn 21, 23. Đã sửa spec.
+- Test trước (đỏ 2): trang Gói có số buổi còn lại hôm nay, bảng so sánh chi tiết, câu hỏi thường gặp; trang kết quả có khối chi tiết
+  thanh toán và hai nút "Bắt đầu buổi luyện mới", "Về trang chủ" (đổi tên nút cũ "Bắt đầu luyện" theo Stitch).
+- Code: `plans-page.tsx` (`Comparison`, `Faq` bằng thẻ details, số buổi từ `practiceApi.quota`, lỗi thì ẩn), `result-page.tsx` (`Detail`).
+- Ngoài phạm vi, không dựng: 2FA, CV, hướng doanh nghiệp cũ, thông báo (SRS v2 mục 5). Còn thiếu trong phạm vi: phòng luyện giọng nói
+  (màn 13), chờ bài đo.
+- Kiểm: lint, typecheck sạch; unit frontend 289/289, backend 287/287; Playwright 62/62; e2e 238/238 (lần đầu 237/238: `fr07-stream`
+  chập chờn đã biết, nhánh FR-07; chạy lại xanh).
+
+
+## 2026-12-16 — Lượt chạy theo docs/srs-v2.md (phần còn lại)
+- Bước 0: PR B (`feat/fr07-b-stream`, PR 12) đã vào main. Kiểm main ở worktree tạm `main-kiem`, DB riêng `interview_kiem_main`:
+  typecheck, lint sạch; unit backend 245, frontend 216; e2e 180/180 (lần đầu đỏ 4 vì seed thiếu `NODE_ENV`, seed lại thì xanh).
+  Commit 1e325cc (sửa test trần ngân sách) push sau khi merge nên chưa có trong main.
+- Bước 1: 51/51 màn Stitch giống hệt `docs/thiet-ke/` (băm SHA-256), không màn mới hay đổi; không có `docs/ui/`.
+  Bảng ở `docs/thiet-ke/doi-chieu-stitch.md` (nhánh `docs/doi-chieu-stitch`).
+- FR-07 PR C (`feat/fr07-c-giao-dien`): T6 đọc stream + hủy bằng AbortSignal; T7 phòng luyện hiện dần lượt AI; T7a xóa luồng JSON
+  cũ (`grep TAM-FR07` = 0); T8 câu SQL P95 vào `docs/deploy.md`. Review tìm 2 lỗi nặng ("Thử lại" gửi câu trả lời lần hai khi tải
+  lại lỗi; "Thử lại" câu đầu tạo buổi mới làm mất lượt) và các lỗi vừa: đã sửa, có test trước. Kiểm: unit frontend 309, backend 283;
+  e2e 236/236; Playwright 64/64; luồng chính backend thật 1/1.
+- Câu SQL P95 trong spec `buoi-luyen-chu` mục Q7 nhóm sai ngày (`created_at` là UTC không múi giờ, lệch 14 giờ): bản đúng ở
+  `docs/deploy.md`; spec đã duyệt chưa sửa, chờ bạn.
+- R3 `AI_ENABLED` (`feat/ai-enabled`): test trước (đỏ: 5 unit cấu hình/env-check, 4 unit AiService, 5 e2e `ai-tat`), rồi code:
+  `parseAiEnabled`, env-check (production chặn giá trị sai), `AiService.assertEnabled` trước kiểm trần ở tạo buổi, lượt hỏi stream,
+  lời gọi JSON (chấm), log khởi động một dòng, quản trị `aiEnabled` theo công tắc, `.env.example`. Frontend không đổi code (chỗ hiện
+  503 đã có), thêm 3 test khóa hành vi. Hai file e2e thay AiService bằng bản giả phải thêm `assertEnabled` vào bản giả.
+- Máy rất tải (load ~20, do tiến trình hệ thống contactsd và các ứng dụng khác) nên e2e song song bị quá giờ hoặc không khởi động
+  được worker; chạy tuần tự (`--no-file-parallelism`) thì xanh.
+
+## 2026-12-16 — Duyệt spec FR-21 (`quan-tri-cau-hinh`, "Duyệt theo đề xuất")
+- Chốt: bản ra mắt giữ seed (chưa code; làm khi cần ngành thứ hai); 3–8 tiêu chí VERBAL/ALL đang bật mỗi vị trí; chưa có bảng
+  nhật ký, chỉ log `admin.config.changed` có id; sửa được tiêu chí vòng code cùng màn. SRS v2 dòng FR-21 trỏ tới spec.
+
+## 2026-12-16 — "Làm toàn bộ project": phần còn làm được (nhánh `fix/sau-review-c`)
+- Rà SRS v2 và lộ trình: phần còn lại không bị chặn chỉ có lỗi 8 và nit 9b của review PR C, cùng bảng trạng thái SRS.
+- Lỗi 8 (test trước, đỏ): sau done giữ câu trả lời và câu AI trên màn tới khi tải lại xong. Nit 9b: bỏ `allowedActions`,
+  `TurnAction`, `TurnResult`; AI giả đọc thẳng `StreamAction`. SRS v2: cột spec của FR-01, FR-07, FR-15, FR-20.
+- Kiểm (máy đã hết tải): lint, typecheck sạch; unit frontend 313, backend 292; e2e 242/242; Playwright 64/64; luồng chính 1/1.
+- Còn bị chặn, cần người dùng: giọng nói (bài đo cần khóa thật + ghi âm; spec chỉ duyệt sau bài đo), mentor (chưa chốt có làm),
+  merge 8 PR, sửa câu SQL P95 trong spec đã duyệt, dọn worktree/DB tạm.
+
+## 2026-12-16 — "Lấy hết giao diện": phân loại màn và yêu cầu bổ sung (nhánh `docs/bo-sung-yeu-cau`)
+- Đọc nội dung 35 màn Stitch chưa dựng; phân loại vào `docs/thiet-ke/phan-loai-man.md` (A 6, A nửa 12, B 17).
+- Viết `docs/srs-v2-bo-sung.md`: FR-37–FR-48 kèm tiêu chí chấp nhận, DB, chi phí AI (đơn giá NFR-09), ưu tiên, công, thứ tự,
+  10 câu cần quyết (D1–D10). Chưa code; dừng chờ duyệt theo yêu cầu.
+- Chỉ đổi tài liệu, không chạy test (không có code thay đổi).
+
+## 2026-12-16 — FR-44 trạng thái hệ thống (nhánh `feat/fr44-trang-thai`)
+- Spec `specs/trang-thai-he-thong/spec.md` (cụ thể hóa FR-44 đã duyệt).
+- TDD: 12 test mới đỏ trước (useOnline, EmptyState, phòng luyện mất mạng + giữ nháp, phòng code mất mạng, hộp hết lượt miễn
+  phí/Pro/lỗi). Hai test hộp hết lượt sửa thứ tự giả lập hạn mức (test mới viết, chưa có trước).
+- Code: `use-online.ts`, `OfflineBanner`, nháp `nhap:<id>` trong sessionStorage, `EmptyState` (4 nơi, giữ câu cũ),
+  `QuotaDialog` khi tạo buổi 429 (gói lấy từ `/billing/me`). Không đổi backend.
+- Kiểm: typecheck, lint sạch; unit frontend 324/324, backend 292/292; Playwright 66/66 (thêm 1 test × 2 cỡ màn).
+  Không chạy lại e2e backend vì không đổi backend.
+
+## 2026-12-16 — FR-38 tải CV (nhánh `feat/fr38-tai-cv`)
+- Spec `specs/tai-cv/spec.md` (cụ thể hóa FR-38 đã duyệt; 2 chỗ "[mình chốt]": giới hạn 10 lần tải/giờ, thanh dưới điện thoại
+  bỏ "Gói" để giữ 5 mục).
+- Thư viện mới (đã duyệt D3): `unpdf` (PDF), `mammoth` (DOCX), chỉ ở backend. Đọc file trong bộ nhớ, không ghi đĩa.
+- Migration `20261216120000_tai_cv` theo quy trình:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR38-20261216-064419.dump` (272.067 B);
+  - nạp vào `interview_thu` (số dòng khớp DB dev: users 4, practice_sessions 3, ai_usage 46);
+  - `migrate deploy` trên bản sao, số dòng giữ nguyên, `migrate diff --exit-code` rỗng;
+  - SQL không có DELETE/DROP/TRUNCATE (chỉ `ON DELETE CASCADE` của khóa ngoại);
+  - áp lên DB dev `interview` và `interview_test`.
+- TDD backend:
+  - test đỏ trước: `resume-text.spec` (22), `ai.service.cv.spec` (5), `tai-cv.e2e-spec` (14), `resume-upload-limiter.spec` (1).
+  - Ba test cũ đổi vì kết quả job xóa có thêm số CV; bảng trong commit d09a17c.
+- TDD frontend:
+  - test đỏ trước: `resume-list.spec` (10), `resume-review.spec` (6), menu CV (1).
+  - `lib/api.ts` (gửi FormData) mình lỡ sửa trước khi viết test. Đã viết test sau, chạy trên bản `api.ts` cũ thấy 2 đỏ, rồi
+    trên bản mới thấy xanh.
+- Lỗi chập chờn: e2e CV có lúc 503 khi chạy cả bộ, vì `practice.e2e` tạm đẩy chi phí tháng quá trần. Cách xử lý: e2e CV giả
+  `isOverBudget=false`; unit test đã kiểm việc chặn khi chạm trần.
+- Kiểm:
+  - backend: unit 320/320, e2e 256/256 (chạy cả bộ 3 lần);
+  - frontend: unit 343/343, Playwright mock 68/68 (thêm `e2e/cv.e2e.ts` × 2 cỡ màn);
+  - lint, typecheck sạch.
+- Ảnh: `frontend/e2e/anh/{desktop,mobile}/60–62-cv-*.png`. So với Stitch (màn 16, 19), bản này khác ở các điểm sau:
+  - không có điểm ATS, JD, "Tạo từ đầu", "Từ GitHub/LinkedIn", tải ảnh chụp (ngoài phạm vi D1/D2, FR-40/42);
+  - phần AI tách là các dòng chữ tự do, không chia ô công ty/vị trí/thời gian (giữ khuôn đơn giản của SRS);
+  - không tô vàng "vùng cần kiểm tra lại" (AI không trả độ tin cậy từng mục).
+- Tự review FR-38, sửa 4 điểm (test viết trước, đỏ rồi xanh):
+  - Kết quả AI lố khuôn (vd. 25 kỹ năng) trước đây sẽ sai khuôn → thử lại → 502, người dùng mất CV mà vẫn tốn hai lần gọi
+    AI. Nay `normalizeExtracted` cắt cho vừa; PATCH của người dùng vẫn kiểm chặt.
+  - PATCH CV vừa bị xóa trả 500. Nay dùng `updateMany` lọc theo `userId`, trả 404.
+  - Đọc PDF/DOCX có hạn 10 giây (`withTimeout`). PDF dị dạng không làm treo request; quá hạn thì trả 422.
+  - Tên file tiếng Việt: multer dùng `defParamCharset: 'utf8'`, bỏ cách đổi latin1 bằng tay. Có test e2e giữ dấu.
+  - Kiểm lại: backend unit 325/325, e2e 258/258, lint/typecheck sạch.
+
+## 2026-12-16 (khuya) — FR-39 AI hỏi theo CV (nhánh `feat/fr39-hoi-theo-cv`, chồng trên `feat/fr38-tai-cv`)
+- Spec `specs/hoi-theo-cv/spec.md` (cụ thể hóa FR-39 đã duyệt). Mình chốt: vòng code kèm CV → 400; bản chép dựng từ phần đã
+  tách (không dùng chữ CV thô) và cắt ở 3.600 ký tự.
+- Migration `20261216150000_hoi_theo_cv` (chỉ `ADD COLUMN resume_snapshot TEXT`) theo quy trình:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR39-20261216-070607.dump` (274.357 B);
+  - nạp vào `interview_thu`, số dòng khớp DB dev; `migrate deploy` trên bản sao, số dòng giữ nguyên, schema khớp;
+  - SQL không có DELETE/DROP/TRUNCATE; áp lên `interview` và `interview_test`.
+- TDD backend:
+  - test đỏ trước: `resume-snapshot.spec` (4), `prompts.cv.spec` (5), `hoi-theo-cv.e2e-spec` (4).
+  - Prompt lượt hỏi có khối "Tóm tắt CV của ứng viên" (đã vô hiệu thẻ) và quy tắc hỏi xoáy; prompt chấm không có CV.
+  - AI giả: có CV thì câu chính số 2 nhắc dự án đầu tiên.
+- Sửa lỗi test chập chờn: test "job xóa CV quá 180 ngày" (FR-38) gọi purge với giờ thật. Khi chạy song song, nó xóa luôn dữ
+  liệu năm 2001 của `xoa-du-lieu-qua-han`, làm test #25 đỏ. Đã chuyển test này vào `xoa-du-lieu-qua-han` (dùng NOW giả),
+  điều kiểm giữ nguyên; bảng ghi trong commit 955e863.
+- TDD frontend: test đỏ trước `setup-form.cv.spec` (5): chỉ CV đã lưu, gửi `resumeId`, link `/cv`, lỗi thì ẩn, vòng code ẩn.
+  Playwright `cv.e2e.ts` thêm bước chọn CV ở thiết lập (ảnh 63); sửa 2 cảnh báo lint cũ trong file này.
+- Kiểm: backend unit 334/334, e2e 262/262 (cả bộ 3 lần liền); frontend unit 348/348, Playwright 68/68; lint, typecheck sạch.
+- So với Stitch màn 12: Stitch chọn CV bằng ô thả xuống kèm điểm ATS; bản này dùng thẻ lựa chọn như các mục khác của form và
+  không có điểm ATS (FR-40 chưa làm).
+
+## 2026-12-16 (khuya) — FR-43 Thông báo trong ứng dụng (nhánh `feat/fr43-thong-bao`, chồng trên `feat/fr39-hoi-theo-cv`)
+- Spec `specs/thong-bao/spec.md`. Mình chốt:
+  - chuông là link tới trang `/thong-bao` ở mọi cỡ màn, không làm bảng nổi riêng;
+  - `target_id` là chữ: id buổi, id đơn, hoặc mốc `pro_until` (mỗi kỳ Pro một thông báo);
+  - việc quét buổi bỏ dở chạy cùng job 03:00, chỉ xét buổi bắt đầu trong 30 ngày;
+  - không có "Cài đặt thông báo".
+- Migration `20261216170000_thong_bao` (CREATE TYPE, CREATE TABLE, chỉ mục, khóa ngoại) theo quy trình:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR43-20261216-072100.dump` (274.499 B);
+  - chạy thử trên `interview_thu`, số dòng giữ nguyên, schema khớp; không có DELETE/DROP/TRUNCATE;
+  - áp lên `interview` và `interview_test`.
+- TDD backend:
+  - test đỏ trước: `thong-bao.e2e-spec` (8), `notifications.service.spec` (4), quét trong `retention.scheduler.spec` (1),
+    xóa 90 ngày trong `xoa-du-lieu-qua-han` (1);
+  - đổi 4 test cũ vì kết quả/log job xóa có thêm số thông báo và mock cần bảng mới; bảng trong commit ab1dbb9.
+- Lỗi thật tìm thấy khi chạy e2e cả bộ:
+  - `housekeeping` chọn người dùng rồi mới ghi thông báo; tài khoản bị xóa giữa hai bước → lỗi khóa ngoại, cả job dừng,
+    email nhắc hết hạn không gửi.
+  - Sửa bằng `notifyMany`: gặp P2003 thì ghi từng dòng, bỏ qua tài khoản đã xóa. Test đơn vị viết trước, đỏ rồi xanh.
+- Một lần chạy cả bộ, test "thanh toán thành công" của file mới đỏ một lần (196 ms) mà mình không giữ được log. 5 lần chạy
+  sau đều xanh. Còn ca `fr07-stream` "cả lượt quá giới hạn tổng" là lỗi chập chờn cũ (nhánh `fix/e2e-tran-ngan-sach`).
+- TDD frontend: test đỏ trước `format.spec` (12), `notification-bell.spec` (6), `notifications-page.spec` (7),
+  `app-shell.bell.spec` (2). Playwright `thong-bao.e2e.ts` (ảnh 64).
+- Kiểm: backend unit 339/339, e2e 271/271 (4/5 lần, lần đỏ là ca fr07 cũ); frontend unit 374/374, Playwright 70/70;
+  lint, typecheck sạch.
+- So với Stitch màn 46/50: không có "Cài đặt thông báo"; các loại thông báo kiểu doanh nghiệp (phòng chờ, scorecard) thay
+  bằng 5 loại của người tìm việc; máy tính mở trang riêng thay cho bảng nổi.
+
+## 2026-12-16 (khuya) — FR-37 Xác thực 2 lớp (nhánh `feat/fr37-2fa`, chồng trên `feat/fr43-thong-bao`)
+- Spec `specs/xac-thuc-2-lop/spec.md`. Mình chốt:
+  - TOTP tự viết bằng `node:crypto` (D5), kiểm bằng vector chuẩn RFC 6238;
+  - chống dùng lại mã bằng cột `totp_last_step` và UPDATE có điều kiện;
+  - mã dự phòng băm SHA-256 (ngẫu nhiên 40 bit nên không cần argon2);
+  - vé chờ 2FA ký bằng khóa riêng dẫn ra từ `JWT_SECRET`, có `purpose: '2fa'`; RolesGuard từ chối cả hai lớp;
+  - sai 5 lần theo tài khoản → 429 trong 15 phút (ThrottlerGuard có sẵn chỉ đếm theo IP);
+  - `TOTP_ENC_KEY` bắt buộc ở production; dev/test để trống dùng khóa dev và cảnh báo, để `.env` hiện tại không phải sửa;
+  - bước nhập mã nằm trong form đăng nhập, vé chỉ trong bộ nhớ; một ô nhập thay 6 ô rời.
+- Migration `20261216190000_xac_thuc_2_lop` (3 cột `users.totp_*`, bảng `totp_backup_codes`, FK xóa theo tài khoản):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR37-20261216-133452.dump` (277.431 B);
+  - chạy thử trên `interview_thu`: số dòng giữ nguyên, schema khớp; SQL không có lệnh DELETE/DROP/TRUNCATE (chỉ có
+    `ON DELETE CASCADE` của khóa ngoại);
+  - áp lên `interview` và `interview_test`.
+- TDD backend: test đỏ trước `totp.spec` (6 vector + lệch chu kỳ + dùng lại), `secret-cipher.spec`, `backup-codes.spec`,
+  `xac-thuc-2-lop.e2e-spec` (10). Đổi 5 test cũ (env-check: danh sách 9 biến, valid(), lính gác, tên test; auth.e2e: thêm
+  `twoFactorEnabled: false` vào hình dạng user); bảng trong commit 28c8844.
+- TDD frontend: `two-factor-step.spec` (6), `two-factor-setup.spec` (6), `two-factor-section.spec` (4), thêm 2 test vào
+  `login-form.spec`, 3 test vào `protected-page.spec`. Playwright `xac-thuc-2-lop.e2e.ts` (ảnh 65–67). Thư viện `qrcode`.
+- Kiểm: backend unit 357/357, e2e 281/281; frontend unit 395/395, Playwright 76/76; lint, typecheck sạch.
+- So với Stitch màn 6/7: không có chữ "dữ liệu ứng viên"; một ô nhập mã thay 6 ô; trang bật 2FA nằm trong khung ứng dụng
+  (có menu) thay cho trang trống; nút "Xong" thêm vào bước 3; đăng nhập 2 bước không có trang riêng.
+- Biết trước: đổi `TOTP_ENC_KEY` thì mã 6 số của người đã bật không giải mã được (lỗi 500); họ dùng mã dự phòng để vào và
+  tắt rồi bật lại. Ghi trong `.env.example`.
+
+## 2026-12-16 (khuya) — FR-40 AI góp ý CV (nhánh `feat/fr40-gop-y-cv`, chồng trên `feat/fr37-2fa`)
+- Spec `specs/gop-y-cv/spec.md`. Mình chốt:
+  - đường dẫn `/cv/[id]/gop-y` (Stitch ghi `/cham`, nhưng tính năng không chấm điểm);
+  - hạn mức miễn phí 2, Pro 10 lần/ngày là hằng số trong code; bộ đếm riêng `resume_ai_daily_usage`, FR-41 dùng chung;
+  - câu trích so khớp bỏ qua khác biệt khoảng trắng, thử thêm dạng NFC; lưu lại đúng đoạn trong CV để giao diện tô màu;
+  - bỏ khỏi màn Stitch: điểm /100, 5 tiêu chí có điểm, "% phù hợp JD", nút "Sửa CV với AI" (FR-42 đã hoãn).
+- Migration `20261216200000_gop_y_cv` (bảng `resume_reviews` xóa theo CV và tài khoản; bảng `resume_ai_daily_usage`):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR40-20261216-135000.dump` (279.503 B);
+  - chạy thử trên `interview_thu`: số dòng giữ nguyên, schema khớp; SQL không có DELETE/DROP/TRUNCATE;
+  - áp lên `interview` và `interview_test`.
+- TDD backend: test đỏ trước `review-result.spec` (11), `ai.service.cv-review.spec` (5), `gop-y-cv.e2e-spec` (6), thêm 1 test
+  xóa bộ đếm quá 180 ngày vào `xoa-du-lieu-qua-han`. Không đổi test cũ nào.
+- TDD frontend: `review-highlight.spec` (3), `resume-feedback.spec` (6), thêm 1 test link vào `resume-list.spec` và
+  `resume-review.spec`. Playwright `gop-y-cv.e2e.ts` (ảnh 68, 69).
+- Kiểm: backend unit 373/373, e2e 289 (1 đỏ là ca `fr07-stream` chập chờn cũ; chạy lại riêng xanh); frontend unit 406/406,
+  Playwright 78/78; lint, typecheck sạch.
+- Ghi chú khi chạy Playwright: cổng 3100 đang có `next dev` của thư mục này (không phải mình mở trong lượt này); Next 16 chỉ cho
+  một dev server mỗi thư mục nên mình dùng lại máy chủ đó (API đều giả trong trình duyệt), không tắt nó.
+- Biết trước: CV đọc từ PDF có dấu dạng tổ hợp (NFD) thì câu khớp sau khi chuẩn hóa không tô màu được trên trang (thẻ góp ý
+  vẫn hiện đủ).
+
+## 2026-12-16 (khuya) — FR-46 Nhật ký thao tác quản trị (nhánh `feat/fr46-nhat-ky-admin`, chồng trên `feat/fr40-gop-y-cv`)
+- Spec `specs/nhat-ky-quan-tri/spec.md`. Mình chốt:
+  - ghi bằng hàm thuần `recordAdminAction(tx, …)` trong transaction của thao tác (không đổi constructor `BillingService`);
+  - enum khai báo sẵn loại của FR-21, FR-45; `actor_id` ON DELETE SET NULL;
+  - mặc định 30 ngày, tối đa 366 ngày, 50 dòng/trang, con trỏ là id dòng cuối;
+  - bỏ "Xuất CSV", cột IP, lọc theo người, menu "Cài đặt" của Stitch màn 45.
+- Migration `20261216210000_nhat_ky_quan_tri`:
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR46-20261216-140156.dump` (283.317 B);
+  - chạy thử trên `interview_thu`: số dòng giữ nguyên, schema khớp; SQL không có DELETE/DROP/TRUNCATE;
+  - áp lên `interview` và `interview_test`.
+- TDD backend: test đỏ trước `nhat-ky-quan-tri.e2e-spec` (5), thêm 1 test xóa 365 ngày vào `xoa-du-lieu-qua-han`. Đổi 3 test
+  cũ vì kết quả job có thêm `auditLogs` (bảng trong commit 26312cb). Lỗi trong chính test mới (lý do 1 ký tự bị chặn 400)
+  sửa trước khi test từng xanh.
+- TDD frontend: `nhat-ky-format.spec` (4), `audit-log-page.spec` (5), thêm 1 test menu vào `app-shell.spec`. Playwright
+  `nhat-ky-quan-tri.e2e.ts` (ảnh 70). Lint bắt lỗi gọi setState đồng bộ trong effect; sửa bằng kết quả gắn khóa bộ lọc.
+- Lỗi thật tìm thấy: thanh dưới của quản trị viên cố định 3 cột, thêm mục thứ 4 thì xuống dòng. Thêm kiểm tra Playwright
+  (đỏ), sửa thành 4 cột (xanh).
+- Kiểm: backend unit 373/373, e2e 294/294; frontend unit 416/416, Playwright 80/80; lint, typecheck sạch.
+- Biết trước: ô chọn ngày là ô gốc của trình duyệt, hiện theo ngôn ngữ máy (Playwright tiếng Anh hiện mm/dd/yyyy).
+  Test cấp Pro cũ (`goi-tra-phi-quan-tri`) giờ để lại dòng nhật ký với actor null trong `interview_test`; job xóa sau 365 ngày.
+
+## 2026-12-16 (khuya) — FR-21 giao diện cấu hình vị trí và tiêu chí (nhánh `feat/fr21-cau-hinh`, chồng trên `feat/fr46-nhat-ky-admin`)
+- Spec `specs/quan-tri-cau-hinh/spec.md` (đã duyệt trước), thêm mục "Bổ sung 2026-12-16":
+  - ghi nhật ký FR-46 thay log `admin.config.changed`;
+  - mình chốt: giới hạn ô nhập; tiến bộ vẫn giữ cột tiêu chí đã tắt; bỏ "Nhân bản mẫu", mô tả 4 mức, "Bắt buộc", kéo thả.
+- Migration `20261216220000_tieu_chi_bat_tat` (thêm cột `rubric_criteria.active`, mặc định true):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR21-20261216-141324.dump` (286.284 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 2 vị trí, 16 tiêu chí), migrations 19 → 20, diff exit 0;
+  - SQL chỉ có `ADD COLUMN`; áp lên `interview` và `interview_test`.
+- Backend (TDD, test đỏ trước): `test/quan-tri-cau-hinh.e2e-spec.ts` (7) và seed #27.
+  - Mọi thay đổi trên một vị trí khóa dòng vị trí (`SELECT … FOR UPDATE`) để luật 3/8 không bị hai yêu cầu cùng lúc vượt qua.
+  - Chấm buổi bỏ tiêu chí đã tắt; lưu `name`/`description` vào `ratings`; trang nhận xét ưu tiên tên đã lưu.
+  - Seed đổi `update` thành `{}`; ghi chú trong `docs/deploy.md`.
+  - Lần chạy đầu có 2 lỗi: (1) thêm tiêu chí trùng mã khi đã đủ 8 trả 400 thay vì 409 → đổi service kiểm trùng mã trước
+    (báo đúng nguyên nhân); (2) dữ liệu test: một người tìm việc tạo 4 buổi bị hạn mức ngày (429) → mỗi test tạo buổi dùng
+    người riêng. Cả hai đều ở test mới, chưa từng xanh.
+- Frontend (TDD): `cau-hinh-format.spec` (4), `track-config-page.spec` (9), `app-shell.spec` (+1);
+  Playwright `e2e/cau-hinh-quan-tri.e2e.ts` (ảnh 71, 72). Đổi 1 test cũ: thanh dưới quản trị 4 → 5 mục (bảng trong 6cfea66).
+- Review tự làm: đổi thứ tự lỗi thì màn hình giữ thứ tự sai → thêm test (đỏ), trả lại thứ tự cũ (xanh). Ảnh điện thoại bản
+  đầu bị lệch cột → đổi mỗi dòng thành khối xếp dọc.
+- Kiểm: backend unit 373/373, e2e 302/302; frontend unit 430/430, Playwright 84/84; lint, typecheck sạch.
+- Biết trước: tắt hết tiêu chí vòng code của một vị trí thì buổi CODE chấm với danh sách tiêu chí rỗng (luật 3/8 chỉ tính
+  tiêu chí hỏi đáp, theo câu hỏi mở 4). Chưa chặn; ghi để xem lại khi làm FR-45.
+
+## 2026-12-16 (khuya) — FR-45 quản trị đề vòng code (nhánh `feat/fr45-de-code`, chồng trên `feat/fr21-cau-hinh`)
+- Spec mới `specs/de-vong-code/spec.md` (theo thứ tự đã duyệt). Mình chốt:
+  - "đang dùng" = buổi IN_PROGRESS bắt đầu trong 24 giờ;
+  - xem trước là chữ thường giữ xuống dòng, không thêm thư viện markdown;
+  - `updated_at` đặt tay, chỉ đổi khi sửa nội dung, để bật/tắt không làm hỏng một lần chạy thử đang chạy.
+- Migration `20261216230000_de_vong_code` (bảng `question_references`, cột `questions.updated_at`, `verified_at`):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR45-20261216-142827.dump` (286.435 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 12 đề, 96 test, 24 code khởi đầu), migrations 20 → 21, diff exit 0;
+  - SQL không có DELETE/DROP/TRUNCATE; áp lên `interview` và `interview_test`.
+- Backend (TDD, đỏ 7/7 rồi xanh): `test/de-vong-code.e2e-spec.ts` (7, runner giả EchoRunner) và seed #28.
+  - Chạy thử dùng runner có sẵn và hàm so output của vòng code; chỉ đánh dấu đã kiểm nếu nội dung không đổi giữa chừng
+    (`updateMany where updatedAt`), đổi thì 409.
+  - Seed thôi xóa/ghi lại test và code khởi đầu của đề đã có; chỉ thêm đáp án mẫu còn thiếu. Ghi chú `docs/deploy.md`.
+- Frontend (TDD, đỏ trước): `de-format.spec` (3), `question-bank-page.spec` (6), `app-shell.spec` (+1); Playwright
+  `e2e/de-vong-code.e2e.ts` (ảnh 73, 74). `TextArea` thêm tùy chọn `mono` cho ô code. Mục menu chỉ ở thanh bên
+  (`quick: false`); điện thoại vào qua link ở trang Cấu hình.
+- Lỗi trong test mới (chưa từng xanh): `userEvent.type` hiểu `[` là phím → viết `[[`.
+- Review tự làm:
+  - nhãn "Chưa kiểm" cùng màu cam với độ khó "Trung bình" → đổi sang màu primary;
+  - kết quả chạy thử nằm cuối trang → tự cuộn tới;
+  - ô nghiệm thu ghi "buổi đang làm vẫn nộp được, xem lại được" nhưng test chỉ kiểm chạy thử → thêm kiểm nộp bài và xem lại.
+- Kiểm: backend unit 373/373, e2e 310/310; frontend unit 440/440, Playwright 90/90; lint, typecheck sạch.
+- Biết trước:
+  - buổi cũ xem lại thấy nội dung đề hiện tại (không lưu bản đề theo buổi);
+  - DB dev chưa có đáp án mẫu cho 12 đề cũ tới khi chạy seed;
+  - tắt hết tiêu chí vòng code của một vị trí vẫn chưa chặn (ghi từ FR-21).
+
+## 2026-12-16 (khuya) — FR-48 buổi thiết kế hệ thống (nhánh `feat/fr48-thiet-ke-he-thong`, chồng trên `feat/fr45-de-code`)
+- Spec mới `specs/thiet-ke-he-thong/spec.md`. Mình chốt hai chỗ:
+  - cột cấu hình `interviewer_brief` cho vị trí. Lời nhắc lượt hỏi chỉ biết tên vị trí, nên AI không chắc đưa một bài thiết
+    kế. Lệch SRS "chỉ thêm dữ liệu"; vị trí cũ để null nên lời nhắc giữ nguyên từng chữ;
+  - `GET /tracks` có `codeRound`, nên trang chọn buổi không hiện "Vòng code" cho vị trí không có đề (trước: mọi vị trí IT).
+- Migration `20261217000000_huong_dan_vi_tri` (chỉ `ADD COLUMN ... TEXT`):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR48-20261216-183620.dump` (288.171 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 2 vị trí, 16 tiêu chí, 12 đề), migrations 21 → 22, diff exit 0;
+  - áp lên `interview` và `interview_test`.
+- Backend (TDD, đỏ trước): `thiet-ke-he-thong.e2e-spec` (4), seed #29, `prompts.stream.spec` (+1).
+  - Đổi 4 test seed cũ vì có thêm 1 vị trí và 4 tiêu chí (bảng trong 54217a5). Lần chạy đầu sót #26 (cùng số đếm), sửa ngay.
+  - `fr07-stream` "cả lượt quá giới hạn tổng" lại chập chờn một lần, chạy lại qua.
+- Frontend (TDD, đỏ trước): `setup-form.spec` (+1), `track-config-page.spec` (+1); Playwright `thiet-ke-he-thong.e2e.ts`
+  (ảnh 75). Dữ liệu giả của test cũ thêm `codeRound: true` (fixture luyện tập, 3 file Playwright) cho khớp API mới.
+- Kiểm: backend unit 374/374, e2e 315/315; frontend unit 442/442, Playwright 92/92; lint, typecheck sạch.
+- Biết trước:
+  - DB dev chưa có vị trí mới tới khi chạy seed;
+  - hướng dẫn đọc ở mỗi lượt, nên sửa giữa buổi thì áp ngay lượt sau;
+  - chưa đo chất lượng câu hỏi của AI thật (chỉ FakeAi).
+
+## 2026-12-16 (khuya) — FR-41 viết nháp thư xin việc (nhánh `feat/fr41-thu-xin-viec`, chồng trên `feat/fr48-thiet-ke-he-thong`)
+- Spec mới `specs/thu-xin-viec/spec.md`. Mình chốt hai chỗ:
+  - chỉ CV đã lưu (409 như FR-39); gửi AI bản chép từ phần đã tách, không gửi chữ CV thô;
+  - không gửi họ tên, liên hệ: thư dùng chỗ trống `[Họ và tên]`, `[Tên công ty]` (Nghị định 13: ít dữ liệu nhất).
+- Không có migration: enum `COVER_LETTER` và bảng `resume_ai_daily_usage` đã có từ FR-38/FR-40.
+- Backend (TDD, đỏ trước): `prompts.cover.spec` (3), `cover-letter.spec` (2), `test/thu-xin-viec.e2e-spec.ts` (4).
+  - `POST /resumes/:id/cover-letter` trả `{ letter, quota }`, không ghi DB; `GET /me/cv-ai-quota`.
+  - Tách `CvAiQuotaService` (trừ/trả lượt) ra khỏi góp ý CV để hai tính năng đếm chung; câu báo 429 của FR-40 giữ nguyên.
+  - AI giả viết thư mẫu từ dòng dự án đầu tiên của bản chép.
+- Frontend (TDD, đỏ trước): `cover-letter.spec` (7), `resume-list.spec` (+1); Playwright `thu-xin-viec.e2e.ts` (ảnh 76).
+  - Hai chỗ sai trong test mới, sửa trước khi từng xanh: `/Ngắn/` khớp cả "Ngắn gọn"; câu thử đếm từ có 5 từ chứ không 4.
+- Review tự làm:
+  - trang trống có hai link về /cv → chỉ giữ "Tới CV của tôi";
+  - tiêu đề thẻ trùng nhãn ô thư → đổi thành "Bản thảo thư xin việc";
+  - chép thất bại bị nuốt im lặng → báo chép tay ngay dưới ô thư (test +1).
+- Kiểm: backend unit 379/379, e2e 319/319; frontend unit 450/450, Playwright 94/94; lint, typecheck sạch.
+- Biết trước:
+  - chưa đo bằng AI thật việc AI có bịa hay không (chỉ có luật trong lời nhắc và test lời nhắc);
+  - không có "viết lại đoạn này" và "tải DOCX" (Stitch có): cần lượt AI riêng và thư viện mới.
+
+## 2026-12-16 (khuya) — FR-47 báo cáo quản trị theo khoảng ngày (nhánh `feat/fr47-bao-cao`, chồng trên `feat/fr41-thu-xin-viec`)
+- Spec mới `specs/bao-cao-quan-tri/spec.md`. Mình chốt hai chỗ:
+  - trang riêng `/quan-tri/bao-cao` (link ở `/quan-tri`): trang `/quan-tri` lọc theo tháng gắn trần ngân sách, thêm bộ lọc
+    khoảng ngày lên cùng trang thì hai bộ lọc chọi nhau;
+  - CSV dựng ở trình duyệt từ số liệu API trả (API không có email, nội dung buổi nên CSV cũng không).
+- Stitch màn 41 là hướng cũ (tỷ lệ tuyển, người phỏng vấn): chỉ mượn bố cục.
+- Không có migration.
+- Backend (TDD, đỏ trước): `test/bao-cao-quan-tri.e2e-spec.ts` (4).
+  - Dữ liệu dựng ở 42–45 ngày trước: ngoài cửa sổ quét buổi bỏ dở (30 ngày), trong hạn giữ dữ liệu (180 ngày).
+    Test dọn buổi và chi phí trong khoảng đó trên DB test trước khi chạy, để số liệu chính xác.
+  - SQL gom theo `(cột + 7 giờ)::date`; ca 23:30 và 00:30 giờ VN rơi đúng ngày.
+- Frontend (TDD, đỏ trước): `bao-cao-format.spec` (6), `report-page.spec` (5), `admin-page.spec` (+1); Playwright
+  `bao-cao-quan-tri.e2e.ts` (ảnh 77, có kiểm file CSV tải về).
+  - Ba chỗ sai trong test mới, sửa trước khi từng xanh:
+    - "Số buổi" trùng chữ giữa ô số và cột bảng;
+    - Playwright giả định gọi API 1 lần, bản dev StrictMode gọi 2 lần;
+    - kiểu tham số trong test e2e backend.
+  - Lint: không đặt state đồng bộ trong `useEffect` → xóa lỗi lúc đổi khoảng.
+- Review tự làm:
+  - màu "chưa hoàn thành" quá nhạt → đổi sang cam `accent`;
+  - bảng gãy chữ trên điện thoại → `whitespace-nowrap`, cuộn trong khung;
+  - cột biểu đồ dồn trái ở khoảng ngắn → giãn đều;
+  - thu hồi link tải ở nhịp sau để trình duyệt không hủy lượt tải.
+- Kiểm: backend unit 379/379, e2e 323/323; frontend unit 461/461, Playwright 96/96; lint, typecheck sạch.
+  - Lần chạy e2e đầu có `vong-code-ai` "sau khi nộp: AI hỏi câu đầu…" và `fr07-stream` hỏng một lần khi chạy song song.
+    Chạy riêng qua, chạy lại cả bộ qua; test đó không đụng báo cáo. Ghi để theo dõi.
+- Biết trước:
+  - `practice_sessions` không có chỉ mục riêng cho `started_at`, nên khoảng 366 ngày quét cả bảng. Ổn ở quy mô nhỏ;
+    thêm chỉ mục khi dữ liệu lớn;
+  - buổi của tài khoản đã xóa, hoặc buổi người dùng tự xóa, không còn trong báo cáo quá khứ; chi phí AI thì vẫn còn.
+
+## 2026-12-16 (khuya) — "làm đầy đủ hết": phần mình làm được trong quy tắc
+- Sửa câu SQL P95 trong spec đã duyệt `buoi-luyen-chu` mục Q7 (đổi giờ hai bước, như `docs/deploy.md`); chạy thử trên
+  `interview_test` được.
+- Migration `20261218000000_chi_muc_bao_cao` (chỉ mục `practice_sessions(started_at)` cho FR-47):
+  - `pg_dump` → `~/sao-luu-interview/truoc-FR47-20261216-194747.dump` (288.316 B);
+  - `interview_thu`: số dòng giữ nguyên (4 users, 3 buổi, 46 ai_usage), migrations 22 → 23, diff exit 0;
+  - SQL chỉ `CREATE INDEX`; áp lên `interview` và `interview_test`.
+- Seed DB dev `interview`: trước 2 vị trí, 16 tiêu chí, 0 đáp án mẫu; sau 3 vị trí, 20 tiêu chí, 24 đáp án mẫu. Người dùng
+  (4) và buổi (3) giữ nguyên. Tài khoản demo bỏ qua (seed chỉ tạo khi NODE_ENV=development; tài khoản đã có sẵn).
+- Kiểm: backend unit 379/379, e2e 323/323.
+- Không làm, vì đụng quy tắc hoặc cần bạn:
+  - merge vào `main` (cả `fix/e2e-tran-ngan-sach`);
+  - xóa worktree và DB tạm;
+  - tạo PR: máy chưa có `gh`, cài thêm cần duyệt;
+  - `TOTP_ENC_KEY`, khóa giọng nói, đo AI thật (`.env`, khóa bí mật, tiền thật);
+  - nối NestJS Observe (cần bạn duyệt mã trên trình duyệt).
+
+## 2026-12-16 (khuya) — dọn đồ tạm (bạn đồng ý: "Xóa đồ tạm")
+- Kiểm trước khi xóa:
+  - worktree `main-kiem` ở commit `60878ab` của `main` (detached), không có thay đổi chưa lưu;
+  - 3 DB không có kết nối nào.
+- Gỡ worktree bằng `git worktree remove` (không `--force`, không `rm -rf`). Worktree `../interview-app` của dự án khác giữ nguyên.
+- `dropdb`: `interview_kiem_main` (8,7 MB), `interview_vong_code` (9,4 MB), `interview_thu` (9,9 MB). Còn `interview` và
+  `interview_test`.
+- Lần migration sau: tạo lại bản sao trước bước `pg_restore`, bằng
+  `docker exec infra-postgres-1 createdb -U app interview_thu`. Các file sao lưu trong `~/sao-luu-interview` giữ nguyên.
+
+## 2026-12-16 (khuya) — cài gh, tạo 21 PR (bạn yêu cầu)
+- Cài GitHub CLI `gh` 2.106.1 bằng Homebrew. Bạn tự đăng nhập (mình không nhập mã hay token).
+- Kiểm trước: 21 nhánh đã push, khớp `origin`; GitHub chưa có PR nào cho các nhánh này.
+- Tạo PR #14–#34 theo `docs/thu-tu-merge.md`, base là nhánh ngay trên (PR 1 base `main`). Tiêu đề `[N/21] …`, nội dung lấy
+  từ mô tả trong `thu-tu-merge.md`.
+- **Không merge.** Merge xong một PR thì đổi base PR kế tiếp sang `main`.
+- Sửa số commit dòng 20 trong bảng: 3 → 4 (thêm commit sửa lỗi clipboard).
+
+
+## 2026-12-17 — sửa CI đỏ (bạn đồng ý: "Sửa theo đề xuất")
+- CI: 8 PR đỏ (từ `feat/fr37-2fa` tới `feat/fr47-bao-cao`), đều ở job `e2e-backend`. Hai nguyên nhân:
+  1. Bước smoke test: `Thiếu: TOTP_ENC_KEY`. FR-37 bắt buộc biến này khi production, nhưng `scripts/smoke-khoi-dong.sh`
+     chưa có giá trị giả. Sửa trên `feat/fr37-2fa` (thêm khóa base64 32 byte ngẫu nhiên mỗi lần chạy).
+     Ở máy: trước đỏ đúng thông báo CI, sau xanh, `SMOKE_BO_BIEN=TOTP_ENC_KEY` vẫn đỏ.
+     Merge thường (không rebase, không force) lần lượt lên 7 nhánh sau trong chuỗi.
+  2. `fr07-stream.e2e-spec.ts:541` thỉnh thoảng nhận 503: test trần ngân sách ghi tạm 10.000 USD vào DB chung. Bản sửa có
+     sẵn ở `fix/e2e-tran-ngan-sach` (`19345a5`), chưa vào nhánh nào: tạo PR vào `main`, bạn merge trước chuỗi 21 PR.
+
+## 2026-12-17 — sửa tách CV 2 cột (bạn duyệt: "Duyệt theo đề xuất")
+- Nguyên nhân (kiểm bằng `ai_usage` trên `interview_demo`: lần tách lỗi có `model = fake`):
+  - AI giả (dev/test) lấy dòng đầu làm tóm tắt (ngày sinh), lấy mọi dòng có chữ "kinh nghiệm" làm kinh nghiệm, lấy dòng
+    tiêu đề "Dự án", "Học vấn" làm nội dung. Prompt thật chưa từng chạy với CV này.
+  - Trích chữ PDF đọc cột phụ (trái) trước cột chính; đoạn văn bị ngắt theo dòng hiển thị.
+  - Spec chưa có ô họ tên, vị trí, ngoại ngữ.
+- Sửa (nhánh `fix/tach-cv-2-cot`, tách từ `feat/fr47-bao-cao`):
+  - `resume-sections.ts`: danh sách tiêu đề mục dùng chung.
+  - `resume-reader.ts`: tìm khe giữa 2 cột theo tọa độ; cột nhiều chữ đọc trước; liên hệ của cột phụ đặt sau họ tên/vị trí;
+    nối dòng bị ngắt (chữ thường đầu dòng, hoặc dòng trên chạy hết bề ngang cột).
+  - `resume-text.ts`: thêm `fullName`, `targetRole`, `languages` (tùy chọn, thiếu thì rỗng; không cần migration);
+    bản chép buổi luyện có vị trí và ngoại ngữ, không có họ tên.
+  - `prompts.ts`: tóm tắt chỉ từ Mục tiêu/Giới thiệu, không có thì rỗng; không đưa ngày sinh, liên hệ vào ô nào.
+  - `fake-ai.provider.ts`: AI giả tách theo tiêu đề mục.
+  - Frontend `/cv/[id]`: ô Họ tên, Vị trí ứng tuyển, mục Ngoại ngữ.
+  - Fixture giả `cv-2-cot.pdf`, `cv-1-cot.pdf`, `cv-1-cot.docx` và script sinh lại `test/fixtures/sinh-cv-mau.mjs`.
+- Không commit thay đổi Gemini đang có trong thư mục (không phải của mình). Lưu ý: e2e chạy khi `.env` có
+  `GEMINI_API_KEY` thì `readPdfWithGemini` gọi Google thật; mình chạy test với `GEMINI_API_KEY=` và `AI_API_KEY=` rỗng.
+
+## 2026-12-22 — cập nhật trang giới thiệu (bạn duyệt: "Duyệt đề xuất")
+- Nhánh `feat/gioi-thieu-cap-nhat`, tách từ `feat/fr47-bao-cao`. Spec: `specs/trang-gioi-thieu/spec.md`, mục "Cập nhật theo tính
+  năng mới". Không làm khối doanh nghiệp trong ảnh Stitch.
+- Trang `/`: 6 thẻ tính năng (thêm góp ý CV, thư xin việc, vòng code), mục "Bảng giá", 4 liên kết thanh trên, gạch chân vàng.
+- Cờ build mới `NEXT_PUBLIC_MO_BAN_PRO`: chưa đặt `true` thì thẻ Pro ghi "Sắp mở bán", không hiện giá.
+- `/chinh-sach-du-lieu`: thêm CV, code đã nộp, thanh toán payOS. **Cần bạn đọc lại trước khi ra mắt** (văn bản pháp lý).
+- File: `features/gioi-thieu/{noi-dung.ts,landing-page.tsx,pricing.tsx (mới)}`, 2 file test, `.env.example`.
+- Liên kết thanh trên chỉ hiện từ 1280px: ở 768px bản đầu bị chèn chữ, e2e nay đo cả chiều cao logo và liên kết.
+- Test (bản sao sạch): frontend unit 467/467, typecheck và lint sạch, e2e trang giới thiệu 9/9 (1366, 768, 390), e2e gói + luyện
+  tập + cấu hình xanh. Backend không đổi nên không chạy lại test backend.
+- Thấy thêm, chưa sửa: trang quản trị danh sách đề cuộn ngang ở 768px (803px), có từ trước.
+
+## 2026-12-23 — ghép nhánh ra mắt (bạn chốt: "Ra mắt trước đã")
+- Hoãn không gian phỏng vấn viên (spec nháp ở nhánh `spec/khong-gian-phong-van-vien`).
+- Nhánh `feat/ra-mat` = `feat/fr47-bao-cao` (chứa #14–#34) + #35 + #36 + #38. Xung đột duy nhất ở file này, giữ cả hai mục. Không gồm #37.
+- 4 PR đỏ (#17, #26, #29, #32) cùng nguyên nhân: test ghi chi phí giả vào DB dùng chung, test chạy song song nhận 503. #35 đã sửa.
+- Danh sách việc còn lại: `docs/lo-trinh.md`, mục "Đường tới ra mắt".
+- Test trên bản ghép: lint, typecheck sạch; unit backend 396, frontend 469; e2e backend 324; build production cả hai xanh.
+  Playwright (bản build production): 96 test đều xanh ít nhất một lần, chưa có lượt nào xanh trọn vẹn. Nguyên nhân đỏ: máy ngủ
+  khi đóng nắp, và font icon 4 MB tải chậm. `cau-hinh-quan-tri.e2e.ts:149` tràn ngang (514px ở khổ 390px) khi font chưa về;
+  cho font tải từ máy thì xanh. Không sửa test nào.
+- Chưa chạy: `test:e2e:that`, `test:sandbox` (CI chạy hai phần này).
+
+## 2026-12-29
+- Duyệt `specs/khong-gian-phong-van-vien` và làm **giai đoạn 1** trên nhánh `feat/pv-1-vai-tro` (từ `feat/ra-mat`).
+  - Migration `20261229100000_vai_tro_phong_van_vien`: thêm `INTERVIEWER` và `USER_ROLE_CHANGE`, không có DELETE/DROP. Đã sao lưu, chạy thử trên
+    `interview_thu`, rồi `migrate deploy` vào DB dev; số dòng các bảng trước và sau bằng nhau.
+  - Backend `src/interviewer/`: `/admin/interviewers` (danh sách, cấp, thu hồi), `/interviewer/questions` (xem, soạn, chạy thử; đề đang bật → 403).
+  - Frontend: `/phong-van/cau-hoi`, `/moi`, `/[id]`; `/quan-tri/phong-van-vien`; menu riêng. Khung soạn đề dùng chung qua tham số `source`.
+  - Test: backend unit 400/400, e2e 337/337; frontend 479/479; Playwright 104/104 trong một lần chạy; lint, typecheck, build qua.
+    Chưa chạy: `test:e2e:that`, `test:sandbox`.
+  - Sửa 3 test cũ theo spec mới (bảng trong commit): tập vai trò, số loại nhật ký, quy ước cấm chữ `INTERVIEWER`.
+  - Khác Stitch: mục menu chọn nền vàng (L3); thẻ nằm dưới tiêu đề; thêm cột Trạng thái; nút Xem/Sửa thay cho "…"; bỏ "Nhập từ file", ô tìm toàn cục,
+    chuông, thẻ "Nhịp phỏng vấn tuần này", Java/C++, gợi ý 3 mức. Trang soạn giữ tiêu đề "Soạn đề" chung với trang quản trị.
+- Viết spec nháp `specs/cai-dat-phong-van` (3 màn Cài đặt, giai đoạn 1B). Chờ duyệt, chưa code.

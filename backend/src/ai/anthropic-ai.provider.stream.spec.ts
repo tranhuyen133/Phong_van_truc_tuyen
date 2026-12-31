@@ -15,7 +15,6 @@ const ctx: TurnContext = {
   mainQuestionCount: 3,
   questionIndex: 0,
   followUpsOnCurrent: 0,
-  allowedActions: [],
   transcript: [],
 };
 const req: AiStreamRequest = {

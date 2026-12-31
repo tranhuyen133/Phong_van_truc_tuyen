@@ -10,10 +10,12 @@ export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   error?: string;
   /** Ẩn nhãn khỏi mắt (vẫn đọc được bằng trình đọc màn hình), ví dụ ô chat. */
   hideLabel?: boolean;
+  /** Chữ đều nét cho code và dữ liệu test (FR-45). */
+  mono?: boolean;
 }
 
 /** Ô nhập nhiều dòng, cùng quy tắc L4/L5 với TextField (nền trắng, bo 10px, focus viền xanh). */
-export function TextArea({ label, hint, error, hideLabel, className, maxLength, value, ...rest }: TextAreaProps) {
+export function TextArea({ label, hint, error, hideLabel, mono, className, maxLength, value, ...rest }: TextAreaProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -31,7 +33,8 @@ export function TextArea({ label, hint, error, hideLabel, className, maxLength, 
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          'block w-full resize-y rounded-md border bg-surface-container px-3 py-2 font-body text-body-md text-on-surface',
+          'block w-full resize-y rounded-md border bg-surface-container px-3 py-2 text-on-surface',
+          mono ? 'font-mono text-mono-md' : 'font-body text-body-md',
           'placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-0',
           error ? 'border-error' : 'border-outline',
         )}

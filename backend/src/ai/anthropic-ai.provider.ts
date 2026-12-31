@@ -13,6 +13,10 @@ import {
   type AiStreamRequest,
   type TurnStreamEvent,
 } from './ai.provider.js';
+import type { AiPurposeName } from './ai.types.js';
+
+/** Lời gọi nhẹ dùng model lượt hỏi (AI_MODEL_TURN, mặc định Haiku), effort thấp; còn lại dùng model chấm. */
+const LIGHT: ReadonlySet<AiPurposeName> = new Set<AiPurposeName>(['TURN', 'CV_EXTRACT', 'COVER_LETTER']);
 
 /** Tùy chọn mỗi lời gọi stream (một phần RequestOptions của SDK). */
 export interface StreamRequestOptions {
@@ -45,14 +49,14 @@ export class AnthropicAiProvider extends AiProvider {
 
   async complete(req: AiRequest): Promise<AiResponse> {
     const res = await this.messages.create({
-      model: req.purpose === 'TURN' ? this.models.turn : this.models.feedback,
+      model: LIGHT.has(req.purpose) ? this.models.turn : this.models.feedback,
       max_tokens: req.maxTokens,
       system: req.system,
       messages: [{ role: 'user', content: req.user }],
       output_config: {
         format: { type: 'json_schema', schema: req.schema },
         // Lượt hỏi cần nhanh; chấm điểm cần cân nhắc kỹ hơn.
-        effort: req.purpose === 'TURN' ? 'low' : 'medium',
+        effort: LIGHT.has(req.purpose) ? 'low' : 'medium',
       },
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
