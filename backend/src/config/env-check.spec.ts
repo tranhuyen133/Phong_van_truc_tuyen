@@ -1,6 +1,6 @@
 import { assertProductionEnv, checkProductionEnv, nodeEnvOf, REQUIRED_IN_PRODUCTION, requiresProductionConfig } from './env-check.js';
 
-const ALL = ['DATABASE_URL', 'JWT_SECRET', 'AI_API_KEY', 'SMTP_HOST', 'MAIL_FROM', 'APP_URL', 'ADMIN_ALERT_EMAIL'];
+const ALL = ['DATABASE_URL', 'JWT_SECRET', 'AI_API_KEY', 'SMTP_HOST', 'MAIL_FROM', 'APP_URL', 'ADMIN_ALERT_EMAIL', 'RUNNER_SECRET'];
 const NODE_ENV_WARNING = 'NODE_ENV chưa đặt: không kiểm tra biến môi trường production';
 
 /** Cấu hình production hợp lệ đầy đủ (giá trị giả). */
@@ -13,6 +13,7 @@ const valid = (): NodeJS.ProcessEnv => ({
   MAIL_FROM: 'Luyện phỏng vấn với AI <no-reply@luyen.vn>',
   APP_URL: 'https://luyen.vn',
   ADMIN_ALERT_EMAIL: 'admin@luyen.vn',
+  RUNNER_SECRET: 'r'.repeat(16),
 });
 
 /** Thông báo lỗi của assertProductionEnv (ném đúng một Error). */
@@ -26,8 +27,17 @@ function errorOf(env: NodeJS.ProcessEnv): string {
 }
 
 describe('danh sách biến bắt buộc', () => {
-  it('đúng 7 biến, theo thứ tự cố định', () => {
+  it('đúng 8 biến (thêm RUNNER_SECRET của vòng code), theo thứ tự cố định', () => {
     expect(REQUIRED_IN_PRODUCTION).toEqual(ALL);
+  });
+});
+
+describe('RUNNER_SECRET (spec vong-code)', () => {
+  it('ngắn hơn 16 ký tự → sai, không in giá trị; 16 ký tự → hợp lệ', () => {
+    const msg = errorOf({ ...valid(), RUNNER_SECRET: 'khoa-ngan-15-kt' });
+    expect(msg).toContain('RUNNER_SECRET (ngắn hơn 16 ký tự)');
+    expect(msg).not.toContain('khoa-ngan-15-kt');
+    expect(checkProductionEnv({ ...valid(), RUNNER_SECRET: 'x'.repeat(16) }).invalid).toEqual([]);
   });
 });
 
@@ -50,7 +60,7 @@ describe('thiếu biến (tiêu chí 1–7)', () => {
     expect(msg).toContain('Sửa rồi khởi động lại (xem .env.example).');
   });
 
-  it('3. env chỉ có NODE_ENV=production → đủ 7 tên', () => {
+  it('3. env chỉ có NODE_ENV=production → đủ 8 tên', () => {
     expect(checkProductionEnv({ NODE_ENV: 'production' }).missing).toEqual(ALL);
     expect(errorOf({ NODE_ENV: 'production' })).toContain(`Thiếu: ${ALL.join(', ')}.`);
   });
@@ -77,6 +87,7 @@ describe('thiếu biến (tiêu chí 1–7)', () => {
       MAIL_FROM: 'Nguoi gui <linh-gac-mail@luyen.vn>',
       APP_URL: 'https://linh-gac-url.luyen.vn',
       ADMIN_ALERT_EMAIL: 'linh-gac-admin@luyen.vn',
+      RUNNER_SECRET: 'khoa-runner-linh-gac-123',
     };
     const env: NodeJS.ProcessEnv = { NODE_ENV: 'production', ...sentinels }; // thiếu SMTP_HOST → có lỗi
     const msg = errorOf(env);

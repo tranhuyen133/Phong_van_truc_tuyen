@@ -79,7 +79,9 @@ function View({ session }: { session: AppSession }) {
         <Card className="flex flex-col items-center gap-gutter-md p-gutter-xl text-center">
           <Icon name="trending_up" className="text-display-lg text-primary" />
           <p className="font-body text-body-md text-on-surface-variant">
-            Bạn chưa có buổi luyện nào được chấm. Luyện một buổi để bắt đầu theo dõi tiến bộ.
+            Bạn chưa có buổi hỏi đáp nào được chấm. Luyện một buổi để bắt đầu theo dõi tiến bộ.
+            <br />
+            Trang này theo dõi các buổi hỏi đáp; kết quả vòng code xem ở trang nhận xét của từng buổi.
           </p>
           <Link href="/luyen-tap/thiet-lap" className={`${LINK} bg-primary text-on-primary`}>
             Bắt đầu buổi luyện

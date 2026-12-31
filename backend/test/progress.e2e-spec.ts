@@ -23,7 +23,8 @@ describe('Tiến bộ (e2e)', () => {
     prisma = mod.get(PrismaService);
     const tracks = await prisma.interviewTrack.findMany({
       where: { industry: 'it' },
-      include: { criteria: { orderBy: { sortOrder: 'asc' } } },
+      // Spec vong-code: tiến bộ chỉ tính buổi hỏi đáp, nên chỉ tiêu chí ALL + VERBAL.
+      include: { criteria: { where: { appliesTo: { in: ['ALL', 'VERBAL'] } }, orderBy: { sortOrder: 'asc' } } },
     });
     const pick = (slug: string) => {
       const t = tracks.find((x) => x.slug === slug)!;

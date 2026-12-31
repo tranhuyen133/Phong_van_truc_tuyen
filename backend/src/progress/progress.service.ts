@@ -48,7 +48,8 @@ export class ProgressService {
   constructor(private readonly prisma: PrismaService) {}
 
   async progress(userId: string, trackId: string | undefined, limit = 8): Promise<ProgressDto> {
-    const completed = { userId, status: 'COMPLETED' as const, feedback: { isNot: null } };
+    // Spec vong-code: tiến bộ chỉ tính buổi hỏi đáp (tiêu chí khác buổi CODE, trộn vào thì đường điểm sai nghĩa).
+    const completed = { userId, mode: 'VERBAL' as const, status: 'COMPLETED' as const, feedback: { isNot: null } };
 
     if (trackId) {
       const exists = await this.prisma.interviewTrack.findUnique({ where: { id: trackId }, select: { id: true } });
@@ -84,7 +85,7 @@ export class ProgressService {
     const trackIds = latestFirst.map((g) => g.trackId);
     const tracks = await this.prisma.interviewTrack.findMany({
       where: { id: { in: [...trackIds, ...(trackId ? [trackId] : [])] } },
-      include: { criteria: { orderBy: { sortOrder: 'asc' } } },
+      include: { criteria: { where: { appliesTo: { in: ['ALL', 'VERBAL'] } }, orderBy: { sortOrder: 'asc' } } },
     });
     const practicedTracks = latestFirst.map((g) => ({
       id: g.trackId,

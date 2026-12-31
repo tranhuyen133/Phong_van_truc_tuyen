@@ -36,6 +36,7 @@ BIEN=(
   "MAIL_FROM=Luyen phong van <no-reply@example.com>"
   "APP_URL=https://example.com"
   "ADMIN_ALERT_EMAIL=admin@example.com"
+  "RUNNER_SECRET=smoke-khong-phai-khoa-runner"
 )
 if [ -n "${SMOKE_BO_BIEN:-}" ]; then
   LOC=()

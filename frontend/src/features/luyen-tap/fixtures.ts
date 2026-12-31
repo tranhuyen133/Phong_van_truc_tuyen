@@ -26,6 +26,8 @@ export const tracks: Track[] = [
 export function session(over: Partial<SessionDetail> = {}): SessionDetail {
   return {
     id: 's1',
+    mode: 'VERBAL',
+    codeLanguage: null,
     track: { id: 't-be', slug: 'backend', nameVi: 'Lập trình viên Backend', nameEn: 'Backend Developer' },
     level: 'fresher',
     language: 'vi',
@@ -45,6 +47,7 @@ export function session(over: Partial<SessionDetail> = {}): SessionDetail {
 export const summaries: SessionSummary[] = [
   {
     id: 's2',
+    mode: 'VERBAL',
     trackName: 'Lập trình viên Backend',
     level: 'fresher',
     language: 'vi',
@@ -56,6 +59,7 @@ export const summaries: SessionSummary[] = [
   },
   {
     id: 's1',
+    mode: 'VERBAL',
     trackName: 'Lập trình viên Frontend',
     level: 'junior',
     language: 'en',
@@ -69,6 +73,8 @@ export const summaries: SessionSummary[] = [
 
 export const feedback: Feedback = {
   sessionId: 's1',
+  mode: 'VERBAL',
+  submission: null,
   trackName: 'Lập trình viên Backend',
   level: 'fresher',
   averageScore: 2.5,

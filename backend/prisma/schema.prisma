@@ -52,7 +52,7 @@ model User {
   @@map("users")
 }
 
-// ===== Ngân hàng câu hỏi (giữ tạm cho vòng code, quyết ở spec vong-code) =====
+// ===== Kho đề vòng code (spec vong-code): đề stdin/stdout, code khởi đầu theo ngôn ngữ, test công khai và ẩn =====
 model Question {
   id         String       @id @default(uuid()) @db.Uuid
   title      String       @db.VarChar(200)
@@ -62,9 +62,14 @@ model Question {
   tags       String[]
   solutionMd String?      @map("solution_md") @db.Text
   createdAt  DateTime     @default(now()) @map("created_at")
+  /// Vị trí (slug của interview_tracks) và cấp độ dùng đề này; thêm đề = thêm dữ liệu.
+  trackSlugs String[]     @default([]) @map("track_slugs")
+  levels     String[]     @default([])
+  active     Boolean      @default(true)
 
   templates QuestionTemplate[]
   testCases TestCase[]
+  sessions  PracticeSession[]
 
   @@map("questions")
 }
@@ -86,6 +91,8 @@ model TestCase {
   input          String  @default("") @db.Text
   expectedOutput String  @map("expected_output") @db.Text
   isHidden       Boolean @default(false) @map("is_hidden")
+  /// Thứ tự hiển thị và chạy (spec vong-code): test công khai trước, rồi test ẩn.
+  sortOrder      Int     @default(0) @map("sort_order")
 
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
@@ -98,6 +105,43 @@ enum PracticeStatus {
   IN_PROGRESS
   COMPLETED
   ABANDONED
+}
+
+enum PracticeMode {
+  VERBAL
+  CODE
+}
+
+/// Tiêu chí dùng cho loại buổi nào (spec vong-code; VOICE dành cho spec giọng nói).
+enum CriterionScope {
+  ALL
+  VERBAL
+  VOICE
+  CODE
+}
+
+enum CodeRunKind {
+  RUN
+  SUBMIT
+}
+
+/// Một lần chạy thử (test công khai) hoặc nộp bài (cả test ẩn) của buổi vòng code. Xóa theo buổi.
+model CodeRun {
+  id        String      @id @default(uuid()) @db.Uuid
+  sessionId String      @map("session_id") @db.Uuid
+  kind      CodeRunKind
+  language  String      @db.VarChar(20)
+  code      String
+  passed    Int
+  total     Int
+  /// Từng test: { status, timeMs, stdout?, stderr? }; test ẩn không lưu output.
+  results   Json
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("code_runs")
 }
 
 enum PracticeLanguage {
@@ -140,13 +184,14 @@ model InterviewTrack {
 }
 
 model RubricCriterion {
-  id          String @id @default(uuid()) @db.Uuid
-  trackId     String @map("track_id") @db.Uuid
-  key         String @db.VarChar(60)
-  nameVi      String @map("name_vi") @db.VarChar(120)
-  nameEn      String @map("name_en") @db.VarChar(120)
+  id          String         @id @default(uuid()) @db.Uuid
+  trackId     String         @map("track_id") @db.Uuid
+  key         String         @db.VarChar(60)
+  nameVi      String         @map("name_vi") @db.VarChar(120)
+  nameEn      String         @map("name_en") @db.VarChar(120)
   description String
-  sortOrder   Int    @map("sort_order")
+  sortOrder   Int            @map("sort_order")
+  appliesTo   CriterionScope @default(ALL) @map("applies_to")
 
   track InterviewTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
@@ -165,11 +210,17 @@ model PracticeSession {
   status            PracticeStatus   @default(IN_PROGRESS)
   startedAt         DateTime         @default(now()) @map("started_at")
   endedAt           DateTime?        @map("ended_at")
+  /// Vòng code (spec vong-code): đề của buổi và ngôn ngữ lập trình; buổi hỏi đáp để trống.
+  mode              PracticeMode     @default(VERBAL)
+  questionId        String?          @map("question_id") @db.Uuid
+  codeLanguage      String?          @map("code_language") @db.VarChar(20)
 
   user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   track    InterviewTrack    @relation(fields: [trackId], references: [id])
+  question Question?         @relation(fields: [questionId], references: [id])
   turns    PracticeTurn[]
   feedback PracticeFeedback?
+  codeRuns CodeRun[]
 
   @@index([userId, startedAt])
   @@map("practice_sessions")

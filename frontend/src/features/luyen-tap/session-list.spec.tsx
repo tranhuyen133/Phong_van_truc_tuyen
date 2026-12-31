@@ -53,3 +53,13 @@ describe('SessionList (/luyen-tap)', () => {
     expect(screen.getByRole('link', { name: /Bắt đầu buổi đầu tiên/ })).toHaveAttribute('href', '/luyen-tap/thiet-lap');
   });
 });
+
+describe('SessionList: vòng code', () => {
+  it('buổi vòng code có nhãn "Vòng code"; buổi hỏi đáp không có', async () => {
+    vi.spyOn(practiceApi, 'list').mockResolvedValue([{ ...summaries[0], mode: 'CODE' }, summaries[1]]);
+    render(<SessionList />);
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Vòng code');
+    expect(rows[1]).not.toHaveTextContent('Vòng code');
+  });
+});

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, adminApi, authApi, practiceApi, progressApi, request } from './api';
+import { ApiError, adminApi, authApi, codeApi, practiceApi, progressApi, request } from './api';
 
 function mockFetch(status: number, body: unknown) {
   // Mỗi lần gọi một Response mới: body của Response chỉ đọc được một lần.
@@ -219,5 +219,93 @@ describe('progressApi (backend/src/progress)', () => {
     expect(calledUrl).toBe(url);
     expect(init.method ?? 'GET').toBe('GET');
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
+  });
+});
+
+/** Response SSE giả: chia sẵn thành các mẩu để thử cả trường hợp sự kiện bị cắt giữa hai mẩu. */
+function sseResponse(chunks: string[], status = 200) {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const ch of chunks) c.enqueue(enc.encode(ch));
+      c.close();
+    },
+  });
+  return new Response(stream, { status, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+}
+
+describe('vòng code (spec vong-code T4)', () => {
+  it('codeApi.problem / run / submit gọi đúng route, gửi { code }', async () => {
+    const fetchFn = mockFetch(200, { kind: 'RUN', passed: 1, total: 2, results: [] });
+    await codeApi.problem('tok', 's1');
+    await codeApi.run('tok', 's1', 'print(1)');
+    await codeApi.submit('tok', 's1', 'print(2)');
+    const calls = fetchFn.mock.calls as [string, RequestInit][];
+    expect(calls.map(([u, i]) => `${i.method} ${u}`)).toEqual([
+      'GET /api/practice-sessions/s1/problem',
+      'POST /api/practice-sessions/s1/runs',
+      'POST /api/practice-sessions/s1/submit',
+    ]);
+    expect(calls[1][1].body).toBe(JSON.stringify({ code: 'print(1)' }));
+    expect(calls[2][1].body).toBe(JSON.stringify({ code: 'print(2)' }));
+  });
+
+  it('practiceApi.opening đọc stream: gọi onDelta theo từng mẩu, trả lượt đã lưu ở sự kiện done', async () => {
+    const done = { turnId: 't1', kind: 'QUESTION', questionIndex: 1, sessionStatus: 'IN_PROGRESS', text: 'Vì sao dùng dict?' };
+    const fetchFn = vi.fn().mockResolvedValue(
+      sseResponse([
+        'event: delta\ndata: {"text":"Vì sao "}\n\n',
+        'event: delta\ndata: {"text":"dùng',
+        ' dict?"}\n\nevent: done\n',
+        `data: ${JSON.stringify(done)}\n\n`,
+      ]),
+    );
+    vi.stubGlobal('fetch', fetchFn);
+    const deltas: string[] = [];
+    const turn = await practiceApi.opening('tok', 's1', (t) => deltas.push(t));
+
+    expect(deltas).toEqual(['Vì sao ', 'dùng dict?']);
+    expect(turn).toEqual(done);
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/practice-sessions/s1/opening');
+    expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('Accept')).toBe('text/event-stream');
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer tok');
+  });
+
+  it('practiceApi.answerStream gửi { text } với Accept: text/event-stream', async () => {
+    const done = { turnId: 't2', kind: 'QUESTION', questionIndex: 2, sessionStatus: 'IN_PROGRESS', text: 'Câu 2' };
+    const fetchFn = vi.fn().mockResolvedValue(sseResponse([`event: done\ndata: ${JSON.stringify(done)}\n\n`]));
+    vi.stubGlobal('fetch', fetchFn);
+    await practiceApi.answerStream('tok', 's1', 'Vì tra cứu O(1)', () => {});
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/practice-sessions/s1/answers');
+    expect(init.body).toBe(JSON.stringify({ text: 'Vì tra cứu O(1)' }));
+    expect(new Headers(init.headers).get('Accept')).toBe('text/event-stream');
+  });
+
+  it('sự kiện error trong stream → ApiError mang mã và câu báo của backend', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        sseResponse(['event: delta\ndata: {"text":"Vì"}\n\n', 'event: error\ndata: {"code":"AI_UNAVAILABLE","message":"AI đang bận"}\n\n']),
+      ),
+    );
+    const err = await practiceApi.opening('tok', 's1', () => {}).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).code).toBe('AI_UNAVAILABLE');
+    expect((err as ApiError).messages).toEqual(['AI đang bận']);
+  });
+
+  it('lỗi trước stream (409 JSON) → ApiError như request thường', async () => {
+    mockFetch(409, { message: 'Hãy nộp bài trước khi trao đổi với người phỏng vấn.' });
+    const err = await practiceApi.opening('tok', 's1', () => {}).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(409);
+  });
+
+  it('stream đóng mà không có done → ApiError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(sseResponse(['event: delta\ndata: {"text":"Vì"}\n\n'])));
+    await expect(practiceApi.opening('tok', 's1', () => {})).rejects.toBeInstanceOf(ApiError);
   });
 });

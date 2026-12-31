@@ -21,6 +21,9 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "test:sandbox": "vitest run --config ./vitest.config.sandbox.ts",
+    "runner:dev": "tsx watch --env-file-if-exists=.env src/runner/runner-main.ts",
+    "runner:start": "node dist/runner/runner-main.js",
     "db:seed": "prisma db seed",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio"

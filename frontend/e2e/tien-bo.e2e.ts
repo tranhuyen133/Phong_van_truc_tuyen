@@ -180,7 +180,7 @@ test('Tiến bộ: biểu đồ, lịch nhiệt, mạnh/yếu, lịch sử; đ�
 test('Tiến bộ: chưa có buổi chấm', async ({ page }) => {
   await mockApi(page, { empty: true });
   await page.goto('/tien-bo');
-  await expect(page.getByText(/Bạn chưa có buổi luyện nào được chấm/)).toBeVisible();
+  await expect(page.getByText(/Bạn chưa có buổi hỏi đáp nào được chấm/)).toBeVisible();
   await shot(page, '32-tien-bo-trong');
 });
 

@@ -126,6 +126,7 @@ export function SessionRow({ item, onDelete }: { item: SessionSummary; onDelete?
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-gutter-sm">
+        {item.mode === 'CODE' && <Badge tone="primary">Vòng code</Badge>}
         <Badge tone={status.tone}>{status.label}</Badge>
         {item.averageScore !== null && (
           <span className="font-mono text-mono-md text-on-surface">{formatScore(item.averageScore)}/4</span>

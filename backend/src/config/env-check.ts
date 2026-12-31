@@ -21,11 +21,14 @@ export const REQUIRED_IN_PRODUCTION: readonly string[] = [
   'MAIL_FROM',
   'APP_URL',
   'ADMIN_ALERT_EMAIL',
+  'RUNNER_SECRET',
 ];
 
 /** Chuỗi mẫu của JWT_SECRET trong .env.example: ai cũng biết, dùng ở production thì ai cũng ký được token. */
 export const JWT_SECRET_SAMPLE = 'doi-chuoi-nay';
 const JWT_SECRET_MIN_LENGTH = 32;
+/** Khóa chung giữa backend và runner vòng code (spec vong-code). */
+const RUNNER_SECRET_MIN_LENGTH = 16;
 
 export interface EnvCheckResult {
   /** Tên biến bắt buộc còn thiếu (chỉ production). */
@@ -143,6 +146,11 @@ export function checkProductionEnv(env: NodeJS.ProcessEnv): EnvCheckResult {
   const jwtSecret = valueOf(env, 'JWT_SECRET');
   if (jwtSecret === JWT_SECRET_SAMPLE) invalid.push('JWT_SECRET (đang dùng chuỗi mẫu)');
   else if (jwtSecret && jwtSecret.length < JWT_SECRET_MIN_LENGTH) invalid.push(`JWT_SECRET (ngắn hơn ${JWT_SECRET_MIN_LENGTH} ký tự)`);
+
+  const runnerSecret = valueOf(env, 'RUNNER_SECRET');
+  if (runnerSecret && runnerSecret.length < RUNNER_SECRET_MIN_LENGTH) {
+    invalid.push(`RUNNER_SECRET (ngắn hơn ${RUNNER_SECRET_MIN_LENGTH} ký tự)`);
+  }
 
   const appUrl = valueOf(env, 'APP_URL');
   if (appUrl) {
