@@ -151,3 +151,11 @@ describe('AdminPage: thẻ Doanh thu (spec quan-tri-don)', () => {
   });
 });
 
+
+describe('AdminPage: lối vào báo cáo (FR-47)', () => {
+  it('có liên kết "Báo cáo theo khoảng ngày" tới /quan-tri/bao-cao', async () => {
+    vi.spyOn(adminApi, 'usage').mockResolvedValue(report());
+    render(<AdminPage />);
+    expect(await screen.findByRole('link', { name: /Báo cáo theo khoảng ngày/ })).toHaveAttribute('href', '/quan-tri/bao-cao');
+  });
+});

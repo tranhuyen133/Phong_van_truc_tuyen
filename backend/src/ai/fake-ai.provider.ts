@@ -3,6 +3,7 @@ import { AiProvider, type AiRequest, type AiResponse, type AiStreamRequest, type
 import type { CoverLetterContext, ResumeContext, ResumeReviewContext, ScoreContext } from './ai.types.js';
 import type { StreamAction } from './turn-protocol.js';
 import { resumeHighlight } from '../resume/resume-text.js';
+import { headingOf, inlineHeading, type SectionKey } from '../resume/resume-sections.js';
 
 const QUESTIONS = {
   vi: [
@@ -168,17 +169,61 @@ export class FakeAiProvider extends AiProvider {
 const FAKE_SKILLS = ['TypeScript', 'JavaScript', 'Node.js', 'NestJS', 'React', 'Next.js', 'Java', 'Spring', 'Python', 'Go',
   'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes', 'Git', 'AWS', 'SQL', 'HTML', 'CSS'];
 
-/** FR-38: tách CV bằng luật đơn giản, không gọi mạng; luôn đúng khuôn. */
+/** Dòng đầu CV không phải họ tên/vị trí: ngày tháng, liên hệ (đã ẩn), đường dẫn. */
+const NOT_NAME = /\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|@|:\/\/|\[đã ẩn\]|^www\.|\.(com|vn|io|dev|net|org)\b/i;
+const NO_EXPERIENCE = /^(chưa có kinh nghiệm|no (work )?experience)/i;
+
+/**
+ * FR-38 (specs/tai-cv, "Sửa lỗi tách CV 2 cột"): tách CV theo tiêu đề mục, không gọi mạng; luôn đúng khuôn.
+ * - Phần trước tiêu đề mục đầu tiên: họ tên và vị trí (bỏ dòng ngày tháng, liên hệ). "Tên – Vị trí" trên một dòng cũng nhận.
+ * - Mỗi dòng trong mục là một phần tử; dòng tiêu đề không lấy; "Học vấn: …" (tiêu đề kèm nội dung) cũng nhận.
+ * - Tóm tắt chỉ lấy từ mục Mục tiêu/Giới thiệu; không có thì rỗng. Mục Kinh nghiệm chỉ ghi "chưa có kinh nghiệm" → rỗng.
+ * - Kỹ năng: tách theo dấu phẩy, thêm tên công nghệ quen thuộc có trong CV.
+ */
 function fakeExtract(ctx: ResumeContext) {
-  const lines = ctx.text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.slice(0, 400));
-  const pick = (re: RegExp) => lines.filter((l) => re.test(l)).slice(0, 20);
+  const lines = ctx.text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const sections: Record<SectionKey, string[]> = { summary: [], experience: [], projects: [], skills: [], education: [], languages: [] };
+  const header: string[] = [];
+  let current: SectionKey | null = null;
+  for (const line of lines) {
+    const heading = headingOf(line);
+    if (heading) {
+      current = heading;
+      continue;
+    }
+    const inline = inlineHeading(line);
+    if (inline) {
+      current = inline.key;
+      sections[inline.key].push(inline.rest);
+    } else if (current) {
+      sections[current].push(line);
+    } else {
+      header.push(line);
+    }
+  }
+
+  const named = header.filter((l) => !NOT_NAME.test(l) && l.length <= 120);
+  const split = named[0]?.split(/\s+[–|-]\s+/);
+  const [fullName, targetRole] = split && split.length >= 2 ? [split[0], split.slice(1).join(' – ')] : [named[0] ?? '', named[1] ?? ''];
+
   const lower = ctx.text.toLowerCase();
+  const skills: string[] = [];
+  const addSkill = (k: string) => {
+    if (k && !skills.some((x) => x.toLowerCase() === k.toLowerCase())) skills.push(k);
+  };
+  for (const line of sections.skills) line.split(/[,;]/).map((x) => x.trim()).forEach(addSkill);
+  FAKE_SKILLS.filter((k) => new RegExp(`(^|[^a-z])${k.toLowerCase().replace(/\./g, '\\.')}($|[^a-z])`).test(lower)).forEach(addSkill);
+
+  const experience = sections.experience.filter((l) => !NO_EXPERIENCE.test(l));
   return {
-    summary: (lines[0] ?? '').slice(0, 600),
-    experience: pick(/kinh nghiệm|thực tập|công ty|experience|intern/i),
-    projects: pick(/dự án|project/i),
-    skills: FAKE_SKILLS.filter((k) => new RegExp(`(^|[^a-z])${k.toLowerCase().replace(/\./g, '\\.')}($|[^a-z])`).test(lower)),
-    education: pick(/đại học|cao đẳng|trường|học vấn|university|college/i),
+    fullName,
+    targetRole,
+    summary: sections.summary.join(' '),
+    experience,
+    projects: sections.projects,
+    skills,
+    education: sections.education,
+    languages: sections.languages,
   };
 }
 

@@ -57,3 +57,12 @@ trước (cần runner chạy thật).
 Sau `prisma migrate deploy` (thêm cột `interview_tracks.interviewer_brief`), chạy `prisma db seed` để tạo vị trí
 `it/thiet-ke-he-thong` (cấp Junior, 4 tiêu chí, có hướng dẫn cho người phỏng vấn AI). Seed chỉ tạo khi chưa có; sửa hướng
 dẫn ở trang `/quan-tri/cau-hinh/[id]`, chạy lại seed không ghi đè.
+
+## Báo cáo theo khoảng ngày (FR-47)
+`prisma migrate deploy` thêm chỉ mục `practice_sessions_started_at_idx` (chỉ `CREATE INDEX`, không đổi dữ liệu). Trên bảng lớn,
+lệnh này khóa ghi bảng trong lúc tạo chỉ mục; ở quy mô hiện tại chỉ vài giây.
+
+## Trạng thái DB dev (2026-12-16)
+Đã chạy `prisma migrate deploy` (23 migration) và `prisma db seed` trên DB dev `interview`: có 3 vị trí, 20 tiêu chí, 12 đề và
+24 đáp án mẫu. Người dùng và buổi giữ nguyên. Sao lưu trước đó: `~/sao-luu-interview/truoc-FR47-20261216-194747.dump`.
+Production chưa chạy: khi deploy, chạy `prisma migrate deploy` rồi `prisma db seed`.

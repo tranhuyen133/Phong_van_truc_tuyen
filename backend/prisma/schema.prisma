@@ -293,6 +293,8 @@ model PracticeSession {
   codeRuns CodeRun[]
 
   @@index([userId, startedAt])
+  /// FR-47: báo cáo quản trị lọc theo khoảng ngày bắt đầu (mọi người dùng).
+  @@index([startedAt])
   @@map("practice_sessions")
 }
 
