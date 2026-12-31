@@ -51,6 +51,7 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
 | 15 | `feat/fr40-gop-y-cv` | `feat/fr37-2fa` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr37-2fa...feat/fr40-gop-y-cv |
 | 16 | `feat/fr46-nhat-ky-admin` | `feat/fr40-gop-y-cv` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr40-gop-y-cv...feat/fr46-nhat-ky-admin |
 | 17 | `feat/fr21-cau-hinh` | `feat/fr46-nhat-ky-admin` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr46-nhat-ky-admin...feat/fr21-cau-hinh |
+| 18 | `feat/fr45-de-code` | `feat/fr21-cau-hinh` | 3 | https://github.com/tranhuyen133/Phong_van_truc_tuyen/compare/feat/fr21-cau-hinh...feat/fr45-de-code |
 
 ### Mô tả PR (dán vào ô mô tả)
 
@@ -98,6 +99,12 @@ tab Commits khi base là nhánh ngay trên (đếm bằng `git rev-list --count 
     FR-46. **Có migration** `20261216220000_tieu_chi_bat_tat` (cột `rubric_criteria.active`). Chấm buổi bỏ tiêu chí đã tắt
     và lưu tên tiêu chí vào nhận xét. **Seed thôi ghi đè** vị trí/tiêu chí đã có (xem `docs/deploy.md`). Đổi 1 test cũ
     Playwright (thanh dưới quản trị 4 → 5 mục; bảng trong commit 6cfea66).
+18. **feat/fr45-de-code**: FR-45 quản trị đề vòng code (`/quan-tri/de`, `/quan-tri/de/moi`, `/quan-tri/de/[id]`): danh
+    sách lọc loại/độ khó; soạn đề (nội dung, xem trước, ngôn ngữ, code khởi đầu, đáp án mẫu chỉ quản trị viên thấy, tối đa
+    20 test); "Chạy thử đáp án" qua runner có sẵn; chỉ bật được đề đã kiểm, sửa nội dung thì mất kiểm; đề có buổi đang làm
+    thì không sửa được nội dung nhưng vẫn tắt được. Ghi nhật ký FR-46. **Có migration** `20261216230000_de_vong_code`
+    (bảng `question_references`, cột `questions.updated_at`, `verified_at`). **Seed chỉ tạo đề chưa có** và bổ sung đáp án
+    mẫu (xem `docs/deploy.md`). Không đổi test cũ.
 
 Lưu ý:
 - Nhánh `fix/e2e-tran-ngan-sach` (phiên khác) chứa commit 1e325cc sửa test trần ngân sách, chưa vào `main`; nên merge riêng.

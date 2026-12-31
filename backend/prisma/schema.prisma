@@ -107,10 +107,15 @@ model Question {
   trackSlugs String[]     @default([]) @map("track_slugs")
   levels     String[]     @default([])
   active     Boolean      @default(true)
+  /// FR-45: đặt tay mỗi lần sửa nội dung (không đổi khi bật/tắt); để biết nội dung có đổi trong lúc chạy thử đáp án.
+  updatedAt  DateTime     @default(now()) @map("updated_at")
+  /// FR-45: đáp án mẫu đã qua mọi test với nội dung hiện tại; null = chưa kiểm (không bật được).
+  verifiedAt DateTime?    @map("verified_at")
 
-  templates QuestionTemplate[]
-  testCases TestCase[]
-  sessions  PracticeSession[]
+  templates  QuestionTemplate[]
+  testCases  TestCase[]
+  sessions   PracticeSession[]
+  references QuestionReference[]
 
   @@map("questions")
 }
@@ -124,6 +129,18 @@ model QuestionTemplate {
 
   @@id([questionId, language])
   @@map("question_templates")
+}
+
+/// FR-45: đáp án mẫu theo ngôn ngữ. Chỉ ADMIN đọc; không bao giờ trả cho người tìm việc.
+model QuestionReference {
+  questionId String @map("question_id") @db.Uuid
+  language   String @db.VarChar(20)
+  code       String @db.Text
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, language])
+  @@map("question_references")
 }
 
 model TestCase {

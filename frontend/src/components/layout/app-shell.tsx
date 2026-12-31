@@ -37,6 +37,8 @@ const NAV_ADMIN: NavItem[] = [
   { href: '/quan-tri', label: 'Quản trị', short: 'Quản trị', icon: 'monitoring', ready: true },
   { href: '/quan-tri/thanh-toan', label: 'Thanh toán', short: 'Thanh toán', icon: 'payments', ready: true },
   { href: '/quan-tri/cau-hinh', label: 'Cấu hình', short: 'Cấu hình', icon: 'tune', ready: true },
+  // FR-45: chỉ ở thanh bên; trên điện thoại vào từ trang "Cấu hình vị trí" (thanh dưới đã đủ 5 mục).
+  { href: '/quan-tri/de', label: 'Đề vòng code', short: 'Đề', icon: 'code', ready: true, quick: false },
   { href: '/quan-tri/nhat-ky', label: 'Nhật ký', short: 'Nhật ký', icon: 'history', ready: true },
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];

@@ -31,6 +31,15 @@ describe('AppShell: điều hướng theo vai trò (spec quan-tri-chi-phi)', () 
     expect(screen.queryByRole('link', { name: /Cấu hình/ })).not.toBeInTheDocument();
   });
 
+  it('ADMIN: thanh bên có "Đề vòng code" (FR-45) trỏ /quan-tri/de; thanh dưới điện thoại không có (đủ 5 mục)', () => {
+    render(<AppShell user={{ ...base, role: 'ADMIN' }} onLogout={() => {}}>x</AppShell>);
+    const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' });
+    expect(within(nav).getByRole('link', { name: /Đề vòng code/ })).toHaveAttribute('href', '/quan-tri/de');
+    const quick = screen.getByRole('navigation', { name: 'Điều hướng nhanh' });
+    expect(within(quick).queryByRole('link', { name: /Đề/ })).not.toBeInTheDocument();
+    expect(within(quick).getAllByRole('link')).toHaveLength(5);
+  });
+
   it('người tìm việc: có mục "CV của tôi" (FR-38) trỏ /cv, ở cả thanh dưới trên điện thoại', () => {
     render(<AppShell user={{ ...base, role: 'JOB_SEEKER' }} onLogout={() => {}}>x</AppShell>);
     const main = screen.getByRole('navigation', { name: 'Điều hướng chính' });

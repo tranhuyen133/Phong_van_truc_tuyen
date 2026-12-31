@@ -28,6 +28,8 @@ interface DeMau {
   bodyMd: string;
   solutionMd: string;
   templates: Record<'python' | 'javascript', string>;
+  /** Đáp án mẫu (FR-45: lưu vào `question_references`, chỉ ADMIN thấy). */
+  reference: Record<'python' | 'javascript', string>;
   tests: { input: string; expectedOutput: string; isHidden: boolean }[];
 }
 
@@ -35,35 +37,40 @@ function loadDeMau(): DeMau[] {
   return JSON.parse(readFileSync(path.join(import.meta.dirname, 'de-mau.json'), 'utf8')) as DeMau[];
 }
 
-/** Spec vong-code: 12 đề cho backend và frontend. Tìm trùng theo tiêu đề; chạy lại thì cập nhật, không nhân đôi. */
+/**
+ * Spec vong-code: 12 đề cho backend và frontend. Tìm trùng theo tiêu đề.
+ * FR-45: đề đã có thì không ghi đè (quản trị viên có thể đã sửa trên trang `/quan-tri/de`); chỉ bổ sung đáp án mẫu còn thiếu.
+ */
 async function seedCodeProblems() {
   for (const d of loadDeMau()) {
-    const data = {
-      title: d.title,
-      bodyMd: d.bodyMd,
-      type: QuestionType.ALGORITHM,
-      difficulty: d.difficulty,
-      tags: d.tags,
-      solutionMd: d.solutionMd,
-      trackSlugs: ['backend', 'frontend'],
-      levels: d.levels,
-      active: true,
-    };
-    const templates = Object.entries(d.templates).map(([language, starterCode]) => ({ language, starterCode }));
-    const testCases = d.tests.map((t, i) => ({ ...t, sortOrder: i }));
+    const references = Object.entries(d.reference).map(([language, code]) => ({ language, code }));
     const exists = await prisma.question.findFirst({ where: { title: d.title }, select: { id: true } });
-    if (!exists) {
-      await prisma.question.create({ data: { ...data, templates: { create: templates }, testCases: { create: testCases } } });
+    if (exists) {
+      for (const r of references) {
+        await prisma.questionReference.upsert({
+          where: { questionId_language: { questionId: exists.id, language: r.language } },
+          update: {},
+          create: { questionId: exists.id, ...r },
+        });
+      }
       continue;
     }
-    await prisma.$transaction([
-      prisma.questionTemplate.deleteMany({ where: { questionId: exists.id } }),
-      prisma.testCase.deleteMany({ where: { questionId: exists.id } }),
-      prisma.question.update({
-        where: { id: exists.id },
-        data: { ...data, templates: { create: templates }, testCases: { create: testCases } },
-      }),
-    ]);
+    await prisma.question.create({
+      data: {
+        title: d.title,
+        bodyMd: d.bodyMd,
+        type: QuestionType.ALGORITHM,
+        difficulty: d.difficulty,
+        tags: d.tags,
+        solutionMd: d.solutionMd,
+        trackSlugs: ['backend', 'frontend'],
+        levels: d.levels,
+        active: true,
+        templates: { create: Object.entries(d.templates).map(([language, starterCode]) => ({ language, starterCode })) },
+        references: { create: references },
+        testCases: { create: d.tests.map((t, i) => ({ ...t, sortOrder: i })) },
+      },
+    });
   }
 }
 

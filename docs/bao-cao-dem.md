@@ -1,4 +1,4 @@
-# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46, FR-21 UI
+# Báo cáo mới nhất 2026-12-16 (khuya): Bước 3 đang làm — xong FR-44, FR-38, FR-39, FR-43, FR-37, FR-40, FR-46, FR-21 UI, FR-45
 
 **Tóm tắt:** bạn đã duyệt "theo đề xuất". Hai yêu cầu đầu tiên trong thứ tự đã xong, mỗi cái một nhánh đã push:
 - `feat/fr44-trang-thai` (FR-44, chỉ frontend):
@@ -46,7 +46,12 @@
   - Nhận xét cũ giữ tên tiêu chí lúc chấm (đổi tên sau không ảnh hưởng). Tiêu chí tắt không chấm buổi mới.
   - **Có migration** (cột `active` cho tiêu chí). **Seed không ghi đè nữa**: chạy lại seed giữ chỉnh sửa của bạn.
   - Mình tự chốt: bỏ "Nhân bản mẫu", mô tả 4 mức cho từng tiêu chí, công tắc "Bắt buộc", kéo thả của Stitch màn 44.
-- Kiểm (sau FR-21 UI): backend unit 373, e2e 302; frontend unit 430, Playwright 84 (2 cỡ màn). Lint/typecheck sạch.
+- `feat/fr45-de-code` (FR-45): trang "Đề vòng code" (`/quan-tri/de`; trên điện thoại vào từ trang Cấu hình).
+  - Thêm/sửa đề, test công khai và test ẩn, code khởi đầu và đáp án mẫu cho Python/JavaScript.
+  - Nút "Chạy thử đáp án" cho đáp án mẫu chạy qua mọi test. Chỉ đề qua hết mới bật được; sửa nội dung thì phải chạy lại.
+  - Đề đang có người làm dở: không sửa nội dung, vẫn tắt được. Người tìm việc không bao giờ nhận đáp án mẫu.
+  - **Có migration** (bảng đáp án mẫu, 2 cột thời gian). **Seed chỉ tạo đề chưa có**: chạy lại seed giữ chỉnh sửa của bạn.
+- Kiểm (sau FR-45): backend unit 373, e2e 310; frontend unit 440, Playwright 90 (2 cỡ màn). Lint/typecheck sạch.
 
 **Dễ hiểu:** tải CV giống đưa CV cho một người đọc hộ. Trước khi đưa, mình bôi đen số điện thoại và email. Người đọc ghi lại
 ý chính vào một tờ phiếu, bạn sửa tờ phiếu đó, còn bản CV gốc thì không giữ lại.
@@ -54,10 +59,10 @@
 **Một chỗ mình tự chốt (bạn đổi được):** thanh dưới trên điện thoại chỉ đủ chỗ 5 mục nên có "CV", bỏ "Gói". "Gói" vẫn có ở
 menu máy tính, trang Tài khoản và hộp hết lượt.
 
-**Còn lại theo thứ tự:** FR-45, FR-48, FR-41, FR-47.
+**Còn lại theo thứ tự:** FR-48, FR-41, FR-47.
 
 **Bạn cần làm:**
-- Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–14).
+- Tạo PR theo `docs/thu-tu-merge.md` (dòng 9–18).
 - Trước khi ra mắt: đặt `TOTP_ENC_KEY` trên máy chủ (`openssl rand -base64 32`); thiếu thì production không khởi động.
 - Tài khoản quản trị (kể cả `admin@demo.vn` ở máy dev) phải bật 2FA khi vào trang quản trị lần tới.
 - Tài khoản demo `timviec@demo.vn` trên DB `interview_test` đã bấm đồng ý CV khi mình thử; CV thử đã xóa; có thêm 1 buổi luyện thử (dùng CV) trên tài khoản đó.
