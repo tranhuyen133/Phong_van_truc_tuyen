@@ -14,7 +14,7 @@ import type { Prisma } from '@prisma/client';
 import { AiService } from '../ai/ai.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { readResumeText } from './resume-reader.js';
-import { parseExtracted, redactContacts, sniffKind, usableText, type ExtractedResume } from './resume-text.js';
+import { EMPTY_EXTRACTED, parseExtracted, redactContacts, sniffKind, usableText, type ExtractedResume } from './resume-text.js';
 import { ResumeUploadLimiter } from './resume-upload-limiter.js';
 
 export const MAX_RESUMES = 5;
@@ -43,11 +43,10 @@ export interface ResumeDetail extends ResumeSummary {
 
 const SUMMARY_SELECT = { id: true, title: true, confirmedAt: true, createdAt: true, updatedAt: true } as const;
 const DETAIL_SELECT = { ...SUMMARY_SELECT, text: true, extracted: true } as const;
-const EMPTY: ExtractedResume = { summary: '', experience: [], projects: [], skills: [], education: [] };
 
 /** Cột jsonb đọc ra là JsonValue: kiểm khuôn lại (dòng cũ hỏng thì coi như rỗng, không làm vỡ trang). */
 function toDetail(row: Omit<ResumeDetail, 'extracted'> & { extracted: Prisma.JsonValue }): ResumeDetail {
-  return { ...row, extracted: parseExtracted(row.extracted) ?? EMPTY };
+  return { ...row, extracted: parseExtracted(row.extracted) ?? EMPTY_EXTRACTED };
 }
 
 /** Tên CV từ trường title, hoặc tên file bỏ đuôi; rỗng thì "CV của tôi". */

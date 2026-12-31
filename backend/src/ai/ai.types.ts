@@ -23,6 +23,8 @@ export interface TurnContext {
   trackName: string;
   level: string;
   jdText: string | null;
+  /** FR-39: bản chép tóm tắt CV của buổi; không có = buổi không dùng CV. */
+  resumeSnapshot?: string | null;
   mainQuestionCount: number;
   /** Câu chính hiện tại, đếm từ 1 (0 khi chưa hỏi câu nào). */
   questionIndex: number;

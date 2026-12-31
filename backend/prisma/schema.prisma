@@ -242,6 +242,8 @@ model PracticeSession {
   language          PracticeLanguage
   mainQuestionCount Int              @map("main_question_count")
   jdText            String?          @map("jd_text")
+  /// FR-39: bản chép tóm tắt CV lúc tạo buổi (≤ 3.600 ký tự). Không khóa ngoại: sửa/xóa CV không đổi buổi cũ.
+  resumeSnapshot    String?          @map("resume_snapshot")
   status            PracticeStatus   @default(IN_PROGRESS)
   startedAt         DateTime         @default(now()) @map("started_at")
   endedAt           DateTime?        @map("ended_at")
