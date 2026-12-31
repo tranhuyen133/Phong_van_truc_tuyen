@@ -456,8 +456,6 @@ export class PracticeService {
       mainQuestionCount: s.mainQuestionCount,
       questionIndex,
       followUpsOnCurrent: followUps,
-      // Lượt stream dùng danh sách StreamAction riêng (tham số của streamTurn); trường này chỉ AI giả còn đọc.
-      allowedActions: [],
       transcript: toTranscript(s.turns),
       ...(code ? { code } : {}),
     };

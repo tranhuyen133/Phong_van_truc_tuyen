@@ -58,6 +58,8 @@ function Room({ session }: { session: AppSession }) {
   const [pending, setPending] = useState<string | null>(null);
   /** Lượt AI đang hiện dần: null = không có; '' = đang chờ mẩu đầu ("AI đang suy nghĩ"). */
   const [aiText, setAiText] = useState<string | null>(null);
+  /** Lượt AI đã lưu (done), hiện tạm tới khi tải lại buổi xong: không nháy mất rồi hiện lại (review PR C lỗi 8). */
+  const [finished, setFinished] = useState<Pick<Turn, 'kind' | 'text'> | null>(null);
   const [error, setError] = useState<RoomError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -140,6 +142,8 @@ function Room({ session }: { session: AppSession }) {
       }
       try {
         await reload();
+        setPending(null);
+        setFinished(null);
       } catch (err) {
         if (mountedRef.current) {
           setError({ message: `Không tải lại được buổi. ${messageOf(err)}`, retry: () => void afterTurn(done) });
@@ -227,6 +231,7 @@ function Room({ session }: { session: AppSession }) {
         if (streamRef.current === ac) streamRef.current = null;
       }
       setAiText(null);
+      setFinished({ kind: done.kind, text: done.text });
       // Thiết lập (có thể có JD) chỉ cần cho "Thử lại" câu đầu: xong thì xóa (review PR C lỗi 6).
       try {
         sessionStorage.removeItem(setupKey(id));
@@ -309,8 +314,9 @@ function Room({ session }: { session: AppSession }) {
       if (streamRef.current === ac) streamRef.current = null;
     }
     // Lượt đã lưu trên server: từ đây lỗi chỉ là lỗi tải lại (afterTurn tự báo), không gửi lại câu trả lời.
+    // Giữ câu trả lời và câu AI trên màn tới khi tải lại xong (afterTurn xóa).
     setAiText(null);
-    setPending(null);
+    setFinished({ kind: done.kind, text: done.text });
     await afterTurn(done);
   }
 
@@ -388,6 +394,7 @@ function Room({ session }: { session: AppSession }) {
         ))}
         {pending !== null && <Bubble turn={{ speaker: 'USER', kind: 'ANSWER', text: pending }} />}
         {aiText === '' && <Waiting>AI đang suy nghĩ…</Waiting>}
+        {finished && <Bubble turn={{ speaker: 'AI', kind: finished.kind, text: finished.text }} />}
         {aiText && <Bubble turn={{ speaker: 'AI', kind: 'QUESTION', text: aiText }} live />}
         {grading && <Waiting>Đang chấm điểm buổi luyện…</Waiting>}
       </ol>

@@ -1,5 +1,4 @@
 /** Kiểu dữ liệu trao đổi giữa nghiệp vụ luyện tập và AI Service. */
-export type TurnAction = 'FOLLOW_UP' | 'NEXT_QUESTION' | 'CLOSE';
 
 export interface TranscriptLine {
   speaker: 'AI' | 'USER';
@@ -28,15 +27,8 @@ export interface TurnContext {
   /** Câu chính hiện tại, đếm từ 1 (0 khi chưa hỏi câu nào). */
   questionIndex: number;
   followUpsOnCurrent: number;
-  /** Nghiệp vụ quyết định hành động nào hợp lệ; AI chỉ được chọn trong số này. */
-  allowedActions: TurnAction[];
   transcript: TranscriptLine[];
   code?: CodeContext;
-}
-
-export interface TurnResult {
-  action: TurnAction;
-  text: string;
 }
 
 export interface ScoreContext {
