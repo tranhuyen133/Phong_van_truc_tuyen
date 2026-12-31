@@ -1389,3 +1389,7 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   chạy, nên yêu cầu thứ hai đến ngay sau khi khóa nhả vẫn lọt. Nay trong khóa còn kiểm: có buổi cùng thiết lập tạo trong 10 giây qua thì 409.
   Không đổi DB. Test tái hiện viết trước, đỏ rồi mới sửa; file e2e này chạy 6 lần liền đều xanh.
   Test: backend 454/454, e2e 421/421, frontend 593/593; lint, typecheck sạch. Không đổi frontend nên không chạy lại Playwright.
+- **Sửa trang Tiến bộ: chọn loại buổi khi trang đang tải** (`progress-page.tsx`; có từ PR #43). Tìm thấy khi CI của PR #46 đỏ ngẫu nhiên: test kiểm loại
+  đang chọn trước khi dữ liệu về. Trên giao diện cũng có lỗi thật: bấm "Hỏi đáp" lúc đang tải thì bị bỏ qua; bấm "Viết code" lúc đang tải
+  rồi quay lại "Hỏi đáp" thì không tải được. Viết hai test đỏ trước rồi sửa; test cũ nay chờ đúng lúc, điều kiểm giữ nguyên.
+  Test: backend 454/454, e2e 421/421; frontend 595/595; Playwright 122/122; lint, typecheck sạch.

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
@@ -26,6 +26,9 @@ const KINDS: { value: Kind; label: string; empty: string; tone: BadgeTone }[] = 
   { value: 'CODE', label: 'Viết code', empty: 'vòng code', tone: 'primary' },
   { value: 'DESIGN', label: 'Thiết kế hệ thống', empty: 'thiết kế hệ thống', tone: 'accent' },
 ];
+const kindOfTrack = (slug: string | undefined): Kind => (slug === DESIGN_SLUG ? 'DESIGN' : 'VERBAL');
+/** Vị trí gần nhất thuộc loại hỏi đáp hoặc thiết kế hệ thống. */
+const latestOf = (tracks: Progress['practicedTracks'], kind: Kind) => tracks.find((t) => kindOfTrack(t.slug) === kind);
 const kindInfo = (kind: Kind) => KINDS.find((k) => k.value === kind) ?? KINDS[0];
 
 type Track = Progress['practicedTracks'][number];
@@ -42,8 +45,10 @@ function View({ session }: { session: AppSession }) {
   const [query, setQuery] = useState<{ trackId?: string; limit: number; mode?: 'CODE' }>({ limit: 8 });
   /** Loại người dùng đã chọn; null = theo buổi gần nhất. */
   const [picked, setPicked] = useState<Kind | null>(null);
-  /** Các vị trí đã có buổi hỏi đáp được chấm (gồm Thiết kế hệ thống), mới nhất trước. */
-  const [verbalTracks, setVerbalTracks] = useState<Track[]>([]);
+  /** Bản đọc được trong lời gọi API đang chờ: người dùng có thể chọn loại trước khi dữ liệu về. */
+  const pickedRef = useRef<Kind | null>(null);
+  /** Các vị trí đã có buổi hỏi đáp được chấm (gồm Thiết kế hệ thống), mới nhất trước; null = chưa tải được. */
+  const [verbalTracks, setVerbalTracks] = useState<Track[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,8 +56,17 @@ function View({ session }: { session: AppSession }) {
       .get(session.token, query)
       .then((p) => {
         if (cancelled) return;
+        if (query.mode !== 'CODE') {
+          setVerbalTracks(p.practicedTracks);
+          const want = pickedRef.current;
+          // Chỉ đổi ở lần tải chưa chỉ định vị trí, nên không bao giờ tải lặp.
+          const target = want && !query.trackId && kindOfTrack(p.track?.slug) !== want ? latestOf(p.practicedTracks, want) : undefined;
+          if (target) {
+            setQuery({ trackId: target.id, limit: query.limit });
+            return;
+          }
+        }
         setData(p);
-        if (query.mode !== 'CODE') setVerbalTracks(p.practicedTracks);
       })
       .catch((err: unknown) => !cancelled && setError(messageOf(err)));
     return () => {
@@ -71,17 +85,18 @@ function View({ session }: { session: AppSession }) {
     };
   }, [session.token]);
 
-  const kind: Kind = picked ?? (data?.track?.slug === DESIGN_SLUG ? 'DESIGN' : 'VERBAL');
-  const design = verbalTracks.find((t) => t.slug === DESIGN_SLUG);
-  const positions = kind === 'CODE' ? (data?.practicedTracks ?? []) : verbalTracks.filter((t) => t !== design);
+  const kind: Kind = picked ?? kindOfTrack(data?.track?.slug);
+  const design = latestOf(verbalTracks ?? [], 'DESIGN');
+  const positions = kind === 'CODE' ? (data?.practicedTracks ?? []) : (verbalTracks ?? []).filter((t) => t !== design);
   // Đã có danh sách vị trí hỏi đáp nên biết ngay loại nào trống, khỏi gọi API.
   const nothing = data !== null && ((kind === 'DESIGN' && !design) || (kind === 'VERBAL' && positions.length === 0));
   const empty = nothing || (data !== null && data.points.length === 0);
   const trackId = data?.track?.id;
 
   function choose(next: Kind) {
-    if (next === kind) return;
+    if (next === picked || (data && next === kind)) return;
     setPicked(next);
+    pickedRef.current = next;
     setError(null);
     const limit = query.limit;
     if (next === 'CODE') {
@@ -89,7 +104,14 @@ function View({ session }: { session: AppSession }) {
       setQuery({ limit, mode: 'CODE' });
       return;
     }
-    const target = next === 'DESIGN' ? design : verbalTracks.find((t) => t.slug !== DESIGN_SLUG);
+    if (!verbalTracks) {
+      // Chưa biết có những vị trí nào. Lần tải đầu còn chạy thì chờ nó; đã bị thay bằng vòng code hoặc bị lỗi thì tải lại.
+      if (query.mode !== 'CODE' && !error) return;
+      setData(null);
+      setQuery({ limit });
+      return;
+    }
+    const target = latestOf(verbalTracks, next);
     if (!target) return;
     setData(null);
     setQuery({ trackId: target.id, limit });

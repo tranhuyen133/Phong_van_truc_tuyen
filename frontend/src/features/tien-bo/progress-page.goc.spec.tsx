@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authApi, progressApi, type Progress } from '@/lib/api';
@@ -39,20 +39,59 @@ describe('Tiến bộ theo loại buổi (spec goc-luyen-tap)', () => {
     api();
     render(<ProgressPage />);
     const types = await screen.findByRole('radiogroup', { name: 'Loại buổi' });
-    expect(await within(types).findByRole('radio', { name: 'Thiết kế hệ thống' })).toBeChecked();
+    // Nút hiện trước khi có dữ liệu, nên chờ tới lúc loại này được chọn.
+    expect(await within(types).findByRole('radio', { name: 'Thiết kế hệ thống', checked: true })).toBeChecked();
     expect(screen.queryByRole('radiogroup', { name: 'Vị trí' })).toBeNull();
   });
 
   it('chuyển Hỏi đáp: gọi vị trí hỏi đáp gần nhất; chuyển Viết code: gọi mode CODE, bảng lịch sử ghi loại', async () => {
     const get = api();
     render(<ProgressPage />);
-    await userEvent.click(await screen.findByRole('radio', { name: 'Hỏi đáp' }));
+    await screen.findByRole('radio', { name: 'Thiết kế hệ thống', checked: true });
+    await userEvent.click(screen.getByRole('radio', { name: 'Hỏi đáp' }));
     expect(get).toHaveBeenLastCalledWith('tok', { trackId: 't-be', limit: 8 });
     await userEvent.click(screen.getByRole('radio', { name: 'Viết code' }));
     expect(get).toHaveBeenLastCalledWith('tok', { limit: 8, mode: 'CODE' });
     expect(await screen.findByRole('heading', { name: 'Điểm 1 tiêu chí theo thời gian' })).toBeInTheDocument();
     const rows = within(screen.getByRole('region', { name: 'Lịch sử buổi luyện' })).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Viết code');
+  });
+
+  describe('chọn loại khi trang còn đang tải', () => {
+    /** Lần gọi đầu treo tới khi `done()`; các lần sau như backend giả thường. */
+    function slowFirst() {
+      let done = () => {};
+      const get = vi.spyOn(progressApi, 'get').mockImplementation((_t, q = {}) => {
+        const track = q.trackId === 't-be' ? be : sd;
+        const res =
+          q.mode === 'CODE'
+            ? progress({ criteria: [{ key: 'dung', name: 'Đúng đắn' }] })
+            : progress({ track: { ...track, nameEn: '' }, practicedTracks: [{ ...sd, sessions: 1 }, { ...be, sessions: 3 }] });
+        return get.mock.calls.length > 1 ? Promise.resolve(res) : new Promise((r) => (done = () => r(res)));
+      });
+      return { get, done: () => act(async () => done()) };
+    }
+
+    it('bấm Hỏi đáp: giữ lựa chọn, tải vị trí hỏi đáp, không nhảy sang Thiết kế hệ thống', async () => {
+      const { get, done } = slowFirst();
+      render(<ProgressPage />);
+      await userEvent.click(await screen.findByRole('radio', { name: 'Hỏi đáp' }));
+      await done();
+      expect(await screen.findByRole('region', { name: 'Lịch sử buổi luyện' })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'Hỏi đáp' })).toBeChecked();
+      expect(get).toHaveBeenLastCalledWith('tok', { trackId: 't-be', limit: 8 });
+    });
+
+    it('bấm Viết code rồi quay lại Hỏi đáp: vẫn tải được hỏi đáp', async () => {
+      const { get } = slowFirst();
+      render(<ProgressPage />);
+      await userEvent.click(await screen.findByRole('radio', { name: 'Viết code' }));
+      await screen.findByRole('region', { name: 'Lịch sử buổi luyện' });
+      await userEvent.click(screen.getByRole('radio', { name: 'Hỏi đáp' }));
+      await waitFor(() => expect(get).toHaveBeenLastCalledWith('tok', { trackId: 't-be', limit: 8 }));
+      expect(await screen.findByRole('region', { name: 'Lịch sử buổi luyện' })).toBeInTheDocument();
+      expect(screen.queryByText(/Bạn chưa có buổi/)).toBeNull();
+    });
   });
 
   it('chỉ mới làm vòng code: loại Hỏi đáp báo trống nhưng vẫn chuyển sang Viết code xem được', async () => {
@@ -67,7 +106,7 @@ describe('Tiến bộ theo loại buổi (spec goc-luyen-tap)', () => {
     const get = vi.spyOn(progressApi, 'get').mockResolvedValue(progress());
     render(<ProgressPage />);
     await userEvent.click(await screen.findByRole('radio', { name: 'Thiết kế hệ thống' }));
-    expect(screen.getByText(/Bạn chưa có buổi thiết kế hệ thống nào được chấm/)).toBeInTheDocument();
+    expect(await screen.findByText(/Bạn chưa có buổi thiết kế hệ thống nào được chấm/)).toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(1);
   });
 
