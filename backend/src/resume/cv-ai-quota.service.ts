@@ -4,7 +4,7 @@ import { vnDay } from '../common/vn-time.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** FR-40, FR-41: hạn mức lượt AI cho CV mỗi ngày (giờ VN), dùng chung cho góp ý CV và thư xin việc. */
-export const CV_AI_FREE_DAILY = 2;
+export const CV_AI_FREE_DAILY = 10;
 export const CV_AI_PRO_DAILY = 10;
 
 export interface CvAiQuota {

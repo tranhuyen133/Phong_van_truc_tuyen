@@ -5,6 +5,7 @@ import { AiProvider } from './ai.provider.js';
 import type { AiConfig } from './ai.service.js';
 import { AnthropicAiProvider } from './anthropic-ai.provider.js';
 import { FakeAiProvider } from './fake-ai.provider.js';
+import { GeminiAiProvider } from './gemini-ai.provider.js';
 
 /**
  * Chọn nhà cung cấp AI theo biến môi trường. Khóa chỉ có khoảng trắng tính là thiếu.
@@ -12,6 +13,11 @@ import { FakeAiProvider } from './fake-ai.provider.js';
  * Lớp phòng thủ thứ hai cho đường không qua main.ts (e2e, seed); đường chính đã chặn ở config/env-check.ts.
  */
 export function createAiProvider(env: NodeJS.ProcessEnv, config: AiConfig): AiProvider {
+  const geminiKey = env.GEMINI_API_KEY?.trim();
+  if (geminiKey && config.models.turn.startsWith('gemini-')) {
+    return new GeminiAiProvider(geminiKey, config.models);
+  }
+
   const apiKey = env.AI_API_KEY?.trim();
   if (!apiKey) {
     if (requiresProductionConfig(env)) {
