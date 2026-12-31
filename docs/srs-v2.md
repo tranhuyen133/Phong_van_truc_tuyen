@@ -125,6 +125,9 @@ Trường hợp lỗi:
 | FR-35 | Chạy code trong sandbox tách riêng khỏi máy chủ ứng dụng (dùng lại `infra/sandbox/`) | Sau | vong-code |
 | FR-36 | AI đọc code đã nộp, hỏi về độ phức tạp, cách mở rộng; chấm chất lượng code | Sau | vong-code |
 
+FR-37–FR-48 (CV, 2FA, thông báo, trạng thái hệ thống, quản lý đề, nhật ký, báo cáo, thiết kế hệ thống): xem
+`docs/srs-v2-bo-sung.md` (đã duyệt 2026-12-16).
+
 **Nhà cung cấp giọng nói (chốt 2026-12-11): thử phương án B trước, phương án A dự phòng.**
 - **B (ưu tiên, ≈ 0,16 USD/buổi 20 phút):** STT bằng ElevenLabs Scribe realtime (0,22 USD/giờ), TTS bằng Google Chirp 3 HD.
   Chỉ dùng B nếu bài thử bên dưới đạt cả ba: ElevenLabs realtime nhận tốt tiếng Việt ba miền có chen thuật ngữ IT;
@@ -146,8 +149,9 @@ Trường hợp lỗi:
 - Toàn bộ hướng doanh nghiệp của `docs/srs.md`: tổ chức, mời thành viên, phỏng vấn viên, ứng viên vào bằng link, đặt lịch,
   email .ics, phòng chờ, video/audio/chat người–người, editor cộng tác (Yjs), ghi hình và phát lại, bảng vẽ,
   tín hiệu liêm chính, scorecard người chấm, báo cáo tổ chức (FR1–FR12 cũ).
-- Từ phần mở rộng cũ: luyện cặp với người thật (FR15), đọc/chấm CV (FR16), viết CV (FR17), các mở rộng FR18.
-- Đăng nhập Google/GitHub, 2FA.
+- Từ phần mở rộng cũ: luyện cặp với người thật (FR15), viết CV (FR17, hoãn: FR-42), các mở rộng FR18. Đọc/góp ý CV đã đưa vào
+  phạm vi (FR-38–FR-41, `docs/srs-v2-bo-sung.md`, duyệt 2026-12-16).
+- Đăng nhập Google/GitHub. (2FA đã đưa vào phạm vi: FR-37.)
 - Giao diện tiếng Anh (đã chốt: giao diện chỉ tiếng Việt; nội dung buổi vẫn chọn được tiếng Anh).
 - Ngành ngoài IT (khung cấu hình có sẵn, chưa có dữ liệu).
 

@@ -1,3 +1,22 @@
+# Báo cáo mới nhất 2026-12-16 (tối): "lấy hết giao diện" — Bước 1 và Bước 2
+
+**Tóm tắt:** đã phân loại 35 màn Stitch chưa dựng và viết yêu cầu bổ sung. **Chưa code.** Đang dừng chờ bạn duyệt hai file:
+- `docs/thiet-ke/phan-loai-man.md`: mỗi màn một dòng, loại A (làm được cho người tìm việc), A nửa (lấy một phần), B (chỉ cho
+  doanh nghiệp cũ, không làm). Kết quả: A 6 màn, A nửa 12 màn, B 17 màn.
+- `docs/srs-v2-bo-sung.md`: 12 yêu cầu mới FR-37–FR-48, mỗi cái có tiêu chí chấp nhận, ảnh hưởng DB, chi phí AI, ưu tiên, công.
+  Tổng khoảng 33 ngày công (chưa tính soạn CV, đề xuất hoãn).
+
+**Dễ hiểu:** giống dọn tủ quần áo. Đồ hợp với mình (A) giữ lại; đồ sửa lại mặc được (A nửa) thì sửa; đồ của người khác
+(B: lịch phỏng vấn, scorecard, phòng chờ của nhà tuyển dụng) thì không giữ.
+
+**Bạn cần làm:** trả lời 10 câu D1–D10 ở mục 4 của `docs/srs-v2-bo-sung.md` (trả lời "theo đề xuất" là đủ). Ba câu có thư viện
+mới cần bạn duyệt: `unpdf`, `mammoth` (đọc CV), `qrcode` (mã QR cho 2FA).
+
+**Bước 3 của yêu cầu:** 3.1 (FR-07 PR C) và 3.4 (hạ tầng) đã xong ở các nhánh chờ merge; 3.2 màn 13 vẫn chặn bởi bài đo
+giọng nói. Nhánh: `docs/bo-sung-yeu-cau` (PR 9 trong `docs/thu-tu-merge.md`).
+
+---
+
 # Báo cáo lượt chạy 2026-12-16: phần còn lại theo `docs/srs-v2.md`
 
 Tóm tắt một câu: phần code trong phạm vi đã xong và đã push lên 4 nhánh mới (cùng 3 nhánh có từ trước), **chưa nhánh nào vào
