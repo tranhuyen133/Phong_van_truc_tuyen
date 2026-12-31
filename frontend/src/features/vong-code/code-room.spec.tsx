@@ -6,6 +6,7 @@ import { saveToken } from '@/lib/session';
 import { resetNavigation, router, setParams } from '@/test/mocks';
 import { me } from '../luyen-tap/fixtures';
 import { PracticeRoom } from '../luyen-tap/practice-room';
+import { setOnline } from '@/test/mang';
 import { codeSession, problem, runOutcome, submitOutcome } from './fixtures';
 
 vi.mock('next/navigation', async () => {
@@ -244,5 +245,14 @@ describe('Phòng vòng code (/luyen-tap/[id], buổi CODE)', () => {
     const tabs = screen.getByRole('radiogroup', { name: 'Phần của phòng code' });
     expect(within(tabs).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Đề', 'Code', 'Trao đổi']);
     expect(screen.getByText('Nên dùng máy tính cho vòng code')).toBeInTheDocument();
+  });
+
+  it('FR-44: mất mạng → dải báo "Mất kết nối", code đang viết vẫn còn', async () => {
+    render(<PracticeRoom />);
+    await editor();
+    act(() => setOnline(false));
+    expect(screen.getByText(/Mất kết nối/)).toBeInTheDocument();
+    act(() => setOnline(true));
+    expect(screen.queryByText(/Mất kết nối/)).toBeNull();
   });
 });

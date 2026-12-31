@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, authApi, practiceApi, type TurnDone } from '@/lib/api';
 import { saveToken } from '@/lib/session';
 import { resetNavigation, router, setParams } from '@/test/mocks';
+import { setOnline } from '@/test/mang';
 import { me, session } from './fixtures';
 import { PracticeRoom, RETRY_DELAY_MS, setupKey } from './practice-room';
 
@@ -25,6 +26,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  setOnline(true, false);
 });
 
 const afterAnswer = session({
@@ -477,5 +479,36 @@ describe('PracticeRoom (/luyen-tap/[id])', () => {
     render(<PracticeRoom />);
     expect(await screen.findByText('Không tìm thấy buổi luyện')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Về danh sách buổi/ })).toHaveAttribute('href', '/luyen-tap');
+  });
+
+  it('FR-44: mất mạng → dải báo "Mất kết nối"; có mạng lại → dải báo ẩn', async () => {
+    render(<PracticeRoom />);
+    await screen.findByLabelText('Câu trả lời của bạn');
+    expect(screen.queryByText(/Mất kết nối/)).toBeNull();
+    act(() => setOnline(false));
+    expect(screen.getByText(/Mất kết nối/)).toBeInTheDocument();
+    act(() => setOnline(true));
+    expect(screen.queryByText(/Mất kết nối/)).toBeNull();
+  });
+
+  it('FR-44: chữ đang gõ được giữ khi mở lại phòng (tải lại trang)', async () => {
+    const { unmount } = render(<PracticeRoom />);
+    await userEvent.type(await screen.findByLabelText('Câu trả lời của bạn'), 'Đang gõ dở');
+    unmount();
+    render(<PracticeRoom />);
+    expect(await screen.findByLabelText('Câu trả lời của bạn')).toHaveValue('Đang gõ dở');
+  });
+
+  it('FR-44: gửi xong (done) thì xóa bản nháp; mở lại phòng ô trả lời trống', async () => {
+    const s = controlledStream();
+    vi.spyOn(practiceApi, 'answerStream').mockImplementation(s.impl);
+    const { unmount } = render(<PracticeRoom />);
+    await typeAndSend('Là kiểu thiết kế API');
+    vi.mocked(practiceApi.get).mockResolvedValue(afterAnswer);
+    await s.done(doneOf());
+    expect(await screen.findByText('Cho ví dụ?')).toBeInTheDocument();
+    unmount();
+    render(<PracticeRoom />);
+    expect(await screen.findByLabelText('Câu trả lời của bạn')).toHaveValue('');
   });
 });

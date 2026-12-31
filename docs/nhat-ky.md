@@ -901,3 +901,12 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
 - Viết `docs/srs-v2-bo-sung.md`: FR-37–FR-48 kèm tiêu chí chấp nhận, DB, chi phí AI (đơn giá NFR-09), ưu tiên, công, thứ tự,
   10 câu cần quyết (D1–D10). Chưa code; dừng chờ duyệt theo yêu cầu.
 - Chỉ đổi tài liệu, không chạy test (không có code thay đổi).
+
+## 2026-12-16 — FR-44 trạng thái hệ thống (nhánh `feat/fr44-trang-thai`)
+- Spec `specs/trang-thai-he-thong/spec.md` (cụ thể hóa FR-44 đã duyệt).
+- TDD: 12 test mới đỏ trước (useOnline, EmptyState, phòng luyện mất mạng + giữ nháp, phòng code mất mạng, hộp hết lượt miễn
+  phí/Pro/lỗi). Hai test hộp hết lượt sửa thứ tự giả lập hạn mức (test mới viết, chưa có trước).
+- Code: `use-online.ts`, `OfflineBanner`, nháp `nhap:<id>` trong sessionStorage, `EmptyState` (4 nơi, giữ câu cũ),
+  `QuotaDialog` khi tạo buổi 429 (gói lấy từ `/billing/me`). Không đổi backend.
+- Kiểm: typecheck, lint sạch; unit frontend 324/324, backend 292/292; Playwright 66/66 (thêm 1 test × 2 cỡ màn).
+  Không chạy lại e2e backend vì không đổi backend.

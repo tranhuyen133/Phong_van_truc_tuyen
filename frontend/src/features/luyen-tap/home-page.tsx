@@ -6,6 +6,7 @@ import { ProtectedPage, type AppSession } from '@/components/layout/protected-pa
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LineChart } from '@/components/ui/line-chart';
@@ -112,9 +113,7 @@ function Home({ session }: { session: AppSession }) {
         {!recent ? (
           !error && <Skeleton className="h-48 w-full" />
         ) : recent.length === 0 ? (
-          <Card className="p-gutter-lg font-body text-body-md text-on-surface-variant">
-            Chưa có buổi nào. Luyện buổi đầu tiên để xem AI nhận xét bạn ra sao.
-          </Card>
+          <EmptyState icon="forum">Chưa có buổi nào. Luyện buổi đầu tiên để xem AI nhận xét bạn ra sao.</EmptyState>
         ) : (
           <Card>
             <ul className="divide-y divide-outline">

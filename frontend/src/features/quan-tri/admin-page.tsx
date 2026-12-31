@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { ProtectedPage, type AppSession } from '@/components/layout/protected-page';
 import { Alert } from '@/components/ui/alert';
@@ -185,7 +186,9 @@ function SessionsCard({ data }: { data: UsageReport }) {
         <p className="font-label text-label-lg text-on-surface-variant">{total.toLocaleString('vi-VN')} buổi trong tháng</p>
       </div>
       {total === 0 ? (
-        <p className="font-body text-body-md text-on-surface-variant">Chưa có buổi nào trong tháng này.</p>
+        <EmptyState icon="bar_chart" inline>
+          Chưa có buổi nào trong tháng này.
+        </EmptyState>
       ) : (
         // Điện thoại: cuộn ngang trong khung biểu đồ, trang không cuộn ngang.
         <div className="overflow-x-auto">
