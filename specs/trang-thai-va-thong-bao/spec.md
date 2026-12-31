@@ -1,6 +1,6 @@
 # Trạng thái hệ thống, bảng thông báo và 4 màn điện thoại (màn 46–51)
 
-Trạng thái: **Đã duyệt** (2026-12-31, người dùng: "Duyệt, làm GĐ 1"; câu hỏi mở theo đề xuất). Giai đoạn 1 xong; giai đoạn 2 chờ người dùng bảo. Nguồn: 3 ảnh Stitch người dùng gửi, bản lưu ở `docs/thiet-ke/chung/` và `docs/thiet-ke/mobile/`.
+Trạng thái: **Đã duyệt** (2026-12-31, người dùng: "Duyệt, làm GĐ 1"; câu hỏi mở theo đề xuất). Giai đoạn 1 và 2 đều xong (2026-12-31). Nguồn: 3 ảnh Stitch người dùng gửi, bản lưu ở `docs/thiet-ke/chung/` và `docs/thiet-ke/mobile/`.
 Nối tiếp `specs/trang-loi`, `specs/trang-thai-he-thong`, `specs/thong-bao`, `specs/khong-gian-phong-van-vien`. Chỗ mình đề xuất ghi **[đề xuất]**.
 
 ## Mục tiêu
@@ -83,6 +83,8 @@ Người dùng gặp lỗi thì biết phải làm gì; bấm chuông là thấy
   Máy chủ tắt đúng lúc đó thì khi bật lại vẫn gửi nếu buổi chưa bắt đầu.
 - Chuông hỏi lại mỗi 60 giây, nên thông báo có thể chậm khoảng 2 phút.
 - Xóa ứng viên thì xóa luôn thông báo về các buổi của người đó.
+- **[mình chốt khi làm]** Mỗi vai trò chỉ thấy loại thông báo của mình: người bị thu hồi vai trò phỏng vấn viên không còn đọc được tên ứng viên.
+- **[mình chốt khi làm]** "Chưa từng có buổi nào" nhận biết bằng việc nhóm chưa có ứng viên nào, để không phải thêm API.
 
 ## Giới hạn
 - Không thư viện mới, không gọi AI, không đọc hay sửa `.env`. Chỉ dùng token và component có sẵn.
@@ -97,13 +99,13 @@ Giai đoạn 1:
 - [x] Hộp hết lượt hiện đúng số buổi của gói; API gói lỗi thì không hiện số.
 
 Giai đoạn 2:
-- [ ] Lịch hôm nay: buổi 23:30 và 00:30 giờ Việt Nam rơi đúng ngày; buổi mình không tham gia không hiện.
-- [ ] "Vào phòng" không hiện ở phút thứ 11 trước giờ, hiện ở phút thứ 10.
-- [ ] Việc nền chạy hai lần chỉ tạo một thông báo cho mỗi người.
-- [ ] Không đọc hay đánh dấu được thông báo của người khác (404); ADMIN gọi `/notifications` → 403.
-- [ ] Xóa ứng viên thì không còn thông báo về buổi của người đó.
+- [x] Lịch hôm nay: buổi 23:30 và 00:30 giờ Việt Nam rơi đúng ngày; buổi mình không tham gia không hiện.
+- [x] "Vào phòng" không hiện ở phút thứ 11 trước giờ, hiện ở phút thứ 10.
+- [x] Việc nền chạy hai lần chỉ tạo một thông báo cho mỗi người.
+- [x] Không đọc hay đánh dấu được thông báo của người khác (404); ADMIN gọi `/notifications` → 403.
+- [x] Xóa ứng viên thì không còn thông báo về buổi của người đó.
 
-Cả hai (đánh dấu cho giai đoạn 1):
+Cả hai:
 - [x] Toàn bộ test, lint, typecheck xanh. Đổi test cũ thì ghi bảng "test cũ / test mới / điều kiểm" vào commit.
 - [x] Playwright 1366 và 390px, đặt cạnh ảnh Stitch, liệt kê chỗ khác.
 

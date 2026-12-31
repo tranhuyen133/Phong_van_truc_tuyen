@@ -39,6 +39,25 @@ describe('describeNotification (FR-43: chữ do frontend dựng từ loại + id
   });
 });
 
+describe('thông báo của phỏng vấn viên (spec trang-thai-va-thong-bao, giai đoạn 2)', () => {
+  const about = { candidateName: 'Nguyễn Lan', title: 'Phỏng vấn Backend', startsAt: '2027-01-05T07:00:00.000Z' };
+  it.each([
+    ['INTERVIEW_ASSIGNED', 'Bạn được thêm vào buổi phỏng vấn Nguyễn Lan lúc 14:00 ngày 05/01/2027.', 'info'],
+    ['INVITE_ACCEPTED', 'Nguyễn Lan đã xác nhận tham gia buổi "Phỏng vấn Backend".', 'success'],
+    ['INVITE_DECLINED', 'Nguyễn Lan đã từ chối buổi "Phỏng vấn Backend".', 'error'],
+    ['INTERVIEW_SOON', 'Buổi phỏng vấn Nguyễn Lan bắt đầu lúc 14:00 ngày 05/01/2027.', 'warning'],
+  ] as const)('%s', (type, text, tone) => {
+    expect(describeNotification({ ...n(type, 'b1'), interview: about })).toMatchObject({ text, tone, href: '/phong-van/buoi/b1' });
+  });
+
+  it('buổi vừa bị xóa: không có tên để nêu, dẫn về lịch', () => {
+    expect(describeNotification({ ...n('INTERVIEW_SOON', 'b1'), interview: null })).toMatchObject({
+      text: 'Buổi phỏng vấn này không còn.',
+      href: '/phong-van/lich',
+    });
+  });
+});
+
 describe('timeAgo', () => {
   const now = new Date('2026-12-16T10:00:00.000Z');
   it.each([

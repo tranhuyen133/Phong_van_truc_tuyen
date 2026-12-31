@@ -1403,3 +1403,14 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   - Khác ảnh có chủ ý: tab kiểu nút của app; "Xem tất cả thông báo" thay "Cài đặt thông báo"; ô icon trạng thái hình tròn như các màn khác; thẻ điểm nền vàng;
     giữ nút xác nhận, từ chối và phần dữ liệu cá nhân ở lời mời; không có phân tích giọng nói, phòng chờ.
   Test: frontend 615/615, Playwright 126/126; backend 454/454, e2e 421/421; lint, typecheck sạch.
+- **Lịch hôm nay và thông báo cho phỏng vấn viên: giai đoạn 2** của `trang-thai-va-thong-bao`. Không thư viện mới.
+  - Migration `20261231170000_thong_bao_phong_van_vien`: thêm 4 giá trị vào `NotificationType`, không có DELETE/DROP. Sao lưu 326.650 byte,
+    chạy thử trên `interview_thu` (đã bỏ sau khi xong), rồi `migrate deploy`; số dòng bảng cũ không đổi.
+  - Backend: báo khi được thêm vào buổi, khi ứng viên trả lời, và khi còn 15 phút (`interview-reminder.*`, chạy mỗi phút, chạy lại không nhân đôi).
+    `/notifications` mở cho phỏng vấn viên, trả kèm tên ứng viên, tên buổi, giờ đọc từ buổi lúc xem; mỗi vai trò chỉ thấy loại của mình.
+    `delete-candidates.ts` dùng chung cho nút xóa và việc dọn quá hạn: xóa ứng viên thì xóa luôn thông báo về các buổi.
+    Danh sách buổi thêm `meetingUrl`, `questionCount`.
+  - Frontend: `/phong-van/lich` (chỉ buổi mình tham gia, nhãn và nút tự đổi theo giờ, "Vào phòng" từ 10 phút trước), mở khóa mục Lịch,
+    chuông cho phỏng vấn viên; `ProtectedPage` nhận danh sách vai trò.
+  - Khác ảnh: chữ cái đầu thay ảnh chân dung; không có "đang ở phòng chờ"; menu dưới giữ 5 mục, thông báo ở chuông trên.
+  Test: backend 457/457, e2e 427/427; frontend 637/637; Playwright 132/132; lint, typecheck sạch.

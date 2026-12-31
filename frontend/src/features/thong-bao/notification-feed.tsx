@@ -17,6 +17,7 @@ import { describeNotification, timeAgo, type NotificationTone } from './format';
 type Filter = 'all' | 'unread';
 
 const TILE: Record<NotificationTone, string> = {
+  info: 'border-primary bg-surface-container text-primary-text',
   success: 'border-success bg-success-container text-on-success-container',
   warning: 'border-accent bg-accent-container text-on-accent-container',
   error: 'border-error bg-error-container text-on-error-container',

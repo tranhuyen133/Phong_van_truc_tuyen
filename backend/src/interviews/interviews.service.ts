@@ -3,6 +3,7 @@ import { Prisma, type InterviewInviteState, type InterviewRole } from '@prisma/c
 import { randomBytes } from 'node:crypto';
 import { hashToken } from '../auth/email-token.service.js';
 import { MailService } from '../mail/mail.service.js';
+import { notificationWrite } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { InviteLimiter } from '../workspace/invite-limiter.js';
 import { WORKSPACE_ID } from '../workspace/workspace.service.js';
@@ -90,7 +91,7 @@ export class InterviewsService {
     const range = dayRange(q.from, q.to, MAX_LIST_DAYS);
     const rows = await this.prisma.interview.findMany({
       where: { ...(range ? { startsAt: range } : {}), ...(q.userId ? { participants: { some: { userId: q.userId } } } : {}) },
-      include: { candidate: { select: { name: true } }, participants: PEOPLE, invite: { select: { state: true } } },
+      include: { candidate: { select: { name: true } }, participants: PEOPLE, invite: { select: { state: true } }, _count: { select: { questions: true } } },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map((i) => ({
@@ -101,6 +102,8 @@ export class InterviewsService {
       durationMin: i.durationMin,
       status: interviewStatus(i, now),
       candidateName: i.candidate.name,
+      meetingUrl: i.meetingUrl,
+      questionCount: i._count.questions,
       inviteState: i.invite?.state ?? null,
       participants: people(i.participants),
     }));
@@ -199,6 +202,8 @@ export class InterviewsService {
         },
         select: { id: true },
       });
+      const others = everyone.filter((u) => u !== userId);
+      await tx.notification.createMany({ data: others.map((u) => ({ userId: u, type: 'INTERVIEW_ASSIGNED' as const, targetId: row.id })) });
       return row.id;
     });
     // Gửi sau khi ghi xong: email lỗi thì buổi vẫn còn, gửi lại được.
@@ -242,8 +247,13 @@ export class InterviewsService {
   async respond(token: string, answer: 'ACCEPTED' | 'DECLINED', now = new Date()): Promise<{ state: InterviewInviteState }> {
     const { tokenHash, interview } = await this.findInvite(token, now);
     if (now >= interview.startsAt) throw new ConflictException('Buổi phỏng vấn đã bắt đầu nên không đổi câu trả lời được nữa.');
-    const { count } = await this.prisma.interviewInvite.updateMany({ where: { tokenHash }, data: { state: answer, respondedAt: now } });
-    if (count === 0) throw this.inviteGone();
+    const hostId = interview.participants.find((p) => p.role === 'HOST')?.user.id;
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.interviewInvite.updateMany({ where: { tokenHash }, data: { state: answer, respondedAt: now } });
+      if (count === 0) throw this.inviteGone();
+      // Khóa duy nhất của bảng: đổi ý qua lại cũng chỉ một thông báo mỗi loại.
+      if (hostId) await notificationWrite(tx, hostId, answer === 'ACCEPTED' ? 'INVITE_ACCEPTED' : 'INVITE_DECLINED', interview.id);
+    });
     return { state: answer };
   }
 

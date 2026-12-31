@@ -1,6 +1,7 @@
 import type { AppNotification } from '@/lib/api';
+import { vnDateTime } from '../quan-tri/nhat-ky-format';
 
-export type NotificationTone = 'success' | 'warning' | 'error';
+export type NotificationTone = 'info' | 'success' | 'warning' | 'error';
 
 /** Chữ, icon, màu ô icon và trang đích của một thông báo, dựng từ loại + id (backend không gửi chữ). */
 export function describeNotification(n: AppNotification): { text: string; href: string; icon: string; tone: NotificationTone } {
@@ -16,6 +17,26 @@ export function describeNotification(n: AppNotification): { text: string; href: 
       return { text: 'Gói Pro sắp hết hạn (còn dưới 3 ngày).', href: '/goi', icon: 'schedule', tone: 'warning' };
     case 'PRO_EXPIRED':
       return { text: 'Gói Pro đã hết hạn.', href: '/goi', icon: 'event_busy', tone: 'error' };
+    default:
+      return describeInterview(n);
+  }
+}
+
+/** Loại của phỏng vấn viên: tên ứng viên, tên buổi và giờ do backend đọc từ buổi lúc xem. */
+function describeInterview({ type, targetId, interview: i }: AppNotification): ReturnType<typeof describeNotification> {
+  if (!i) return { text: 'Buổi phỏng vấn này không còn.', href: '/phong-van/lich', icon: 'event_busy', tone: 'info' };
+  const href = `/phong-van/buoi/${encodeURIComponent(targetId)}`;
+  const [day, time] = vnDateTime(i.startsAt).split(' ');
+  const when = `${time} ngày ${day}`;
+  switch (type) {
+    case 'INVITE_ACCEPTED':
+      return { text: `${i.candidateName} đã xác nhận tham gia buổi "${i.title}".`, href, icon: 'event_available', tone: 'success' };
+    case 'INVITE_DECLINED':
+      return { text: `${i.candidateName} đã từ chối buổi "${i.title}".`, href, icon: 'event_busy', tone: 'error' };
+    case 'INTERVIEW_SOON':
+      return { text: `Buổi phỏng vấn ${i.candidateName} bắt đầu lúc ${when}.`, href, icon: 'schedule', tone: 'warning' };
+    default:
+      return { text: `Bạn được thêm vào buổi phỏng vấn ${i.candidateName} lúc ${when}.`, href, icon: 'calendar_month', tone: 'info' };
   }
 }
 

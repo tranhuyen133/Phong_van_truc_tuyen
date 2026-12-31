@@ -1,9 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { NotificationType, Prisma } from '@prisma/client';
+import type { Role } from '../auth/role.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Loại thông báo gắn với một buổi luyện (xóa buổi thì xóa theo). */
 export const SESSION_NOTIFICATIONS: NotificationType[] = ['FEEDBACK_READY', 'SESSION_ABANDONED'];
+
+/** Loại dành cho phỏng vấn viên; target_id là id buổi phỏng vấn (xóa ứng viên thì xóa theo). */
+export const INTERVIEW_NOTIFICATIONS: NotificationType[] = ['INTERVIEW_ASSIGNED', 'INVITE_ACCEPTED', 'INVITE_DECLINED', 'INTERVIEW_SOON'];
 
 /** Số thông báo tối đa trả một lần (mới nhất trước). */
 export const LIST_LIMIT = 50;
@@ -14,7 +18,21 @@ export interface NotificationDto {
   targetId: string;
   readAt: Date | null;
   createdAt: Date;
+  /** Chỉ có ở loại dành cho phỏng vấn viên, đọc từ buổi lúc xem; null nếu buổi vừa bị xóa. */
+  interview?: { candidateName: string; title: string; startsAt: Date } | null;
 }
+/** Người đang xem. */
+export interface Reader {
+  id: string;
+  role: Role;
+}
+
+/**
+ * Mỗi vai trò chỉ thấy loại của mình: người bị thu hồi vai trò phỏng vấn viên không còn đọc được tên ứng viên, và phỏng vấn viên
+ * không thấy link dẫn tới trang luyện tập mà họ không vào được.
+ */
+const visibleTo = ({ id, role }: Reader) =>
+  ({ userId: id, type: role === 'INTERVIEWER' ? { in: INTERVIEW_NOTIFICATIONS } : { notIn: INTERVIEW_NOTIFICATIONS } }) satisfies Prisma.NotificationWhereInput;
 
 type Db = Pick<Prisma.TransactionClient, 'notification'>;
 
@@ -67,33 +85,44 @@ export class NotificationsService {
     await notificationWrite(db, userId, type, targetId);
   }
 
-  async list(userId: string, unreadOnly: boolean): Promise<{ items: NotificationDto[]; unreadCount: number }> {
+  async list(reader: Reader, unreadOnly: boolean): Promise<{ items: NotificationDto[]; unreadCount: number }> {
     const [items, unreadCount] = await Promise.all([
       this.prisma.notification.findMany({
-        where: { userId, ...(unreadOnly ? { readAt: null } : {}) },
+        where: { ...visibleTo(reader), ...(unreadOnly ? { readAt: null } : {}) },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: LIST_LIMIT,
         select: { id: true, type: true, targetId: true, readAt: true, createdAt: true },
       }),
-      this.unreadCount(userId),
+      this.unreadCount(reader),
     ]);
-    return { items, unreadCount };
+    return { items: await this.withInterviews(items), unreadCount };
   }
 
-  unreadCount(userId: string): Promise<number> {
-    return this.prisma.notification.count({ where: { userId, readAt: null } });
+  private async withInterviews(items: NotificationDto[]): Promise<NotificationDto[]> {
+    const ids = items.filter((n) => INTERVIEW_NOTIFICATIONS.includes(n.type)).map((n) => n.targetId);
+    if (ids.length === 0) return items;
+    const rows = await this.prisma.interview.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, title: true, startsAt: true, candidate: { select: { name: true } } },
+    });
+    const byId = new Map(rows.map((i) => [i.id, { candidateName: i.candidate.name, title: i.title, startsAt: i.startsAt }]));
+    return items.map((n) => (INTERVIEW_NOTIFICATIONS.includes(n.type) ? { ...n, interview: byId.get(n.targetId) ?? null } : n));
+  }
+
+  unreadCount(reader: Reader): Promise<number> {
+    return this.prisma.notification.count({ where: { ...visibleTo(reader), readAt: null } });
   }
 
   /** Đánh dấu đã đọc; thông báo của người khác hoặc không có → 404. Đọc lại không đổi giờ đọc đầu. */
-  async markRead(userId: string, id: string): Promise<void> {
-    const found = await this.prisma.notification.findFirst({ where: { id, userId }, select: { readAt: true } });
+  async markRead(reader: Reader, id: string): Promise<void> {
+    const found = await this.prisma.notification.findFirst({ where: { id, ...visibleTo(reader) }, select: { readAt: true } });
     if (!found) throw new NotFoundException('Không tìm thấy thông báo.');
     if (found.readAt) return;
-    await this.prisma.notification.updateMany({ where: { id, userId, readAt: null }, data: { readAt: new Date() } });
+    await this.prisma.notification.updateMany({ where: { id, userId: reader.id, readAt: null }, data: { readAt: new Date() } });
   }
 
-  async markAllRead(userId: string): Promise<number> {
-    const { count } = await this.prisma.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
+  async markAllRead(reader: Reader): Promise<number> {
+    const { count } = await this.prisma.notification.updateMany({ where: { ...visibleTo(reader), readAt: null }, data: { readAt: new Date() } });
     return count;
   }
 }
