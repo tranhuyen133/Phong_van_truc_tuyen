@@ -88,6 +88,22 @@ describe('Tải CV (e2e)', () => {
       expect(row.text).not.toContain('@');
     });
 
+    it('PDF 2 cột (specs/tai-cv, "Sửa lỗi tách CV 2 cột") → họ tên, vị trí, tóm tắt từ mục tiêu, kinh nghiệm rỗng, dự án', async () => {
+      const u = await newUser('haicot');
+      const res = await upload(u.token, fixture('cv-2-cot.pdf'), 'cv.pdf').expect(201);
+      expect(res.body.text.split('\n')[0]).toBe('Trần Thị Khánh Huyền');
+      expect(res.body.text).not.toMatch(/huyen\.mau@vidu\.test|0901 234 567/);
+      expect(res.body.extracted).toMatchObject({
+        fullName: 'Trần Thị Khánh Huyền',
+        targetRole: 'Fresher Tester / Business Analyst',
+        experience: [],
+        languages: ['Tiếng Anh: đọc hiểu tài liệu kỹ thuật, giao tiếp cơ bản'],
+      });
+      expect(res.body.extracted.summary).toContain('Tuy chưa có kinh nghiệm đi làm');
+      expect(res.body.extracted.summary).not.toContain('01/01/2004');
+      expect(res.body.extracted.projects[0]).toMatch(/^GymFlow/);
+    });
+
     it('tên file tiếng Việt giữ nguyên dấu làm tên CV', async () => {
       const u = await newUser('tenViet');
       const res = await upload(u.token, PDF, 'CV Trần Thị Lan – Backend.pdf').expect(201);
