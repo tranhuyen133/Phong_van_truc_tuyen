@@ -1393,3 +1393,5 @@ Mỗi task: ngày, việc đã làm, file đã sửa, kết quả test.
   đang chọn trước khi dữ liệu về. Trên giao diện cũng có lỗi thật: bấm "Hỏi đáp" lúc đang tải thì bị bỏ qua; bấm "Viết code" lúc đang tải
   rồi quay lại "Hỏi đáp" thì không tải được. Viết hai test đỏ trước rồi sửa; test cũ nay chờ đúng lúc, điều kiểm giữ nguyên.
   Test: backend 454/454, e2e 421/421; frontend 595/595; Playwright 122/122; lint, typecheck sạch.
+- **Spec `trang-thai-va-thong-bao`** (màn 46–51: trạng thái hệ thống, bảng thông báo, 4 màn điện thoại), chờ duyệt. Đã đối chiếu từng màn với code;
+  chia 2 giai đoạn; ghi rõ phần không làm và lý do. Chỉ tài liệu, chưa đổi code nên không chạy test.
