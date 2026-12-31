@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ApiError, authApi, type PublicUser } from '@/lib/api';
-import { clearToken, getToken } from '@/lib/session';
+import { ApiError, authApi, type PublicUser, type Role } from '@/lib/api';
+import { clearToken, getToken, homeFor } from '@/lib/session';
 import { AppShell } from './app-shell';
 
 export interface AppSession {
@@ -15,9 +15,10 @@ export interface AppSession {
 
 /**
  * Trang cần đăng nhập: không có token hoặc token hết hạn (401) thì về /dang-nhap;
- * có rồi thì bọc nội dung trong khung ứng dụng.
+ * có rồi thì bọc nội dung trong khung ứng dụng. Sai vai trò (mặc định trang của người tìm việc) thì về trang chính
+ * của vai trò đó: quản trị về /quan-tri, người tìm việc về /trang-chu (spec quan-tri-chi-phi).
  */
-export function ProtectedPage({ children }: { children: (session: AppSession) => ReactNode }) {
+export function ProtectedPage({ role = 'JOB_SEEKER', children }: { role?: Role; children: (session: AppSession) => ReactNode }) {
   const router = useRouter();
   const [session, setSession] = useState<AppSession | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +33,12 @@ export function ProtectedPage({ children }: { children: (session: AppSession) =>
     authApi
       .me(token)
       .then((user) => {
-        if (!cancelled) setSession({ token, user });
+        if (cancelled) return;
+        if (user.role !== role) {
+          router.replace(homeFor(user.role));
+          return;
+        }
+        setSession({ token, user });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -46,7 +52,7 @@ export function ProtectedPage({ children }: { children: (session: AppSession) =>
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, role]);
 
   function logout() {
     clearToken();

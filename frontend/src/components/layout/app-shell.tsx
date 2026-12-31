@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import { cn } from '@/components/ui/cn';
 import { Icon } from '@/components/ui/icon';
 import { Logo } from '@/components/ui/logo';
+import type { Role } from '@/lib/api';
+import { homeFor } from '@/lib/session';
 
 interface NavItem {
   href: string;
@@ -25,6 +27,12 @@ const NAV: NavItem[] = [
   { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
 ];
 
+/** Menu quản trị (spec quan-tri-chi-phi): không có các mục luyện tập. */
+const NAV_ADMIN: NavItem[] = [
+  { href: '/quan-tri', label: 'Quản trị', short: 'Quản trị', icon: 'monitoring', ready: true },
+  { href: '/tai-khoan', label: 'Tài khoản', short: 'Tài khoản', icon: 'person', ready: true },
+];
+
 /** Mục menu sáng khi đang ở đúng trang hoặc trang con (/luyen-tap/abc thuộc Luyện phỏng vấn). */
 function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -33,6 +41,8 @@ function isActive(pathname: string, href: string): boolean {
 export interface AppShellUser {
   name: string;
   email: string;
+  /** Không có (đang tải) thì hiện menu người tìm việc. */
+  role?: Role;
 }
 
 /**
@@ -42,16 +52,19 @@ export interface AppShellUser {
 export function AppShell({ user, onLogout, children }: { user: AppShellUser | null; onLogout: () => void; children: ReactNode }) {
   const pathname = usePathname();
   const initial = user?.name.trim().charAt(0).toUpperCase() ?? '';
+  const isAdmin = user?.role === 'ADMIN';
+  const nav = isAdmin ? NAV_ADMIN : NAV;
+  const home = homeFor(isAdmin ? 'ADMIN' : 'JOB_SEEKER');
 
   return (
     <div className="flex min-h-screen w-full">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between border-r border-outline bg-surface-container md:flex">
         <div>
           <div className="flex h-16 items-center border-b border-outline px-gutter-lg">
-            <Logo href="/trang-chu" />
+            <Logo href={home} />
           </div>
           <nav aria-label="Điều hướng chính" className="flex flex-col gap-1 p-gutter-md">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <NavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
             ))}
           </nav>
@@ -71,7 +84,7 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-gutter-md border-b border-outline bg-surface px-gutter-md md:h-16 md:justify-end md:px-gutter-xl">
           <div className="md:hidden">
-            <Logo href="/trang-chu" compact />
+            <Logo href={home} compact />
           </div>
           {user && (
             <div className="flex items-center gap-3">
@@ -93,9 +106,12 @@ export function AppShell({ user, onLogout, children }: { user: AppShellUser | nu
 
       <nav
         aria-label="Điều hướng nhanh"
-        className="fixed inset-x-0 bottom-0 z-10 grid h-16 grid-cols-4 border-t border-outline bg-surface-container md:hidden"
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-10 grid h-16 border-t border-outline bg-surface-container md:hidden',
+          isAdmin ? 'grid-cols-2' : 'grid-cols-4',
+        )}
       >
-        {NAV.map((item) => (
+        {nav.map((item) => (
           <MobileNavLink key={item.href} item={item} active={isActive(pathname, item.href)} />
         ))}
       </nav>

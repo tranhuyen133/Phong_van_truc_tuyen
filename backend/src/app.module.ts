@@ -10,6 +10,7 @@ import { AiModule } from './ai/ai.module.js';
 import { PracticeModule } from './practice/practice.module.js';
 import { ProgressModule } from './progress/progress.module.js';
 import { RetentionModule } from './retention/retention.module.js';
+import { AdminModule } from './admin/admin.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -30,6 +31,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PracticeModule,
     ProgressModule,
     RetentionModule,
+    AdminModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService],

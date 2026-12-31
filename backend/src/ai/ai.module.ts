@@ -28,6 +28,7 @@ import { BUDGET_ALERT_CONFIG, budgetAlertConfig, BudgetAlertService, type Budget
     BudgetAlertService,
   ],
   // BudgetAlertService chỉ dùng trong module này (AiService gọi), không export.
-  exports: [AiService],
+  // AI_CONFIG export cho trang quản trị (FR-20) đọc trần tháng.
+  exports: [AiService, AI_CONFIG],
 })
 export class AiModule {}

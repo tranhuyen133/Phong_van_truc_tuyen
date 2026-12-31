@@ -20,13 +20,13 @@ Dọn dẹp mô hình cũ (tổ chức, phỏng vấn viên, ứng viên của d
 - [x] Đổi tên giao diện sang "Luyện phỏng vấn với AI" (xong 2026-12-14, nhánh `feat/doi-ten-giao-dien`: hằng `TEN_SAN_PHAM` trong
       `frontend/src/lib/ten-san-pham.ts`, luật quét `quy-uoc.spec.ts`). Email đã đổi (FR-23 T2, `APP_NAME`).
 - [x] Kiểm tra biến môi trường khi chạy production (R1, xong 2026-12-14: `specs/kiem-tra-bien-moi-truong/`).
-- [ ] Smoke test khởi động trong job e2e của CI (ghi 2026-12-14, khi làm R1 T3): `nest build` rồi chạy `dist/main.js` với env đủ
+- [x] Smoke test khởi động trong job e2e của CI (ghi 2026-12-14, khi làm R1 T3): `nest build` rồi chạy `dist/main.js` với env đủ
       (giá trị giả hợp lệ, không secret thật) và Postgres của CI, chờ `GET /health` trả 200 rồi tắt. Phủ phần "đủ biến thì khởi
       động được" mà test tiến trình con bằng tsx không kiểm được (tsx không sinh decorator metadata).
-- [ ] Bật lại `typescript/no-explicit-any` trong `backend/.oxlintrc.json` (đang `"off"`, trái quy ước "không dùng `any`" của
+- [x] Bật lại `typescript/no-explicit-any` trong `backend/.oxlintrc.json` (đang `"off"`, trái quy ước "không dùng `any`" của
       CLAUDE.md) rồi sửa các chỗ dùng `any` mà lint báo. Ghi 2026-12-14 (review R1); chưa làm. Lưu ý: grep `: any`/`as any`
       trong `backend/src` và `backend/test` hôm nay ra 0, nhưng phải chạy lint để thấy cả `any` ngầm định.
-- [ ] Tách DB riêng cho e2e (ghi 2026-12-15, làm sau FR-07, chưa làm): e2e chạy trên DB `interview_test`, không chạy trên DB dev
+- [x] Tách DB riêng cho e2e (ghi 2026-12-15, làm sau FR-07, chưa làm): e2e chạy trên DB `interview_test`, không chạy trên DB dev
       `interview` nữa (hiện e2e ghi/xóa dữ liệu trên DB dev, làm số dòng khi đối chiếu migration thay đổi). Script `test:e2e` tự
       tạo DB test nếu chưa có, `prisma migrate deploy`, seed (`NODE_ENV=test`), rồi mới chạy test.
 - [ ] Công tắc tắt AI `AI_ENABLED=false` (ghi 2026-12-15, review PR A FR-07; chưa làm). Không dùng `AI_MONTHLY_BUDGET_USD=0` làm

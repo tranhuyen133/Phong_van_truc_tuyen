@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PasswordField, TextField } from '@/components/ui/text-field';
 import { ApiError, authApi } from '@/lib/api';
-import { getToken, safeNext, saveToken } from '@/lib/session';
+import { getToken, homeFor, safeNext, saveToken } from '@/lib/session';
 import { validateEmail, validatePasswordRequired } from '@/lib/validation';
 
 interface Errors {
@@ -43,9 +43,10 @@ export function LoginForm() {
 
     setSubmitting(true);
     try {
-      const { accessToken } = await authApi.login({ email: email.trim(), password });
+      const { accessToken, user } = await authApi.login({ email: email.trim(), password });
       saveToken(accessToken, remember);
-      router.replace(next);
+      // Có ?next= thì về đúng trang đó; không có thì về trang chính theo vai trò (quản trị: /quan-tri).
+      router.replace(searchParams.get('next') ? next : homeFor(user.role));
     } catch (err) {
       setApiError(err instanceof ApiError ? err : new ApiError(0, ['Không kết nối được máy chủ. Vui lòng thử lại.']));
       setSubmitting(false);

@@ -1,0 +1,24 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { AppShell } from './app-shell';
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/quan-tri' }));
+
+const base = { name: 'Lan', email: 'lan@devmail.vn' };
+
+describe('AppShell: điều hướng theo vai trò (spec quan-tri-chi-phi)', () => {
+  it('ADMIN: thấy "Quản trị" và "Tài khoản", không thấy các mục luyện tập', () => {
+    render(<AppShell user={{ ...base, role: 'ADMIN' }} onLogout={() => {}}>x</AppShell>);
+    const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' });
+    expect(nav).toHaveTextContent('Quản trị');
+    expect(nav).toHaveTextContent('Tài khoản');
+    expect(nav).not.toHaveTextContent('Luyện phỏng vấn');
+    expect(nav).not.toHaveTextContent('Tiến bộ');
+  });
+
+  it('người tìm việc: không có mục "Quản trị"', () => {
+    render(<AppShell user={{ ...base, role: 'JOB_SEEKER' }} onLogout={() => {}}>x</AppShell>);
+    expect(screen.getByRole('navigation', { name: 'Điều hướng chính' })).not.toHaveTextContent('Quản trị');
+    expect(screen.getByRole('navigation', { name: 'Điều hướng chính' })).toHaveTextContent('Luyện phỏng vấn');
+  });
+});
